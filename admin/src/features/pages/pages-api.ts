@@ -90,12 +90,16 @@ export const placePage = (group: string, parent: string | undefined, position: n
 
 export const removePage = (group: string, version: number) => api<{version: number}>(`/page-tree/${group}`, "DELETE", undefined, version);
 
-export const loadSiteSections = (signal?: AbortSignal) => api<SiteSectionList>("/site-sections", "GET", undefined, undefined, signal);
+const gardenQuery = (garden?: string) => (garden && garden !== "all" ? `?garden=${encodeURIComponent(garden)}` : "");
 
-export const createSiteSection = (input: SiteSectionInput) => api<SiteSection>("/site-sections", "POST", input);
+export const loadSiteSections = (signal?: AbortSignal, garden = "") =>
+  api<SiteSectionList>("/site-sections" + gardenQuery(garden), "GET", undefined, undefined, signal);
 
-export const saveSiteSection = (key: string, input: SiteSectionInput, version: number) =>
-  api<SiteSection>(`/site-sections/${encodeURIComponent(key)}`, "PUT", input, version);
+export const createSiteSection = (input: SiteSectionInput, garden = "") =>
+  api<SiteSection>("/site-sections" + gardenQuery(garden), "POST", input);
 
-export const deleteSiteSection = (key: string, version: number) =>
-  api<null>(`/site-sections/${encodeURIComponent(key)}`, "DELETE", undefined, version);
+export const saveSiteSection = (key: string, input: SiteSectionInput, version: number, garden = "") =>
+  api<SiteSection>(`/site-sections/${encodeURIComponent(key)}${gardenQuery(garden)}`, "PUT", input, version);
+
+export const deleteSiteSection = (key: string, version: number, garden = "") =>
+  api<null>(`/site-sections/${encodeURIComponent(key)}${gardenQuery(garden)}`, "DELETE", undefined, version);

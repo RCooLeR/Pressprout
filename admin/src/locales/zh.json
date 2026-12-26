@@ -3388,7 +3388,10 @@
     "The menu was saved, but its display locations could not be updated.": "菜单已保存，但无法更新显示位置。",
     "Retry display locations": "重试更新显示位置",
     "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "未分配时，此位置仍会显示键名相同的菜单。请在“管理位置”中选择替代菜单。",
-    "Fall back to default language when untranslated": "未翻译时回退到默认语言"
+    "Fall back to default language when untranslated": "未翻译时回退到默认语言",
+    "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
+    "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
+    "Inherit ({menu})": "Inherit ({menu})"
   },
   "features/overview/overview-messages": {
     "Overview": "概览",
@@ -6877,7 +6880,11 @@
     "Saving your edits replaces the latest value set for this locale.": "保存您的编辑取代了该局部的最新值设置。",
     "Keep my edits": "保持我的编辑",
     "Use saved options": "使用保存的选项",
-    "Leave this options edition without saving your changes?": "离开此选项版本而不保存您的更改?"
+    "Leave this options edition without saving your changes?": "离开此选项版本而不保存您的更改?",
+    "Viewing option values for garden: {name}": "Viewing option values for garden: {name}",
+    "Inherited from {garden}. Saving creates an override for this garden.": "Inherited from {garden}. Saving creates an override for this garden.",
+    "Reset to inherited": "Reset to inherited",
+    "Reset to inherited values.": "Reset to inherited values."
   },
   "site-options#termMessages": {
     "Field groups": "场地组",
@@ -8180,6 +8187,17 @@
     "Moving… ({done}/{total})": "Moving… ({done}/{total})",
     "Move now": "Move now",
     "Moved {groups} article group(s) ({items} edition(s)) to {garden}.": "Moved {groups} article group(s) ({items} edition(s)) to {garden}.",
-    "No other gardens available to move into.": "No other gardens available to move into."
+    "No other gardens available to move into.": "No other gardens available to move into.",
+    "Look": "Look",
+    "Layout": "Layout",
+    "Token set": "Token set",
+    "Navigation": "Navigation",
+    "Menu key": "Menu key",
+    "Inherit": "Inherit",
+    "Pages in this garden": "Pages in this garden",
+    "Saved menu": "Saved menu",
+    "None": "None",
+    "Empty look settings inherit from the parent garden or the active theme.": "Empty look settings inherit from the parent garden or the active theme.",
+    "Viewing site sections for garden: {name}": "Viewing site sections for garden: {name}"
   }
 }

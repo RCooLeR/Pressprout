@@ -1,7 +1,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react";
 import {FormActions, Notice as AdminNotice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, canonicalJSON, writeJSON} from "./api";
-import type {Field, JSONInteger} from "./api";
+import type {Field, GardenSummary, JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {parseFieldValues} from "./field-values";
 import type {FieldValue} from "./field-values";
@@ -35,6 +35,10 @@ const messages = defineMessages("site-options", [
   "Keep my edits",
   "Use saved options",
   "Leave this options edition without saving your changes?",
+  "Viewing option values for garden: {name}",
+  "Inherited from {garden}. Saving creates an override for this garden.",
+  "Reset to inherited",
+  "Reset to inherited values.",
 ]);
 
 const termMessages = defineMessages("site-options#termMessages", [
@@ -87,7 +91,15 @@ const termCopy = {
 type Summary = {key:string; title:string; version:JSONInteger};
 type Page = {items:Summary[]; next?:string};
 type Selection = {key:string; locale?:string};
-type Edition = {page:Summary & {fields:Field[]}; locale?:string; version:JSONInteger; values:FieldValue[]};
+type Edition = {
+  page:Summary & {fields:Field[]};
+  garden_id?:string;
+  locale?:string;
+  version:JSONInteger;
+  inherited?:boolean;
+  inherited_from_garden_id?:string;
+  values:FieldValue[];
+};
 type Notice = keyof typeof messages;
 type TermScope = {term_id:string; kind:"category"|"tag"; locale:string};
 type EditionProps = {onDirty:(dirty:boolean)=>void; onBusy:(busy:boolean)=>void};
@@ -109,6 +121,10 @@ async function fetchEdition(path: string, grouped: boolean, signal: AbortSignal,
   return api<Edition>(path,method,body,edit?.version,signal);
 }
 
+function resetEdition(path: string, version: string, signal: AbortSignal): Promise<Edition> {
+  return api<Edition>(path, "DELETE", undefined, version, signal);
+}
+
 function editionLocale(value: string) {
   try {
     const locale = Intl.getCanonicalLocales(value.trim())[0];
@@ -118,14 +134,16 @@ function editionLocale(value: string) {
   }
 }
 
-export function SiteOptions(props: EditionProps) {
+export function SiteOptions({garden, gardens, ...props}: EditionProps & {garden?: GardenSummary; gardens?: readonly GardenSummary[]}) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
+  const subGarden = garden && !garden.main ? garden : undefined;
   return <main id="main" className="ps-main ps-site-options" lang={locale}>
     <ScreenHeader title={t("Site options")}>
       <p className="ps-screen-lead">{t("Options pages hold site-wide custom fields for each language. Developers define them with the options command.")}</p>
+      {subGarden && <AdminNotice tone="info"><p>{t("Viewing option values for garden: {name}", {name: subGarden.name})}</p></AdminNotice>}
     </ScreenHeader>
-    <div className="ps-site-options-body"><FieldEditions {...props}/></div>
+    <div className="ps-site-options-body"><FieldEditions key={subGarden?.garden_id ?? "main"} garden={subGarden} gardens={gardens} {...props}/></div>
   </main>;
 }
 
@@ -160,7 +178,7 @@ export function UserFields({userID,username,onDenied,...props}: EditionProps &
   </section>;
 }
 
-function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:FieldScope; disabled?:boolean}) {
+function FieldEditions({onDirty,onBusy,scope,disabled,garden,gardens}: EditionProps & {scope?:FieldScope; disabled?:boolean; garden?:GardenSummary; gardens?:readonly GardenSummary[]}) {
   const optionsMessage = useMessages(messages);
   const termMessage = useMessages(termMessages);
   function t(key: Notice, values?: Record<string,string>) {
@@ -194,9 +212,11 @@ function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:F
   const baseline = useMemo(()=>receipt && canonicalJSON(receipt.values),[receipt]);
   const dirty = baseline !== undefined && !!values && canonicalJSON(values) !== baseline;
   const languageTag = scope ? scope.locale : editionLocale(language);
+  const gardenParam = !scope && garden ? `?garden=${encodeURIComponent(garden.key)}` : "";
   const path = selection && (scope?.editionBase ?? "/options") + "/" + encodeURIComponent(selection.key) +
-    (selection.locale ? "/" + encodeURIComponent(selection.locale) : "");
+    (selection.locale ? "/" + encodeURIComponent(selection.locale) : "") + gardenParam;
   const locked = disabled || saving;
+  const gardenName = (gardenID?: string) => gardens?.find(g => g.garden_id === gardenID)?.name ?? "Main";
 
   useEffect(() => {denied.current = scope?.onDenied;},[scope?.onDenied]);
   useEffect(()=>{
@@ -274,6 +294,30 @@ function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:F
     }
   }
 
+  async function resetOverride() {
+    if (locked || !path || !receipt || !garden || receipt.inherited || Number(receipt.version) < 1 || followup.current) return;
+    const controller = new AbortController();
+    followup.current = controller;
+    setSaving(true);
+    setNotice(undefined);
+    try {
+      const version = String(receipt.page.version)+"."+String(receipt.version);
+      const after = await resetEdition(path, version, controller.signal);
+      if (controller.signal.aborted) return;
+      setReceipt(after);
+      setDocument(writeJSON(after.values));
+      setConflict(false);
+      setLatest(undefined);
+      setNotice("Reset to inherited values.");
+    } catch (error) {
+      if (controller.signal.aborted || denied.current?.(error)) return;
+      if (error instanceof APIError && (error.status === 409 || error.status === 412)) setConflict(true);
+      else setNotice("Could not save these option values. Check the fields and try again.");
+    } finally {
+      if (!controller.signal.aborted) {followup.current = null;setSaving(false);}
+    }
+  }
+
   async function review() {
     if (!path || followup.current) return;
     const controller = new AbortController();
@@ -328,19 +372,23 @@ function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:F
         {!languageTag && <p className="ps-control-note" id={langHint}>{t("Enter a language tag such as en or uk.")}</p>}
       </form>}
     </PostBox>
-    {notice && <AdminNotice tone={notice === "Options saved." ? "success" : "error"}>{t(notice)}</AdminNotice>}
+    {notice && <AdminNotice tone={notice === "Options saved." || notice === "Reset to inherited values." ? "success" : "error"}>{t(notice)}</AdminNotice>}
     {selection && !receipt && !notice && <p role="status">{t("Loading option values…")}</p>}
     {selection && !receipt && !!notice &&
       <div><button type="button" className="rc-button" onClick={()=>{setNotice(undefined);setAttempt(n=>n+1);}}>{t("Retry")}</button></div>}
     {receipt && <PostBox title={receipt.locale ? `${receipt.page.title} (${receipt.locale})` : receipt.page.title}>
       <section aria-label={receipt.page.title}>
         {receipt.locale && <p className="ps-muted">{t("Options for {locale}",{locale:receipt.locale})}</p>}
+        {!scope && receipt.inherited && <AdminNotice tone="info"><p>{t("Inherited from {garden}. Saving creates an override for this garden.", {garden: gardenName(receipt.inherited_from_garden_id)})}</p></AdminNotice>}
         <form onSubmit={event=>{event.preventDefault();void save();}}>
-          <FieldsEditor key={String(receipt.page.version)+":"+receipt.page.key+":"+receipt.locale} fields={receipt.page.fields}
+          <FieldsEditor key={String(receipt.page.version)+":"+receipt.page.key+":"+receipt.locale+":"+(garden?.garden_id ?? "main")} fields={receipt.page.fields}
             referenceScope={receipt.page.key+":"+receipt.locale}
             document={document} locale={receipt.locale} disabled={locked} update={setDocument}/>
           <FormActions>
             <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || conflict}>{t("Save options")}</button>
+            {!scope && garden && !receipt.inherited && Number(receipt.version) > 0 && (
+              <button type="button" className="rc-button" disabled={locked || conflict} onClick={()=>void resetOverride()}>{t("Reset to inherited")}</button>
+            )}
           </FormActions>
         </form>
         {conflict && <section aria-label={t("Latest saved options")} style={{marginTop: "1rem"}}>

@@ -3044,7 +3044,10 @@
     "The menu was saved, but its display locations could not be updated.": "Меню збережено, але не вдалося оновити місця показу.",
     "Retry display locations": "Повторити оновлення місць показу",
     "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Без призначення тут і далі відображатиметься меню з тим самим ключем. Виберіть заміну в розділі «Керувати розташуваннями».",
-    "Fall back to default language when untranslated": "Показувати мовою за замовчуванням, якщо перекладу немає"
+    "Fall back to default language when untranslated": "Показувати мовою за замовчуванням, якщо перекладу немає",
+    "Viewing menus for garden: {name}": "Перегляд меню для розділу: {name}",
+    "Inherited from {garden} ({menu})": "Успадковано від {garden} ({menu})",
+    "Inherit ({menu})": "Успадкувати ({menu})"
   },
   "features/overview/overview-messages": {
     "Overview": "Огляд",
@@ -6236,7 +6239,11 @@
     "Saving your edits replaces the latest value set for this locale.": "Збереження правок замінить поточний набір значень для цієї мови.",
     "Keep my edits": "Залишити мої правки",
     "Use saved options": "Використати збережені параметри",
-    "Leave this options edition without saving your changes?": "Залишити цю мовну версію параметрів без збереження змін?"
+    "Leave this options edition without saving your changes?": "Залишити цю мовну версію параметрів без збереження змін?",
+    "Viewing option values for garden: {name}": "Перегляд параметрів для розділу: {name}",
+    "Inherited from {garden}. Saving creates an override for this garden.": "Успадковано від {garden}. Збереження створить перевизначення для цього розділу.",
+    "Reset to inherited": "Скинути до успадкованих",
+    "Reset to inherited values.": "Скинуто до успадкованих значень."
   },
   "site-options#termMessages": {
     "Field groups": "Групи полів",
@@ -8228,6 +8235,17 @@
     "Moving… ({done}/{total})": "Переміщення… ({done}/{total})",
     "Move now": "Перемістити зараз",
     "Moved {groups} article group(s) ({items} edition(s)) to {garden}.": "Переміщено груп статей: {groups} (версій: {items}) до саду {garden}.",
-    "No other gardens available to move into.": "Немає інших садів для переміщення."
+    "No other gardens available to move into.": "Немає інших садів для переміщення.",
+    "Look": "Вигляд",
+    "Layout": "Макет",
+    "Token set": "Набір токенів",
+    "Navigation": "Навігація",
+    "Menu key": "Ключ меню",
+    "Inherit": "Успадкувати",
+    "Pages in this garden": "Сторінки цього розділу",
+    "Saved menu": "Збережене меню",
+    "None": "Немає",
+    "Empty look settings inherit from the parent garden or the active theme.": "Порожні налаштування вигляду успадковуються від батьківського розділу або активної теми.",
+    "Viewing site sections for garden: {name}": "Перегляд секцій сайту для розділу: {name}"
   }
 }

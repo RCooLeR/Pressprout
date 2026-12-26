@@ -5,8 +5,9 @@ import type {ContentType, SiteLanguages} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {isReusableSectionType} from "../../sections";
-import {createGarden, deleteGarden, deleteGardenFormerAddress, listGardens, updateGarden} from "./gardens-api";
+import {createGarden, deleteGarden, deleteGardenFormerAddress, listGardensWithTheme, updateGarden} from "./gardens-api";
 import type {GardenDetail} from "./gardens-api";
+import type {SectionNavigation, SectionTheme} from "../pages/pages-api";
 import {gardensMessages} from "./gardens-messages";
 import {publicPathDisplay} from "./permalinks";
 
@@ -45,6 +46,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   const sampleSecondLocale = useMemo(() => languages?.locales?.find(l => l !== siteDefaultLocale) || "ja", [languages, siteDefaultLocale]);
 
   const [gardens, setGardens] = useState<GardenDetail[]>([]);
+  const [theme, setTheme] = useState<SectionTheme>();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -64,6 +66,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   const [extraLocales, setExtraLocales] = useState("");
   const [allTypes, setAllTypes] = useState(true);
   const [selectedTypeIDs, setSelectedTypeIDs] = useState<string[]>([]);
+  const [layout, setLayout] = useState("");
+  const [tokenSet, setTokenSet] = useState("");
+  const [navigation, setNavigation] = useState<SectionNavigation>("");
+  const [menuKey, setMenuKey] = useState("");
 
   // Inline edit state
   const [editingID, setEditingID] = useState<string | null>(null);
@@ -72,6 +78,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   const [editSegsBefore, setEditSegsBefore] = useState(1);
   const [editAllTypes, setEditAllTypes] = useState(true);
   const [editTypeIDs, setEditTypeIDs] = useState<string[]>([]);
+  const [editLayout, setEditLayout] = useState("");
+  const [editTokenSet, setEditTokenSet] = useState("");
+  const [editNavigation, setEditNavigation] = useState<SectionNavigation>("");
+  const [editMenuKey, setEditMenuKey] = useState("");
 
   useEffect(() => onBusy(busy), [busy, onBusy]);
 
@@ -79,9 +89,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     const controller = new AbortController();
     setLoading(true);
     setLoadFailed(false);
-    listGardens(controller.signal).then(items => {
+    listGardensWithTheme(controller.signal).then(res => {
       if (controller.signal.aborted) return;
-      setGardens(items);
+      setGardens(res.items);
+      setTheme(res.theme);
       setLoading(false);
     }, () => {
       if (controller.signal.aborted) return;
@@ -137,6 +148,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
         segments_before_language: segsBefore,
         all_types: allTypes,
         type_ids: allTypes ? undefined : selectedTypeIDs,
+        layout: layout.trim() || undefined,
+        token_set: tokenSet.trim() || undefined,
+        navigation: navigation || undefined,
+        menu_key: navigation === "menu" ? menuKey.trim() : undefined,
         default_locale: def,
         locales: [def, ...extras],
       });
@@ -150,6 +165,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
       setExtraLocales("");
       setAllTypes(true);
       setSelectedTypeIDs([]);
+      setLayout("");
+      setTokenSet("");
+      setNavigation("");
+      setMenuKey("");
       await reloadAll(t("Garden created."));
     } catch (error) {
       setProblem(errorText(error));
@@ -165,6 +184,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     setEditSegsBefore(g.segments_before_language);
     setEditAllTypes(g.all_types);
     setEditTypeIDs(g.type_ids ?? []);
+    setEditLayout(g.layout ?? "");
+    setEditTokenSet(g.token_set ?? "");
+    setEditNavigation(g.navigation ?? "");
+    setEditMenuKey(g.menu_key ?? "");
     setProblem("");
     setNotice("");
   };
@@ -181,6 +204,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
         segments_before_language: g.main || g.state === "separate" ? undefined : editSegsBefore,
         all_types: editAllTypes,
         type_ids: editAllTypes ? [] : editTypeIDs,
+        layout: editLayout.trim(),
+        token_set: editTokenSet.trim(),
+        navigation: editNavigation,
+        menu_key: editNavigation === "menu" ? editMenuKey.trim() : "",
       });
       setEditingID(null);
       await reloadAll(t("Garden updated."));
@@ -271,6 +298,53 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
       </div>
     );
   };
+
+  const lookFields = (
+    curLayout: string, setCurLayout: (v: string) => void,
+    curTokenSet: string, setCurTokenSet: (v: string) => void,
+    curNav: SectionNavigation, setCurNav: (v: SectionNavigation) => void,
+    curMenu: string, setCurMenu: (v: string) => void,
+  ) => (
+    <>
+      <FormTableRow label={t("Layout")} description={t("Empty look settings inherit from the parent garden or the active theme.")}>
+        {control => (
+          <select {...control} value={curLayout} onChange={e => setCurLayout(e.target.value)}>
+            <option value="">{t("Inherit")}</option>
+            {(theme?.section_layouts ?? []).map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
+            {curLayout && !(theme?.section_layouts ?? []).some(item => item.key === curLayout) && <option value={curLayout}>{curLayout}</option>}
+          </select>
+        )}
+      </FormTableRow>
+      <FormTableRow label={t("Token set")}>
+        {control => (
+          <select {...control} value={curTokenSet} onChange={e => setCurTokenSet(e.target.value)}>
+            <option value="">{t("Inherit")}</option>
+            {(theme?.token_sets ?? []).map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
+            {curTokenSet && !(theme?.token_sets ?? []).some(item => item.key === curTokenSet) && <option value={curTokenSet}>{curTokenSet}</option>}
+          </select>
+        )}
+      </FormTableRow>
+      <FormTableRow label={t("Navigation")}>
+        {control => (
+          <select {...control} value={curNav} onChange={e => {
+            const next = e.target.value as SectionNavigation;
+            setCurNav(next);
+            if (next !== "menu") setCurMenu("");
+          }}>
+            <option value="">{t("Inherit")}</option>
+            <option value="tree">{t("Pages in this garden")}</option>
+            <option value="menu">{t("Saved menu")}</option>
+            <option value="none">{t("None")}</option>
+          </select>
+        )}
+      </FormTableRow>
+      {curNav === "menu" && (
+        <FormTableRow label={t("Menu key")}>
+          {control => <input {...control} type="text" maxLength={48} spellCheck={false} value={curMenu} onChange={e => setCurMenu(e.target.value)} />}
+        </FormTableRow>
+      )}
+    </>
+  );
 
   return (
     <div className="ps-settings-screen">
@@ -366,6 +440,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                                   </div>
                                 )}
                               </FormTableRow>
+                              {lookFields(editLayout, setEditLayout, editTokenSet, setEditTokenSet, editNavigation, setEditNavigation, editMenuKey, setEditMenuKey)}
                             </FormTable>
                             <FormActions>
                               <button type="button" className="rc-btn rc-btn-primary" disabled={busy || !editName.trim()} onClick={() => void saveEdit(g)}>{t("Save changes")}</button>
@@ -461,6 +536,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                 </div>
               )}
             </FormTableRow>
+            {lookFields(layout, setLayout, tokenSet, setTokenSet, navigation, setNavigation, menuKey, setMenuKey)}
           </FormTable>
           <FormActions>
             <button type="submit" className="rc-btn rc-btn-primary" disabled={busy || !name.trim() || !key.trim() || !address.trim()}>

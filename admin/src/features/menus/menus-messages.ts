@@ -156,4 +156,7 @@ export const menusMessages = defineMessages("features/menus/menus-messages", [
   "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.",
   "Save changes",
   "Primary menu",
+  "Viewing menus for garden: {name}",
+  "Inherited from {garden} ({menu})",
+  "Inherit ({menu})",
 ]);

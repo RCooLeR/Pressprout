@@ -18,7 +18,7 @@ import {menuLabel, menusPath} from "./menus-addresses";
 // ?menu=<key> picks the menu; ?action=create (with ?location=<key> to preselect a display
 // location) opens the form. Without either, the first saved menu opens, as in WordPress.
 
-function useLocaleMenus(locale: string) {
+function useLocaleMenus(locale: string, garden: string) {
   const [menus, setMenus] = useState<MenuSummary[]>();
   const [locations, setLocations] = useState<MenuLocations>();
   const [problem, setProblem] = useState("");
@@ -26,17 +26,18 @@ function useLocaleMenus(locale: string) {
   useEffect(() => {
     const request = new AbortController();
     setProblem("");
-    Promise.all([loadMenus(locale, request.signal), loadLocations(locale, request.signal)]).then(([menus, locations]) => {
+    Promise.all([loadMenus(locale, request.signal, garden), loadLocations(locale, request.signal, garden)]).then(([menus, locations]) => {
       setMenus(menus);
       setLocations(locations);
     }, error => { if (!request.signal.aborted) setProblem(errorText(error)); });
     return () => request.abort();
-  }, [locale, revision]);
+  }, [locale, garden, revision]);
   const reload = useCallback(() => setRevision(previous => previous + 1), []);
   return {menus, locations, setLocations, problem, reload};
 }
 
-export function MenuEditScreen({locale, location, types, onDirty, onBusy}: {
+export function MenuEditScreen({garden = "", locale, location, types, onDirty, onBusy}: {
+  garden?: string;
   locale: string;
   location: DeskLocation;
   types: readonly ContentType[];
@@ -45,7 +46,7 @@ export function MenuEditScreen({locale, location, types, onDirty, onBusy}: {
 }) {
   const t = useMessages(menusMessages);
   const labels = useAdminPatternLabels();
-  const {menus, locations, setLocations, problem, reload} = useLocaleMenus(locale);
+  const {menus, locations, setLocations, problem, reload} = useLocaleMenus(locale, garden);
   const requested = location.query.get("menu") ?? "";
   const creating = location.query.get("action") === "create";
   const [choice, setChoice] = useState(requested);
@@ -62,7 +63,7 @@ export function MenuEditScreen({locale, location, types, onDirty, onBusy}: {
   }
   const current = creating ? "" : validMenuKey(requested) ? requested : menus[0]?.key ?? "";
   const showForm = creating || !current;
-  const hrefFor = (values: Record<string, string>) => deskHref(menusPath, {locale, ...values});
+  const hrefFor = (values: Record<string, string>) => deskHref(menusPath, {locale, ...(garden ? {garden} : {}), ...values});
 
   return <>
     {notice && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setNotice("")}><p>{notice}</p></Notice>}
@@ -81,10 +82,10 @@ export function MenuEditScreen({locale, location, types, onDirty, onBusy}: {
       </> : <span className="ps-menus-manage-hint">{t("This language has no menus yet. Create the first one below.")}</span>}
     </form>
     {showForm
-      ? <MenuCreate locale={locale} menus={menus} locations={locations} types={types} preselected={location.query.get("location") ?? ""}
+      ? <MenuCreate garden={garden} locale={locale} menus={menus} locations={locations} types={types} preselected={location.query.get("location") ?? ""}
         cancelHref={menus.length ? hrefFor({menu: current || menus[0].key}) : ""} onDirty={onDirty} onBusy={onBusy}
         onCreated={(key, chosen, message) => { setCreated({key, chosen}); setNotice(message); reload(); navigate(hrefFor({menu: key}), {replace: true, force: true}); }}/>
-      : <MenuEditor key={`${locale}/${current}`} locale={locale} menuKey={current} locations={locations} types={types}
+      : <MenuEditor key={`${garden}/${locale}/${current}`} garden={garden} locale={locale} menuKey={current} locations={locations} types={types}
         onDirty={onDirty} onBusy={onBusy}
         initialLocations={created?.key === current ? created.chosen : undefined} onAssigned={setLocations}
         onSaved={message => { setNotice(message); reload(); }}
