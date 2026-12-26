@@ -25,12 +25,14 @@ type mediaChunk struct {
 	Digest   string    `json:"sha256"`
 	Offset   *int64    `json:"offset"`
 	Data     string    `json:"data_base64"`
+	GardenID uuid.UUID `json:"garden_id"`
+	Garden   string    `json:"garden"`
 }
 
 func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 	server.AddTool(&mcp.Tool{
 		Name:        "upload_media_chunk",
-		Description: "Upload a local file up to 128 MiB in order. Choose a new upload_id UUID. Repeat it, name, total_bytes and full-file SHA-256 on each call. Start at offset 0, use next_offset, and encode each part separately (up to 2 MiB decoded). The final call returns complete=true and version_id.",
+		Description: "Upload a local file up to 128 MiB in order to a garden's media library. Choose a new upload_id UUID. Repeat it, name, total_bytes, full-file SHA-256, and optional garden_id (or garden, see list_gardens) on each call. Start at offset 0, use next_offset, and encode each part separately (up to 2 MiB decoded). The final call returns complete=true and version_id.",
 		InputSchema: objectSchema(map[string]any{
 			"upload_id":   map[string]any{"type": "string", "format": "uuid"},
 			"name":        map[string]any{"type": "string", "maxLength": 255},
@@ -38,6 +40,8 @@ func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 			"sha256":      map[string]any{"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
 			"offset":      map[string]any{"type": "integer", "minimum": 0},
 			"data_base64": map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": base64.StdEncoding.EncodedLen(maxUploadBytes)},
+			"garden_id":   map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
+			"garden":      map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
 		}, "upload_id", "name", "total_bytes", "sha256", "offset", "data_base64"),
 		Annotations: &mcp.ToolAnnotations{OpenWorldHint: new(false)},
 	}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -53,9 +57,9 @@ func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 		if err != nil || len(data) == 0 || len(data) > maxUploadBytes || int64(len(data)) > in.Total-*in.Offset {
 			return toolFailure("Each part must contain 1 to 2097152 bytes and fit within total_bytes."), nil
 		}
-		actor, err := s.mediaActor(ctx, c)
-		if err != nil {
-			return toolFailure("The media library is unavailable to this connection."), nil
+		actor, targetGarden, msg := s.resolveMediaUploadTarget(ctx, c, in.GardenID, in.Garden)
+		if msg != "" {
+			return toolFailure(msg), nil
 		}
 		root, err := os.OpenRoot(s.PrivateFilesDir)
 		if err != nil {
@@ -63,7 +67,7 @@ func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 		}
 		defer root.Close()
 		// Use the existing staging namespace so abandoned uploads are pruned.
-		key := fmt.Sprintf("%s/%s/%d/%s/%s", actor, in.UploadID, in.Total, strings.ToLower(in.Digest), in.Name)
+		key := fmt.Sprintf("%s/%s/%s/%d/%s/%s", actor, targetGarden, in.UploadID, in.Total, strings.ToLower(in.Digest), in.Name)
 		stage := ".upload-" + uuid.NewHash(sha256.New(), s.Site, []byte(key), 8).String()
 		next, ready, err := s.stageMediaChunk(root, stage, *in.Offset, in.Total, data)
 		if errors.Is(err, storage.ErrConflict) {
@@ -81,7 +85,7 @@ func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 			return toolFailure("The completed staging file is unavailable."), nil
 		}
 		defer file.Close()
-		version, err := downloads.Import(ctx, s.PrivateFilesDir, s.Store, s.Site, uuid.Nil, in.Name, in.Digest, file)
+		version, err := downloads.ImportToGarden(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, in.Name, in.Digest, file)
 		if err != nil {
 			return toolFailure("Could not confirm file import. Check the full SHA-256 and listMedia before restarting."), nil
 		}

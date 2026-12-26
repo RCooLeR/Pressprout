@@ -910,7 +910,7 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
             listAnalyticsReferrers listAnalyticsSearches listArticleFilters listArticles listEditorialReviews
             listEditorialSEODrafts listFormSubmissions listGrantCapabilities listManagedUserRoles
             listManagedUsers listMedia listMediaMonths listMediaSelections listPrefixRedirects
-            listSiteRedirects list_audit_log list_diagnostic_traces list_not_found_report list_option_pages
+            listSiteRedirects list_audit_log list_diagnostic_traces list_gardens list_not_found_report list_option_pages
             list_quality_queue list_queue_jobs list_recent_edits list_site_sections list_theme_releases
             list_webhooks`) {
 			t.Run(name, func(t *testing.T) { mcpWorkflow{t, cs}.call(name, nil) })

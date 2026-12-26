@@ -60,13 +60,13 @@ func (s *Server) registerNotFoundReport(server toolRegistrar, c caller, grant ca
 			if in.Limit < 1 || in.Limit > 200 {
 				return toolFailure("limit must be between 1 and 200."), nil
 			}
-			hostID, err := s.resolveGarden(ctx, in.Garden)
-			if err != nil {
-				return toolFailure("Garden not found."), nil
-			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapSEO, s.gardenPlace(hostID)) || !s.Store.ModuleOn(ctx, builtinmodules.Analytics) {
+			if err != nil || !s.Store.ModuleOn(ctx, builtinmodules.Analytics) {
 				return toolFailure("The 404 report requires an SEO grant covering this garden and the analytics module."), nil
+			}
+			hostID, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapSEO, uuid.Nil, in.Garden, "The 404 report requires an SEO grant covering this garden and the analytics module.")
+			if msg != "" {
+				return toolFailure(msg), nil
 			}
 			setting, err := s.Store.GetAnalyticsSetting(ctx, s.Site)
 			if err != nil {
@@ -297,13 +297,13 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 			if !storage.ValidArticleRedirectStatus(in.Status) {
 				return toolFailure("Choose status 301, 302, 307, or 308."), nil
 			}
-			hostID, err := s.resolveGarden(ctx, in.Garden)
-			if err != nil {
-				return toolFailure("Garden not found."), nil
-			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapSEO, s.gardenPlace(hostID)) || !live.CanMutatePublic() {
+			if err != nil || !live.CanMutatePublic() {
 				return toolFailure("Prefix redirects require an SEO OAuth grant covering this garden."), nil
+			}
+			hostID, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapSEO, uuid.Nil, in.Garden, "Prefix redirects require an SEO OAuth grant covering this garden.")
+			if msg != "" {
+				return toolFailure(msg), nil
 			}
 			rule, err := s.Store.SetPatternRedirect(ctx, s.Site, hostID, in.ExpectedVersion, storage.PatternRedirect{
 				Source: in.Source, Target: in.Target, Status: in.Status,
@@ -337,13 +337,13 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 			if !ok || in.Source == "" || in.ExpectedVersion < 1 {
 				return toolFailure("Provide source and expected_version >= 1."), nil
 			}
-			hostID, err := s.resolveGarden(ctx, in.Garden)
-			if err != nil {
-				return toolFailure("Garden not found."), nil
-			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapSEO, s.gardenPlace(hostID)) || !live.CanMutatePublic() {
+			if err != nil || !live.CanMutatePublic() {
 				return toolFailure("Prefix redirects require an SEO OAuth grant covering this garden."), nil
+			}
+			hostID, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapSEO, uuid.Nil, in.Garden, "Prefix redirects require an SEO OAuth grant covering this garden.")
+			if msg != "" {
+				return toolFailure(msg), nil
 			}
 			if err := s.Store.RemovePatternRedirect(ctx, s.Site, hostID, in.Source, in.ExpectedVersion); err != nil {
 				return toolFailure("Could not remove prefix redirect (verify source and expected_version)."), nil

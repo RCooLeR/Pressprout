@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/RCooLeR/Pressprout/internal/contentservice"
@@ -18,7 +19,7 @@ func taxonomyInputFields() (map[string]any, []string) {
 	return map[string]any{
 		"locale":    map[string]any{"type": "string", "maxLength": 35},
 		"kind":      map[string]any{"type": "string", "enum": []string{"category", "tag"}},
-		"garden_id": map[string]any{"type": "string", "format": "uuid"},
+		"garden_id": map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden for this locale."},
 		"after":     map[string]any{"type": "string", "format": "uuid"},
 		"limit":     map[string]any{"type": "integer", "minimum": 1},
 		"counts":    map[string]any{"type": "boolean", "description": "Published site-wide counts require an unrestricted site operator."},
@@ -76,10 +77,23 @@ func (s *Server) taxonomyTool(ctx context.Context, remote caller, req *mcp.CallT
 	if err != nil {
 		return toolFailure("Invalid taxonomy arguments."), nil
 	}
+	parsed, err := contentservice.ParseTaxonomyQuery(raw)
+	if err != nil {
+		return toolFailure("Invalid taxonomy arguments."), nil
+	}
 	service := contentservice.Service{Store: s.Store, HostID: s.HostID}
+	if parsed.GardenID == uuid.Nil {
+		if live, gErr := s.readCallerGrant(ctx, remote); gErr == nil {
+			resolved, msg := s.resolveTaxonomyGarden(ctx, live.Access, parsed.Locale)
+			if msg != "" {
+				return toolFailure(msg), nil
+			}
+			service.GardenID = resolved
+		}
+	}
 	result, err := service.Taxonomy(ctx, authority, raw)
 	if err != nil {
-		return toolFailure("Taxonomy terms are unavailable."), nil
+		return toolFailure("Taxonomy terms are unavailable for this garden and locale. Check list_gardens and pass garden_id."), nil
 	}
 	body, err := service.EncodeTaxonomy(ctx, result)
 	if err != nil {

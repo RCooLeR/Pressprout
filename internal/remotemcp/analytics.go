@@ -567,6 +567,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			return s.analyticsTool(ctx, remote, route.ID, req)
 		})
 	}
+	s.registerGardenTools(catalog, remote, grant)
 	if profile.includesEditorial() {
 		s.registerAgentTools(catalog, remote, operations, mediaAllowed, modules)
 		s.registerMediaWorkflowTools(catalog, remote, grant)

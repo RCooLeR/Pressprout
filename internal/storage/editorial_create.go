@@ -174,7 +174,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		status := ContentStatus{ContentID: snap.ContentID, TypeID: snap.TypeID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
+		status := ContentStatus{ContentID: snap.ContentID, GardenID: release.garden, TypeID: snap.TypeID, OwnerID: actor, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
 		result = DraftCreationResult{Status: status, Snapshot: snap, RetainedFields: active, ActiveFields: active, Release: release}
 		return nil
 	})

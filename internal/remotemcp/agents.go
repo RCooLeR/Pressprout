@@ -414,12 +414,18 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 	if mediaAllowed && s.PrivateFilesDir != "" {
 		s.registerChunkUpload(server, c)
 		uploadSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "data_base64"}, "properties": map[string]any{
-			"name": map[string]any{"type": "string", "maxLength": 255}, "data_base64": map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": base64.StdEncoding.EncodedLen(maxUploadBytes)}}}
-		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to the media library as a new private file. Use upload_media_chunk for larger files. Returns its version_id for use as a cover or inline image in a draft.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			"name":        map[string]any{"type": "string", "maxLength": 255},
+			"data_base64": map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": base64.StdEncoding.EncodedLen(maxUploadBytes)},
+			"garden_id":   map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
+			"garden":      map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
+		}}
+		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to a garden's media library as a new private file. Use upload_media_chunk for larger files. When your account covers one garden it is selected automatically; pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id for use as a cover or inline image in a draft.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
-				Name string `json:"name"`
-				Data string `json:"data_base64"`
-			}](req.Params.Arguments, base64.StdEncoding.EncodedLen(maxUploadBytes)+1024)
+				Name     string    `json:"name"`
+				Data     string    `json:"data_base64"`
+				GardenID uuid.UUID `json:"garden_id"`
+				Garden   string    `json:"garden"`
+			}](req.Params.Arguments, base64.StdEncoding.EncodedLen(maxUploadBytes)+2048)
 			if !ok || !validFileName(in.Name) {
 				return toolFailure("Invalid tool arguments."), nil
 			}
@@ -430,14 +436,20 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			if len(data) == 0 {
 				return toolFailure("The file is empty."), nil
 			}
-			return s.storeMedia(ctx, c, in.Name, bytes.NewReader(data))
+			return s.storeMediaInGarden(ctx, c, in.GardenID, in.Garden, in.Name, bytes.NewReader(data))
 		})
 		importSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"url"}, "properties": map[string]any{
-			"url": map[string]any{"type": "string", "format": "uri", "maxLength": 2048}, "name": map[string]any{"type": "string", "maxLength": 255}}}
-		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into the media library as a new private file. The whole file must arrive within 20 seconds; use upload_media_chunk for a slow file already available locally. Private network addresses and redirects are refused. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			"url":       map[string]any{"type": "string", "format": "uri", "maxLength": 2048},
+			"name":      map[string]any{"type": "string", "maxLength": 255},
+			"garden_id": map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
+			"garden":    map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
+		}}
+		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into a garden's media library as a new private file. The whole file must arrive within 20 seconds; use upload_media_chunk for a slow file already available locally. Private network addresses and redirects are refused. Pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
-				URL  string `json:"url"`
-				Name string `json:"name"`
+				URL      string    `json:"url"`
+				Name     string    `json:"name"`
+				GardenID uuid.UUID `json:"garden_id"`
+				Garden   string    `json:"garden"`
 			}](req.Params.Arguments, 4096)
 			if !ok {
 				return toolFailure("Invalid tool arguments."), nil
@@ -453,6 +465,10 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			if !validFileName(name) {
 				return toolFailure("Give the file a name without directory separators."), nil
 			}
+			// Verify target garden and media grant before fetching the remote URL.
+			if _, _, msg := s.resolveMediaUploadTarget(ctx, c, in.GardenID, in.Garden); msg != "" {
+				return toolFailure(msg), nil
+			}
 			fetchCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
 			response, err := openPublic(fetchCtx, s.MediaImportClient, u.String(), downloads.MaxFileBytes, "*/*")
@@ -460,7 +476,7 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 				return toolFailure("The address could not be fetched: it must be public, answer 200 without a redirect and stay within 128 MiB."), nil
 			}
 			defer response.Body.Close()
-			return s.storeMedia(ctx, c, name, response.Body)
+			return s.storeMediaInGarden(ctx, c, in.GardenID, in.Garden, name, response.Body)
 		})
 	}
 	if mediaAllowed && s.ImageGeneration != nil && modules.On(builtinmodules.ImageGeneration) {
@@ -574,11 +590,28 @@ func hasName(names []string, name string) bool {
 	return false
 }
 
-func (s *Server) storeMedia(ctx context.Context, c caller, name string, data io.Reader) (*mcp.CallToolResult, error) {
-	if _, err := s.mediaActor(ctx, c); err != nil {
-		return toolFailure("The media library is unavailable to this connection."), nil
+func (s *Server) resolveMediaUploadTarget(ctx context.Context, c caller, gardenID uuid.UUID, rawGarden string) (uuid.UUID, uuid.UUID, string) {
+	live, err := s.readCallerGrant(ctx, c)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, "The media library is unavailable to this connection."
 	}
-	version, err := downloads.Import(ctx, s.PrivateFilesDir, s.Store, s.Site, uuid.Nil, name, "", data)
+	targetGarden, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapMedia, gardenID, rawGarden, "The media library is unavailable to this connection.")
+	if msg != "" {
+		return uuid.Nil, uuid.Nil, msg
+	}
+	return live.ActorID, targetGarden, ""
+}
+
+func (s *Server) storeMedia(ctx context.Context, c caller, name string, data io.Reader) (*mcp.CallToolResult, error) {
+	return s.storeMediaInGarden(ctx, c, uuid.Nil, "", name, data)
+}
+
+func (s *Server) storeMediaInGarden(ctx context.Context, c caller, gardenID uuid.UUID, rawGarden, name string, data io.Reader) (*mcp.CallToolResult, error) {
+	_, targetGarden, msg := s.resolveMediaUploadTarget(ctx, c, gardenID, rawGarden)
+	if msg != "" {
+		return toolFailure(msg), nil
+	}
+	version, err := downloads.ImportToGarden(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, name, "", data)
 	if errors.Is(err, downloads.ErrEmptyFile) {
 		return toolFailure("The file is empty."), nil
 	}

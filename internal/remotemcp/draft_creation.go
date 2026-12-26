@@ -14,9 +14,10 @@ import (
 
 func draftCreationInputFields() (map[string]any, []string) {
 	return map[string]any{
-		"type_id": map[string]any{"type": "string", "format": "uuid"},
-		"locale":  map[string]any{"type": "string"},
-		"title":   map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"},
+		"garden_id": map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens (defaults to the main garden) or exactly one garden (selected automatically)."},
+		"type_id":   map[string]any{"type": "string", "format": "uuid"},
+		"locale":    map[string]any{"type": "string"},
+		"title":     map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"},
 		"body":                      map[string]any{"description": "Native editor document. Omit it, or send [], for an empty draft."},
 		"values":                    map[string]any{"type": []string{"array", "null"}, "description": "New custom fields use field_id from typeSchema, kind, state (usually scalar) and the matching typed value e.g. text_value or integer_value. Omit value_id to allocate one. Omit all ordinals to use array order, or give siblings distinct zero-based ordinals.", "items": map[string]any{"type": "object", "required": []string{"field_id", "kind", "state"}}},
 		"term_ids":                  map[string]any{"type": []string{"array", "null"}, "items": map[string]any{"type": "string"}},
@@ -98,6 +99,19 @@ func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.Ca
 	if err != nil {
 		return jsonDecodeProblem(err, "Invalid draft creation arguments.").result(), nil
 	}
+	if in.GardenID == uuid.Nil {
+		if canonLocale, locErr := storage.CanonicalLocale(in.Locale); locErr == nil && in.TypeID != uuid.Nil {
+			if live, gErr := s.readCallerGrant(ctx, remote); gErr == nil {
+				resolvedGarden, msg := s.resolveDraftGarden(ctx, live.Access, canonLocale, in.TypeID)
+				if msg != "" {
+					return toolFailure(msg), nil
+				}
+				if resolvedGarden != uuid.Nil {
+					in.GardenID = resolvedGarden
+				}
+			}
+		}
+	}
 	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
 	result, err := service.Create(ctx, authority, in)
 	if err != nil {
@@ -130,7 +144,7 @@ func draftCreationErrorMessage(err error) string {
 	case errors.Is(err, storage.ErrMediaReferenceUnavailable):
 		return "A referenced image is unavailable to you; check featured_image_version_id and the images in values and body (listMedia)."
 	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrNotFound):
-		return "You cannot create drafts of this type in this language: check type_id (listTypes) and locale against your role."
+		return "You cannot create drafts of this type in this language and garden: check garden_id (list_gardens), type_id (listTypes), and locale against your role."
 	case errors.Is(err, storage.ErrInvalid):
 		return "The draft creation input is invalid: check type_id (listTypes), locale, title, slug (lowercase words joined by hyphens), body (a native editor document; omit it for an empty draft), values (typeSchema), term_ids (listTaxonomyTerms) and module_overrides."
 	}
