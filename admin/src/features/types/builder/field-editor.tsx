@@ -152,7 +152,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
         <div className="ps-fg-inline">
           <label>{t("Kind")}<select aria-label={t("Kind")} value={field.kind} disabled={fixed} onChange={event => patch({kind: event.target.value, layout: undefined,
             min_rows: undefined, max_rows: undefined, layout_min_rows: undefined, layout_max_rows: undefined, max_length: undefined, text_editor: undefined,
-            editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, fallback_default_locale: undefined, choices: undefined,
+            editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, fallback_default_locale: undefined, target_types: undefined, min_value: undefined, max_value: undefined, choices: undefined,
             choice_list: undefined, one_layout: undefined, presentation: presentation.width ? {width: presentation.width} : undefined,
             public: event.target.value === "reference" ? undefined : field.public,
             visibility: event.target.value === "reference" ? undefined : field.visibility})}>
@@ -170,10 +170,10 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
             onChange={event => {
               const mode = event.target.value;
               if (mode === "article_list" || mode === "image_list") {
-                patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, fallback_default_locale: mode === "article_list" ? field.fallback_default_locale : undefined, public: undefined, visibility: undefined});
+                patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, fallback_default_locale: mode === "article_list" ? field.fallback_default_locale : undefined, target_types: mode === "article_list" ? field.target_types : undefined, public: undefined, visibility: undefined});
               } else {
                 patch({reference_editor: mode === "article" || mode === "image" || mode === "file" || mode === "video" ? mode : undefined,
-                  reference_list: undefined, fallback_default_locale: mode === "article" ? field.fallback_default_locale : undefined, min_rows: undefined, max_rows: undefined, public: undefined, visibility: undefined});
+                  reference_list: undefined, fallback_default_locale: mode === "article" ? field.fallback_default_locale : undefined, target_types: mode === "article" ? field.target_types : undefined, min_rows: undefined, max_rows: undefined, public: undefined, visibility: undefined});
               }
             }}>
             <option value="">{t("UUID")}</option><option value="article">{t("Article picker")}</option>
@@ -201,6 +201,21 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     {field.kind === "text" && !message && <SettingRow label={t("Max length")}>
       <input type="number" min={0} value={field.max_length || ""} disabled={locked || existing} aria-label={t("Max length")}
         onChange={event => patch({max_length: Number(event.target.value) || undefined})}/>
+    </SettingRow>}
+    {(field.kind === "integer" || field.kind === "decimal") && presentation.control !== "range" && <SettingRow label={tt("Numeric bounds")} hint={existing ? tt("Saved bounds can only be widened or cleared.") : undefined}>
+      <div className="ps-fg-inline">
+        <label>{tt("Minimum")}<input inputMode="decimal" value={field.min_value ?? ""} disabled={locked} size={8}
+          onChange={event => patch({min_value: event.target.value.trim() || undefined})}/></label>
+        <label>{tt("Maximum")}<input inputMode="decimal" value={field.max_value ?? ""} disabled={locked} size={8}
+          onChange={event => patch({max_value: event.target.value.trim() || undefined})}/></label>
+      </div>
+    </SettingRow>}
+    {field.kind === "reference" && field.reference_editor === "article" && <SettingRow label={tt("Target content types")} hint={tt("Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.")}>
+      <input value={(field.target_types ?? []).join(", ")} disabled={locked} aria-label={tt("Target content types")}
+        onChange={event => {
+          const parsed = event.target.value.split(",").map(s => s.trim()).filter(Boolean);
+          patch({target_types: parsed.length ? parsed : undefined});
+        }}/>
     </SettingRow>}
     {(field.kind === "container" || field.reference_list) && <SettingRow label={tt("Rows")}>
       <div className="ps-fg-inline">

@@ -5728,7 +5728,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "两位编辑都更改了标题。保留您的编辑将替换“{title}”。",
     "Author credits": "作者署名",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "请按显示顺序输入姓名，每行一个。公开署名与文章所有者相互独立。",
-    "Add author credits": "添加作者署名"
+    "Add author credits": "添加作者署名",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "添加角色",
@@ -6320,7 +6324,8 @@
     "Text changes from the selected revision": "相对于选定修订版的文本更改",
     "Block {number}": "区块 {number}",
     "Removed": "已移除",
-    "Added": "已添加"
+    "Added": "已添加",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "预览图像",

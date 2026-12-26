@@ -2,7 +2,7 @@ import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {api, errorText, writeJSON} from "./api";
-import type {Article, WordPressAttribution} from "./api";
+import type {Article, Field, WordPressAttribution} from "./api";
 import {referenceID, useReferenceSummaries} from "./reference-picker";
 import {blockText, object} from "./features/editor/blocks/block-model";
 import {formatDeskDateTime} from "./desk-time";
@@ -14,6 +14,7 @@ const messages = defineMessages("history", [
   "Saved draft shared edition",
   "The shared editions differ.",
   "Text changes from the selected revision",
+  "Custom field changes from the selected revision",
   "Block {number}",
   "Removed",
   "Added",
@@ -108,7 +109,7 @@ interface Revision extends RevisionSummary {
 interface RevisionPage {items: RevisionSummary[]; next?: number;}
 
 interface HistoryProps {
-  article: Article; blocked: boolean; canRestore: boolean; layoutName: (key?: string) => string; restore: (revision: number) => void;
+  article: Article; fields?: readonly Field[]; blocked: boolean; canRestore: boolean; layoutName: (key?: string) => string; restore: (revision: number) => void;
   referenceScope: string;
 }
 
@@ -138,7 +139,7 @@ export function useRevision(base: string, revision?: number) {
     retry: () => {setResult(undefined); setAttempt(previous => previous + 1);}};
 }
 
-function RevisionComparison({article, blocked, canRestore, layoutName, referenceScope, restore}: HistoryProps) {
+function RevisionComparison({article, fields, blocked, canRestore, layoutName, referenceScope, restore}: HistoryProps) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
   const [page, setPage] = useState<RevisionPage>({items: []});
@@ -253,6 +254,7 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
         {media.failed && <button type="button" onClick={media.retry}>{t("Retry revision image details")}</button>}
         <CompareJSON label={t("Assigned term IDs")} earlier={[...(first.detail.term_ids ?? [])].sort()} other={[...(comparison.term_ids ?? [])].sort()} historical={!!compared} />
         <BodyChanges earlier={first.detail.body} other={comparison.body}/>
+        <FieldChanges earlier={first.detail.values} other={comparison.values} fields={fields}/>
         <CompareJSON label={t("Article body")} earlier={first.detail.body} other={comparison.body} historical={!!compared} />
         <CompareJSON label={t("Custom field values")} earlier={first.detail.values ?? []} other={comparison.values ?? []} historical={!!compared} />
         {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label={t("Module projection overrides")}
@@ -309,6 +311,105 @@ function BodyChanges({earlier, other}: {earlier: unknown; other: unknown}) {
     <h3>{t("Text changes from the selected revision")}</h3>
     {changes.map(change => <details key={change.id}>
       <summary>{t("Block {number}", {number:String(change.number)})}</summary>
+      {change.removed && <p><strong>{t("Removed")}</strong> <del>{change.removed}</del></p>}
+      {change.added && <p><strong>{t("Added")}</strong> <ins>{change.added}</ins></p>}
+    </details>)}
+  </section>;
+}
+
+interface StoredFieldValue {
+  value_id?: string;
+  field_id?: string;
+  parent_value_id?: string;
+  ordinal?: number;
+  state?: string;
+  kind?: string;
+  layout?: string;
+  text_value?: string;
+  integer_value?: unknown;
+  decimal_value?: string;
+  boolean_value?: boolean;
+  date_value?: string;
+  instant_value?: string;
+  reference_value?: string;
+  json_value?: unknown;
+  currency?: string;
+}
+
+function readableFieldValue(v: StoredFieldValue | undefined): string {
+  if (!v || v.state === "null") return "";
+  if (typeof v.text_value === "string") {
+    return v.text_value.includes("<") && v.text_value.includes(">")
+      ? v.text_value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : v.text_value;
+  }
+  if (v.integer_value !== undefined) return String(v.integer_value);
+  if (v.decimal_value !== undefined) return v.currency ? `${v.decimal_value} ${v.currency}` : String(v.decimal_value);
+  if (typeof v.boolean_value === "boolean") return v.boolean_value ? "true" : "false";
+  if (typeof v.date_value === "string") return v.date_value;
+  if (typeof v.instant_value === "string") return v.instant_value;
+  if (typeof v.reference_value === "string") return v.reference_value;
+  if (v.json_value !== undefined) return writeJSON(v.json_value, false);
+  return "";
+}
+
+function indexReadableFields(raw: unknown, fieldDefs: ReadonlyMap<string, Field>) {
+  const list = Array.isArray(raw) ? raw as StoredFieldValue[] : [];
+  const byValueID = new Map<string, StoredFieldValue>();
+  const rowIndex = new Map<string, number>();
+  const siblingCounts = new Map<string, number>();
+  for (const v of list) {
+    if (v?.value_id) byValueID.set(v.value_id, v);
+    if (v?.state === "container" && v.value_id) {
+      const bucket = `${v.parent_value_id ?? "root"}:${v.field_id ?? ""}`;
+      const n = (siblingCounts.get(bucket) ?? 0) + 1;
+      siblingCounts.set(bucket, n);
+      rowIndex.set(v.value_id, n);
+    }
+  }
+  const pathOf = (v: StoredFieldValue): string => {
+    const parts: string[] = [];
+    let cur: StoredFieldValue | undefined = v;
+    const seen = new Set<string>();
+    while (cur && parts.length < 10) {
+      const def = cur.field_id ? fieldDefs.get(cur.field_id) : undefined;
+      const base = def?.label || def?.key || cur.layout || cur.field_id?.slice(0, 8) || "Field";
+      const idx = cur.state === "container" && cur.value_id ? rowIndex.get(cur.value_id) : undefined;
+      parts.unshift(idx && idx > 1 ? `${base} #${idx}` : base);
+      if (!cur.parent_value_id || seen.has(cur.parent_value_id)) break;
+      seen.add(cur.parent_value_id);
+      cur = byValueID.get(cur.parent_value_id);
+    }
+    return parts.join(" → ");
+  };
+  const out = new Map<string, {label: string; text: string}>();
+  for (const v of list) {
+    if (!v || v.state === "container" || !v.value_id) continue;
+    out.set(v.value_id, {label: pathOf(v), text: readableFieldValue(v)});
+  }
+  return out;
+}
+
+export function diffReadableFields(earlier: unknown, other: unknown, fields?: readonly Field[]) {
+  const fieldDefs = new Map((fields ?? []).map(f => [f.id, f]));
+  const before = indexReadableFields(earlier, fieldDefs);
+  const after = indexReadableFields(other, fieldDefs);
+  return [...new Set([...before.keys(), ...after.keys()])].flatMap(id => {
+    const left = before.get(id), right = after.get(id);
+    if ((left?.text ?? "") === (right?.text ?? "")) return [];
+    const diff = changedText(left?.text ?? "", right?.text ?? "");
+    return diff.removed || diff.added ? [{id, label: right?.label ?? left?.label ?? id, ...diff}] : [];
+  });
+}
+
+function FieldChanges({earlier, other, fields}: {earlier: unknown; other: unknown; fields?: readonly Field[]}) {
+  const t = useMessages(messages);
+  const changes = useMemo(() => diffReadableFields(earlier, other, fields), [earlier, other, fields]);
+  if (!changes.length) return null;
+  return <section>
+    <h3>{t("Custom field changes from the selected revision")}</h3>
+    {changes.map(change => <details key={change.id} open={changes.length <= 6}>
+      <summary>{change.label}</summary>
       {change.removed && <p><strong>{t("Removed")}</strong> <del>{change.removed}</del></p>}
       {change.added && <p><strong>{t("Added")}</strong> <ins>{change.added}</ins></p>}
     </details>)}

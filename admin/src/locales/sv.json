@@ -5738,7 +5738,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Båda redaktörerna ändrade titeln. Om du behåller dina ändringar ersätts ”{title}”.",
     "Author credits": "Författaruppgifter",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Ange ett namn per rad i visningsordning. De offentliga författaruppgifterna är oberoende av vem som äger artikeln.",
-    "Add author credits": "Lägg till författaruppgifter"
+    "Add author credits": "Lägg till författaruppgifter",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Lägg till roll",
@@ -6335,7 +6339,8 @@
     "Text changes from the selected revision": "Textändringar från den valda versionen",
     "Block {number}": "Block {number}",
     "Removed": "Borttaget",
-    "Added": "Tillagt"
+    "Added": "Tillagt",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Förhandsvisning av bild",

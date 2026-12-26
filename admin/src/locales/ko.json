@@ -5728,7 +5728,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "두 편집자가 모두 제목을 변경했습니다. 내 수정 사항을 유지하면 ‘{title}’이 대체됩니다.",
     "Author credits": "저자 표기",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "표시할 순서대로 한 줄에 한 명씩 이름을 입력하세요. 공개 저자 정보는 글 소유자와 별도로 관리됩니다.",
-    "Add author credits": "저자 표기 추가"
+    "Add author credits": "저자 표기 추가",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "역할을 추가",
@@ -6320,7 +6324,8 @@
     "Text changes from the selected revision": "선택한 수정본 이후의 텍스트 변경 사항",
     "Block {number}": "블록 {number}",
     "Removed": "삭제됨",
-    "Added": "추가됨"
+    "Added": "추가됨",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview 이미지",

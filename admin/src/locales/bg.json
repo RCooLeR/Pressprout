@@ -5662,7 +5662,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "И двамата редактори са променили заглавието. Ако запазите своите промени, ще замените „{title}“.",
     "Author credits": "Авторски данни",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Въведете по едно име на ред в реда на показване. Този публичен списък с автори е независим от собственика на статията.",
-    "Add author credits": "Добавяне на авторски данни"
+    "Add author credits": "Добавяне на авторски данни",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Добавете роля",
@@ -6259,7 +6263,8 @@
     "Text changes from the selected revision": "Промени в текста от избраната редакция",
     "Block {number}": "Блок {number}",
     "Removed": "Премахнато",
-    "Added": "Добавено"
+    "Added": "Добавено",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Предварително изображение",

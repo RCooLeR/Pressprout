@@ -118,7 +118,7 @@ export function useReferenceSummaries(catalog: ReferenceCatalog, scope: string, 
 }
 
 type Results<T = ReferenceOption> = {items: T[]; next?: string};
-type ArticleFilter = {typeKey: string; locale?: string};
+type ArticleFilter = {typeKey?: string; typeKeys?: readonly string[]; locale?: string};
 
 async function searchReferences(kind: ReferenceEditor, term: string, cursor: string | undefined, signal: AbortSignal,
   publishedOnly: boolean, articleFilter?: ArticleFilter): Promise<Results> {
@@ -126,7 +126,8 @@ async function searchReferences(kind: ReferenceEditor, term: string, cursor: str
   if (kind === "article") {
     if (publishedOnly) params.set("state", "redirect-destinations");
     if (articleFilter) {
-      params.set("type_key", articleFilter.typeKey);
+      if (articleFilter.typeKeys?.length) params.set("type_keys", articleFilter.typeKeys.join(","));
+      else if (articleFilter.typeKey) params.set("type_key", articleFilter.typeKey);
       if (articleFilter.locale) params.set("locale", articleFilter.locale);
     }
     if (term) params.set("q", term);
