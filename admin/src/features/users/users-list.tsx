@@ -174,7 +174,7 @@ export function UsersList({session, location, onBusy, close}: {
     ...order.map(id => ({key: id, label: roleLabel(id), count: held.find(entry => entry.role === id)?.count ?? 0,
       current: role === id, href: deskHref("users", {role: id})})),
   ];
-  const bulkRoles = roleOrder(["admin", "editor", "publisher", "translator", ...custom.roles.map(entry => entry.id)], custom.roles);
+  const bulkRoles = roleOrder(["admin", "editor", "publisher", "translator", "reviewer", "author", "viewer", ...custom.roles.map(entry => entry.id)], custom.roles);
   const numbers = new Intl.NumberFormat(locale);
   const busy = applying || pending;
 

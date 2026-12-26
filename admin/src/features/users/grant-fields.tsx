@@ -87,10 +87,23 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
       const choices = [...baseChoices];
       if (grant.role && !choices.includes(grant.role)) choices.push(grant.role);
       const isAdmin = grant.role === "admin";
+      const isGardenAdmin = grant.role === "garden_admin";
       const isTranslator = grant.role === "translator";
       const rowProblem = problems[index] ?? "";
-      const showGardens = gardens.length > 1 || !grant.all_gardens;
+      const showGardens = isGardenAdmin || gardens.length > 1 || !grant.all_gardens;
       const dateValue = utcEndsAtToDateInput(grant.ends_at, timeZone);
+
+      const gardenSummary = isAdmin || grant.all_gardens
+        ? t("All gardens")
+        : (grant.gardens ?? []).map(gid => gardens.find(g => g.garden_id === gid)?.name ?? gid).join(", ") || t("Selected gardens");
+      const localeSummary = isAdmin || grant.all_locales
+        ? t("All languages")
+        : (grant.locales ?? []).join(", ") || t("Selected languages");
+      const typeSummary = isAdmin || grant.all_types
+        ? t("All content types")
+        : (grant.types ?? []).map(tid => types.find(tp => tp.type_id === tid)?.label ?? tid).join(", ") || t("Selected content types");
+      const summaryParts = [roleLabel(grant.role), gardenSummary, localeSummary, typeSummary];
+      if (!isAdmin && dateValue) summaryParts.push(t("Through {date}", {date: dateValue}));
 
       return <fieldset key={index} className="ps-panel ps-users-grant-card" style={{marginBottom: "1rem", padding: "1rem"}}>
         <legend style={{display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", fontWeight: 600, marginBottom: "0.5rem"}}>
@@ -100,12 +113,18 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
           </button>
         </legend>
         <FormTable>
-          <FormTableRow label={t("Role")} description={isAdmin ? t("Administrators manage the whole site, in every language, garden and content type, with no end date.") : undefined}>
+          <FormTableRow label={t("Role")} description={isAdmin
+            ? t("Administrators manage the whole site, in every language, garden and content type, with no end date.")
+            : isGardenAdmin
+              ? t("Garden admins manage only selected gardens and their child gardens.")
+              : undefined}>
             {control => <select {...control} className="form-select ps-users-role" value={grant.role} disabled={disabled}
               onChange={event => {
                 const nextRole = event.target.value;
                 if (nextRole === "admin") {
                   updateRow(index, {role: "admin", all_gardens: true, all_locales: true, all_types: true});
+                } else if (nextRole === "garden_admin") {
+                  updateRow(index, {...grant, role: nextRole, all_gardens: false, gardens: grant.gardens ?? []});
                 } else if (nextRole === "translator") {
                   updateRow(index, {...grant, role: nextRole, all_locales: false, locales: grant.locales ?? []});
                 } else {
@@ -116,22 +135,24 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
             </select>}
           </FormTableRow>
 
-          {!isAdmin && showGardens && <FormTableRow label={t("Gardens")}
+          {!isAdmin && showGardens && <FormTableRow label={isGardenAdmin ? t("Gardens (required)") : t("Gardens")}
             error={rowProblem === "garden-required" ? t("Select at least one garden.") : undefined}>
             {() => <div className="ps-users-stack">
-              <label className="form-check">
-                <input className="form-check-input" type="radio" name={`ps-grant-gardens-${index}`}
-                  checked={grant.all_gardens} disabled={disabled}
-                  onChange={() => updateRow(index, {...grant, all_gardens: true, gardens: undefined})}/>{" "}
-                {t("All gardens")}
-              </label>
-              <label className="form-check">
-                <input className="form-check-input" type="radio" name={`ps-grant-gardens-${index}`}
-                  checked={!grant.all_gardens} disabled={disabled}
-                  onChange={() => updateRow(index, {...grant, all_gardens: false, gardens: grant.gardens ?? []})}/>{" "}
-                {t("Selected gardens")}
-              </label>
-              {!grant.all_gardens && <div className="ps-users-checklist" style={{marginLeft: "1.5rem", display: "grid", gap: "0.25rem"}}>
+              {!isGardenAdmin && <>
+                <label className="form-check">
+                  <input className="form-check-input" type="radio" name={`ps-grant-gardens-${index}`}
+                    checked={grant.all_gardens} disabled={disabled}
+                    onChange={() => updateRow(index, {...grant, all_gardens: true, gardens: undefined})}/>{" "}
+                  {t("All gardens")}
+                </label>
+                <label className="form-check">
+                  <input className="form-check-input" type="radio" name={`ps-grant-gardens-${index}`}
+                    checked={!grant.all_gardens} disabled={disabled}
+                    onChange={() => updateRow(index, {...grant, all_gardens: false, gardens: grant.gardens ?? []})}/>{" "}
+                  {t("Selected gardens")}
+                </label>
+              </>}
+              {(!grant.all_gardens || isGardenAdmin) && <div className="ps-users-checklist" style={{marginLeft: isGardenAdmin ? undefined : "1.5rem", display: "grid", gap: "0.25rem"}}>
                 {gardens.map(garden => <label key={garden.garden_id} className="form-check" style={{marginLeft: garden.parent_garden_id ? "1rem" : undefined}}>
                   <input className="form-check-input" type="checkbox" disabled={disabled}
                     checked={(grant.gardens ?? []).includes(garden.garden_id)}
@@ -218,6 +239,7 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
             </div>}
           </FormTableRow>}
         </FormTable>
+        <p className="ps-muted" style={{marginTop: "0.5rem", marginBottom: 0}}>{summaryParts.join(" · ")}</p>
       </fieldset>;
     })}
     <p>

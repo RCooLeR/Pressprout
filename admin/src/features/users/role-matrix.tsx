@@ -7,7 +7,7 @@ import {languageCapabilities, roleNameFromLabel, toggleCapability} from "./roles
 import {CapabilityMark} from "./ui/capability-mark";
 import {userLinks, usersMessages} from "./users-messages";
 
-export type RoleScope = "site-wide" | "locale" | "any";
+export type RoleScope = "site-wide" | "locale" | "garden" | "any";
 export interface RoleColumn {id: string; capabilities: string[]; scope: RoleScope; custom?: CustomRole;}
 
 /** A custom role being added or edited in its matrix column. */
@@ -15,7 +15,7 @@ export type RoleDraft =
   | {mode: "new"; label: string; name: string; nameEdited: boolean; capabilities: string[]}
   | {mode: "edit"; role: CustomRole; label: string; capabilities: string[]};
 
-const scopes = {"site-wide": "Whole site only", locale: "One language required", any: "All languages or one language"} as const;
+const scopes = {"site-wide": "Whole site only", locale: "One language required", garden: "Selected gardens only", any: "All languages or one language"} as const;
 
 // The capability × role matrix. Built-in roles are fixed; a custom role's column turns into
 // checkboxes and a label field while it is edited, and a new role gets a column of its own.

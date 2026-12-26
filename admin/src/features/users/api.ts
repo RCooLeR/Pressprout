@@ -14,7 +14,7 @@ export interface ManagedUser extends Grant {
 }
 export interface Page<T> {items: T[]; next?: string;}
 export interface CustomRole {id: string; label: string; capabilities: string[]; version: number;}
-export interface BuiltInRole {id: string; label: string; capabilities: string[]; scope: "site-wide" | "locale" | "any";}
+export interface BuiltInRole {id: string; label: string; capabilities: string[]; scope: "site-wide" | "locale" | "garden" | "any";}
 export interface CapabilityMatrix {capabilities: string[]; roles: BuiltInRole[];}
 export interface RoleCounts {total: number; roles: {role: string; count: number}[];}
 export interface GrantChange {version: number; actor_id: string; changed_at: string; before: Grant; after: Grant;}
@@ -53,6 +53,57 @@ export const listCustomRoles = (after: string, signal?: AbortSignal) =>
 export const readCapabilities = (signal?: AbortSignal) => api<CapabilityMatrix>("/users/capabilities", "GET", undefined, undefined, signal);
 export const listGrantHistory = (id: string, before: string, signal?: AbortSignal) =>
   api<Page<GrantChange>>("/users/" + encodeURIComponent(id) + "/grant-history" + query({limit: 25, before}), "GET", undefined, undefined, signal);
+
+export interface ArticleAccessAction {
+  action: string;
+  allowed: boolean;
+  grant_ordinals?: number[];
+  reason?: string;
+}
+export interface ArticleAccessCheck {
+  user_id: string;
+  username: string;
+  content_id: string;
+  title: string;
+  garden_id: string;
+  locale: string;
+  type_id: string;
+  owner_id: string;
+  published: boolean;
+  trashed: boolean;
+  group_locales: string[];
+  actions: ArticleAccessAction[];
+}
+export interface GardenManagedUser {
+  user_id: string;
+  username: string;
+  display_name?: string;
+  version: number;
+  grants: SiteUserGrant[];
+  has_other_access: boolean;
+}
+export interface GardenAssignableRoles {
+  built_in: string[];
+  custom: CustomRole[];
+}
+export interface CheckAccessArticleOption {
+  content_id: string;
+  title: string;
+  locale: string;
+  type_key: string;
+}
+export const checkUserArticleAccess = (userID: string, contentID: string, signal?: AbortSignal) =>
+  api<ArticleAccessCheck>("/users/" + encodeURIComponent(userID) + "/check-access" + query({content_id: contentID}), "GET", undefined, undefined, signal);
+export const searchCheckAccessArticles = (q: string, signal?: AbortSignal) =>
+  api<Page<CheckAccessArticleOption>>("/content" + query({limit: 20, q: q.trim() || undefined}), "GET", undefined, undefined, signal).then(page => page.items ?? []);
+export const listGardenUsers = (gardenID: string, filter: {search?: string; has_access?: string; after?: string; limit: number}, signal?: AbortSignal) =>
+  api<Page<GardenManagedUser>>("/gardens/" + encodeURIComponent(gardenID) + "/users" + query(filter), "GET", undefined, undefined, signal);
+export const getGardenUser = (gardenID: string, userID: string, signal?: AbortSignal) =>
+  api<GardenManagedUser>("/gardens/" + encodeURIComponent(gardenID) + "/users/" + encodeURIComponent(userID), "GET", undefined, undefined, signal);
+export const setGardenUserGrants = (gardenID: string, user: GardenManagedUser, grants: SiteUserGrant[], signal?: AbortSignal) =>
+  api<GardenManagedUser>("/gardens/" + encodeURIComponent(gardenID) + "/users/" + encodeURIComponent(user.user_id) + "/grants", "PUT", {grants}, user.version, signal);
+export const listGardenAssignableRoles = (gardenID: string, signal?: AbortSignal) =>
+  api<GardenAssignableRoles>("/gardens/" + encodeURIComponent(gardenID) + "/roles", "GET", undefined, undefined, signal);
 export const listNetworkSites = (after: string, signal?: AbortSignal) =>
   api<Page<NetworkSite>>("/network/sites" + query({limit: 100, after}), "GET", undefined, undefined, signal);
 
