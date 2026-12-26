@@ -17,18 +17,18 @@
     "@rcooler/react-admin": "0.4.4",
     "@rcooler/react-ui": "0.4.4",
     "@rcooler/tokens": "0.4.4",
-    "@tiptap/core": "3.35.0",
-    "@tiptap/pm": "3.35.0",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/pm": "3.35.3",
     "bootstrap": "5.3.9",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
-    "playwright": "1.65.1",
-    "sass": "1.108.2",
-    "typescript": "7.0.2"
+    "playwright": "1.66.1",
+    "sass": "1.109.0",
+    "typescript": "7.1.2"
   }
 }
