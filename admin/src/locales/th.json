@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "ส่วนที่ยังต้องตรวจสอบในข้อเสนอจากภายนอกคือ {parts} หากบันทึกตอนนี้จะใช้การเปลี่ยนแปลงเหล่านี้ไม่ได้อีก เลือกบันทึกต่อไปหรือยกเลิกเพื่อกลับไปตรวจสอบ",
     "Only translated fields can be submitted. Check custom field JSON entry": "ส่งได้เฉพาะฟิลด์ที่แปลเท่านั้น โปรดตรวจสอบข้อมูล JSON ของฟิลด์กำหนดเอง",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ที่นี่จะแสดงเฉพาะฟิลด์ที่แปล ฟิลด์ที่คัดลอกจะแก้ไขได้หลังสร้าง ฟิลด์ที่ใช้ร่วมกันจะใช้ฉบับต้นทาง และจะข้ามฟิลด์ที่ยกเว้น",
-    "Visitors will not see this text. It contains formatting that is not supported.": "ผู้เยี่ยมชมจะไม่เห็นข้อความนี้ เนื่องจากมีรูปแบบการจัดหน้าที่ไม่รองรับ"
+    "Visitors will not see this text. It contains formatting that is not supported.": "ผู้เยี่ยมชมจะไม่เห็นข้อความนี้ เนื่องจากมีรูปแบบการจัดหน้าที่ไม่รองรับ",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "โมดูลการกระทํา",
@@ -3282,7 +3287,6 @@
     "Search": "ค้นหา",
     "Search {type}": "ค้นหา {type}",
     "Add to menu": "เพิ่มเมนู",
-    "A menu holds up to 100 items.": "เมนูสามารถเก็บได้ถึง 100 รายการ",
     "Draft": "ฉบับร่าง",
     "(no title)": "(ไม่มีชื่อ)",
     "Could not load these articles.": "ไม่สามารถโหลดบทความเหล่านี้",
@@ -3398,7 +3402,12 @@
     "Fall back to default language when untranslated": "ใช้ภาษาเริ่มต้นแทนเมื่อยังไม่ได้แปล",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "เมนูสามารถเก็บได้ถึง 300 รายการ",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "ภาพรวม",

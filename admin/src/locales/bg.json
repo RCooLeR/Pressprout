@@ -564,7 +564,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Остава да прегледате следното от външното предложение: {parts}. След запазване промените вече няма да са достъпни. Запазете въпреки това или откажете, за да се върнете към прегледа.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Може да изпратите само преводими полета. Проверете записа в JSON за потребителските полета",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тук се показват само преводимите полета. Копираните полета могат да се редактират след създаването. Споделените полета използват изходното издание. Изключените полета се пропускат.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Посетителите няма да виждат този текст. Той съдържа форматиране, което не се поддържа."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Посетителите няма да виждат този текст. Той съдържа форматиране, което не се поддържа.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Модулни дейности",
@@ -3212,7 +3217,6 @@
     "Search": "Търсене",
     "Search {type}": "Търсене на {type}",
     "Add to menu": "Добавете към менюто",
-    "A menu holds up to 100 items.": "Едно меню съдържа до 100 елемента.",
     "Draft": "Чернова",
     "(no title)": "(не е заглавие на статията)",
     "Could not load these articles.": "Не можех да зареждам тези статии.",
@@ -3328,7 +3332,12 @@
     "Fall back to default language when untranslated": "Използвай езика по подразбиране, когато няма превод",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "Едно меню съдържа до 300 елемента.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Общ преглед",

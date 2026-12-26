@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Kvar att granska i det externa förslaget: {parts}. Om du sparar nu går ändringarna förlorade. Spara ändå eller avbryt för att återgå till granskningen.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Endast översatta fält kan skickas in. Kontrollera JSON-posten för det anpassade fältet",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Här visas bara översatta fält. Kopierade fält kan redigeras efter att de skapats. Delade fält använder källutgåvan. Undantagna fält utelämnas.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Besökare kommer inte att se den här texten. Den innehåller formatering som inte stöds."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Besökare kommer inte att se den här texten. Den innehåller formatering som inte stöds.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Modulåtgärder",
@@ -3288,7 +3293,6 @@
     "Search": "Sök",
     "Search {type}": "Sök {type}",
     "Add to menu": "Lägg till i menyn",
-    "A menu holds up to 100 items.": "En meny innehåller upp till 100 objekt.",
     "Draft": "Utkast",
     "(no title)": "(Ingen titel på detta)",
     "Could not load these articles.": "Kan inte ladda dessa artiklar.",
@@ -3404,7 +3408,12 @@
     "Fall back to default language when untranslated": "Fall tillbaka till standardspråket när översättning saknas",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "En meny innehåller upp till 300 objekt.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Översikt",

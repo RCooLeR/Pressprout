@@ -141,6 +141,11 @@ export const articleMessages = defineMessages("article-messages", [
   "This account cannot recover edits for this locale.",
   "The content type for this recovery copy is unavailable.",
   "The password was updated and the draft changed. Review the current draft before saving again.",
+  "Suggest from title",
+  "{count} page(s) stand below {old}. Move them to {next} too?",
+  "Move them too",
+  "Dismiss",
+  "Moved {count} descendant page(s) to {next}.",
 ]);
 
 export type ArticleMessage = keyof typeof articleMessages;

@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "חלקים שעדיין דורשים בדיקה בהצעה החיצונית: {parts}. שמירה כעת תהפוך את השינויים האלה ללא זמינים. אפשר לשמור בכל זאת או לבטל כדי לחזור לבדיקה.",
     "Only translated fields can be submitted. Check custom field JSON entry": "ניתן לשלוח רק שדות מתורגמים. יש לבדוק את קלט ה־JSON בשדה המותאם",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "כאן מוצגים רק שדות מתורגמים. אפשר לערוך שדות שהועתקו לאחר היצירה. שדות משותפים משתמשים במהדורת המקור. שדות שהוחרגו מושמטים.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "המבקרים לא יראו את הטקסט הזה. הוא מכיל עיצוב שאינו נתמך."
+    "Visitors will not see this text. It contains formatting that is not supported.": "המבקרים לא יראו את הטקסט הזה. הוא מכיל עיצוב שאינו נתמך.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "מודול פעילויות",
@@ -3294,7 +3299,6 @@
     "Search": "חיפוש",
     "Search {type}": "חיפושים {type}",
     "Add to menu": "הוסף לתפריט",
-    "A menu holds up to 100 items.": "תפריט אחד יכול להכיל עד 100 פריטים.",
     "Draft": "טיוטה",
     "(no title)": "(לא נותרה כותרת )",
     "Could not load these articles.": "לא יכולתי להעלות את המאמרים האלה.",
@@ -3410,7 +3414,12 @@
     "Fall back to default language when untranslated": "חזרה לשפת ברירת המחדל כשאין תרגום",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "תפריט אחד יכול להכיל עד 300 פריטים.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "סקירה כללית",

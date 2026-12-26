@@ -564,7 +564,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Queda por revisar de la propuesta externa: {parts}. Si guarda ahora, perderá estos cambios. Guarde de todos modos o cancele para volver a la revisión.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Solo se pueden enviar campos traducidos. Revise la entrada JSON del campo personalizado",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aquí solo aparecen los campos traducidos. Los copiados se pueden editar tras la creación. Los compartidos usan la edición de origen. Los excluidos se omiten.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Los visitantes no verán este texto. Contiene formato que no es compatible."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Los visitantes no verán este texto. Contiene formato que no es compatible.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Modulado de Acciones",
@@ -3218,7 +3223,6 @@
     "Search": "Buscar",
     "Search {type}": "Busca {type}",
     "Add to menu": "Añadir al menú",
-    "A menu holds up to 100 items.": "Un menú puede contener hasta 100 artículos.",
     "Draft": "Borrador",
     "(no title)": "(No hay título)",
     "Could not load these articles.": "No se podía cargar estos artículos.",
@@ -3334,7 +3338,12 @@
     "Fall back to default language when untranslated": "Usar el idioma predeterminado cuando no esté traducido",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "Un menú puede contener hasta 300 artículos.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Resumen",

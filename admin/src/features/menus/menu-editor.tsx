@@ -65,6 +65,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   const [menu, setMenu] = useState<Menu>();
   const [items, setItems] = useState<MenuItem[]>([]);
   const [name, setName] = useState("");
+  const [publicAPI, setPublicAPI] = useState(false);
   const [choices, setChoices] = useState<ReadonlyMap<string, boolean>>(() => new Map(Array.from(initialLocations ?? [], key => [key, true] as const)));
   const [assignmentError, setAssignmentError] = useState("");
   const [loadProblem, setLoadProblem] = useState("");
@@ -90,7 +91,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
     const ownKey = inherited ? "" : menu_key;
     return want === undefined || want === showing.has(location) ? [] : [{location, expected_menu_key: ownKey, menu_key: want ? menuKey : ""}];
   });
-  const treeDirty = !!menu && (name !== menu.name || canonicalJSON(savedEntries(items)) !== canonicalJSON(menu.entries));
+  const treeDirty = !!menu && (name !== menu.name || publicAPI !== !!menu.public || canonicalJSON(savedEntries(items)) !== canonicalJSON(menu.entries));
   const dirty = treeDirty || changes.length > 0;
   const needsItems = !items.length && changes.some(change => change.menu_key);
   const saveLabel = assignmentError && !treeDirty && dirty ? t("Retry display locations") : t("Save menu");
@@ -105,6 +106,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
     setMenu(loaded);
     setItems(next);
     setName(loaded.name);
+    setPublicAPI(!!loaded.public);
     setOpen(new Set());
     snapshots.current.clear();
     return next;
@@ -216,7 +218,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   };
   const cancel = (item: MenuItem) => {
     const snapshot = snapshots.current.get(item.id);
-    if (snapshot) change(item.id, {label: snapshot.label, url: snapshot.url, title: snapshot.title, rel: snapshot.rel, className: snapshot.className, newTab: snapshot.newTab});
+    if (snapshot) change(item.id, {label: snapshot.label, url: snapshot.url, query: snapshot.query, title: snapshot.title, rel: snapshot.rel, className: snapshot.className, newTab: snapshot.newTab});
     setOpen(previous => { const next = new Set(previous); next.delete(item.id); return next; });
     pendingFocus.current = {id: item.id, selector: "[data-menu-toggle]"};
   };
@@ -235,7 +237,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
     }
     setBusy(true);
     try {
-      const updated = treeDirty || !saved ? await saveMenu(locale, menuKey, menu.version, savedEntries(items), name.trim(), garden) : menu;
+      const updated = treeDirty || !saved ? await saveMenu(locale, menuKey, menu.version, savedEntries(items), name.trim(), garden, publicAPI) : menu;
       accept(updated);
       setShowProblems(false);
       if (changes.length) {
@@ -326,35 +328,43 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
                 onToggle={() => toggle(node)} onChange={values => change(node.id, values)} onMove={direction => move(node, direction)}
                 onRemove={() => remove(node)} onCancel={() => cancel(node)}/>}/>}
         </div>
-        {declared.length > 0 && <fieldset className="ps-menus-settings" disabled={locked}>
+        <fieldset className="ps-menus-settings" disabled={locked}>
           <legend>{t("Menu settings")}</legend>
-          {needsItems && <p className="ps-menus-help">{t("Add an item before assigning this menu to a display location.")}</p>}
           <div className="ps-menus-settings-row">
-            <span className="ps-menus-settings-label" id={`${id}-display`}>{t("Display location")}</span>
-            <div className="ps-menus-settings-options" role="group" aria-labelledby={`${id}-display`}>
-              {declared.map(row => {
-                const byKey = saved && !row.menu_key && row.location === menuKey;
-                const other = row.menu_key && row.menu_key !== menuKey ? row.menu_key : "";
-                return <label key={row.location} className="ps-menus-check">
-                  <input type="checkbox" className="form-check-input" checked={choices.get(row.location) ?? showing.has(row.location)} disabled={byKey}
-                    onChange={event => {
-                      setChoices(new Map(choices).set(row.location, event.target.checked));
-                      setAssignmentError("");
-                    }}/>
-                  <span>{locationLabel(row, t("Primary menu")) ?? row.location}
-                    {locationLabel(row, t("Primary menu")) && <>{" "}<code className="ps-menus-location-code">{row.location}</code></>}
-                    {byKey && <span className="ps-menus-muted"> {t("(shown here because the keys match)")}</span>}
-                    {other && <span className="ps-menus-muted"> {t("(currently set to: {menu})", {menu: other})}</span>}
-                    {!row.declared && <span className="ps-menus-muted"> {t("(not used by the active theme)")}</span>}
-                  </span>
-                </label>;
-              })}
-            </div>
-            {saved && declared.some(row => row.location === menuKey && (!row.menu_key || row.menu_key === menuKey)) &&
-              <p className="ps-menus-muted">{t("Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.")}{" "}
-                <a href={deskHref(locationsPath, {locale})}>{t("Manage locations")}</a></p>}
+            <label className="ps-menus-check">
+              <input type="checkbox" className="form-check-input" checked={publicAPI} onChange={event => setPublicAPI(event.target.checked)}/>
+              <span>{t("Expose in public navigation API")} <span className="ps-menus-muted">{t("Allow public clients to fetch this menu by key (?menu={key}).", {key: menu.key})}</span></span>
+            </label>
           </div>
-        </fieldset>}
+          {declared.length > 0 && <>
+            {needsItems && <p className="ps-menus-help">{t("Add an item before assigning this menu to a display location.")}</p>}
+            <div className="ps-menus-settings-row">
+              <span className="ps-menus-settings-label" id={`${id}-display`}>{t("Display location")}</span>
+              <div className="ps-menus-settings-options" role="group" aria-labelledby={`${id}-display`}>
+                {declared.map(row => {
+                  const byKey = saved && !row.menu_key && row.location === menuKey;
+                  const other = row.menu_key && row.menu_key !== menuKey ? row.menu_key : "";
+                  return <label key={row.location} className="ps-menus-check">
+                    <input type="checkbox" className="form-check-input" checked={choices.get(row.location) ?? showing.has(row.location)} disabled={byKey}
+                      onChange={event => {
+                        setChoices(new Map(choices).set(row.location, event.target.checked));
+                        setAssignmentError("");
+                      }}/>
+                    <span>{locationLabel(row, t("Primary menu")) ?? row.location}
+                      {locationLabel(row, t("Primary menu")) && <>{" "}<code className="ps-menus-location-code">{row.location}</code></>}
+                      {byKey && <span className="ps-menus-muted"> {t("(shown here because the keys match)")}</span>}
+                      {other && <span className="ps-menus-muted"> {t("(currently set to: {menu})", {menu: other})}</span>}
+                      {!row.declared && <span className="ps-menus-muted"> {t("(not used by the active theme)")}</span>}
+                    </span>
+                  </label>;
+                })}
+              </div>
+              {saved && declared.some(row => row.location === menuKey && (!row.menu_key || row.menu_key === menuKey)) &&
+                <p className="ps-menus-muted">{t("Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.")}{" "}
+                  <a href={deskHref(locationsPath, {locale})}>{t("Manage locations")}</a></p>}
+            </div>
+          </>}
+        </fieldset>
         {region}
       </div>
       <div className="ps-menus-editor-foot">

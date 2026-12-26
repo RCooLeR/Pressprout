@@ -87,6 +87,11 @@ export function MenuItemRow({item, depth, open, target, moves, neighbours, dragH
         <input className="form-control" {...field("url")} value={item.url} inputMode="url" spellCheck={false} onChange={event => onChange({url: event.target.value})}/>
         {error("url")}
       </div>}
+      {(item.kind === "article" || item.kind === "term") && <div className="ps-menus-field ps-menus-wide">
+        <label htmlFor={`${id}-query`}>{t("Query parameters (optional)")}</label>
+        <input className="form-control" {...field("query")} value={item.query} placeholder="?edition=2026" spellCheck={false} onChange={event => onChange({query: event.target.value})}/>
+        {error("query")}
+      </div>}
       <div className="ps-menus-field ps-menus-wide">
         <label htmlFor={`${id}-label`}>{item.kind === "group" ? t("Group label") : t("Navigation label")}</label>
         <input className="form-control" {...field("label")} value={item.label} onChange={event => onChange({label: event.target.value})}/>

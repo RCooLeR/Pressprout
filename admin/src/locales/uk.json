@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "У зовнішній пропозиції залишилося переглянути: {parts}. Після збереження ці зміни стануть недоступними. Збережіть попри це або скасуйте дію, щоб повернутися до перегляду.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Можна надіслати лише перекладні поля. Перевірте запис JSON користувацьких полів",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тут показано лише перекладні поля. Скопійовані поля можна редагувати після створення. Спільні поля беруться з вихідної мовної версії. Виключені поля пропущено.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Відвідувачі не побачать цей текст. Він містить форматування, яке не підтримується."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Відвідувачі не побачать цей текст. Він містить форматування, яке не підтримується.",
+    "Suggest from title": "Запропонувати із заголовка",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "Під адресою {old} є ще {count} стор. Перенести їх також на {next}?",
+    "Move them too": "Перенести також",
+    "Dismiss": "Закрити",
+    "Moved {count} descendant page(s) to {next}.": "Перенесено дочірніх сторінок: {count} на {next}."
   },
   "article-module-actions": {
     "Module actions": "Дії модулів",
@@ -2938,7 +2943,6 @@
     "Search": "Пошук",
     "Search {type}": "Пошук: {type}",
     "Add to menu": "Додати до меню",
-    "A menu holds up to 100 items.": "Меню вміщує до 100 пунктів.",
     "Draft": "Чернетка",
     "(no title)": "(без назви)",
     "Could not load these articles.": "Не вдалося завантажити ці статті.",
@@ -3054,7 +3058,12 @@
     "Fall back to default language when untranslated": "Показувати мовою за замовчуванням, якщо перекладу немає",
     "Viewing menus for garden: {name}": "Перегляд меню для розділу: {name}",
     "Inherited from {garden} ({menu})": "Успадковано від {garden} ({menu})",
-    "Inherit ({menu})": "Успадкувати ({menu})"
+    "Inherit ({menu})": "Успадкувати ({menu})",
+    "A menu holds up to 300 items.": "Меню вміщує до 300 пунктів.",
+    "Query parameters (optional)": "Параметри запиту (необов’язково)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Використовуйте параметри запиту з ?, наприклад ?edition=2026 (до 512 байтів, без пробілів і #).",
+    "Expose in public navigation API": "Відкрити в публічному API навігації",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Дозволити публічним клієнтам отримувати це меню за ключем (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Огляд",

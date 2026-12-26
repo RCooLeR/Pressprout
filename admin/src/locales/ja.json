@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "外部提案の未確認部分は {parts} です。今保存すると、これらの変更は利用できなくなります。そのまま保存するか、キャンセルして確認に戻ってください。",
     "Only translated fields can be submitted. Check custom field JSON entry": "翻訳対象のフィールドのみ送信できます。カスタムフィールドの JSON 入力を確認してください",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ここには翻訳対象のフィールドのみ表示されます。コピーしたフィールドは作成後に編集できます。共有フィールドは元の版の値を使い、除外フィールドは省略されます。",
-    "Visitors will not see this text. It contains formatting that is not supported.": "訪問者にはこのテキストは表示されません。サポートされていない書式が含まれています。"
+    "Visitors will not see this text. It contains formatting that is not supported.": "訪問者にはこのテキストは表示されません。サポートされていない書式が含まれています。",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "モジュールアクション",
@@ -3282,7 +3287,6 @@
     "Search": "検索",
     "Search {type}": "検索結果 {type}",
     "Add to menu": "メニューに追加",
-    "A menu holds up to 100 items.": "メニューは100個まで収納できます。",
     "Draft": "下書き",
     "(no title)": "(タイトルなし)",
     "Could not load these articles.": "こんな記事を載せない。",
@@ -3398,7 +3402,12 @@
     "Fall back to default language when untranslated": "未翻訳の場合は既定の言語にフォールバックする",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "メニューは300個まで収納できます。",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "概要",

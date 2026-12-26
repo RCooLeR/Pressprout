@@ -9,6 +9,7 @@ export interface MenuEntry {
   content_id?: string;
   fallback_default_locale?: boolean;
   term_id?: string;
+  query?: string;
   url?: string;
   group?: boolean;
   new_tab?: boolean;
@@ -23,6 +24,7 @@ export interface Menu {
   locale: string;
   key: string;
   name: string;
+  public?: boolean;
   version: number;
   entries: MenuEntry[];
 }
@@ -30,6 +32,7 @@ export interface Menu {
 export interface MenuSummary {
   key: string;
   name: string;
+  public?: boolean;
   version: number;
 }
 
@@ -111,9 +114,12 @@ export function loadMenu(locale: string, key: string, signal?: AbortSignal, gard
   return api<Menu>(menuPath(locale, key, garden), "GET", undefined, undefined, signal);
 }
 
-/** Replaces the menu's entries and, when given, its name; version 0 creates it. */
-export function saveMenu(locale: string, key: string, version: JSONInteger, entries: MenuEntry[], name?: string, garden = "") {
-  return api<Menu>(menuPath(locale, key, garden), "PUT", name === undefined ? {entries} : {entries, name}, version);
+/** Replaces the menu's entries and, when given, its name and public exposure; version 0 creates it. */
+export function saveMenu(locale: string, key: string, version: JSONInteger, entries: MenuEntry[], name?: string, garden = "", publicAPI?: boolean) {
+  const payload: {entries: MenuEntry[]; name?: string; public?: boolean} = {entries};
+  if (name !== undefined) payload.name = name;
+  if (publicAPI !== undefined) payload.public = publicAPI;
+  return api<Menu>(menuPath(locale, key, garden), "PUT", payload, version);
 }
 
 export function deleteMenu(locale: string, key: string, version: JSONInteger, garden = "") {

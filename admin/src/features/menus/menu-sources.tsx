@@ -77,7 +77,7 @@ function ChoiceList({label, choices, empty, disabled, capacity, onAdd}: {
         {choice.note}
       </li>)}</ul>
       : <p className="ps-menus-empty-choices">{empty}</p>}
-    {tooMany && <p className="ps-menus-error">{t("A menu holds up to 100 items.")}</p>}
+    {tooMany && <p className="ps-menus-error">{t("A menu holds up to 300 items.")}</p>}
     <div className="ps-menus-choices-foot">
       <label className="ps-menus-check">
         <input type="checkbox" className="form-check-input" disabled={disabled || !choices.length} checked={all}
@@ -256,7 +256,7 @@ function CustomLinkSource({disabled, capacity, onAdd}: Pick<SourcesProps, "disab
       <input type="checkbox" className="form-check-input" checked={group} disabled={disabled} onChange={event => setGroup(event.target.checked)}/>
       <span>{t("A group heading without a link (it needs sub items)")}</span>
     </label>
-    {capacity < 1 && !disabled && <p className="ps-menus-error">{t("A menu holds up to 100 items.")}</p>}
+    {capacity < 1 && !disabled && <p className="ps-menus-error">{t("A menu holds up to 300 items.")}</p>}
     <div className="ps-menus-choices-foot">
       <span/>
       <button type="submit" className="rc-button" disabled={disabled || capacity < 1}>{t("Add to menu")}</button>
