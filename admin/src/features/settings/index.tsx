@@ -57,7 +57,7 @@ export const settingsFeature = defineDeskFeature({
       render: ({types, reloadTypes, setDirty, setBusy, session, refreshSession}) => <PermalinksScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty} onBusy={setBusy}
         languages={session.site_languages} refreshSession={refreshSession}/>},
     {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings"),
-      render: ({setDirty, setBusy}) => <SiteOptions onDirty={setDirty} onBusy={setBusy}/>},
+      render: ({session, activeGarden, setDirty, setBusy}) => <SiteOptions garden={activeGarden} gardens={session.gardens} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "operations", path: "settings/operations", title: deskMessage(operationsMessages, "Operations"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <OperationsSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "network", module: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),

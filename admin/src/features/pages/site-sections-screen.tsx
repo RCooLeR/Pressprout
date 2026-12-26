@@ -14,6 +14,7 @@ import type {EffectiveValue, ValueSource} from "./page-tree-model";
 import {loadMenus} from "../menus/menus-api";
 import {createSiteSection, deleteSiteSection, loadPageTree, loadSiteSections, saveSiteSection} from "./pages-api";
 import type {PageTreeData, SectionNavigation, SectionTheme, SiteSection, SiteSectionInput, SiteSectionList} from "./pages-api";
+import {gardensMessages} from "../settings/gardens-messages";
 import {pagesMessages} from "./pages-messages";
 
 // Pages › Site sections: the list, and one section's settings with the values its pages inherit.
@@ -23,25 +24,26 @@ type Message = Extract<keyof typeof pagesMessages, string>;
 
 interface Loaded {list: SiteSectionList; tree: PageTreeData}
 
-function useSectionData(attempt: number) {
-  const [data, setData] = useState<Loaded & {attempt: number}>();
+function useSectionData(attempt: number, garden: string) {
+  const [data, setData] = useState<Loaded & {attempt: number; garden: string}>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
-    Promise.all([loadSiteSections(controller.signal), loadPageTree(controller.signal)])
-      .then(([list, tree]) => { if (!controller.signal.aborted) setData({list, tree, attempt}); })
+    Promise.all([loadSiteSections(controller.signal, garden), loadPageTree(controller.signal, "", "", garden)])
+      .then(([list, tree]) => { if (!controller.signal.aborted) setData({list, tree, attempt, garden}); })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [attempt]);
-  return {data: data?.attempt === attempt ? data : undefined, failed};
+  }, [attempt, garden]);
+  return {data: data?.attempt === attempt && data.garden === garden ? data : undefined, failed};
 }
 
 export function SiteSectionsScreen({context}: {context: DeskScreenContext}) {
   const rest = context.rest;
-  if (rest === "new") return <SiteSectionForm key="new" context={context}/>;
-  if (rest) return <SiteSectionForm key={rest} context={context} sectionKey={decodeURIComponent(rest.replace(/^edit\//, ""))}/>;
-  return <SiteSectionList context={context}/>;
+  const gardenKey = context.activeGarden && !context.activeGarden.main ? context.activeGarden.key : "";
+  if (rest === "new") return <SiteSectionForm key={`new:${gardenKey}`} context={context}/>;
+  if (rest) return <SiteSectionForm key={`${rest}:${gardenKey}`} context={context} sectionKey={decodeURIComponent(rest.replace(/^edit\//, ""))}/>;
+  return <SiteSectionList key={gardenKey} context={context}/>;
 }
 
 function useLabels(context: DeskScreenContext, data: Loaded | undefined) {
@@ -63,9 +65,11 @@ function useLabels(context: DeskScreenContext, data: Loaded | undefined) {
 
 function SiteSectionList({context}: {context: DeskScreenContext}) {
   const t = useMessages(pagesMessages);
+  const gt = useMessages(gardensMessages);
   const labels = useAdminPatternLabels();
+  const gardenKey = context.activeGarden && !context.activeGarden.main ? context.activeGarden.key : "";
   const [attempt, setAttempt] = useState(0);
-  const {data, failed} = useSectionData(attempt);
+  const {data, failed} = useSectionData(attempt, gardenKey);
   const {rootTitle, layoutLabel, setLabel, navigationLabel} = useLabels(context, data);
   const [deleting, setDeleting] = useState<SiteSection>();
   const [pending, setPending] = useState(false);
@@ -76,7 +80,7 @@ function SiteSectionList({context}: {context: DeskScreenContext}) {
   async function remove(section: SiteSection) {
     setPending(true);
     try {
-      await deleteSiteSection(section.key, section.version);
+      await deleteSiteSection(section.key, section.version, gardenKey);
       setNotice({tone: "success", text: "Site section deleted."});
       setAttempt(value => value + 1);
     } catch {
@@ -91,6 +95,7 @@ function SiteSectionList({context}: {context: DeskScreenContext}) {
     <ScreenHeader title={<span id="ps-site-sections-title">{t("Site sections")}</span>}
       action={writable ? {label: t("Add site section"), href: deskHref("pages/sections/new")} : undefined}
       actions={<a className="rc-button" href={deskHref("pages/tree")}>{t("Open the page tree")}</a>}>
+      {context.activeGarden && !context.activeGarden.main && <Notice tone="info">{gt("Viewing site sections for garden: {name}", {name: context.activeGarden.name})}</Notice>}
       {notice && <Notice tone={notice.tone} onDismiss={() => setNotice(undefined)} dismissLabel={labels.dismiss}>{t(notice.text)}</Notice>}
     </ScreenHeader>
     {!data && !failed && <p role="status">{t("Loading site sections…")}</p>}
@@ -141,10 +146,11 @@ const toInput = (draft: Draft, create: boolean, expected_tree_version: number): 
 function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sectionKey?: string}) {
   const t = useMessages(pagesMessages);
   const labels = useAdminPatternLabels();
-  const {session, types, setDirty, setBusy} = context;
+  const {session, types, setDirty, setBusy, activeGarden} = context;
+  const gardenKey = activeGarden && !activeGarden.main ? activeGarden.key : "";
   const create = sectionKey === undefined;
   const [attempt, setAttempt] = useState(0);
-  const {data, failed} = useSectionData(attempt);
+  const {data, failed} = useSectionData(attempt, gardenKey);
   const {rootTitle, defaultLocale} = useLabels(context, data);
   const writable = changesPageTree(session);
   const bindsMenus = can(session, "menus");
@@ -172,10 +178,10 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
   useEffect(() => {
     if (!bindsMenus) return;
     const controller = new AbortController();
-    loadMenus(menuLocale, controller.signal).then(result => { if (!controller.signal.aborted) setMenus(result); })
+    loadMenus(menuLocale, controller.signal, gardenKey).then(result => { if (!controller.signal.aborted) setMenus(result); })
       .catch(() => { if (!controller.signal.aborted) setMenusFailed(true); });
     return () => controller.abort();
-  }, [bindsMenus, menuLocale]);
+  }, [bindsMenus, menuLocale, gardenKey]);
 
   const saved = section ? toDraft(section) : undefined;
   const dirty = !!draft && (create ? !!draft.root || !!draft.key : JSON.stringify(draft) !== JSON.stringify(saved));
@@ -226,13 +232,13 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
     setNotice(undefined);
     try {
       if (create) {
-        const created = await createSiteSection(toInput(draft, true, data.tree.version));
+        const created = await createSiteSection(toInput(draft, true, data.tree.version), gardenKey);
         setDirty(false);
         navigate(deskHref(`pages/sections/edit/${created.key}`), {force: true});
         return;
       }
       if (!section) return;
-      await saveSiteSection(section.key, toInput(draft, false, data.tree.version), draft.version);
+      await saveSiteSection(section.key, toInput(draft, false, data.tree.version), draft.version, gardenKey);
       setDraft(undefined);
       setNotice({tone: "success", text: "Site section saved."});
       setAttempt(value => value + 1);

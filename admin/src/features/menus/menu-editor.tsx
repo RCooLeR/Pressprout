@@ -40,12 +40,13 @@ function contentIDs(items: readonly MenuItem[]): string[] {
   return [...new Set(flattenTree(items).filter(entry => entry.node.kind === "article").map(entry => entry.node.contentID))];
 }
 
-/** The location keys that show this menu: assigned to it, or falling back to it by key. */
+/** The location keys that show this menu: own assignment to it, or falling back to it by key. */
 function showingLocations(locations: MenuLocations, menuKey: string, saved: boolean): Set<string> {
-  return new Set(locations.locations.filter(row => row.menu_key === menuKey || (saved && !row.menu_key && row.location === menuKey)).map(row => row.location));
+  return new Set(locations.locations.filter(row => (!row.inherited && row.menu_key === menuKey) || (saved && !row.menu_key && row.location === menuKey)).map(row => row.location));
 }
 
-export function MenuEditor({locale, menuKey, locations, initialLocations, onAssigned, types, onDirty, onBusy, onSaved, onDeleted}: {
+export function MenuEditor({garden = "", locale, menuKey, locations, initialLocations, onAssigned, types, onDirty, onBusy, onSaved, onDeleted}: {
+  garden?: string;
   locale: string;
   menuKey: string;
   locations: MenuLocations;
@@ -84,9 +85,10 @@ export function MenuEditor({locale, menuKey, locations, initialLocations, onAssi
 
   const saved = !!menu && menu.version > 0;
   const showing = showingLocations(locations, menuKey, saved);
-  const changes = locations.locations.flatMap(({location, menu_key}) => {
+  const changes = locations.locations.flatMap(({location, menu_key, inherited}) => {
     const want = choices.get(location);
-    return want === undefined || want === showing.has(location) ? [] : [{location, expected_menu_key: menu_key, menu_key: want ? menuKey : ""}];
+    const ownKey = inherited ? "" : menu_key;
+    return want === undefined || want === showing.has(location) ? [] : [{location, expected_menu_key: ownKey, menu_key: want ? menuKey : ""}];
   });
   const treeDirty = !!menu && (name !== menu.name || canonicalJSON(savedEntries(items)) !== canonicalJSON(menu.entries));
   const dirty = treeDirty || changes.length > 0;
@@ -111,9 +113,9 @@ export function MenuEditor({locale, menuKey, locations, initialLocations, onAssi
   useEffect(() => {
     const request = new AbortController();
     setLoadProblem("");
-    loadMenu(locale, menuKey, request.signal).then(accept, error => { if (!request.signal.aborted) setLoadProblem(errorText(error)); });
+    loadMenu(locale, menuKey, request.signal, garden).then(accept, error => { if (!request.signal.aborted) setLoadProblem(errorText(error)); });
     return () => request.abort();
-  }, [locale, menuKey, attempt, accept]);
+  }, [locale, menuKey, garden, attempt, accept]);
 
   // Titles and types of linked articles, for the item types and "Original".
   const linked = contentIDs(items).join(",");
@@ -233,12 +235,12 @@ export function MenuEditor({locale, menuKey, locations, initialLocations, onAssi
     }
     setBusy(true);
     try {
-      const updated = treeDirty || !saved ? await saveMenu(locale, menuKey, menu.version, savedEntries(items), name.trim()) : menu;
+      const updated = treeDirty || !saved ? await saveMenu(locale, menuKey, menu.version, savedEntries(items), name.trim(), garden) : menu;
       accept(updated);
       setShowProblems(false);
       if (changes.length) {
         try {
-          onAssigned(await assignLocations(locale, changes));
+          onAssigned(await assignLocations(locale, changes, garden));
         } catch (error) {
           setAssignmentError(errorText(error));
           return;
@@ -250,7 +252,7 @@ export function MenuEditor({locale, menuKey, locations, initialLocations, onAssi
     } catch (error) {
       if (error instanceof APIError && error.status === 412) {
         setReview(true);
-        try { setLatest(await loadMenu(locale, menuKey)); } catch (reload) { setProblem(errorText(reload)); }
+        try { setLatest(await loadMenu(locale, menuKey, undefined, garden)); } catch (reload) { setProblem(errorText(reload)); }
       } else setProblem(errorText(error));
     } finally {
       setBusy(false);
@@ -262,7 +264,7 @@ export function MenuEditor({locale, menuKey, locations, initialLocations, onAssi
     setBusy(true);
     setProblem("");
     try {
-      await deleteMenu(locale, menuKey, menu.version);
+      await deleteMenu(locale, menuKey, menu.version, garden);
       onDirty(false);
       onDeleted(t("Menu “{name}” deleted.", {name: menu.name || menu.key}));
     } catch (error) {

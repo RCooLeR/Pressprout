@@ -43,6 +43,10 @@ export interface MenuLocation {
   templates: string[];
   /** False for an assignment the active theme does not show. */
   declared: boolean;
+  /** True when the location assignment is inherited from a parent or main garden. */
+  inherited?: boolean;
+  /** Garden ID supplying the inherited assignment. */
+  inherited_from_garden_id?: string;
 }
 
 export interface MenuLocations {
@@ -83,14 +87,18 @@ export interface ArticleSummary {
 
 interface Page<T> {items: T[]; next?: string}
 
-const menuPath = (locale: string, key: string) => `/navigation/${encodeURIComponent(locale)}/${encodeURIComponent(key)}`;
+const gardenQuery = (garden?: string) => (garden && garden !== "all" ? `?garden=${encodeURIComponent(garden)}` : "");
 
-/** Every saved menu of a language, in key order. */
-export async function loadMenus(locale: string, signal?: AbortSignal): Promise<MenuSummary[]> {
+const menuPath = (locale: string, key: string, garden = "") =>
+  `/navigation/${encodeURIComponent(locale)}/${encodeURIComponent(key)}${gardenQuery(garden)}`;
+
+/** Every saved menu of a language in a garden, in key order. */
+export async function loadMenus(locale: string, signal?: AbortSignal, garden = ""): Promise<MenuSummary[]> {
   const items: MenuSummary[] = [];
   let after = "";
   do {
     const query = new URLSearchParams({limit: "100"});
+    if (garden && garden !== "all") query.set("garden", garden);
     if (after) query.set("after", after);
     const page = await api<Page<MenuSummary>>(`/navigation/${encodeURIComponent(locale)}?${query}`, "GET", undefined, undefined, signal);
     items.push(...page.items);
@@ -99,30 +107,30 @@ export async function loadMenus(locale: string, signal?: AbortSignal): Promise<M
   return items;
 }
 
-export function loadMenu(locale: string, key: string, signal?: AbortSignal) {
-  return api<Menu>(menuPath(locale, key), "GET", undefined, undefined, signal);
+export function loadMenu(locale: string, key: string, signal?: AbortSignal, garden = "") {
+  return api<Menu>(menuPath(locale, key, garden), "GET", undefined, undefined, signal);
 }
 
 /** Replaces the menu's entries and, when given, its name; version 0 creates it. */
-export function saveMenu(locale: string, key: string, version: JSONInteger, entries: MenuEntry[], name?: string) {
-  return api<Menu>(menuPath(locale, key), "PUT", name === undefined ? {entries} : {entries, name}, version);
+export function saveMenu(locale: string, key: string, version: JSONInteger, entries: MenuEntry[], name?: string, garden = "") {
+  return api<Menu>(menuPath(locale, key, garden), "PUT", name === undefined ? {entries} : {entries, name}, version);
 }
 
-export function deleteMenu(locale: string, key: string, version: JSONInteger) {
-  return api<null>(menuPath(locale, key), "DELETE", undefined, version);
+export function deleteMenu(locale: string, key: string, version: JSONInteger, garden = "") {
+  return api<null>(menuPath(locale, key, garden), "DELETE", undefined, version);
 }
 
-export function loadLocations(locale: string, signal?: AbortSignal) {
-  return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}`, "GET", undefined, undefined, signal);
+export function loadLocations(locale: string, signal?: AbortSignal, garden = "") {
+  return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}${gardenQuery(garden)}`, "GET", undefined, undefined, signal);
 }
 
 /** Sets or clears ("" menu key) the named locations; the others keep their menus. */
-export function assignLocations(locale: string, assignments: {location: string; menu_key: string; expected_menu_key: string}[]) {
-  return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}`, "PUT", {assignments});
+export function assignLocations(locale: string, assignments: {location: string; menu_key: string; expected_menu_key: string}[], garden = "") {
+  return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}${gardenQuery(garden)}`, "PUT", {assignments});
 }
 
-export async function loadSiteLanguages(signal?: AbortSignal): Promise<SiteLanguages> {
-  const reading = await api<{default_locale: string; locales: {locale: string}[]}>("/site/reading", "GET", undefined, undefined, signal);
+export async function loadSiteLanguages(signal?: AbortSignal, garden = ""): Promise<SiteLanguages> {
+  const reading = await api<{default_locale: string; locales: {locale: string}[]}>(`/site/reading${gardenQuery(garden)}`, "GET", undefined, undefined, signal);
   const locales = reading.locales.map(entry => entry.locale);
   return {defaultLocale: reading.default_locale, locales: [reading.default_locale, ...locales.filter(locale => locale !== reading.default_locale)]};
 }

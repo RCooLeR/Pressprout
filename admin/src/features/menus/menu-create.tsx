@@ -13,7 +13,8 @@ import {menusMessages} from "./menus-messages";
 // The new-menu form in the editor's place: name, permanent key and display locations. The
 // add-items column stays disabled until the menu exists, as in WordPress.
 
-export function MenuCreate({locale, menus, locations, types, preselected, cancelHref, onDirty, onBusy, onCreated}: {
+export function MenuCreate({garden = "", locale, menus, locations, types, preselected, cancelHref, onDirty, onBusy, onCreated}: {
+  garden?: string;
   locale: string;
   menus: readonly MenuSummary[];
   locations: MenuLocations;
@@ -53,7 +54,7 @@ export function MenuCreate({locale, menus, locations, types, preselected, cancel
     }
     setBusy(true);
     try {
-      await saveMenu(locale, effectiveKey, 0, [], name.trim());
+      await saveMenu(locale, effectiveKey, 0, [], name.trim(), garden);
       onDirty(false);
       onCreated(effectiveKey, chosen, t("Menu “{name}” created. Add items from the column on the left.", {name: name.trim()}));
     } catch (error) {

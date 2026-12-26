@@ -1,5 +1,6 @@
 import {api} from "../../api";
 import type {GardenSummary} from "../../api";
+import type {SectionNavigation, SectionTheme} from "../pages/pages-api";
 
 export interface GardenFormerAddress {
   full_address: string;
@@ -24,6 +25,10 @@ export interface CreateGardenInput {
   segments_before_language: number;
   all_types: boolean;
   type_ids?: string[];
+  layout?: string;
+  token_set?: string;
+  navigation?: SectionNavigation;
+  menu_key?: string;
   default_locale?: string;
   locales?: string[];
 }
@@ -36,10 +41,22 @@ export interface UpdateGardenInput {
   state?: "open" | "closed";
   all_types?: boolean;
   type_ids?: string[];
+  layout?: string;
+  token_set?: string;
+  navigation?: SectionNavigation;
+  menu_key?: string;
 }
 
+export interface GardensCatalog {
+  items: GardenDetail[];
+  theme?: SectionTheme;
+}
+
+export const listGardensWithTheme = (signal?: AbortSignal) =>
+  api<GardensCatalog>("/gardens", "GET", undefined, undefined, signal).then(res => ({items: res.items ?? [], theme: res.theme}));
+
 export const listGardens = (signal?: AbortSignal) =>
-  api<{items: GardenDetail[]}>("/gardens", "GET", undefined, undefined, signal).then(res => res.items ?? []);
+  listGardensWithTheme(signal).then(res => res.items);
 
 export const createGarden = (input: CreateGardenInput) =>
   api<GardenDetail>("/gardens", "POST", input);

@@ -3324,7 +3324,10 @@
     "The menu was saved, but its display locations could not be updated.": "Menu enregistré, mais impossible de mettre à jour ses emplacements d’affichage.",
     "Retry display locations": "Réessayer de mettre à jour les emplacements",
     "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Sans affectation, cet emplacement affiche toujours le menu portant la même clé. Choisissez un autre menu dans Gérer les emplacements.",
-    "Fall back to default language when untranslated": "Revenir à la langue par défaut en l’absence de traduction"
+    "Fall back to default language when untranslated": "Revenir à la langue par défaut en l’absence de traduction",
+    "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
+    "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
+    "Inherit ({menu})": "Inherit ({menu})"
   },
   "features/overview/overview-messages": {
     "Overview": "Vue d'ensemble",
@@ -6831,7 +6834,11 @@
     "Saving your edits replaces the latest value set for this locale.": "Enregistrer vos modifications remplace le dernier paramètre de valeur pour cette localité.",
     "Keep my edits": "Gardez mes éditions",
     "Use saved options": "Utilisez les options enregistrées",
-    "Leave this options edition without saving your changes?": "Laissez cette édition d'options sans enregistrer vos modifications?"
+    "Leave this options edition without saving your changes?": "Laissez cette édition d'options sans enregistrer vos modifications?",
+    "Viewing option values for garden: {name}": "Viewing option values for garden: {name}",
+    "Inherited from {garden}. Saving creates an override for this garden.": "Inherited from {garden}. Saving creates an override for this garden.",
+    "Reset to inherited": "Reset to inherited",
+    "Reset to inherited values.": "Reset to inherited values."
   },
   "site-options#termMessages": {
     "Field groups": "Groupe de champ",
@@ -8212,6 +8219,17 @@
     "Moving… ({done}/{total})": "Moving… ({done}/{total})",
     "Move now": "Move now",
     "Moved {groups} article group(s) ({items} edition(s)) to {garden}.": "Moved {groups} article group(s) ({items} edition(s)) to {garden}.",
-    "No other gardens available to move into.": "No other gardens available to move into."
+    "No other gardens available to move into.": "No other gardens available to move into.",
+    "Look": "Look",
+    "Layout": "Layout",
+    "Token set": "Token set",
+    "Navigation": "Navigation",
+    "Menu key": "Menu key",
+    "Inherit": "Inherit",
+    "Pages in this garden": "Pages in this garden",
+    "Saved menu": "Saved menu",
+    "None": "None",
+    "Empty look settings inherit from the parent garden or the active theme.": "Empty look settings inherit from the parent garden or the active theme.",
+    "Viewing site sections for garden: {name}": "Viewing site sections for garden: {name}"
   }
 }

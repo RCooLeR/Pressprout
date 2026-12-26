@@ -173,6 +173,8 @@ export interface GardenSummary {
   parent_garden_id?: string; address: string; full_address: string;
   segments_before_language: number; state: string; effective_state: string;
   all_types: boolean; type_ids?: string[];
+  layout?: string; token_set?: string; navigation?: "" | "tree" | "menu" | "none"; menu_key?: string;
+  effective_layout?: string; effective_token_set?: string; effective_navigation?: "" | "tree" | "menu" | "none"; effective_menu_key?: string;
   languages: {default: string; locales: string[]; codes?: Record<string, string>};
 }
 /** A registered type; settings appear once an operator saved them (desk menu, labels, editor boxes). */

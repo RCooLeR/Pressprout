@@ -3324,7 +3324,10 @@
     "The menu was saved, but its display locations could not be updated.": "Il menu è stato salvato, ma non è stato possibile aggiornare le posizioni di visualizzazione.",
     "Retry display locations": "Riprova ad aggiornare le posizioni",
     "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Senza assegnazione, questa posizione continua a mostrare il menu con la stessa chiave. Scegli un sostituto in Gestisci posizioni.",
-    "Fall back to default language when untranslated": "Usa la lingua predefinita se non tradotto"
+    "Fall back to default language when untranslated": "Usa la lingua predefinita se non tradotto",
+    "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
+    "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
+    "Inherit ({menu})": "Inherit ({menu})"
   },
   "features/overview/overview-messages": {
     "Overview": "Panoramica",
@@ -6831,7 +6834,11 @@
     "Saving your edits replaces the latest value set for this locale.": "Salvare le modifiche sostituisce l'ultimo set di valori per questo locale.",
     "Keep my edits": "Tieni i miei editi",
     "Use saved options": "Utilizzare le opzioni salvate",
-    "Leave this options edition without saving your changes?": "Lascia questa edizione di opzioni senza salvare le tue modifiche?"
+    "Leave this options edition without saving your changes?": "Lascia questa edizione di opzioni senza salvare le tue modifiche?",
+    "Viewing option values for garden: {name}": "Viewing option values for garden: {name}",
+    "Inherited from {garden}. Saving creates an override for this garden.": "Inherited from {garden}. Saving creates an override for this garden.",
+    "Reset to inherited": "Reset to inherited",
+    "Reset to inherited values.": "Reset to inherited values."
   },
   "site-options#termMessages": {
     "Field groups": "Gruppi di campo",
@@ -8212,6 +8219,17 @@
     "Moving… ({done}/{total})": "Moving… ({done}/{total})",
     "Move now": "Move now",
     "Moved {groups} article group(s) ({items} edition(s)) to {garden}.": "Moved {groups} article group(s) ({items} edition(s)) to {garden}.",
-    "No other gardens available to move into.": "No other gardens available to move into."
+    "No other gardens available to move into.": "No other gardens available to move into.",
+    "Look": "Look",
+    "Layout": "Layout",
+    "Token set": "Token set",
+    "Navigation": "Navigation",
+    "Menu key": "Menu key",
+    "Inherit": "Inherit",
+    "Pages in this garden": "Pages in this garden",
+    "Saved menu": "Saved menu",
+    "None": "None",
+    "Empty look settings inherit from the parent garden or the active theme.": "Empty look settings inherit from the parent garden or the active theme.",
+    "Viewing site sections for garden: {name}": "Viewing site sections for garden: {name}"
   }
 }
