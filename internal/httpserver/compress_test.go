@@ -166,4 +166,57 @@ func TestCompressMiddleware(t *testing.T) {
 			t.Fatalf("redirect altered: code=%d headers=%v", rec.Code, rec.Header())
 		}
 	})
+
+	t.Run("preserves Vary on HEAD and matches weak ETag on gzip 304", func(t *testing.T) {
+		h := CompressMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("ETag", `"strong123"`)
+			if matchesETag(r.Header.Values("If-None-Match"), `"strong123"`) {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			w.Header().Set("Content-Length", strconv.Itoa(len(largeJSON)))
+			w.WriteHeader(http.StatusOK)
+			if r.Method == http.MethodGet {
+				_, _ = w.Write([]byte(largeJSON))
+			}
+		}))
+
+		// HEAD adds Vary: Accept-Encoding without compressing or weakening the identity ETag.
+		headReq := httptest.NewRequest(http.MethodHead, "https://public.example/api", nil)
+		headRec := httptest.NewRecorder()
+		h.ServeHTTP(headRec, headReq)
+		if headRec.Code != http.StatusOK || headRec.Body.Len() != 0 || headRec.Header().Get("Content-Encoding") != "" || headRec.Header().Get("ETag") != `"strong123"` {
+			t.Fatalf("HEAD altered: code=%d body=%d ce=%q etag=%q", headRec.Code, headRec.Body.Len(), headRec.Header().Get("Content-Encoding"), headRec.Header().Get("ETag"))
+		}
+		if !strings.Contains(strings.Join(headRec.Header().Values("Vary"), ","), "Accept-Encoding") {
+			t.Fatalf("HEAD missing Vary: Accept-Encoding")
+		}
+
+		// Gzip conditional 304 returns matching weak ETag and Vary: Accept-Encoding.
+		condGzip := httptest.NewRequest(http.MethodGet, "https://public.example/api", nil)
+		condGzip.Header.Set("Accept-Encoding", "gzip")
+		condGzip.Header.Set("If-None-Match", `W/"strong123"`)
+		condGzipRec := httptest.NewRecorder()
+		h.ServeHTTP(condGzipRec, condGzip)
+		if condGzipRec.Code != http.StatusNotModified || condGzipRec.Header().Get("ETag") != `W/"strong123"` {
+			t.Fatalf("gzip 304 = %d etag=%q, want 304 W/\"strong123\"", condGzipRec.Code, condGzipRec.Header().Get("ETag"))
+		}
+		if !strings.Contains(strings.Join(condGzipRec.Header().Values("Vary"), ","), "Accept-Encoding") {
+			t.Fatalf("gzip 304 missing Vary: Accept-Encoding")
+		}
+
+		// Identity conditional 304 keeps strong ETag and still sends Vary: Accept-Encoding.
+		condIdentity := httptest.NewRequest(http.MethodGet, "https://public.example/api", nil)
+		condIdentity.Header.Set("Accept-Encoding", "identity")
+		condIdentity.Header.Set("If-None-Match", `"strong123"`)
+		condIdentityRec := httptest.NewRecorder()
+		h.ServeHTTP(condIdentityRec, condIdentity)
+		if condIdentityRec.Code != http.StatusNotModified || condIdentityRec.Header().Get("ETag") != `"strong123"` {
+			t.Fatalf("identity 304 = %d etag=%q, want 304 \"strong123\"", condIdentityRec.Code, condIdentityRec.Header().Get("ETag"))
+		}
+		if !strings.Contains(strings.Join(condIdentityRec.Header().Values("Vary"), ","), "Accept-Encoding") {
+			t.Fatalf("identity 304 missing Vary: Accept-Encoding")
+		}
+	})
 }
