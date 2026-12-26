@@ -247,7 +247,7 @@ func TestGardensAccessContract(t *testing.T) {
 	}
 	checkSessionCaps("patents-pub", patentsPubTok, []string{"media", "menus"}, []string{"analytics"})
 	checkSessionCaps("patents-admin", patentsAdminTok, []string{"media", "menus"}, []string{"analytics"})
-	checkSessionCaps("patents-ja", patentsJaTok, nil, []string{"media", "menus", "analytics"})
+	checkSessionCaps("patents-ja", patentsJaTok, []string{"media"}, []string{"menus", "analytics"})
 	checkSessionCaps("site-admin", adminSess.Token, []string{"media", "menus", "analytics"}, nil)
 
 	// === 2. Table of Desk API operations across own, child, foreign, and main gardens ===
@@ -349,9 +349,12 @@ func TestGardensAccessContract(t *testing.T) {
 		{"patents-pub media usage own", http.MethodGet, "/api/v1/media/versions/" + patentsFix.media.ID.String() + "/usage", patentsPubTok, "", nil, 200},
 		{"patents-pub media usage foreign", http.MethodGet, "/api/v1/media/versions/" + grantsFix.media.ID.String() + "/usage", patentsPubTok, "", nil, 404},
 
-		// Language-limited editor: private library closed, shared editorial selections allowed.
-		{"patents-ja private media library closed", http.MethodGet, "/api/v1/media/files?garden=patents", patentsJaTok, "", nil, 403},
-		{"patents-ja media months closed", http.MethodGet, "/api/v1/media/files/months?garden=patents", patentsJaTok, "", nil, 403},
+		// Language-limited editor holding CapMedia: private library and uploads allowed in own/child gardens, refused in foreign gardens.
+		{"patents-ja media library own", http.MethodGet, "/api/v1/media/files?garden=patents", patentsJaTok, "", nil, 200},
+		{"patents-ja media library child", http.MethodGet, "/api/v1/media/files?garden=awards", patentsJaTok, "", nil, 200},
+		{"patents-ja media library foreign", http.MethodGet, "/api/v1/media/files?garden=grants", patentsJaTok, "", nil, 403},
+		{"patents-ja media months own", http.MethodGet, "/api/v1/media/files/months?garden=patents", patentsJaTok, "", nil, 200},
+		{"patents-ja media months foreign", http.MethodGet, "/api/v1/media/files/months?garden=grants", patentsJaTok, "", nil, 403},
 		{"patents-ja media selections allowed", http.MethodGet, "/api/v1/media/selections?garden=patents", patentsJaTok, "", nil, 200},
 
 		// Site redirects, pattern redirects, 404 report, forms (garden-scoped).
@@ -393,6 +396,28 @@ func TestGardensAccessContract(t *testing.T) {
 	uploadImage("patents", "pub-own.png", color.RGBA{1, 2, 3, 255}, patentsPubTok, http.StatusCreated)
 	uploadImage("awards", "pub-child.png", color.RGBA{4, 5, 6, 255}, patentsPubTok, http.StatusCreated)
 	uploadImage("grants", "pub-foreign.png", color.RGBA{7, 8, 9, 255}, patentsPubTok, http.StatusForbidden)
+	// Language-limited editor holding CapMedia uploads into own/child gardens, refused on foreign.
+	uploadImage("patents", "ja-own.png", color.RGBA{10, 20, 30, 255}, patentsJaTok, http.StatusCreated)
+	uploadImage("awards", "ja-child.png", color.RGBA{11, 21, 31, 255}, patentsJaTok, http.StatusCreated)
+	uploadImage("grants", "ja-foreign.png", color.RGBA{12, 22, 32, 255}, patentsJaTok, http.StatusForbidden)
+
+	// Garden admin can permanently purge trashed drafts inside own/child gardens, never foreign gardens; publisher without settings gets 403.
+	patTrashSnap, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+		SiteID: site, GardenID: patents.GardenID, TypeID: postType, OwnerID: adminID, EditorID: adminID,
+		Locale: "en", Title: "Patents Trashable", Slug: "patents-trashable", Body: []byte(`[]`),
+	})
+	must(err)
+	deskCall(http.MethodPut, "/api/v1/content/"+patTrashSnap.ContentID.String()+"/trash", patentsAdminTok, `"1"`, nil, 200)
+	deskCall(http.MethodDelete, "/api/v1/content/"+patTrashSnap.ContentID.String(), patentsPubTok, `"2"`, nil, 403)
+	deskCall(http.MethodDelete, "/api/v1/content/"+patTrashSnap.ContentID.String(), patentsAdminTok, `"2"`, nil, 200)
+
+	grtTrashSnap, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+		SiteID: site, GardenID: grants.GardenID, TypeID: postType, OwnerID: adminID, EditorID: adminID,
+		Locale: "en", Title: "Grants Trashable", Slug: "grants-trashable", Body: []byte(`[]`),
+	})
+	must(err)
+	deskCall(http.MethodPut, "/api/v1/content/"+grtTrashSnap.ContentID.String()+"/trash", adminSess.Token, `"1"`, nil, 200)
+	deskCall(http.MethodDelete, "/api/v1/content/"+grtTrashSnap.ContentID.String(), patentsAdminTok, `"2"`, nil, 404)
 	uploadImage("", "pub-main.png", color.RGBA{10, 11, 12, 255}, patentsPubTok, http.StatusForbidden)
 
 	// === 3. Draft preview service + handler for garden-limited account ===

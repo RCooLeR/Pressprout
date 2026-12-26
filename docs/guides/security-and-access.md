@@ -17,9 +17,13 @@ Open **Users › Roles** (`/admin/users/roles`) to inspect built-in roles or cre
 - **Translator (`translator`)**: `content`, `seo`, `admin_bar` (typically paired with a single-locale grant such as `uk` or `de`).
 
 ### Scoped User Grants
-Beyond a user's role, site administrators can scope an account to a **specific language** (e.g. a Ukrainian translator can only edit and save `uk` content/SEO/comments/forms, while site-wide capabilities like `settings` or `themes` remain unaffected).
+Beyond a user's role, site administrators can scope an account to **specific gardens** (automatically including child gardens), **specific languages**, and **specific content types** (e.g. a Japanese editor in a sub-garden can edit `ja` content and browse or upload media within that garden, while foreign gardens stay closed).
 
-The Desk opens on the first screen the account can use and shows only the screens its grant allows. An account narrowed to a language keeps its articles, SEO drafts and Contributions. Site-wide screens such as **Redirects**, **404 report**, **SEO settings**, **Discussion settings** and **Form builder** need the capability without a language.
+- **Media library**: Media files belong to a garden (or are shared across all gardens) and have no language. Any grant holding `media` may browse, preview, and upload files inside its gardens even when narrowed to specific languages.
+- **Permanent deletion (purge)**: Permanently deleting a trashed article requires `publish` and `settings` covering that article's garden (e.g. `garden_admin` inside its own gardens, or a site-wide `admin`).
+- **Site-wide resources**: **Download packages** (`/api/v1/downloads/packages`), **Analytics overview**, **SEO settings**, **Discussion settings**, **Themes**, and site-wide **Settings** belong to the whole site and require an unrestricted site-wide grant. Form submissions are isolated to each form's owning garden (and submissions of `all_gardens` forms require an all-gardens `forms` grant).
+
+The Desk opens on the first screen the account can use and shows only the screens its grant allows. An account narrowed to a language keeps its articles, SEO drafts, Contributions, and (when holding `media`) its garden's Media library. Multi-language garden screens such as **Redirects**, **404 report**, **Menus**, and **Form builder** require the capability for that garden without a language restriction.
 
 Changing a user's role, grant, or recovery state **immediately revokes existing sessions and Remote MCP connections** so downgraded permissions take effect instantaneously. Every state-changing Desk, personal-key, and Remote MCP write also proves its issuing credential, effective access, and restore epoch inside the database transaction before commit, stopping in-flight writes if access was revoked or narrowed after authentication.
 

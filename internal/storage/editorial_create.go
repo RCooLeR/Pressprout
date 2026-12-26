@@ -141,7 +141,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 			Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs,
 			FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides,
 			ReferenceScope:        &references,
-			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.access.Place(CapMedia, PlaceIn(release.garden))}
+			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.access.MediaIn(PlaceIn(release.garden))}
 		if in.LayoutKey != nil {
 			create.LayoutKey = *in.LayoutKey
 		}

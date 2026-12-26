@@ -17,7 +17,7 @@ type MediaTextsReadRelease struct {
 
 func CanReadMediaTexts(grant UserGrant) bool {
 	acc := grant.Access()
-	return acc.AnyPlace(CapMedia) || acc.Anywhere(CapReadDraft)
+	return acc.AnyMedia() || acc.Anywhere(CapReadDraft)
 }
 
 func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, grant Access) error {
@@ -34,7 +34,7 @@ func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, 
 	if err != nil {
 		return err
 	}
-	if !editorial && !grant.Place(CapMedia, PlaceIn(gardenID)) && !(allGardens && grant.AnyPlace(CapMedia)) {
+	if !editorial && !grant.MediaIn(PlaceIn(gardenID)) && !(allGardens && grant.AnyMedia()) {
 		return ErrNotFound
 	}
 	return nil

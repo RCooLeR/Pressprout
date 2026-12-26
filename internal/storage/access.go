@@ -365,6 +365,65 @@ func (a Access) AnyPlace(need Capability) bool {
 	return all || len(gardens) > 0
 }
 
+// MediaIn reports whether at least one non-empty grant in a holds CapMedia in
+// the target garden (or WholeSite). Media files have no language or content
+// type, so language- and type-scoped editorial grants that hold CapMedia keep
+// media access within their gardens.
+func (a Access) MediaIn(on Place) bool {
+	if !on.wholeSite && on.gardenID == uuid.Nil {
+		return false
+	}
+	for _, g := range a.grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		if !a.grantEffectiveHeld(g).holds(string(CapMedia)) {
+			continue
+		}
+		if on.wholeSite {
+			if g.AllGardens {
+				return true
+			}
+			continue
+		}
+		if g.coversGarden(on.gardenID) {
+			return true
+		}
+	}
+	return false
+}
+
+// MediaGardens reports whether a holds CapMedia in every garden (all == true)
+// or in a specific sorted set of gardens (including expanded child gardens),
+// regardless of language or content-type restrictions on the grant.
+func (a Access) MediaGardens() (bool, []uuid.UUID) {
+	var gardens []uuid.UUID
+	for _, g := range a.grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		if !a.grantEffectiveHeld(g).holds(string(CapMedia)) {
+			continue
+		}
+		if g.AllGardens {
+			return true, nil
+		}
+		for _, id := range g.EffectiveGardens() {
+			if !slices.Contains(gardens, id) {
+				gardens = append(gardens, id)
+			}
+		}
+	}
+	slices.SortFunc(gardens, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	return false, gardens
+}
+
+// AnyMedia reports whether a holds CapMedia in at least one garden.
+func (a Access) AnyMedia() bool {
+	all, gardens := a.MediaGardens()
+	return all || len(gardens) > 0
+}
+
 // CoversLocale reports whether at least one non-empty grant in a authorizes
 // need in locale for at least one garden (and any content type). Use for
 // shared-across-gardens locale-keyed resources such as taxonomy term lists,

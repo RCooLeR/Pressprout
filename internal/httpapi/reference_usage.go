@@ -69,7 +69,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	input, preview, err := a.store.PlanReferenceChange(r.Context(), status, scope(p, access.ReadDraft), p.UserID,
-		p.Access.Place(access.Media, a.gardenPlace(status.GardenID)), change)
+		p.Access.MediaIn(a.gardenPlace(status.GardenID)), change)
 	if err != nil {
 		a.transitionError(w, r, status, err)
 		return

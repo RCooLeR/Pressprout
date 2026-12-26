@@ -71,7 +71,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		ExpectedSourceVersion: source.Version, OwnerID: p.UserID, EditorID: p.UserID, Locale: locale,
 		Title: input.Title, Slug: input.Slug, Body: input.Body, Values: input.Values, TermIDs: input.TermIDs,
 		ModuleOverrides:        input.ModuleOverrides,
-		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Access.Place(access.Media, a.gardenPlace(source.GardenID)),
+		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Access.MediaIn(a.gardenPlace(source.GardenID)),
 	})
 	if err != nil {
 		a.transitionError(w, r, source, err)

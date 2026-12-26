@@ -90,7 +90,7 @@ func List(ctx context.Context, store *storage.Store, authority storage.Operation
 		return Result{}, storage.ErrInvalid
 	}
 	query.SiteID = authority.SiteID
-	allGardens, allowedGardens := release.Access().PlaceGardens(storage.CapMedia)
+	allGardens, allowedGardens := release.Access().MediaGardens()
 	if !allGardens {
 		if query.GardenID != uuid.Nil && !slices.Contains(allowedGardens, query.GardenID) {
 			if fence := store.FenceOperationRelease(ctx, release); fence != nil {

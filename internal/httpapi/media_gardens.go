@@ -12,7 +12,7 @@ import (
 )
 
 func operatorMediaAny(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Access.AnyPlace(access.Media) {
+	if !p.Access.AnyMedia() {
 		problem(w, http.StatusForbidden, "forbidden", "Managing private media requires a media capability.")
 		return false
 	}
@@ -20,7 +20,7 @@ func operatorMediaAny(w http.ResponseWriter, p access.Principal) bool {
 }
 
 func operatorMediaInGarden(w http.ResponseWriter, p access.Principal, gardenID uuid.UUID) bool {
-	if !p.Access.Place(access.Media, storage.PlaceIn(gardenID)) {
+	if !p.Access.MediaIn(storage.PlaceIn(gardenID)) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing private media in this garden requires a media grant covering it.")
 		return false
 	}
@@ -34,7 +34,7 @@ func (a *API) operatorMediaVersion(w http.ResponseWriter, r *http.Request, p acc
 	if !operatorMediaAny(w, p) {
 		return false
 	}
-	if p.Access.Place(access.Media, storage.WholeSite) {
+	if p.Access.MediaIn(storage.WholeSite) {
 		return true
 	}
 	fileGarden, shared, err := a.store.MediaVersionGarden(r.Context(), a.siteID, versionID)
@@ -42,7 +42,7 @@ func (a *API) operatorMediaVersion(w http.ResponseWriter, r *http.Request, p acc
 		failure(w, err)
 		return false
 	}
-	if p.Access.Place(access.Media, storage.PlaceIn(fileGarden)) || (allowShared && shared) {
+	if p.Access.MediaIn(storage.PlaceIn(fileGarden)) || (allowShared && shared) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Managing private media in this garden requires a media grant covering it.")
@@ -52,17 +52,17 @@ func (a *API) operatorMediaVersion(w http.ResponseWriter, r *http.Request, p acc
 // canReadPrivateMediaVersion reports whether p may inspect a non-editorial
 // version in its owning garden (or shared across all gardens).
 func (a *API) canReadPrivateMediaVersion(ctx context.Context, p access.Principal, versionID uuid.UUID) bool {
-	if p.Access.Place(access.Media, storage.WholeSite) {
+	if p.Access.MediaIn(storage.WholeSite) {
 		return true
 	}
-	if !p.Access.AnyPlace(access.Media) || a.store == nil {
+	if !p.Access.AnyMedia() || a.store == nil {
 		return false
 	}
 	fileGarden, shared, err := a.store.MediaVersionGarden(ctx, a.siteID, versionID)
 	if err != nil {
 		return false
 	}
-	return p.Access.Place(access.Media, storage.PlaceIn(fileGarden)) || shared
+	return p.Access.MediaIn(storage.PlaceIn(fileGarden)) || shared
 }
 
 // setMediaFileSharing toggles whether a logical media file is shared with all gardens.

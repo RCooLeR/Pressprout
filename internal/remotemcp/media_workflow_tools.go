@@ -46,17 +46,17 @@ func (s *Server) resolveGarden(ctx context.Context, raw string) (uuid.UUID, erro
 }
 
 func (s *Server) canAccessMediaVersion(ctx context.Context, acc storage.Access, versionID uuid.UUID, allowShared bool) bool {
-	if acc.Place(storage.CapMedia, storage.WholeSite) {
+	if acc.MediaIn(storage.WholeSite) {
 		return true
 	}
-	if !acc.AnyPlace(storage.CapMedia) {
+	if !acc.AnyMedia() {
 		return false
 	}
 	fileGarden, shared, err := s.Store.MediaVersionGarden(ctx, s.Site, versionID)
 	if err != nil {
 		return false
 	}
-	return acc.Place(storage.CapMedia, storage.PlaceIn(fileGarden)) || (allowShared && shared)
+	return acc.MediaIn(storage.PlaceIn(fileGarden)) || (allowShared && shared)
 }
 
 // registerMediaWorkflowTools closes the media library workflow dead-ends:
@@ -67,7 +67,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
-	if grant.Access.AnyPlace(storage.CapMedia) && s.PrivateFilesDir != "" && !grant.PersonalKey {
+	if grant.Access.AnyMedia() && s.PrivateFilesDir != "" && !grant.PersonalKey {
 		const maxChunk = 128 << 10
 		server.AddTool(&mcp.Tool{
 			Name:        "read_media_file",
@@ -159,7 +159,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.Access.AnyPlace(storage.CapMedia) && grant.CanMutatePublic() {
+	if grant.Access.AnyMedia() && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "set_media_editorial",
 			Description: "Share a media version with editors (editorial=true) so it can be picked for drafts, or return it to private (editorial=false). Requires a media grant covering the file's garden.",

@@ -122,7 +122,11 @@ func (s *Server) resolvePlaceGarden(ctx context.Context, acc storage.Access, nee
 		if err != nil {
 			return uuid.Nil, "Garden not found."
 		}
-		if !acc.Place(need, s.gardenPlace(g.GardenID)) {
+		allowed := acc.Place(need, s.gardenPlace(g.GardenID))
+		if need == storage.CapMedia {
+			allowed = acc.MediaIn(s.gardenPlace(g.GardenID))
+		}
+		if !allowed {
 			return uuid.Nil, deniedMsg
 		}
 		return g.GardenID, ""
@@ -132,12 +136,22 @@ func (s *Server) resolvePlaceGarden(ctx context.Context, acc storage.Access, nee
 		if err != nil {
 			return uuid.Nil, "Garden not found."
 		}
-		if !acc.Place(need, s.gardenPlace(gid)) {
+		allowed := acc.Place(need, s.gardenPlace(gid))
+		if need == storage.CapMedia {
+			allowed = acc.MediaIn(s.gardenPlace(gid))
+		}
+		if !allowed {
 			return uuid.Nil, deniedMsg
 		}
 		return gid, ""
 	}
-	allGardens, allowed := acc.PlaceGardens(need)
+	var allGardens bool
+	var allowed []uuid.UUID
+	if need == storage.CapMedia {
+		allGardens, allowed = acc.MediaGardens()
+	} else {
+		allGardens, allowed = acc.PlaceGardens(need)
+	}
 	if allGardens {
 		return s.HostID, ""
 	}

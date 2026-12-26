@@ -174,7 +174,7 @@ func (s *Store) saveMediaVersionRightsTx(ctx context.Context, tx *sql.Tx, in Sav
 		if err != nil {
 			return err
 		}
-		if !grant.Access().AnyPlace(CapMedia) {
+		if !grant.Access().AnyMedia() {
 			return ErrMediaRightsForbidden
 		}
 		var fileGarden uuid.UUID
@@ -182,7 +182,7 @@ func (s *Store) saveMediaVersionRightsTx(ctx context.Context, tx *sql.Tx, in Sav
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Place(CapMedia, PlaceIn(fileGarden)) {
+		if !grant.Access().MediaIn(PlaceIn(fileGarden)) {
 			return ErrMediaRightsForbidden
 		}
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT rights_revision FROM media_rights

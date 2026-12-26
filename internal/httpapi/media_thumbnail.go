@@ -13,7 +13,7 @@ import (
 func (a *API) mediaThumbnail(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-	if !p.Access.AnyPlace(access.Media) && !p.Access.Anywhere(access.ReadDraft) {
+	if !p.Access.AnyMedia() && !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
 		return
 	}

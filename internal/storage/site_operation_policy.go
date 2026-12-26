@@ -47,7 +47,7 @@ func allowsOperationAccess(acc Access, id string) bool {
 		return false
 	}
 	if mediaSelectionOperations[id] {
-		return acc.AnyPlace(CapMedia) || acc.Anywhere(CapReadDraft)
+		return acc.AnyMedia() || acc.Anywhere(CapReadDraft)
 	}
 	need := Capability(definition.Capability)
 	if trashOperations[id] {
@@ -57,7 +57,9 @@ func allowsOperationAccess(acc Access, id string) bool {
 	}
 	if definition.ScopeKind == "site" {
 		switch definition.Domain {
-		case "media", "redirects":
+		case "media":
+			return acc.AnyMedia()
+		case "redirects":
 			return acc.AnyPlace(need)
 		case "navigation", "analytics":
 			return acc.Place(need, WholeSite)

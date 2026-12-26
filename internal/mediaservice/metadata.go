@@ -81,7 +81,7 @@ func ReadMetadata(ctx context.Context, store *storage.Store, authority storage.O
 	if (operation == "listMediaMonths") != (query.VersionID == uuid.Nil) {
 		return result, storage.ErrInvalid
 	}
-	if operation != "listMediaMonths" && !release.Access().Place(storage.CapMedia, storage.WholeSite) {
+	if operation != "listMediaMonths" && !release.Access().MediaIn(storage.WholeSite) {
 		fileGarden, shared, gErr := store.MediaVersionGarden(ctx, authority.SiteID, query.VersionID)
 		if gErr != nil {
 			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
@@ -89,7 +89,7 @@ func ReadMetadata(ctx context.Context, store *storage.Store, authority storage.O
 			}
 			return MetadataResult{}, gErr
 		}
-		if !release.Access().Place(storage.CapMedia, storage.PlaceIn(fileGarden)) && !(shared && release.Access().AnyPlace(storage.CapMedia)) {
+		if !release.Access().MediaIn(storage.PlaceIn(fileGarden)) && !(shared && release.Access().AnyMedia()) {
 			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
 				return MetadataResult{}, fence
 			}
@@ -98,7 +98,7 @@ func ReadMetadata(ctx context.Context, store *storage.Store, authority storage.O
 	}
 	switch operation {
 	case "listMediaMonths":
-		allGardens, allowedGardens := release.Access().PlaceGardens(storage.CapMedia)
+		allGardens, allowedGardens := release.Access().MediaGardens()
 		if !allGardens && query.GardenID != uuid.Nil && !slices.Contains(allowedGardens, query.GardenID) {
 			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
 				return MetadataResult{}, fence

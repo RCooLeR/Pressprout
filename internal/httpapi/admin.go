@@ -1021,6 +1021,9 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	if assistant && a.canComposeAnywhere(p) {
 		info["ai_composition"] = true
 	}
+	if p.Access.AnyPlace(access.Publish) && p.Access.AnyPlace(access.Settings) {
+		info["can_purge"] = true
+	}
 	if a.imageGeneration != nil && modules.On(builtinmodules.ImageGeneration) && p.Access.Place(access.Media, storage.WholeSite) {
 		info["ai_image_generation"] = true
 	}
@@ -1035,16 +1038,17 @@ func sessionCapabilities(p access.Principal) []string {
 		access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true,
 		access.View: true, access.OwnContent: true, access.Review: true, access.Trash: true,
 	}
-	gardenPlace := map[access.Capability]bool{access.Menus: true, access.Media: true}
+	gardenPlace := map[access.Capability]bool{access.Menus: true}
 	usable := []string{}
 	for _, name := range storage.CapabilityNames() {
 		capability := access.Capability(name)
 		switch {
 		case editorial[capability] && p.Access.Anywhere(capability):
 		case (capability == access.Forms || capability == access.Agents || capability == access.AdminBar) && p.Access.Anywhere(capability):
+		case capability == access.Media && p.Access.AnyMedia():
 		case gardenPlace[capability] && p.Access.AnyPlace(capability):
 		case capability == access.Analytics && p.Access.Place(capability, storage.WholeSite):
-		case !editorial[capability] && capability != access.Forms && capability != access.Agents && capability != access.AdminBar && !gardenPlace[capability] && capability != access.Analytics && p.Access.Site(capability):
+		case !editorial[capability] && capability != access.Forms && capability != access.Agents && capability != access.AdminBar && capability != access.Media && !gardenPlace[capability] && capability != access.Analytics && p.Access.Site(capability):
 		default:
 			continue
 		}

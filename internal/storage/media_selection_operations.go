@@ -45,9 +45,9 @@ func (s *Store) ReadOperationMediaSelectionsInGarden(ctx context.Context, a Oper
 		var allPrivate bool
 		var privateGardens []uuid.UUID
 		if gardenID != uuid.Nil {
-			allPrivate = grant.Place(CapMedia, PlaceIn(gardenID))
+			allPrivate = grant.MediaIn(PlaceIn(gardenID))
 		} else {
-			allPrivate, privateGardens = grant.PlaceGardens(CapMedia)
+			allPrivate, privateGardens = grant.MediaGardens()
 		}
 		var items []EditorialMediaVersion
 		if operation == "listMediaSelections" {

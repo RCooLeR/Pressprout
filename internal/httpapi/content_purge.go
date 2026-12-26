@@ -9,8 +9,8 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-// purgeContent deletes a trashed article permanently. Only a site-wide
-// operator may do it, with the version they read in If-Match.
+// purgeContent deletes a trashed article permanently. It requires publish and
+// settings capabilities covering the article's garden, with the version read in If-Match.
 func (a *API) purgeContent(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	status, ok := a.scopedStatus(w, r, p)
 	if !ok {
@@ -22,8 +22,8 @@ func (a *API) purgeContent(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	if !p.Access.Site(access.Publish) || !p.Access.Site(access.Settings) {
-		problem(w, http.StatusForbidden, "forbidden", "Deleting an article permanently requires the site-wide publish and settings capabilities.")
+	if !p.Access.Place(access.Publish, a.gardenPlace(status.GardenID)) || !p.Access.Place(access.Settings, a.gardenPlace(status.GardenID)) {
+		problem(w, http.StatusForbidden, "forbidden", "Deleting an article permanently requires the publish and settings capabilities in this garden.")
 		return
 	}
 	if !status.Trashed {
