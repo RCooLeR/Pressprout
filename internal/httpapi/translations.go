@@ -124,3 +124,37 @@ func (a *API) sharedEditions(w http.ResponseWriter, r *http.Request, p access.Pr
 	status.DraftRevision, status.Version = snap.Revision, snap.Version
 	sendArticle(w, 200, view(status, snap))
 }
+
+func (a *API) moveTranslationGroup(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	status, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	if !condition(w, r, status.Version) {
+		return
+	}
+	var in struct {
+		TargetGroupID *uuid.UUID `json:"target_group_id"`
+	}
+	if !decode(w, r, &in, 1024) {
+		return
+	}
+	var targetGroupID uuid.UUID
+	if in.TargetGroupID != nil {
+		targetGroupID = *in.TargetGroupID
+	}
+	updated, err := a.store.MoveArticleTranslationGroup(r.Context(), storage.MoveTranslationGroupInput{
+		SiteID:          a.siteID,
+		ContentID:       status.ContentID,
+		TargetGroupID:   targetGroupID,
+		ActorID:         p.UserID,
+		ExpectedVersion: status.Version,
+		Access:          p.Access,
+	})
+	if err != nil {
+		a.transitionError(w, r, status, err)
+		return
+	}
+	w.Header().Set("ETag", versionTag(updated.Version))
+	writeJSON(w, http.StatusOK, updated)
+}

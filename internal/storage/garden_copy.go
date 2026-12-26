@@ -1156,9 +1156,10 @@ func (s *Store) copyGardenSiteSectionsTx(ctx context.Context, tx *sql.Tx, siteID
 func (s *Store) copyGardenMenusTx(ctx context.Context, tx *sql.Tx, siteID, sourceSlot, newGardenID, actorID uuid.UUID, contentMap, termMap map[uuid.UUID]uuid.UUID, srcPolicy, dstPolicy address.Policy, srcPublished map[string]string) (int, error) {
 	type menuRow struct {
 		locale, key, name string
+		publicAPI         bool
 		raw               []byte
 	}
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT locale,menu_key,name,definition FROM navigation_menus WHERE site_id=? AND garden_id=? ORDER BY locale, menu_key`),
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT locale,menu_key,name,public_api,definition FROM navigation_menus WHERE site_id=? AND garden_id=? ORDER BY locale, menu_key`),
 		s.id(siteID), s.id(sourceSlot))
 	if err != nil {
 		return 0, err
@@ -1166,7 +1167,7 @@ func (s *Store) copyGardenMenusTx(ctx context.Context, tx *sql.Tx, siteID, sourc
 	var menus []menuRow
 	for rows.Next() {
 		var m menuRow
-		if err := rows.Scan(&m.locale, &m.key, &m.name, &m.raw); err != nil {
+		if err := rows.Scan(&m.locale, &m.key, &m.name, &m.publicAPI, &m.raw); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -1195,8 +1196,9 @@ func (s *Store) copyGardenMenusTx(ctx context.Context, tx *sql.Tx, siteID, sourc
 			return 0, err
 		}
 		name := m.name
+		pub := m.publicAPI
 		menu := NavigationMenu{GardenID: newGardenID, Locale: m.locale, Key: m.key, Entries: entries}
-		if err := s.replaceNavigationMenu(ctx, tx, siteID, newGardenID, actorID, 0, &name, &menu, encoded, targets); err != nil {
+		if err := s.replaceNavigationMenuWithPublic(ctx, tx, siteID, newGardenID, actorID, 0, &name, &pub, &menu, encoded, targets); err != nil {
 			return 0, err
 		}
 	}
