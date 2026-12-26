@@ -34,14 +34,15 @@ func (a *API) authorityPublication(w http.ResponseWriter, r *http.Request, autho
 	input := storage.PublicationOperationInput{ContentID: id, ExpectedVersion: current.Status.Version, HostID: hostID}
 	if op == "publish" {
 		var body struct {
-			Revision   int64  `json:"revision"`
-			Path       string `json:"path"`
-			Visibility string `json:"visibility"`
+			Revision         int64      `json:"revision"`
+			Path             string     `json:"path"`
+			Visibility       string     `json:"visibility"`
+			FirstPublishedAt *time.Time `json:"first_published_at"`
 		}
 		if !decode(w, r, &body, 8<<10) {
 			return
 		}
-		input.Revision, input.Path, input.Visibility = body.Revision, body.Path, body.Visibility
+		input.Revision, input.Path, input.Visibility, input.FirstPublishedAt = body.Revision, body.Path, body.Visibility, body.FirstPublishedAt
 	} else if authority.Kind == storage.EditorialSession && r.ContentLength != 0 {
 		input.Schedule = &storage.WithdrawalSchedule{}
 		if !decode(w, r, input.Schedule, 1024) {

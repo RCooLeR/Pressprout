@@ -6106,6 +6106,10 @@
                   },
                   "name": {
                     "$ref": "#/components/schemas/NavigationMenuName"
+                  },
+                  "public": {
+                    "type": "boolean",
+                    "description": "Expose this saved menu by key in the public navigation API."
                   }
                 }
               }
@@ -36637,6 +36641,223 @@
           "admin_mcp": "unsupported"
         }
       }
+    },
+    "/content/{id}/translation-group": {
+      "put": {
+        "operationId": "moveTranslationGroup",
+        "summary": "Move an article to another translation group or detach it into a new group",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          }
+        ],
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "article",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "target_group_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated content status"
+          },
+          "409": {
+            "description": "Version conflict or target group already has an edition in this locale"
+          }
+        }
+      }
+    },
+    "/routes/rename-prefix/preview": {
+      "post": {
+        "operationId": "previewPathPrefixRename",
+        "summary": "Preview recursive path prefix rename",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          }
+        ],
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "old_prefix",
+                  "new_prefix"
+                ],
+                "properties": {
+                  "old_prefix": {
+                    "type": "string"
+                  },
+                  "new_prefix": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Prefix rename preview or result"
+          },
+          "409": {
+            "description": "One or more descendant paths conflict"
+          }
+        }
+      }
+    },
+    "/routes/rename-prefix": {
+      "post": {
+        "operationId": "renamePathPrefix",
+        "summary": "Atomically rename all descendant published pages under a path prefix",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          }
+        ],
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "business",
+          "effects": [
+            "publication_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "old_prefix",
+                  "new_prefix"
+                ],
+                "properties": {
+                  "old_prefix": {
+                    "type": "string"
+                  },
+                  "new_prefix": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Prefix rename preview or result"
+          },
+          "409": {
+            "description": "One or more descendant paths conflict"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -43194,6 +43415,10 @@
             "items": {
               "$ref": "#/components/schemas/NavigationEntry"
             }
+          },
+          "public": {
+            "type": "boolean",
+            "description": "Expose this saved menu by key in the public navigation API."
           }
         }
       },
@@ -43372,6 +43597,11 @@
             "items": {
               "$ref": "#/components/schemas/NavigationEntry"
             }
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Optional ?key=value query parameters appended to an article or term link."
           }
         }
       },
@@ -51386,6 +51616,11 @@
               "public",
               "private"
             ]
+          },
+          "first_published_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional historical first publication timestamp (requires settings + publish rights, allowed only on first publication)."
           }
         },
         "required": [

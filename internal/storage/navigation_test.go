@@ -40,7 +40,7 @@ func TestNavigationValidation(t *testing.T) {
 	if _, err := navigationTargets([]NavigationEntry{{Label: "Article fallback", ContentID: &id, FallbackDefaultLocale: true}}); err != nil {
 		t.Fatalf("navigation rejected valid fallback_default_locale article entry: %v", err)
 	}
-	if _, err := navigationTargets(slices.Repeat([]NavigationEntry{{Label: "Link", URL: "/"}}, 101)); !errors.Is(err, ErrInvalid) {
+	if _, err := navigationTargets(slices.Repeat([]NavigationEntry{{Label: "Link", URL: "/"}}, MaxNavigationEntries+1)); !errors.Is(err, ErrInvalid) {
 		t.Fatal("navigation accepted too many entries")
 	}
 	nested := NavigationEntry{Label: "Nested", URL: "/"}

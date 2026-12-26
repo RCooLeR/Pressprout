@@ -24,9 +24,27 @@ type PublicNavigationProjection struct {
 // ReadPublicNavigation resolves theme and publication eligibility within one snapshot.
 // allowed resolves the immutable active theme release; it is called before menu lookup.
 func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, locale, location, origin string, allowed func(context.Context, *ThemeReference, string) (bool, string, error)) (PublicNavigationProjection, error) {
+	return s.readPublicNavigation(ctx, site, host, locale, location, "", origin, allowed)
+}
+
+// ReadPublicNavigationByKey resolves a saved menu marked public (public_api=TRUE)
+// directly by its menu key without requiring a theme location declaration.
+func (s *Store) ReadPublicNavigationByKey(ctx context.Context, site, host uuid.UUID, locale, menuKey, origin string) (PublicNavigationProjection, error) {
+	return s.readPublicNavigation(ctx, site, host, locale, "", menuKey, origin, nil)
+}
+
+func (s *Store) readPublicNavigation(ctx context.Context, site, host uuid.UUID, locale, location, directMenuKey, origin string, allowed func(context.Context, *ThemeReference, string) (bool, string, error)) (PublicNavigationProjection, error) {
 	var result PublicNavigationProjection
 	canonical, err := CanonicalLocale(locale)
-	if err != nil || canonical != locale || site == uuid.Nil || host == uuid.Nil || !content.ValidNavigationKey(location) || allowed == nil {
+	byKey := directMenuKey != ""
+	if err != nil || canonical != locale || site == uuid.Nil || host == uuid.Nil {
+		return result, ErrInvalid
+	}
+	if byKey {
+		if !content.ValidNavigationKey(directMenuKey) {
+			return result, ErrInvalid
+		}
+	} else if !content.ValidNavigationKey(location) || allowed == nil {
 		return result, ErrInvalid
 	}
 	originURL, err := url.Parse(origin)
@@ -54,34 +72,61 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	if err == nil && (phase != "ready" || restoreSite == uuid.Nil || result.Epoch == uuid.Nil) {
 		return result, ErrRestoreMaintenance
 	}
-	var ref ThemeReference
-	err = tx.QueryRowContext(ctx, s.bind("SELECT theme_id,theme_version,release_digest FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 1"), s.id(site)).Scan(&ref.ID, &ref.Version, &ref.Digest)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return result, err
-	}
-	if err == nil && ref.ID != "" {
-		result.Theme = &ref
-	}
-	ok, scope, err := allowed(ctx, result.Theme, location)
-	if err != nil {
-		return result, err
-	}
-	if !ok {
-		return result, ErrNotFound
-	}
-	result.ThemeScope = scope
 	slots, _, err := s.gardenFallbackSlots(ctx, tx, site, host)
 	if err != nil {
 		return result, err
 	}
-	menuSlot, key, err := s.navigationMenuForLocationInChain(ctx, tx, site, slots, locale, location)
-	if err != nil {
-		return result, err
-	}
-	result.MenuKey = key
-	menu, err := s.readNavigationMenu(ctx, tx, site, menuSlot, locale, key)
-	if err != nil {
-		return result, err
+	var menuSlot uuid.UUID
+	var key string
+	var menu NavigationMenu
+	if byKey {
+		key = directMenuKey
+		found := false
+		for _, slot := range slots {
+			candidate, rErr := s.readNavigationMenu(ctx, tx, site, slot, locale, key)
+			if rErr != nil {
+				return result, rErr
+			}
+			if candidate.Version > 0 {
+				if !candidate.Public {
+					return result, ErrNotFound
+				}
+				menuSlot = slot
+				menu = candidate
+				found = true
+				break
+			}
+		}
+		if !found {
+			return result, ErrNotFound
+		}
+		result.MenuKey = key
+	} else {
+		var ref ThemeReference
+		err = tx.QueryRowContext(ctx, s.bind("SELECT theme_id,theme_version,release_digest FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 1"), s.id(site)).Scan(&ref.ID, &ref.Version, &ref.Digest)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return result, err
+		}
+		if err == nil && ref.ID != "" {
+			result.Theme = &ref
+		}
+		ok, scope, err := allowed(ctx, result.Theme, location)
+		if err != nil {
+			return result, err
+		}
+		if !ok {
+			return result, ErrNotFound
+		}
+		result.ThemeScope = scope
+		menuSlot, key, err = s.navigationMenuForLocationInChain(ctx, tx, site, slots, locale, location)
+		if err != nil {
+			return result, err
+		}
+		result.MenuKey = key
+		menu, err = s.readNavigationMenu(ctx, tx, site, menuSlot, locale, key)
+		if err != nil {
+			return result, err
+		}
 	}
 	const query = `SELECT p.content_id,p.host_id,p.canonical_path,'' FROM navigation_menu_targets n
  JOIN published_items p ON p.site_id=n.site_id AND p.content_id=n.content_id AND p.locale=n.locale AND ` + openCrossGardenHostSQL + ` AND p.visibility='public'
@@ -189,8 +234,14 @@ func publicHeadlessNavigation(entries []NavigationEntry, paths map[uuid.UUID]str
 				fb := fallbackArticles[*entry.ContentID]
 				link, linkLocale = fb.url, fb.locale
 			}
+			if link != "" && entry.Query != "" {
+				link += entry.Query
+			}
 		case entry.TermID != nil:
 			link = terms[*entry.TermID]
+			if link != "" && entry.Query != "" {
+				link += entry.Query
+			}
 		case entry.URL != "":
 			u, err := url.Parse(entry.URL)
 			if err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil && !strings.EqualFold(strings.TrimRight(u.Hostname(), "."), strings.TrimRight(originHost, ".")) {

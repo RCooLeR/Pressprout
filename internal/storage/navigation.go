@@ -24,22 +24,25 @@ import (
 const (
 	// MaxNavigationEntries and MaxNavigationDepth apply to the whole tree
 	// in both offline imports and versioned menu writes.
-	MaxNavigationEntries = 100
+	MaxNavigationEntries = 300
 	MaxNavigationDepth   = 4
 	// MaxNavigationLabelRunes counts Unicode code points in a visible label,
 	// a title attribute or a menu name.
 	MaxNavigationLabelRunes = 160
 	maxNavigationBytes      = 2 << 20
+	maxNavigationQueryBytes = 512
 )
 
 // NavigationEntry retains its editor-supplied label and sibling order. An
 // article UUID follows the current route on each host. A term UUID follows
-// its localized archive. URL is a literal link.
+// its localized archive. URL is a literal link. Query is an optional query
+// string (e.g. "?edition=2026") appended to an article or term destination.
 type NavigationEntry struct {
 	Label                 string     `json:"label"`
 	ContentID             *uuid.UUID `json:"content_id,omitempty"`
 	FallbackDefaultLocale bool       `json:"fallback_default_locale,omitempty"`
 	TermID                *uuid.UUID `json:"term_id,omitempty"`
+	Query                 string     `json:"query,omitempty"`
 	URL                   string     `json:"url,omitempty"`
 	Group                 bool       `json:"group,omitempty"`
 	NewTab                bool       `json:"new_tab,omitempty"`
@@ -53,11 +56,13 @@ type NavigationEntry struct {
 // NavigationMenu is one locale's editable tree. Version is the optimistic
 // write token and changes only when an operator saves the menu itself. Name
 // is the editor's label for the menu; the key stays its permanent identity.
+// Public exposes the menu by key at /_pressprout/api/v1/navigation?menu=<key>.
 type NavigationMenu struct {
 	GardenID uuid.UUID         `json:"garden_id,omitzero"`
 	Key      string            `json:"key"`
 	Locale   string            `json:"locale"`
 	Name     string            `json:"name"`
+	Public   bool              `json:"public,omitempty"`
 	Version  int64             `json:"version"`
 	Entries  []NavigationEntry `json:"entries"`
 }
@@ -67,6 +72,7 @@ type NavigationMenu struct {
 type NavigationMenuSummary struct {
 	Key     string `json:"key"`
 	Name    string `json:"name"`
+	Public  bool   `json:"public,omitempty"`
 	Version int64  `json:"version"`
 }
 
@@ -88,7 +94,7 @@ func (s *Store) ListNavigationMenusInGarden(ctx context.Context, site, gardenID 
 	if err != nil {
 		return nil, err
 	}
-	query := "SELECT menu_key,name,version FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=?"
+	query := "SELECT menu_key,name,public_api,version FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=?"
 	args := []any{s.id(site), s.id(slot), locale}
 	if after != "" {
 		query += " AND menu_key>?"
@@ -102,7 +108,7 @@ func (s *Store) ListNavigationMenusInGarden(ctx context.Context, site, gardenID 
 	items := make([]NavigationMenuSummary, 0, limit)
 	for rows.Next() {
 		var menu NavigationMenuSummary
-		if err := rows.Scan(&menu.Key, &menu.Name, &menu.Version); err != nil {
+		if err := rows.Scan(&menu.Key, &menu.Name, &menu.Public, &menu.Version); err != nil {
 			return nil, err
 		}
 		items = append(items, menu)
@@ -135,12 +141,12 @@ func navigationIdentity(site uuid.UUID, locale, key string) (string, error) {
 	return normalizeLocale(locale)
 }
 
-const readNavigationMenuSQL = "SELECT version,name,definition FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"
+const readNavigationMenuSQL = "SELECT version,name,public_api,definition FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"
 
 func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site, gardenSlot uuid.UUID, locale, key string) (NavigationMenu, error) {
 	menu := NavigationMenu{GardenID: gardenSlot, Locale: locale, Key: key, Entries: []NavigationEntry{}}
 	var raw []byte
-	err := reader.QueryRowContext(ctx, s.bind(readNavigationMenuSQL), s.id(site), s.id(gardenSlot), locale, key).Scan(&menu.Version, &menu.Name, &raw)
+	err := reader.QueryRowContext(ctx, s.bind(readNavigationMenuSQL), s.id(site), s.id(gardenSlot), locale, key).Scan(&menu.Version, &menu.Name, &menu.Public, &raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return menu, nil
 	}
@@ -158,29 +164,34 @@ func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site,
 
 // SaveNavigationMenu atomically replaces one editorial menu in the main garden.
 func (s *Store) SaveNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry) (NavigationMenu, error) {
-	return s.saveNavigationMenu(ctx, site, uuid.Nil, actor, locale, key, expected, entries, nil)
+	return s.saveNavigationMenu(ctx, site, uuid.Nil, actor, locale, key, expected, entries, nil, nil)
 }
 
 // SaveNavigationMenuInGarden atomically replaces one editorial menu in gardenID (uuid.Nil selects main).
 func (s *Store) SaveNavigationMenuInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry) (NavigationMenu, error) {
-	return s.saveNavigationMenu(ctx, site, gardenID, actor, locale, key, expected, entries, nil)
+	return s.saveNavigationMenu(ctx, site, gardenID, actor, locale, key, expected, entries, nil, nil)
 }
 
 // SaveNamedNavigationMenu is SaveNavigationMenu that also sets the menu's name in the main garden.
 func (s *Store) SaveNamedNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, name string, entries []NavigationEntry) (NavigationMenu, error) {
-	return s.saveNavigationMenu(ctx, site, uuid.Nil, actor, locale, key, expected, entries, &name)
+	return s.saveNavigationMenu(ctx, site, uuid.Nil, actor, locale, key, expected, entries, &name, nil)
 }
 
 // SaveNamedNavigationMenuInGarden saves a named navigation menu inside gardenID (uuid.Nil selects main).
 func (s *Store) SaveNamedNavigationMenuInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, name string, entries []NavigationEntry) (NavigationMenu, error) {
-	return s.saveNavigationMenu(ctx, site, gardenID, actor, locale, key, expected, entries, &name)
+	return s.saveNavigationMenu(ctx, site, gardenID, actor, locale, key, expected, entries, &name, nil)
+}
+
+// SaveNavigationMenuWithOptionsInGarden saves a menu inside gardenID with optional name and public API exposure.
+func (s *Store) SaveNavigationMenuWithOptionsInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, name *string, publicAPI *bool, entries []NavigationEntry) (NavigationMenu, error) {
+	return s.saveNavigationMenu(ctx, site, gardenID, actor, locale, key, expected, entries, name, publicAPI)
 }
 
 // ValidNavigationMenuName accepts an empty name or one plain-text line of at
 // most MaxNavigationLabelRunes code points.
 func ValidNavigationMenuName(name string) bool { return name == "" || validNavigationText(name) }
 
-func (s *Store) saveNavigationMenu(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry, name *string) (NavigationMenu, error) {
+func (s *Store) saveNavigationMenu(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry, name *string, publicAPI *bool) (NavigationMenu, error) {
 	locale, err := navigationIdentity(site, locale, key)
 	if err != nil || actor == uuid.Nil || expected < 0 || expected == math.MaxInt64 || (name != nil && !ValidNavigationMenuName(*name)) {
 		return NavigationMenu{}, ErrInvalid
@@ -216,7 +227,7 @@ func (s *Store) saveNavigationMenu(ctx context.Context, site, gardenID, actor uu
 				WHERE l.site_id=t.site_id AND l.term_id=t.term_id AND l.locale=?)`); err != nil {
 			return err
 		}
-		return s.replaceNavigationMenu(ctx, tx, site, slot, actor, expected, name, &result, raw, targets)
+		return s.replaceNavigationMenuWithPublic(ctx, tx, site, slot, actor, expected, name, publicAPI, &result, raw, targets)
 	})
 	if err != nil {
 		return NavigationMenu{}, err
@@ -291,9 +302,13 @@ func (s *Store) lockNavigationTargets(ctx context.Context, tx *sql.Tx, site uuid
 }
 
 func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, gardenSlot, actor uuid.UUID, expected int64, name *string, menu *NavigationMenu, definition []byte, targets navigationTargetIDs) error {
+	return s.replaceNavigationMenuWithPublic(ctx, tx, site, gardenSlot, actor, expected, name, nil, menu, definition, targets)
+}
+
+func (s *Store) replaceNavigationMenuWithPublic(ctx context.Context, tx *sql.Tx, site, gardenSlot, actor uuid.UUID, expected int64, name *string, publicAPI *bool, menu *NavigationMenu, definition []byte, targets navigationTargetIDs) error {
 	key := []any{s.id(site), s.id(gardenSlot), menu.Locale, menu.Key}
 	var current int64
-	err := tx.QueryRowContext(ctx, s.bind("SELECT version,name FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=? FOR UPDATE"), key...).Scan(&current, &menu.Name)
+	err := tx.QueryRowContext(ctx, s.bind("SELECT version,name,public_api FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=? FOR UPDATE"), key...).Scan(&current, &menu.Name, &menu.Public)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
@@ -302,6 +317,9 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, gar
 	}
 	if name != nil {
 		menu.Name = *name
+	}
+	if publicAPI != nil {
+		menu.Public = *publicAPI
 	}
 	if current == 0 {
 		// A deleted menu's key keeps its audit history: continue its versions so a
@@ -318,12 +336,12 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, gar
 			return err
 		}
 		menu.Version = audited + 1
-		query := "INSERT INTO navigation_menus(site_id,garden_id,locale,menu_key,version,definition,name) VALUES (?,?,?,?,?,?,?)"
+		query := "INSERT INTO navigation_menus(site_id,garden_id,locale,menu_key,version,definition,name,public_api) VALUES (?,?,?,?,?,?,?,?)"
 		if s.engine == PostgreSQL {
 			query += " ON CONFLICT(site_id,garden_id,locale,menu_key) DO NOTHING"
 		}
 		var inserted sql.Result
-		inserted, err = tx.ExecContext(ctx, s.bind(query), append(key, menu.Version, string(definition), menu.Name)...)
+		inserted, err = tx.ExecContext(ctx, s.bind(query), append(key, menu.Version, string(definition), menu.Name, menu.Public)...)
 		if uniqueViolation(err) {
 			return ErrConflict
 		}
@@ -338,8 +356,8 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, gar
 		}
 	} else {
 		menu.Version = current + 1
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE navigation_menus SET version=?,definition=?,name=? WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"),
-			append([]any{menu.Version, string(definition), menu.Name}, key...)...)
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE navigation_menus SET version=?,definition=?,name=?,public_api=? WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"),
+			append([]any{menu.Version, string(definition), menu.Name, menu.Public}, key...)...)
 	}
 	if err != nil {
 		return err
@@ -413,14 +431,17 @@ func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
 			if entry.FallbackDefaultLocale && entry.ContentID == nil {
 				return ErrInvalid
 			}
+			if entry.Query != "" && !validNavigationQuery(entry.Query) {
+				return ErrInvalid
+			}
 			switch {
 			case entry.Group:
-				if entry.ContentID != nil || entry.TermID != nil || entry.URL != "" || entry.NewTab || entry.Rel != "" || entry.Title != "" ||
+				if entry.ContentID != nil || entry.TermID != nil || entry.URL != "" || entry.Query != "" || entry.NewTab || entry.Rel != "" || entry.Title != "" ||
 					len(entry.Children) == 0 {
 					return ErrInvalid
 				}
 			case entry.ContentID == nil && entry.TermID == nil:
-				if !navigationURL(entry.URL) {
+				if entry.Query != "" || !navigationURL(entry.URL) {
 					return ErrInvalid
 				}
 			case entry.ContentID != nil:
@@ -461,6 +482,20 @@ func sortedNavigationIDs(targets map[uuid.UUID]struct{}) []uuid.UUID {
 func validNavigationText(value string) bool {
 	return strings.TrimSpace(value) != "" && utf8.RuneCountInString(value) <= MaxNavigationLabelRunes &&
 		utf8.ValidString(value) && strings.IndexFunc(value, unicode.IsControl) < 0
+}
+
+// validNavigationQuery accepts an optional "?key=value&..." query suffix for
+// article or term links without fragments, whitespace, or control characters.
+func validNavigationQuery(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	if len(raw) > maxNavigationQueryBytes || !strings.HasPrefix(raw, "?") || len(raw) == 1 ||
+		!utf8.ValidString(raw) || strings.ContainsAny(raw, "# \t\r\n\\") || strings.IndexFunc(raw, unicode.IsControl) >= 0 {
+		return false
+	}
+	decoded, err := url.QueryUnescape(raw[1:])
+	return err == nil && utf8.ValidString(decoded) && strings.IndexFunc(decoded, unicode.IsControl) < 0
 }
 
 func navigationURL(raw string) bool {

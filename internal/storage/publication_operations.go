@@ -36,6 +36,7 @@ type PublicationOperationInput struct {
 	HostID           uuid.UUID
 	Revision         int64
 	Path, Visibility string
+	FirstPublishedAt *time.Time
 }
 
 func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, id uuid.UUID, lockItem bool) (PublicationAccess, time.Time, error) {
@@ -193,6 +194,15 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		outcome := "content.published"
 		if op == "publish" {
 			publish := PublishInput{PublicationChange: change, HostID: in.HostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility}
+			if in.FirstPublishedAt != nil {
+				if !access.Release.access.Site(CapSettings) {
+					return ErrForbidden
+				}
+				if transition.originalPublishedAt.Valid {
+					return ErrConflict
+				}
+				publish.PublishedAt = in.FirstPublishedAt.UTC()
+			}
 			var item PublishedItem
 			if err = s.publishLocked(ctx, tx, publish, path, transition, &item, &event); err != nil {
 				return err

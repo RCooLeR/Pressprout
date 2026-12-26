@@ -320,8 +320,14 @@ func publicNavigationEntriesWithFallback(entries []NavigationEntry, articlePaths
 				fb := fallbackArticles[*entry.ContentID]
 				link, linkLocale = fb.url, fb.locale
 			}
+			if link != "" && entry.Query != "" {
+				link += entry.Query
+			}
 		case entry.TermID != nil:
 			link = termPaths[*entry.TermID]
+			if link != "" && entry.Query != "" {
+				link += entry.Query
+			}
 		}
 		if link == "" && !entry.Group {
 			// Children inherit the visibility of their selected parent.

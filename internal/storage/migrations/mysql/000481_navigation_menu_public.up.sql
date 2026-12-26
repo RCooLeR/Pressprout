@@ -1,0 +1,1 @@
+ALTER TABLE navigation_menus ADD COLUMN public_api BOOLEAN NOT NULL DEFAULT FALSE;
