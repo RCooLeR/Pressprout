@@ -27,8 +27,13 @@ const (
 	CapAgents     Capability = "agents"
 	CapAdminBar   Capability = "admin_bar"
 	CapDebugBar   Capability = "debug_bar"
+	CapView       Capability = "view"
+	CapOwnContent Capability = "own_content"
+	CapReview     Capability = "review"
+	CapTrash      Capability = "trash"
 
-	// CapReadDraft and CapPreview come with CapContent, CapSEO or CapPublish.
+	// CapReadDraft and CapPreview come with CapContent, CapSEO, CapPublish,
+	// CapView, CapReview or CapTrash (and CapOwnContent on own drafts).
 	CapReadDraft Capability = "content.read_draft"
 	CapPreview   Capability = "content.preview"
 )
@@ -51,6 +56,9 @@ type Place struct {
 // or !=; use Equal.
 type Access struct {
 	grants []Grant
+	// userID identifies the account holding these grants so own_content
+	// grants (Author) match only articles owned by that account.
+	userID uuid.UUID
 	// scope, when nonzero, narrows held capabilities to an agent connection's
 	// or personal key's granted scopes.
 	scope        RoleCapabilities
@@ -60,13 +68,22 @@ type Access struct {
 // AccessFromGrant builds an Access view from a stored or live UserGrant.
 func AccessFromGrant(g UserGrant) Access {
 	if g.Grants != nil {
-		return Access{grants: cloneGrants(g.Grants)}
+		return Access{grants: cloneGrants(g.Grants), userID: g.UserID}
 	}
 	if g.Role == "" {
 		return Access{}
 	}
-	return Access{grants: []Grant{LegacyGrant(g.Role, g.Locale, g.Capabilities)}}
+	return Access{grants: []Grant{LegacyGrant(g.Role, g.Locale, g.Capabilities)}, userID: g.UserID}
 }
+
+// WithUser returns a copy of a bound to userID for own-content ownership checks.
+func (a Access) WithUser(userID uuid.UUID) Access {
+	a.userID = userID
+	return a
+}
+
+// UserID returns the account ID bound to a, or uuid.Nil if unbound.
+func (a Access) UserID() uuid.UUID { return a.userID }
 
 // AccessFromGrants builds an Access view directly from a multi-grant list.
 func AccessFromGrants(grants []Grant) Access {
@@ -116,14 +133,43 @@ func cloneGrants(src []Grant) []Grant {
 // Access returns the explicit Access view of g.
 func (g UserGrant) Access() Access { return AccessFromGrant(g) }
 
-// grantHeld returns the effective capability bitmask for a single grant after
-// applying any credential scope narrowing.
+// grantHeld returns the raw capability bitmask for a single grant after
+// applying any credential scope narrowing (without implied expansion).
 func (a Access) grantHeld(g Grant) RoleCapabilities {
 	held := g.Held()
 	if a.scope != 0 {
 		held &= a.scope
 	}
 	return held
+}
+
+// scopeMask expands a 13-area OAuth/key scope to the sub-capabilities those
+// areas carry: content carries own_content; publish carries review and trash.
+func scopeMask(scope RoleCapabilities) RoleCapabilities {
+	mask := scope
+	if mask&capContent != 0 {
+		mask |= capOwnContent
+	}
+	if mask&capPublish != 0 {
+		mask |= capReview | capTrash
+	}
+	return mask
+}
+
+// grantEffectiveHeld returns the effective capability bitmask for a single
+// grant, narrowing first by any credential scope (with area sub-capabilities)
+// and then expanding implied capabilities.
+func (a Access) grantEffectiveHeld(g Grant) RoleCapabilities {
+	held := g.Held()
+	if a.scope != 0 {
+		held &= scopeMask(a.scope)
+	}
+	return effectiveCapabilities(held)
+}
+
+func (a Access) ownContentMatches(need Capability, on Target) bool {
+	return (need == CapContent || need == CapReadDraft || need == CapPreview) &&
+		a.userID != uuid.Nil && on.OwnerID == a.userID
 }
 
 // held returns the union of effective capabilities across all grants.
@@ -187,7 +233,7 @@ func (a Access) narrowLocale(locale string) Access {
 		cp.Locales = []string{locale}
 		filtered = append(filtered, cp)
 	}
-	return Access{grants: filtered, scope: a.scope}
+	return Access{grants: filtered, userID: a.userID, scope: a.scope}
 }
 
 // locale returns the single locale restriction when a is restricted to one
@@ -206,13 +252,16 @@ func (a Access) Item(need Capability, on Target) bool {
 		if !g.nonEmpty() {
 			continue
 		}
-		if !a.grantHeld(g).holds(string(need)) {
-			continue
-		}
 		if !g.coversGarden(on.GardenID) || !g.coversLocale(on.Locale) || !g.coversType(on.TypeID) {
 			continue
 		}
-		return true
+		eff := a.grantEffectiveHeld(g)
+		if eff.holds(string(need)) {
+			return true
+		}
+		if eff&capOwnContent != 0 && a.ownContentMatches(need, on) {
+			return true
+		}
 	}
 	return false
 }
@@ -239,7 +288,7 @@ func (a Access) Place(need Capability, on Place) bool {
 		if !g.nonEmpty() || !g.AllLocales || !g.AllTypes {
 			continue
 		}
-		if !a.grantHeld(g).holds(string(need)) {
+		if !a.grantEffectiveHeld(g).holds(string(need)) {
 			continue
 		}
 		if on.GardenID == uuid.Nil {
@@ -262,7 +311,7 @@ func (a Access) Site(need Capability) bool {
 		if !g.AllGardens || !g.AllLocales || !g.AllTypes {
 			continue
 		}
-		if a.grantHeld(g).holds(string(need)) {
+		if a.grantEffectiveHeld(g).holds(string(need)) {
 			return true
 		}
 	}
@@ -276,7 +325,11 @@ func (a Access) Anywhere(need Capability) bool {
 		if !g.nonEmpty() {
 			continue
 		}
-		if a.grantHeld(g).holds(string(need)) {
+		eff := a.grantEffectiveHeld(g)
+		if eff.holds(string(need)) {
+			return true
+		}
+		if (need == CapContent || need == CapReadDraft || need == CapPreview) && eff&capOwnContent != 0 {
 			return true
 		}
 	}
@@ -287,7 +340,11 @@ func (a Access) Anywhere(need Capability) bool {
 // language other than sourceLocale for (gardenID, typeID).
 func (a Access) canTranslateIn(gardenID, typeID uuid.UUID, sourceLocale string) bool {
 	for _, g := range a.grants {
-		if !g.nonEmpty() || !a.grantHeld(g).holds(string(CapContent)) {
+		if !g.nonEmpty() {
+			continue
+		}
+		eff := a.grantEffectiveHeld(g)
+		if !eff.holds(string(CapContent)) && !(eff&capOwnContent != 0 && a.userID != uuid.Nil) {
 			continue
 		}
 		if !g.coversGarden(gardenID) || !g.coversType(typeID) {
@@ -305,8 +362,9 @@ func (a Access) canTranslateIn(gardenID, typeID uuid.UUID, sourceLocale string) 
 	return false
 }
 
-// ReachClause is one grant's exact filter across garden, language, and type.
-// Multiple grants combine as OR of clauses so grants never mix across rows.
+// ReachClause is one grant's exact filter across garden, language, type, and
+// optional owner (for Author / own_content-only grants). Multiple grants
+// combine as OR of clauses so grants never mix across rows.
 type ReachClause struct {
 	allGardens bool
 	gardens    []uuid.UUID
@@ -314,6 +372,7 @@ type ReachClause struct {
 	locales    []string
 	allTypes   bool
 	types      []uuid.UUID
+	ownerID    uuid.UUID
 }
 
 func (c ReachClause) empty() bool {
@@ -323,13 +382,14 @@ func (c ReachClause) empty() bool {
 }
 
 func (c ReachClause) unrestricted() bool {
-	return c.allGardens && c.allLocales && c.allTypes
+	return c.allGardens && c.allLocales && c.allTypes && c.ownerID == uuid.Nil
 }
 
 func (c ReachClause) equal(other ReachClause) bool {
 	return c.allGardens == other.allGardens &&
 		c.allLocales == other.allLocales &&
 		c.allTypes == other.allTypes &&
+		c.ownerID == other.ownerID &&
 		slices.Equal(c.gardens, other.gardens) &&
 		slices.Equal(c.locales, other.locales) &&
 		slices.Equal(c.types, other.types)
@@ -340,22 +400,40 @@ func (c ReachClause) equal(other ReachClause) bool {
 func (a Access) Reach(need Capability) Reach {
 	var clauses []ReachClause
 	for _, g := range a.grants {
-		if !g.nonEmpty() || !a.grantHeld(g).holds(string(need)) {
+		if !g.nonEmpty() {
 			continue
 		}
-		if g.AllGardens && g.AllLocales && g.AllTypes {
-			return Reach{all: true}
+		eff := a.grantEffectiveHeld(g)
+		if eff.holds(string(need)) {
+			if g.AllGardens && g.AllLocales && g.AllTypes {
+				return Reach{all: true}
+			}
+			c := ReachClause{
+				allGardens: g.AllGardens,
+				gardens:    slices.Clone(g.EffectiveGardens()),
+				allLocales: g.AllLocales,
+				locales:    slices.Clone(g.Locales),
+				allTypes:   g.AllTypes,
+				types:      slices.Clone(g.Types),
+			}
+			if !c.empty() {
+				clauses = append(clauses, c)
+			}
+			continue
 		}
-		c := ReachClause{
-			allGardens: g.AllGardens,
-			gardens:    slices.Clone(g.EffectiveGardens()),
-			allLocales: g.AllLocales,
-			locales:    slices.Clone(g.Locales),
-			allTypes:   g.AllTypes,
-			types:      slices.Clone(g.Types),
-		}
-		if !c.empty() {
-			clauses = append(clauses, c)
+		if (need == CapContent || need == CapReadDraft || need == CapPreview) && eff&capOwnContent != 0 && a.userID != uuid.Nil {
+			c := ReachClause{
+				allGardens: g.AllGardens,
+				gardens:    slices.Clone(g.EffectiveGardens()),
+				allLocales: g.AllLocales,
+				locales:    slices.Clone(g.Locales),
+				allTypes:   g.AllTypes,
+				types:      slices.Clone(g.Types),
+				ownerID:    a.userID,
+			}
+			if !c.empty() {
+				clauses = append(clauses, c)
+			}
 		}
 	}
 	if len(clauses) == 0 {
@@ -366,7 +444,7 @@ func (a Access) Reach(need Capability) Reach {
 
 // Equal reports whether a and b represent the exact same effective grant set.
 func (a Access) Equal(b Access) bool {
-	if a.scope != b.scope || len(a.grants) != len(b.grants) {
+	if a.userID != b.userID || a.scope != b.scope || len(a.grants) != len(b.grants) {
 		return false
 	}
 	for i := range a.grants {
@@ -416,10 +494,10 @@ func (r Reach) Union(other Reach) Reach {
 	if len(other.clauses) == 0 {
 		return r
 	}
-	// Optimize merging two simple locale-only clauses (allGardens && allTypes) into one.
+	// Optimize merging two simple locale-only clauses (allGardens && allTypes && no owner restriction) into one.
 	if len(r.clauses) == 1 && len(other.clauses) == 1 &&
-		r.clauses[0].allGardens && r.clauses[0].allTypes &&
-		other.clauses[0].allGardens && other.clauses[0].allTypes {
+		r.clauses[0].allGardens && r.clauses[0].allTypes && r.clauses[0].ownerID == uuid.Nil &&
+		other.clauses[0].allGardens && other.clauses[0].allTypes && other.clauses[0].ownerID == uuid.Nil {
 		merged := slices.Clone(r.clauses[0].locales)
 		for _, loc := range other.clauses[0].locales {
 			if !slices.Contains(merged, loc) {
@@ -511,9 +589,9 @@ func (r Reach) coversTarget(gardenID uuid.UUID, locale string, typeID uuid.UUID)
 }
 
 // singleLocale reports whether r matches exactly one language (and has no
-// garden or type restriction).
+// garden, type, or owner restriction).
 func (r Reach) singleLocale() (string, bool) {
-	if !r.all && len(r.clauses) == 1 && !r.clauses[0].allLocales && len(r.clauses[0].locales) == 1 {
+	if !r.all && len(r.clauses) == 1 && !r.clauses[0].allLocales && len(r.clauses[0].locales) == 1 && r.clauses[0].ownerID == uuid.Nil {
 		return r.clauses[0].locales[0], true
 	}
 	return "", false
@@ -544,16 +622,16 @@ func (r Reach) localeFilter() (bool, []string) {
 }
 
 // where returns the SQL predicate (without leading AND) and bind parameters
-// restricting alias.garden_id, alias.locale, and alias.type_id.
+// restricting alias.garden_id, alias.locale, alias.type_id, and alias.owner_id.
 // Prefer s.reachWhere / s.reachWhereCols in Store queries so UUIDs encode
 // cleanly as BINARY(16) on MySQL/MariaDB.
 func (r Reach) where(alias string) (string, []any) {
-	return r.whereWithID(func(u uuid.UUID) any { return u }, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"))
+	return r.whereWithID(func(u uuid.UUID) any { return u }, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"), aliasCol(alias, "owner_id"))
 }
 
 // notWhere returns the negated SQL predicate matching rows outside r.
 func (r Reach) notWhere(alias string) (string, []any) {
-	return r.notWhereWithID(func(u uuid.UUID) any { return u }, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"))
+	return r.notWhereWithID(func(u uuid.UUID) any { return u }, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"), aliasCol(alias, "owner_id"))
 }
 
 func aliasCol(alias, col string) string {
@@ -564,18 +642,18 @@ func aliasCol(alias, col string) string {
 }
 
 func (s *Store) reachWhere(r Reach, alias string) (string, []any) {
-	return r.whereWithID(s.id, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"))
+	return r.whereWithID(s.id, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"), aliasCol(alias, "owner_id"))
 }
 
-func (s *Store) reachWhereCols(r Reach, gardenCol, localeCol, typeCol string) (string, []any) {
-	return r.whereWithID(s.id, gardenCol, localeCol, typeCol)
+func (s *Store) reachWhereCols(r Reach, gardenCol, localeCol, typeCol, ownerCol string) (string, []any) {
+	return r.whereWithID(s.id, gardenCol, localeCol, typeCol, ownerCol)
 }
 
-func (s *Store) reachNotWhereCols(r Reach, gardenCol, localeCol, typeCol string) (string, []any) {
-	return r.notWhereWithID(s.id, gardenCol, localeCol, typeCol)
+func (s *Store) reachNotWhereCols(r Reach, gardenCol, localeCol, typeCol, ownerCol string) (string, []any) {
+	return r.notWhereWithID(s.id, gardenCol, localeCol, typeCol, ownerCol)
 }
 
-func (r Reach) whereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, typeCol string) (string, []any) {
+func (r Reach) whereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, typeCol, ownerCol string) (string, []any) {
 	if r.all {
 		return "", nil
 	}
@@ -625,6 +703,14 @@ func (r Reach) whereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, t
 				}
 			}
 		}
+		if c.ownerID != uuid.Nil {
+			if ownerCol == "" {
+				// Fail closed when an own-content clause cannot match owner_id.
+				continue
+			}
+			parts = append(parts, ownerCol+"=?")
+			args = append(args, encodeID(c.ownerID))
+		}
 		if len(parts) == 0 {
 			return "", nil
 		}
@@ -643,7 +729,7 @@ func (r Reach) whereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, t
 	return "(" + strings.Join(clauseSQL, " OR ") + ")", args
 }
 
-func (r Reach) notWhereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, typeCol string) (string, []any) {
+func (r Reach) notWhereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, typeCol, ownerCol string) (string, []any) {
 	if r.all {
 		return "", nil
 	}
@@ -651,7 +737,7 @@ func (r Reach) notWhereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol
 		return "1=1", nil
 	}
 	// Special-case a single locale-only clause for identical SQL on legacy queries.
-	if len(r.clauses) == 1 && r.clauses[0].allGardens && r.clauses[0].allTypes && !r.clauses[0].allLocales && localeCol != "" {
+	if len(r.clauses) == 1 && r.clauses[0].allGardens && r.clauses[0].allTypes && r.clauses[0].ownerID == uuid.Nil && !r.clauses[0].allLocales && localeCol != "" {
 		locs := r.clauses[0].locales
 		if len(locs) == 1 {
 			return localeCol + "<>?", []any{locs[0]}
@@ -662,7 +748,7 @@ func (r Reach) notWhereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol
 		}
 		return localeCol + " NOT IN (" + strings.TrimSuffix(strings.Repeat("?,", len(locs)), ",") + ")", args
 	}
-	pos, args := r.whereWithID(encodeID, gardenCol, localeCol, typeCol)
+	pos, args := r.whereWithID(encodeID, gardenCol, localeCol, typeCol, ownerCol)
 	if pos == "" {
 		return "", nil
 	}

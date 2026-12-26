@@ -38,7 +38,7 @@ func (s *Store) scopedEditorialReview(ctx context.Context, tx *sql.Tx, site, con
 	if review.trashed {
 		return EditorialReview{}, ErrNotFound
 	}
-	if !acc.Item(CapReadDraft, Target{Locale: review.Locale, OwnerID: review.ownerID}) {
+	if !acc.Item(CapReadDraft, review.target()) {
 		return EditorialReview{}, ErrReviewForbidden
 	}
 	return review, nil

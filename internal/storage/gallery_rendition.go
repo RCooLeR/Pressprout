@@ -79,7 +79,7 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
-	result.User.UserGrant = buildUserGrant(grants, nextExp)
+	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
 	item.ContentID, item.Locale = result.ContentID, result.Locale
 	allowed := true
 	if rowID.Valid {

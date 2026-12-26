@@ -276,7 +276,7 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 					}
 				}
 				slices.SortFunc(wantUsers, func(x, y uuid.UUID) int { return strings.Compare(x.String(), y.String()) })
-				gotUsers, err := store.ListSiteUsersForArticle(ctx, site, a.gardenID, a.locale, a.typeID, ch.bits, ch.anyDraftRead)
+				gotUsers, err := store.ListSiteUsersForArticle(ctx, site, a.gardenID, a.locale, a.typeID, a.ownerID, ch.bits, ch.anyDraftRead)
 				must(err)
 				slices.SortFunc(gotUsers, func(x, y uuid.UUID) int { return strings.Compare(x.String(), y.String()) })
 				if !slices.Equal(gotUsers, wantUsers) {

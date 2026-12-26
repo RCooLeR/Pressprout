@@ -66,7 +66,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if status.Trashed || !grant.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
-	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Item(CapContent, status.Target()) || op == "decideEditorialReview" && !grant.Item(CapPublish, status.Target()) {
+	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Item(CapContent, status.Target()) || op == "decideEditorialReview" && !grant.Item(CapReview, status.Target()) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -288,7 +288,7 @@ func (s *Store) FenceReviewRelease(ctx context.Context, old ReviewAccess) error 
 			if err != nil {
 				return err
 			}
-			if !eligibleEditorialReviewer(old.requestedReviewer, current.actor, current.owner, g.Access(), current.Status.Locale, current.Status.ContentID) {
+			if !eligibleEditorialReviewer(old.requestedReviewer, current.actor, current.owner, g.Access(), current.Status.Target()) {
 				return ErrReviewForbidden
 			}
 		}

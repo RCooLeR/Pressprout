@@ -47,7 +47,14 @@ func (s *Store) lockLifecycleAccess(ctx context.Context, tx *sql.Tx, a Operation
 	if !grant.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return LifecycleAccess{}, schedule, expiry, ErrNotFound
 	}
-	if !grant.Item(CapPublish, status.Target()) {
+	// Trashing a currently published article takes it offline and requires
+	// publication rights. Trashing an unpublished draft or restoring from Trash
+	// requires trash (which publish implies).
+	need := CapTrash
+	if op == "trashArticle" && status.PublishedRevision != nil && *status.PublishedRevision > 0 {
+		need = CapPublish
+	}
+	if !grant.Item(need, status.Target()) {
 		if status.Trashed {
 			return LifecycleAccess{}, schedule, expiry, ErrNotFound
 		}

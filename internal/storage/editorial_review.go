@@ -41,8 +41,14 @@ type EditorialReview struct {
 	DecidedAt         *time.Time `json:"decided_at,omitempty"`
 	CanDecide         bool       `json:"can_decide"`
 	CanComment        bool       `json:"can_comment"`
+	gardenID          uuid.UUID
+	typeID            uuid.UUID
 	ownerID           uuid.UUID
 	trashed           bool
+}
+
+func (r EditorialReview) target() Target {
+	return Target{GardenID: r.gardenID, Locale: r.Locale, TypeID: r.typeID, OwnerID: r.ownerID}
 }
 
 type EditorialReviewRequest struct {
@@ -128,7 +134,8 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	if !grant.Access().Item(CapContent, Target{Locale: t.locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: t.locale}) {
+	target := Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID, OwnerID: t.ownerID}
+	if !grant.Access().Item(CapContent, target) || !grant.Access().Item(CapReadDraft, target) {
 		return ErrReviewForbidden
 	}
 	if t.trashed || (!reassign && t.ExpectedVersion != in.ExpectedVersion) || t.draftRevision != in.Revision {
@@ -158,11 +165,7 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 			return ErrNoReviewer
 		}
 	} else {
-		owner, err := s.editorialReviewOwner(ctx, tx, in.SiteID, in.ContentID)
-		if err != nil {
-			return err
-		}
-		if !eligibleEditorialReviewer(in.ReviewerID, in.ActorID, owner, reviewer.Access(), t.locale, in.ContentID) {
+		if !eligibleEditorialReviewer(in.ReviewerID, in.ActorID, t.ownerID, reviewer.Access(), target) {
 			return ErrReviewForbidden
 		}
 	}
@@ -196,10 +199,9 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	return s.notifyReviewRequestedTx(ctx, tx, *result, in.ReviewerID)
 }
 
-func eligibleEditorialReviewer(actor, requester, owner uuid.UUID, acc Access, locale string, id uuid.UUID) bool {
-	target := Target{Locale: locale, OwnerID: owner}
+func eligibleEditorialReviewer(actor, requester, owner uuid.UUID, acc Access, target Target) bool {
 	return actor != requester && actor != owner &&
-		acc.Item(CapReadDraft, target) && acc.Item(CapPublish, target)
+		acc.Item(CapReadDraft, target) && acc.Item(CapReview, target)
 }
 
 func (r EditorialReview) canDecide(actor uuid.UUID, acc Access) bool {
@@ -208,11 +210,11 @@ func (r EditorialReview) canDecide(actor uuid.UUID, acc Access) bool {
 
 func (r EditorialReview) canReview(actor uuid.UUID, acc Access) bool {
 	return (r.ReviewerID == nil || *r.ReviewerID == actor) &&
-		eligibleEditorialReviewer(actor, r.RequesterID, r.ownerID, acc, r.Locale, r.ContentID)
+		eligibleEditorialReviewer(actor, r.RequesterID, r.ownerID, acc, r.target())
 }
 
 func (r EditorialReview) canComment(actor uuid.UUID, acc Access) bool {
-	target := Target{Locale: r.Locale, OwnerID: r.ownerID}
+	target := r.target()
 	return !r.trashed && acc.Item(CapReadDraft, target) &&
 		(acc.Item(CapContent, target) || r.canReview(actor, acc))
 }
@@ -246,7 +248,8 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 		return err
 	}
 	acc := grant.Access()
-	if !acc.Item(CapReadDraft, Target{Locale: t.locale}) || !acc.Item(CapPublish, Target{Locale: t.locale}) {
+	target := Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID, OwnerID: t.ownerID}
+	if !acc.Item(CapReadDraft, target) || !acc.Item(CapReview, target) {
 		return ErrReviewForbidden
 	}
 	if t.trashed {
@@ -281,7 +284,7 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	return s.notifyReviewDecidedTx(ctx, tx, *result)
 }
 
-const editorialReviewColumns = `SELECT r.review_id,r.site_id,r.content_id,r.revision,c.draft_revision,c.locale,a.title,c.owner_id,c.trashed,
+const editorialReviewColumns = `SELECT r.review_id,r.site_id,r.content_id,r.revision,c.draft_revision,c.garden_id,c.type_id,c.locale,a.title,c.owner_id,c.trashed,
 	r.requester_id,COALESCE(requester.username,'Erased account'),r.reviewer_id,reviewer.username,r.state,r.version,r.request_note,r.decision_note,r.decided_by,decider.username,r.requested_at,r.decided_at`
 
 const editorialReviewArticle = ` JOIN content_items c ON c.site_id=r.site_id AND c.content_id=r.content_id
@@ -303,7 +306,7 @@ func scanEditorialReview(row editorialReviewScanner) (EditorialReview, error) {
 	var reviewer, decidedBy uuid.NullUUID
 	var reviewerUsername, deciderUsername sql.NullString
 	var decidedAt sql.NullTime
-	err := row.Scan(&result.ID, &result.SiteID, &result.ContentID, &result.Revision, &result.CurrentRevision, &result.Locale, &result.Title, &result.ownerID, &result.trashed,
+	err := row.Scan(&result.ID, &result.SiteID, &result.ContentID, &result.Revision, &result.CurrentRevision, &result.gardenID, &result.typeID, &result.Locale, &result.Title, &result.ownerID, &result.trashed,
 		&result.RequesterID, &result.RequesterUsername, &reviewer, &reviewerUsername, &result.State, &result.Version, &result.RequestNote, &result.DecisionNote,
 		&decidedBy, &deciderUsername, &result.RequestedAt, &decidedAt)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -470,7 +473,7 @@ func (s *Store) editorialReviewersTx(ctx context.Context, tx *sql.Tx, site, acto
 	if !acc.Item(CapReadDraft, target) || !acc.Item(CapContent, target) {
 		return ErrReviewForbidden
 	}
-	holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, capPublish, false, s.now().UTC())
+	holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, owner, capReview, false, s.now().UTC())
 	query := `SELECT u.user_id,u.username FROM site_users u
 		WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>? AND u.username IS NOT NULL AND u.erased_at IS NULL
 		  AND ` + holds

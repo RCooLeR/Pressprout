@@ -63,7 +63,7 @@ type PublishedCard struct {
 type transition struct {
 	PublicationChange
 	typeID, groupID       uuid.UUID
-	gardenID              uuid.UUID
+	gardenID, ownerID     uuid.UUID
 	locale, typeKey       string
 	typeNamespace         string
 	generation            int64
@@ -140,9 +140,9 @@ func (s *Store) lockPublicationVersion(ctx context.Context, tx *sql.Tx, change P
 		return t, err
 	}
 	var version int64
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT translation_group_id,garden_id,locale,concurrency_version,publication_generation,draft_revision,trashed,original_published_at
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT translation_group_id,garden_id,owner_id,locale,concurrency_version,publication_generation,draft_revision,trashed,original_published_at
 		FROM content_items WHERE site_id=? AND content_id=? AND type_id=? FOR UPDATE`), s.id(change.SiteID), s.id(change.ContentID), s.id(t.typeID)).
-		Scan(&t.groupID, &t.gardenID, &t.locale, &version, &t.generation, &t.draftRevision, &t.trashed, &t.originalPublishedAt)
+		Scan(&t.groupID, &t.gardenID, &t.ownerID, &t.locale, &version, &t.generation, &t.draftRevision, &t.trashed, &t.originalPublishedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, ErrNotFound
 	}

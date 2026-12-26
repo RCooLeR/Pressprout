@@ -36,10 +36,14 @@ func (*RateLimitError) Unwrap() error { return ErrRateLimited }
 type Role string
 
 const (
-	Admin      Role = "admin"
-	Editor     Role = "editor"
-	Translator Role = "translator"
-	Publisher  Role = "publisher"
+	Admin       Role = "admin"
+	Editor      Role = "editor"
+	Translator  Role = "translator"
+	Publisher   Role = "publisher"
+	Viewer      Role = "viewer"
+	Author      Role = "author"
+	Reviewer    Role = "reviewer"
+	GardenAdmin Role = "garden_admin"
 )
 
 // Capability is an area of the site a role may work in. Each holds its whole
@@ -69,9 +73,18 @@ const (
 	// DebugBar lets a signed-in user enable the in-page debug bar and inspect
 	// request diagnostics and warning/error logs.
 	DebugBar Capability = storage.CapDebugBar
+	// View lets a user read and preview drafts without editing.
+	View Capability = storage.CapView
+	// OwnContent lets a user create and edit their own drafts.
+	OwnContent Capability = storage.CapOwnContent
+	// Review lets a user approve or request changes on editorial reviews
+	// without publish access.
+	Review Capability = storage.CapReview
+	// Trash lets a user move unpublished drafts to Trash and restore from Trash.
+	Trash Capability = storage.CapTrash
 
-	// ReadDraft and Preview come with Content, SEO or Publish; no role holds
-	// them on their own.
+	// ReadDraft and Preview come with Content, SEO, Publish, View, Review or
+	// Trash (and with OwnContent on the user's own drafts).
 	ReadDraft Capability = storage.CapReadDraft
 	Preview   Capability = storage.CapPreview
 )
@@ -387,7 +400,7 @@ func ParseUserGrant(role Role, locale string) (storage.UserGrant, error) {
 		if locale == "" {
 			return storage.UserGrant{}, storage.ErrInvalid
 		}
-	case Editor, Publisher:
+	case Editor, Publisher, Viewer, Author, Reviewer:
 	default:
 		if !storage.IsCustomRole(string(role)) {
 			return storage.UserGrant{}, storage.ErrInvalid

@@ -38,13 +38,24 @@ const (
 	// capDebugBar lets a signed-in user enable the in-page debug bar and inspect
 	// request traces and warning/error logs (schema 344).
 	capDebugBar
+	// capView lets a user read and preview drafts without editing (schema 468).
+	capView
+	// capOwnContent lets a user create and edit their own drafts (schema 468).
+	capOwnContent
+	// capReview lets a user approve or request changes on editorial reviews
+	// without holding publish rights (schema 468).
+	capReview
+	// capTrash lets a user move unpublished drafts to Trash and restore from
+	// Trash. Trashing a published article still requires capPublish (schema 468).
+	capTrash
 
 	// areaCapabilities are the thirteen areas, which are also the OAuth
 	// scopes an agent connection can be granted.
 	areaCapabilities = capSettings<<1 - 1
-	allCapabilities  = capDebugBar<<1 - 1
-	// Reading and previewing drafts come with content, SEO or publishing.
-	draftReaders = capContent | capSEO | capPublish
+	allCapabilities  = capTrash<<1 - 1
+	// Reading and previewing any draft in scope come with content, SEO,
+	// publishing, view, review or trash. capOwnContent covers own drafts only.
+	draftReaders = capContent | capSEO | capPublish | capView | capReview | capTrash
 )
 
 var roleCapabilities = []struct {
@@ -55,14 +66,41 @@ var roleCapabilities = []struct {
 	{"taxonomy", capTaxonomy}, {"discussion", capDiscussion}, {"forms", capForms}, {"themes", capThemes},
 	{"analytics", capAnalytics}, {"downloads", capDownloads}, {"users", capUsers}, {"settings", capSettings},
 	{"agents", capAgents}, {"admin_bar", capAdminBar}, {"debug_bar", capDebugBar},
+	{"view", capView}, {"own_content", capOwnContent}, {"review", capReview}, {"trash", capTrash},
 }
 
 // builtInRoles are the fixed capability sets of the built-in roles.
 var builtInRoles = map[string]RoleCapabilities{
-	"admin":      allCapabilities,
-	"editor":     capContent | capSEO | capMedia | capTaxonomy | capDiscussion | capForms | capAdminBar,
-	"publisher":  capPublish | capAdminBar,
-	"translator": capContent | capSEO | capAdminBar,
+	"admin":        allCapabilities,
+	"editor":       capContent | capSEO | capMedia | capTaxonomy | capDiscussion | capForms | capAdminBar,
+	"publisher":    capPublish | capAdminBar,
+	"translator":   capContent | capSEO | capAdminBar,
+	"viewer":       capView | capAdminBar,
+	"author":       capOwnContent | capMedia | capAdminBar,
+	"reviewer":     capView | capReview | capAdminBar,
+	"garden_admin": areaCapabilities | capAdminBar | capView | capOwnContent | capReview | capTrash,
+}
+
+// builtInRoleOrder lists every built-in role in a stable deterministic order.
+var builtInRoleOrder = []string{
+	"admin", "editor", "publisher", "translator", "viewer", "author", "reviewer", "garden_admin",
+}
+
+// effectiveCapabilities expands implied capabilities so existing roles and
+// 13-area scopes keep working cleanly: content implies own_content and view;
+// publish implies review, trash and view; SEO, review and trash imply view.
+func effectiveCapabilities(bits RoleCapabilities) RoleCapabilities {
+	eff := bits
+	if eff&capContent != 0 {
+		eff |= capOwnContent | capView
+	}
+	if eff&capPublish != 0 {
+		eff |= capReview | capTrash | capView
+	}
+	if eff&(capSEO|capReview|capTrash) != 0 {
+		eff |= capView
+	}
+	return eff
 }
 
 // CapabilityNames lists every capability in a stable order.
@@ -108,15 +146,17 @@ func parseRoleCapabilities(names []string) (RoleCapabilities, error) {
 	return bits, nil
 }
 
-// holds reports whether bits hold a named capability. "content.read_draft" and
-// "content.preview" come with content, SEO or publishing.
+// holds reports whether bits hold a named capability (after expanding implied
+// capabilities). "content.read_draft" and "content.preview" come with any
+// draft-reading capability (content, SEO, publish, view, review or trash).
 func (bits RoleCapabilities) holds(capability string) bool {
+	eff := effectiveCapabilities(bits)
 	if capability == "content.read_draft" || capability == "content.preview" {
-		return bits&draftReaders != 0
+		return eff&capView != 0
 	}
 	for _, c := range roleCapabilities {
 		if c.name == capability {
-			return bits&c.bit != 0
+			return eff&c.bit != 0
 		}
 	}
 	return false
@@ -124,7 +164,7 @@ func (bits RoleCapabilities) holds(capability string) bool {
 
 // languageCapabilities work inside a grant's or key's language; the others
 // cover the whole site and need no language.
-const languageCapabilities = capContent | capSEO | capPublish | capDiscussion | capForms
+const languageCapabilities = capContent | capSEO | capPublish | capDiscussion | capForms | capView | capOwnContent | capReview | capTrash
 
 func capabilityNames(bits RoleCapabilities) []string {
 	names := make([]string, 0, len(roleCapabilities))
@@ -138,7 +178,7 @@ func capabilityNames(bits RoleCapabilities) []string {
 
 func persistedRole(role string) (builtIn, custom any, err error) {
 	switch role {
-	case "admin", "editor", "publisher", "translator":
+	case "admin", "editor", "publisher", "translator", "viewer", "author", "reviewer", "garden_admin":
 		return role, nil, nil
 	default:
 		if IsCustomRole(role) {

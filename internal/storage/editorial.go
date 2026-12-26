@@ -96,16 +96,15 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 			args = append(args, len(scope.TypeKey))
 		}
 	}
-	page += ") IS NOT NULL"
 	reach := scope.effectiveReach()
 	if reach.Empty() {
 		return []EditorialItem{}, nil
 	}
-	if clause, reachArgs := s.reachWhereCols(reach, "p.host_id", "p.locale", "p.type_id"); clause != "" {
-		// The publication's host, locale and type are FK-bound to the editorial identity.
+	if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
 		page += " AND " + clause
 		args = append(args, reachArgs...)
 	}
+	page += ") IS NOT NULL"
 	if scope.ContentID != uuid.Nil {
 		page += " AND p.content_id=?"
 		args = append(args, s.id(scope.ContentID))

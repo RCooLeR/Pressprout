@@ -187,7 +187,7 @@ func (s *Store) LookupPersonalKey(ctx context.Context, site, key uuid.UUID) (Per
 		if err != nil {
 			return PersonalKeyIdentity{}, err
 		}
-		result.Access = narrowPersonalKeyAccess(buildUserGrant(grants, nextExp), personalKeyPolicy{locale: keyLocale, capabilities: keyCaps})
+		result.Access = narrowPersonalKeyAccess(buildUserGrant(result.OwnerID, grants, nextExp), personalKeyPolicy{locale: keyLocale, capabilities: keyCaps})
 	}
 	return result, nil
 }

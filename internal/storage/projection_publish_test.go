@@ -67,7 +67,7 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 					case strings.Contains(query, "FROM content_types") && strings.HasSuffix(query, " FOR SHARE"):
 						return rows(3, "article", int64(2), "fixture"), nil
 					case strings.HasPrefix(query, "SELECT translation_group_id") && strings.HasSuffix(query, " FOR UPDATE"):
-						return rows(8, group.String(), host.String(), "en", int64(1), int64(0), int64(1), false, nil), nil
+						return rows(9, group.String(), host.String(), actor.String(), "en", int64(1), int64(0), int64(1), false, nil), nil
 					case strings.Contains(query, "FROM gardens"):
 						// Bare fixture without gardens table rows.
 						cols := 1
@@ -113,6 +113,9 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 						// The publication notice reads the owner; the publisher owns
 						// this article, so no notice and no further read follow.
 						return rows(1, actor.String()), nil
+					case strings.Contains(query, "FROM navigation_menu_targets") || strings.Contains(query, "JOIN navigation_menu_targets"):
+						// No navigation menus link this fixture article.
+						return &publicationFixtureRows{columns: 3}, nil
 					case strings.HasPrefix(query, "SELECT webhook_id,events_json FROM outbound_webhooks"):
 						// No outbound webhooks subscribed in this projection test.
 						return &publicationFixtureRows{columns: 2}, nil

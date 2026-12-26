@@ -58,7 +58,7 @@ func (s Service) List(ctx context.Context, a storage.OperationAuthority, raw str
 	if err != nil {
 		return ListResult{}, err
 	}
-	q, err := ParseList(raw, authority.CanPublish)
+	q, err := ParseListWithTrash(raw, authority.CanPublish, authority.CanTrash)
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -119,8 +119,8 @@ func (s Service) Filters(ctx context.Context, a storage.OperationAuthority, raw 
 	scope.GardenID = s.GardenID
 	data := storage.ContentLibraryFilters{Authors: []storage.LibraryAuthor{}, Months: []string{}, Locales: []string{}, Categories: []storage.LibraryCategory{}}
 	if visible {
-		data, err = s.Store.ContentLibraryFilterPage(ctx, scope, authority.ActorID, authority.CanPublish, q.FilterAfter)
-	} else if authority.CanPublish {
+		data, err = s.Store.ContentLibraryFilterPage(ctx, scope, authority.ActorID, authority.CanTrash, q.FilterAfter)
+	} else if authority.CanTrash {
 		data.Counts.Trash = new(int64)
 	}
 	if err != nil {
