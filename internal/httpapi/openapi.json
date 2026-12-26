@@ -31957,6 +31957,15 @@
             "description": "Match the content type key exactly across namespaces, within the caller's existing scope. Limited to 64 UTF-8 bytes."
           },
           {
+            "name": "type_keys",
+            "in": "query",
+            "description": "Comma-separated list of content type keys (bare key or namespace/key) to include.",
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "schema": {
@@ -43726,6 +43735,22 @@
                 "maxLength": 280
               }
             }
+          },
+          "min_value": {
+            "type": "string",
+            "description": "Optional minimum base-10 value for integer or decimal fields."
+          },
+          "max_value": {
+            "type": "string",
+            "description": "Optional maximum base-10 value for integer or decimal fields."
+          },
+          "target_types": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional content type keys (key or namespace/key) allowed for new article reference picks."
           }
         },
         "required": [

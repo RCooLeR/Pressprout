@@ -9,13 +9,14 @@ import (
 )
 
 // EditorialScope contains restrictions from the principal (Reach) and
-// optional collection filters (GardenID, Locale, TypeID, TypeKey, TypeNamespace).
+// optional collection filters (GardenID, Locale, TypeID, TypeKey, TypeKeys, TypeNamespace).
 type EditorialScope struct {
 	SiteID, GardenID, ContentID, TypeID uuid.UUID
 	Reach                               Reach
 	Locale                              string
 	TypeKey                             string
-	TypeNamespace                       string // Optional qualifier for ArticleRedirectDestinations.
+	TypeKeys                            []string // Optional list of allowed type specs ("key" or "namespace/key").
+	TypeNamespace                       string   // Optional qualifier for ArticleRedirectDestinations.
 }
 
 // ValidateEditorialTypeKey accepts the same key values as the type registry.
@@ -87,6 +88,10 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 	if scope.TypeKey != "" {
 		page += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
+	}
+	if clause, tkArgs := typeKeysClause("t", scope.TypeKeys); clause != "" {
+		page += " AND " + clause
+		args = append(args, tkArgs...)
 	}
 	if scope.TypeNamespace != "" {
 		page += " AND t.namespace=? AND OCTET_LENGTH(t.namespace)=?"
@@ -165,6 +170,10 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 	if scope.TypeKey != "" {
 		q += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
+	}
+	if clause, tkArgs := typeKeysClause("t", scope.TypeKeys); clause != "" {
+		q += " AND " + clause
+		args = append(args, tkArgs...)
 	}
 	q += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`

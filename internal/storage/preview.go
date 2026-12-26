@@ -52,6 +52,17 @@ type PreviewPage struct {
 	InlineImages                            map[uuid.UUID]FeaturedRendition
 	// PublishedAt is the edition's publication time, zero before the first.
 	PublishedAt time.Time
+	// UnpublishedLinks lists draft or unpublished articles whose links were
+	// omitted from visible article-reference fields during preview rendering.
+	UnpublishedLinks []PreviewUnpublishedLink
+}
+
+// PreviewUnpublishedLink identifies one article link omitted from a preview
+// because the target is not publicly published in the required locale.
+type PreviewUnpublishedLink struct {
+	ContentID uuid.UUID
+	Locale    string
+	Title     string
 }
 
 // PreviewFeaturedImage contains the approved rendition for a pinned preview revision.
@@ -409,7 +420,7 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 			return PreviewPage{}, err
 		}
 	}
-	result.Fields, err = s.loadRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, "preview_revision_fields")
+	result.Fields, result.UnpublishedLinks, err = s.loadPreviewThemeFields(ctx, tx, item, schemaVersion, policyVersion, result.User.Access())
 	if err != nil {
 		return PreviewPage{}, err
 	}

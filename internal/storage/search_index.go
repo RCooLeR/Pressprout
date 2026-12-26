@@ -31,6 +31,29 @@ func (s *Store) writeSearchDocument(ctx context.Context, tx *sql.Tx, contentID u
 	})
 }
 
+// writeDraftSearchDocument indexes title, body, and all text custom fields
+// (with HTML stripped) for Desk search only. Storing field_search_text prevents
+// public search from blindly reusing private draft field postings.
+func (s *Store) writeDraftSearchDocument(ctx context.Context, tx *sql.Tx, contentID uuid.UUID, revision int64, title string, body []byte, values []FieldValue) error {
+	fieldText := draftFieldSearchText(values)
+	placed := placedFieldSearch{policy: 0, text: fieldText}
+	return s.writeSearchProjectionWithFields(ctx, tx, contentID, searchDraftScope, revision, 0, true, false, &placed, func() (searchProjectionTerms, error) {
+		texts, excerpt := content.SearchText(body)
+		if fieldText == "" {
+			return searchProjectionTerms{words: collectSearchTerms(title, texts), excerpt: excerpt}, nil
+		}
+		combined := func(yield func(string) bool) {
+			for text := range texts {
+				if !yield(text) {
+					return
+				}
+			}
+			yield(fieldText)
+		}
+		return searchProjectionTerms{words: collectSearchTerms(title, combined), excerpt: excerpt}, nil
+	})
+}
+
 func (s *Store) writeSearchTerms(ctx context.Context, tx *sql.Tx, contentID uuid.UUID, scope string, revision, generation int64, loadTerms func() ([]string, error)) error {
 	return s.writeSearchProjection(ctx, tx, contentID, scope, revision, generation, false, false, func() (searchProjectionTerms, error) {
 		words, err := loadTerms()
@@ -90,8 +113,9 @@ func (s *Store) writeSearchProjectionWithFields(ctx context.Context, tx *sql.Tx,
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
+	draftFields := scope == searchDraftScope && placed != nil
 	policyChanged := placed != nil && oldPolicy != placed.policy
-	fieldsChanged := policyChanged || (placed != nil && placed.policy != 0 && (backfill || oldRevision != revision))
+	fieldsChanged := policyChanged || draftFields || (placed != nil && placed.policy != 0 && (backfill || oldRevision != revision))
 	if err == nil && oldRevision == revision && !backfill && !policyChanged {
 		if oldGeneration == generation {
 			return nil
@@ -133,7 +157,7 @@ func (s *Store) writeSearchProjectionWithFields(ctx context.Context, tx *sql.Tx,
 			values += ",?"
 			args = append(args, projection.excerpt)
 		}
-		if placed != nil && placed.policy != 0 {
+		if (placed != nil && placed.policy != 0) || (draftFields && placed.text != "") {
 			columns += ",field_policy_version,field_search_text"
 			values += ",?,?"
 			args = append(args, placed.policy, sql.NullString{String: placed.text, Valid: placed.text != ""})
@@ -202,7 +226,7 @@ func (s *Store) reuseDraftSearchProjection(ctx context.Context, tx *sql.Tx, id a
 	var digest []byte
 	var excerpt bool
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT terms_digest,excerpt_indexed FROM content_search_documents
-		WHERE content_id=? AND scope='draft' AND revision=?`), id, revision).Scan(&digest, &excerpt)
+		WHERE content_id=? AND scope='draft' AND revision=? AND field_search_text IS NULL`), id, revision).Scan(&digest, &excerpt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}

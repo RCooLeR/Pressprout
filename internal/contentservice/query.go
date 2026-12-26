@@ -3,6 +3,7 @@ package contentservice
 import (
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -20,6 +21,7 @@ func problem(status int, category, detail string) error { return &QueryError{sta
 type FiltersQuery struct {
 	TypeID                       uuid.UUID
 	TypeKey, Locale, FilterAfter string
+	TypeKeys                     []string
 }
 type ListQuery struct {
 	FiltersQuery
@@ -74,6 +76,14 @@ func filters(values url.Values) (FiltersQuery, error) {
 	q.TypeKey, ok = single(values, "type_key")
 	if !ok || (q.TypeKey != "" && storage.ValidateEditorialTypeKey(q.TypeKey) != nil) {
 		return q, storage.ErrInvalid
+	}
+	if rawKeys, ok := single(values, "type_keys"); !ok {
+		return q, storage.ErrInvalid
+	} else if rawKeys != "" {
+		q.TypeKeys = strings.Split(rawKeys, ",")
+		if storage.ValidateEditorialTypeKeys(q.TypeKeys) != nil {
+			return q, storage.ErrInvalid
+		}
 	}
 	locale, ok := single(values, "locale")
 	if !ok {
@@ -182,6 +192,16 @@ func ParseListWithTrash(raw string, canPublish, canTrash bool) (ListQuery, error
 			return result, storage.ErrInvalid
 		}
 		result.TypeKey = keys[0]
+	}
+	if rawKeys, present := values["type_keys"]; present {
+		if len(rawKeys) != 1 || rawKeys[0] == "" {
+			return result, storage.ErrInvalid
+		}
+		parsed := strings.Split(rawKeys[0], ",")
+		if storage.ValidateEditorialTypeKeys(parsed) != nil {
+			return result, storage.ErrInvalid
+		}
+		result.TypeKeys = parsed
 	}
 	if locales, present := values["locale"]; present {
 		if len(locales) != 1 {

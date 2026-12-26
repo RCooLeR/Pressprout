@@ -381,7 +381,13 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 		field.Public = old.Public                               // Theme visibility does not change the value contract.
 		field.Visibility = old.Visibility                       // Disclosure scope does not change the value contract.
 		field.FallbackDefaultLocale = old.FallbackDefaultLocale // Link resolution fallback does not change stored UUIDs.
-		field.Searchable = old.Searchable                       // Public search selection does not change the value contract.
+		field.TargetTypes = old.TargetTypes                     // Target type restrictions apply to new selections without invalidating retained revisions.
+		if numericBoundsNarrow(old.MinValue, old.MaxValue, field.MinValue, field.MaxValue) {
+			id := field.ID
+			conflicts = append(conflicts, SchemaConflict{Code: "field_contract_changed", FieldID: &id})
+		}
+		field.MinValue, field.MaxValue = old.MinValue, old.MaxValue
+		field.Searchable = old.Searchable // Public search selection does not change the value contract.
 		if field.TextEditor != "color" || old.TextEditor == "color" {
 			field.TextEditor = old.TextEditor // The other controls accept the same retained string.
 		}

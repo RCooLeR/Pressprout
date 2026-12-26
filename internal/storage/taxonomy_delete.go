@@ -399,14 +399,18 @@ func (s *Store) rewriteArticleTermTx(ctx context.Context, tx *sql.Tx, site, acto
 		return err
 	}
 	var title string
-	var body []byte
+	var body, rawFields []byte
 	var version int64
-	if err := tx.QueryRowContext(ctx, s.bind(`SELECT a.title,a.body,i.concurrency_version FROM article_revisions a
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT a.title,a.body,a.fields,i.concurrency_version FROM article_revisions a
 			JOIN content_items i ON i.content_id=a.content_id WHERE a.content_id=? AND a.revision=?`), s.id(contentID), next).
-		Scan(&title, &body, &version); err != nil {
+		Scan(&title, &body, &rawFields, &version); err != nil {
 		return err
 	}
-	if err := s.writeSearchDocument(ctx, tx, contentID, searchDraftScope, next, 0, title, body); err != nil {
+	draftValues, err := decodeFieldValues(rawFields)
+	if err != nil {
+		return err
+	}
+	if err := s.writeDraftSearchDocument(ctx, tx, contentID, next, title, body, draftValues); err != nil {
 		return err
 	}
 	if err := s.enqueueContentQuality(ctx, tx, site, contentID, next, version); err != nil {

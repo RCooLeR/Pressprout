@@ -59,6 +59,7 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 		return err
 	}
 	pickers := make(map[uuid.UUID]string)
+	fieldDefs := make(map[uuid.UUID]FieldDefinition)
 	var fields []FieldDefinition
 	if hasReferences {
 		var err error
@@ -69,6 +70,7 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 		for _, f := range fields {
 			if f.ReferenceEditor != "" {
 				pickers[f.ID] = f.ReferenceEditor
+				fieldDefs[f.ID] = f
 			}
 		}
 	}
@@ -99,7 +101,7 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 			}
 		}
 	}
-	articles, media := changedDraftReferenceTargets(pickers, prior, in.values)
+	articles, media, articleFields := changedDraftReferenceTargetsWithFields(pickers, fieldDefs, prior, in.values)
 	if hasFeatured && *in.featuredImage != priorFeatured.UUID {
 		media[*in.featuredImage] = true
 	}
@@ -116,7 +118,7 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 			media[id] = true
 		}
 	}
-	if err := s.validateNewArticleTargets(ctx, tx, in, scope, articles); err != nil {
+	if err := s.validateNewArticleTargetsWithFields(ctx, tx, in, scope, articles, articleFields); err != nil {
 		return err
 	}
 	if len(media) != 0 {
@@ -154,6 +156,10 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 }
 
 func (s *Store) validateNewArticleTargets(ctx context.Context, tx *sql.Tx, in draftReferenceWrite, scope EditorialScope, changed map[uuid.UUID]bool) error {
+	return s.validateNewArticleTargetsWithFields(ctx, tx, in, scope, changed, nil)
+}
+
+func (s *Store) validateNewArticleTargetsWithFields(ctx context.Context, tx *sql.Tx, in draftReferenceWrite, scope EditorialScope, changed map[uuid.UUID]bool, articleFields map[uuid.UUID][]FieldDefinition) error {
 	if len(changed) == 0 {
 		return nil
 	}
@@ -162,16 +168,88 @@ func (s *Store) validateNewArticleTargets(ctx context.Context, tx *sql.Tx, in dr
 			return ErrArticleReferenceUnavailable
 		}
 	}
+	selfRestricted := in.source == uuid.Nil && changed[in.content] && len(articleFields[in.content]) > 0
 	if in.source == uuid.Nil && changed[in.content] {
 		if !scope.effectiveReach().covers(in.locale) {
 			return ErrArticleReferenceUnavailable
 		}
 		delete(changed, in.content)
 	}
-	if len(changed) == 0 {
+	if len(changed) > 0 {
+		if err := s.lockArticleTargets(ctx, tx, scope, in.source, changed); err != nil {
+			return err
+		}
+	}
+	if selfRestricted {
+		if err := s.checkTypeIDAllowed(ctx, tx, scope.SiteID, in.typeID, articleFields[in.content]); err != nil {
+			return err
+		}
+	}
+	if len(articleFields) > 0 && len(changed) > 0 {
+		return s.checkArticleTargetTypes(ctx, tx, scope.SiteID, changed, articleFields)
+	}
+	return nil
+}
+
+func (s *Store) checkTypeIDAllowed(ctx context.Context, tx *sql.Tx, siteID, typeID uuid.UUID, defs []FieldDefinition) error {
+	var ns, key string
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT namespace,api_key FROM content_types WHERE site_id=? AND type_id=?`),
+		s.id(siteID), s.id(typeID)).Scan(&ns, &key); err != nil {
+		return err
+	}
+	for _, f := range defs {
+		if f.TargetTypes != "" && !f.TargetTypes.Matches(ns, key) {
+			return fieldValidationError(uuid.Nil, f.ID, f.Key, uuid.Nil, fmt.Sprintf("referenced article type %s/%s is not allowed by target_types", ns, key))
+		}
+	}
+	return nil
+}
+
+func (s *Store) checkArticleTargetTypes(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, changed map[uuid.UUID]bool, articleFields map[uuid.UUID][]FieldDefinition) error {
+	restricted := make([]uuid.UUID, 0, len(articleFields))
+	for id := range changed {
+		if len(articleFields[id]) > 0 {
+			restricted = append(restricted, id)
+		}
+	}
+	if len(restricted) == 0 {
 		return nil
 	}
-	return s.lockArticleTargets(ctx, tx, scope, in.source, changed)
+	slices.SortFunc(restricted, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	for batch := range slices.Chunk(restricted, 200) {
+		query := `SELECT i.content_id,t.namespace,t.api_key FROM content_items i
+			JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
+			WHERE i.site_id=? AND i.content_id IN (` + strings.Repeat("?,", len(batch)-1) + "?)"
+		args := make([]any, 0, len(batch)+1)
+		args = append(args, s.id(siteID))
+		for _, id := range batch {
+			args = append(args, s.id(id))
+		}
+		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var cid uuid.UUID
+			var ns, key string
+			if err := rows.Scan(&cid, &ns, &key); err != nil {
+				rows.Close()
+				return err
+			}
+			for _, f := range articleFields[cid] {
+				if f.TargetTypes != "" && !f.TargetTypes.Matches(ns, key) {
+					rows.Close()
+					return fieldValidationError(uuid.Nil, f.ID, f.Key, uuid.Nil, fmt.Sprintf("referenced article type %s/%s is not allowed by target_types", ns, key))
+				}
+			}
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+	}
+	return nil
 }
 
 type draftReferenceWrite struct {
@@ -192,6 +270,11 @@ var ErrArticleReferenceUnavailable = fmt.Errorf("%w: article reference target is
 var ErrMediaReferenceUnavailable = fmt.Errorf("%w: media reference target is unavailable", ErrInvalid)
 
 func changedDraftReferenceTargets(pickers map[uuid.UUID]string, prior, values []FieldValue) (articles, media map[uuid.UUID]bool) {
+	articles, media, _ = changedDraftReferenceTargetsWithFields(pickers, nil, prior, values)
+	return articles, media
+}
+
+func changedDraftReferenceTargetsWithFields(pickers map[uuid.UUID]string, defs map[uuid.UUID]FieldDefinition, prior, values []FieldValue) (articles, media map[uuid.UUID]bool, articleFields map[uuid.UUID][]FieldDefinition) {
 	before := make(map[uuid.UUID]*FieldValue, len(prior))
 	after := make(map[uuid.UUID]*FieldValue, len(values))
 	for i := range prior {
@@ -215,11 +298,17 @@ func changedDraftReferenceTargets(pickers map[uuid.UUID]string, prior, values []
 		switch editor {
 		case "article":
 			articles[id] = true
+			if def, ok := defs[v.FieldID]; ok && def.TargetTypes != "" {
+				if articleFields == nil {
+					articleFields = make(map[uuid.UUID][]FieldDefinition)
+				}
+				articleFields[id] = append(articleFields[id], def)
+			}
 		case "image", "file", "video":
 			media[id] = media[id] || editor == "image"
 		}
 	}
-	return articles, media
+	return articles, media, articleFields
 }
 
 func sameReferenceOccurrence(before, after map[uuid.UUID]*FieldValue, id uuid.UUID) bool {
