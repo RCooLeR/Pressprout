@@ -23,6 +23,10 @@ type Alternate struct {
 
 type Page struct {
 	FeaturedImageURL string
+	// OverrideImageURL is an optional per-page social card image override
+	// resolved from content.SEO.ImageVersionID; it wins over FeaturedImageURL
+	// for og:image and twitter:image.
+	OverrideImageURL string
 	Title            string
 	Locale           string
 	Canonical        string
@@ -295,7 +299,7 @@ func HeadWithMetadata(page Page, resolved content.SEO, changes metadata.Override
 		SiteTitle        string
 		XSite            string
 		SiteMeta         []MetaTag
-	}{resolved, page.Canonical, firstText(socialImage(page.FeaturedImageURL), page.SocialImageURL), page.Alternates, page.Collection,
+	}{resolved, page.Canonical, firstText(socialImage(page.OverrideImageURL), socialImage(page.FeaturedImageURL), page.SocialImageURL), page.Alternates, page.Collection,
 		graph{"https://schema.org", nodes}, PublicRobots(resolved), page.SiteTitle, xSite, SiteMetaTags(page.Settings)}); err != nil {
 		return "", err
 	}

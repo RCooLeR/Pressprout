@@ -41,12 +41,13 @@ type ActionSpec struct {
 
 // Manifest declares the package and the host services its hooks require.
 type Manifest struct {
-	ID           string            `json:"id"`
-	Version      string            `json:"version"`
-	ExtensionAPI string            `json:"extension_api"`
-	Kind         string            `json:"kind"`
-	Order        int               `json:"order,omitempty"`
-	Dependencies map[string]string `json:"dependencies,omitempty"`
+	ID              string            `json:"id"`
+	Version         string            `json:"version"`
+	ExtensionAPI    string            `json:"extension_api"`
+	Kind            string            `json:"kind"`
+	Order           int               `json:"order,omitempty"`
+	AdminCapability string            `json:"admin_capability,omitempty"`
+	Dependencies    map[string]string `json:"dependencies,omitempty"`
 	Capabilities []string          `json:"capabilities,omitempty"`
 	Actions      []ActionSpec      `json:"actions,omitempty"`
 	Consumers    []ConsumerSpec    `json:"consumers,omitempty"`
@@ -154,6 +155,13 @@ func validateManifest(m Manifest, handlers Handlers) error {
 	if !ValidVersion(m.Version) || m.Kind != "trusted-go" ||
 		!apiversion.Accepts(m.ExtensionAPI, HostVersion) {
 		return errors.New("invalid package version, kind or host extension API range")
+	}
+	if m.AdminCapability != "" {
+		switch m.AdminCapability {
+		case "settings", "content", "publish", "menus", "forms", "media", "taxonomy", "analytics", "users", "themes":
+		default:
+			return fmt.Errorf("unsupported admin_capability %q", m.AdminCapability)
+		}
 	}
 	capabilities := make(map[string]bool)
 	for _, capability := range m.Capabilities {

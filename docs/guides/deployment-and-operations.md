@@ -165,11 +165,13 @@ For a rehearsal, extract a downloaded archive into an isolated installation with
 
 Before restarting, point both server and workers at the restored database. Use the paths printed by `restore finish` for `--private-files-dir` and `--themes-dir` wherever configured. In this example those paths are `/var/lib/pressprout-restored/private` and `/var/lib/pressprout-restored/themes`. Start the isolated server with the original trees unavailable and compare a themed page and the checksum of a private download with the snapshot. This rehearsal tests database import and runtime compatibility. Repeat these configuration changes for an actual recovery before restarting services. Review held jobs and paused schedules in **Tools › Queue** before releasing work or enabling schedules. Check unfinished image requests in **Media**.
 
+**Agents and Remote MCP after a restore:** Restoring a database intentionally revokes all prior sessions, personal keys, and agent connections and disables Remote MCP (`remote_mcp_admission.enabled = FALSE`) so agents pointing at the old environment cannot replay writes against the restored site. After `restore finish` and verifying the restored site, re-enable Remote MCP explicitly (`pressprout remote-mcp status --site-id <id>` followed by `pressprout remote-mcp configure --site-id <id> --expected-generation <gen> --config-file <path>`, or re-enabling the `agents` configuration in Desk/CLI) and reconnect AI agents.
+
 `restore finish` also gathers the database's planner statistics before it releases serving: a native import leaves them empty, and the first uncached pages would otherwise run past the five-second lookup deadline and answer 503. After loading a large amount of content another way, run `ANALYZE` (PostgreSQL) or `ANALYZE TABLE` (MySQL, MariaDB) yourself, or wait for the engine's background pass.
 
 A public page that fails on the server answers 503 (500 for a template failure) without details. The cause goes to the server log and to **Diagnostics**, as "could not serve a public page" with the path, the error and whether the deadline passed.
 
-> **Note:** Native backup/restore uses the matching database client tools (`pg_dump`/`psql`, `mysqldump`/`mysql`, or `mariadb-dump`/`mariadb`) installed on the host. Backups never include secret `*_FILE` credentials or `--mail-secrets-dir`.
+> **Note:** Native backup/restore uses the matching database client tools (`pg_dump`/`pg_restore`, `mysqldump`/`mysql`, or `mariadb-dump`/`mariadb`) installed on the host. For PostgreSQL, `pg_dump` and `pg_restore` **must match the PostgreSQL server major version** (for example, `postgresql-client-17` for PostgreSQL 17, or `postgresql-client-19` for PostgreSQL 19); if an older client appears earlier on `PATH`, place the matching PostgreSQL client binary directory first on `PATH`. Backups never include secret `*_FILE` credentials or `--mail-secrets-dir`.
 
 ---
 

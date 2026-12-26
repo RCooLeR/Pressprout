@@ -226,3 +226,16 @@ func TestNativeDumpCoversEveryTable(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatNativeCommandErrorDiagnostics(t *testing.T) {
+	mismatch := formatNativeCommandError("pg_dump", 1, "pg_dump: error: server version: 19.0; pg_dump version: 17.5\npg_dump: error: aborting because of server version mismatch")
+	if !strings.Contains(mismatch.Error(), "PostgreSQL client/server version mismatch") ||
+		!strings.Contains(mismatch.Error(), "server 19.0, pg_dump 17.5") ||
+		!strings.Contains(mismatch.Error(), "PATH") {
+		t.Fatalf("expected actionable version mismatch guidance, got %q", mismatch)
+	}
+	hidden := formatNativeCommandError("pg_restore", 1, "pg_restore: error: connection failed password=supersecretvalue PGPASSWORD=othersecret")
+	if strings.Contains(hidden.Error(), "supersecretvalue") || strings.Contains(hidden.Error(), "othersecret") || hidden.Error() != "pg_restore failed with exit status 1" {
+		t.Fatalf("unexpected non-version stderr leakage: %q", hidden)
+	}
+}

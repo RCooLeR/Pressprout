@@ -81,6 +81,9 @@ type TypeSchemaUpdateBrief struct {
 func Summarize(status storage.TypeSchemaStatus) TypeSchemaSummary {
 	fields := make([]FieldSummary, 0, len(status.Definition.Fields))
 	for _, f := range status.Definition.Fields {
+		if f.Retired {
+			continue
+		}
 		item := FieldSummary{
 			ID:                f.ID,
 			ParentID:          f.ParentID,

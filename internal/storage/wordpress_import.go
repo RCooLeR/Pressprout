@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -120,6 +121,8 @@ type WordPressImportInput struct {
 	// A nonempty path is explicit approval to publish on HostID as part of this import.
 	PublishPath string
 	HostID      uuid.UUID
+	// ModifiedAt optionally preserves the source's last-modified timestamp on publication.
+	ModifiedAt time.Time
 }
 
 type WordPressImportResult struct {
@@ -509,7 +512,7 @@ func (s *Store) ensureImportedGroup(ctx context.Context, tx *sql.Tx, draft Creat
 func (s *Store) publishImportedDraft(ctx context.Context, tx *sql.Tx, in WordPressImportInput, result *WordPressImportResult) error {
 	publish := PublishInput{PublicationChange: PublicationChange{SiteID: in.Draft.SiteID, ContentID: result.ContentID,
 		ActorID: in.Draft.EditorID, ExpectedVersion: result.Version}, HostID: in.HostID, Revision: result.Revision,
-		Path: in.PublishPath, Visibility: "public"}
+		Path: in.PublishPath, Visibility: "public", UpdatedAt: in.ModifiedAt}
 	path, err := normalizedPublishPath(publish)
 	if err != nil {
 		return err

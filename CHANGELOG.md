@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to Pressprout are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### License
+- Adopted the **MIT License** (`LICENSE`) across the repository.
+
+### Security & Access Control
+- **Atomic session, credential, and access proofs**: Every state-changing Desk, personal-key, and Remote MCP write verifies its active credential, effective access, and restore epoch inside the write transaction before commit.
+- **Immediate revocation on access changes**: Role, grant, or credential changes immediately revoke active browser sessions, disarm personal integration keys, and revoke Remote MCP agent connections.
+- **Multi-grant access & built-in roles**: Accounts now support multiple scoped grants (`site_user_grants` across gardens, languages, content types, and optional expiry), replacing single legacy role columns. Added built-in `Viewer`, `Author`, and `Reviewer` roles alongside `Administrator`, `Editor`, `Publisher`, and `Translator`.
+- **Enterprise OIDC group mapping & verified-domain JIT linking**: Opt-in `group_mapping` block in `--oidc-config-file` supports mapping upstream group claims (`groups_claim` via ID token or `UserInfo`) to Pressprout roles and verified-domain (`email_verified: true`) just-in-time account provisioning while keeping explicit-link-only behavior as the default.
+- **HTTP security headers & CSP**: Public responses emit configurable Content-Security-Policy and baseline security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS on HTTPS).
+- **Restore lockout notice for agents**: `pressprout restore`, `restore finish`, server startup logs, `/api/v1/session`, and operational docs explicitly report that Remote MCP and previously connected agents are disabled after a database restore until re-enabled.
+- **Delegated module admin access**: Modules may declare an optional `admin_capability` in `module.json` (defaulting to `settings`) so non-admin roles with that capability can access that module's admin catalog, aggregates, and management commands.
+
+### Added
+- **Gardens (multi-section & multi-host architecture)**:
+  - Unified public address policy with site-wide trailing slash (default ON, 308 redirects) and language-prefix rules.
+  - Hierarchical Gardens (`gardens`, sub-path and separate-host topologies), per-garden taxonomies, menus, navigation locations, site sections, page trees, theme/token look inheritance, media scoping (`all_gardens = FALSE` default for existing uploads), forms, and WordPress import routing.
+  - Cross-garden content moves (requiring source + target `publish` permission for live moves) and full **Copy garden** (`POST /api/v1/gardens/{id}/copy`) cloning structure, taxonomies, menus, options, and content with rewritten internal links and Desk UI.
+  - Shared fields (`EveryLanguage`) enforced immediately across translations.
+- **HTTP compression**: Automatic `gzip` response compression middleware for public HTML, JSON, CSS, JS, XML, and SVG responses.
+- **3-state field visibility**: Fields support `private`, `theme_only`, and `public_api` visibility modes for fine-grained control between Go templates and headless JSON APIs/feeds.
+- **Theme queries & encrypted gated links**: Added `.Query` helpers for server-rendered themes and encrypted signed tickets for gated downloads.
+- **Redirects, cross-language fallbacks & WebP renditions**:
+  - External, prefix, and fragment redirect rules (`000389`–`000390`).
+  - Cross-language reference and navigation menu fallback (`fallback_default_locale`) to the default language edition.
+  - Lossless-alpha WebP image renditions and `xlarge` 2560px responsive variants (`000391`–`000392`).
+- **Desk editor, search, schema & preview enhancements**:
+  - Plain `integer` and `decimal` numeric bounds (`min_value` / `max_value`).
+  - Article reference `target_types` restrictions enforced server-side and in Desk pickers.
+  - Desk draft custom-field search indexed separately from public search so private fields never leak publicly.
+  - Human-readable custom-field revision diffs in Desk history.
+  - Preview unpublished-link notice banner (redacting unreadable titles) and opt-in `preview_scripts` for installed theme scripts in editor previews.
+  - **Retired fields**: Content type fields can be marked `retired` to hide them from new edit forms and AI schema summaries and waive required checks while preserving historical revision values.
+- **Menus, translations, paths & publication dates**:
+  - Increased menu capacity from 100 to **300 entries** and added optional `?query` parameters on article and term menu links.
+  - Public menu exposure by key (`public_api`, `GET /_pressprout/api/v1/navigation?menu=<key>`).
+  - **Menu history & restore**: Browse and restore prior saved menu snapshots from `navigation_menu_audit` via API and Desk UI.
+  - **Translation group moves** (`PUT /api/v1/content/{id}/translation-group`), translation seeding (featured image & locale-matched terms), and Unicode-aware slug suggestion across Latin, Cyrillic, CJK, and Arabic scripts.
+  - **Atomic recursive path prefix rename** (`POST /api/v1/routes/rename-prefix/preview` and `/rename-prefix`) with Desk inline prompt when changing a parent path.
+  - Optional historical `first_published_at` on first publication via API.
+- **Transactional large campaigns**: Raised `MaxCampaignMembers` to **200** and added atomic single-transaction `POST /api/v1/editorial-campaigns/{id}/launch` and `/withdraw` endpoints so every member succeeds or rolls back together.
+- **Import, SEO & media fidelity**:
+  - Per-page social card image override (`seo.image_version_id`) taking precedence over featured image for `og:image`/`twitter:image`, mapped automatically from Yoast (`opengraph-image-id`, `twitter-image-id`) and Rank Math (`facebook_image_id`, `twitter_image_id`) during WordPress import.
+  - Preserved WordPress `modified_at` (`wp:post_modified_gmt`) timestamps on published imports.
+  - Raised SVG sanitizer per-attribute cap from 64 KiB to 256 KiB for complex vector paths while preserving the 2 MiB file cap and strict allowlist sanitization.
+  - Actionable PostgreSQL `pg_dump` / `pg_restore` major-version mismatch diagnostics with credential redaction.
+- **AI media, schema & validation improvements**: Structured AI schema summaries, media metadata helpers, and input validation hardening.
+
+### Fixed
+- Fixed 24 defects across editorial heading anchor IDs (`ValidDesignAnchor`), bulk status reporting with opt-in `"Publish unpublished changes"`, schema validation, media renditions, navigation, localization, search, caching, and documentation accuracy.
+
+### Schema & Upgrade Notes
+- Core database schema upgraded through version **481** (`000386`–`000481`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
+- Run `pressprout migrate` during planned maintenance after taking a verified native backup with matching database client tools.

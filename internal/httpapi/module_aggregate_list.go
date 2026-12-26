@@ -12,11 +12,11 @@ import (
 )
 
 func (a *API) moduleAggregateList(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	authority, ok := a.managementAuthority(w, r, p)
+	aggregate := r.PathValue("aggregate")
+	authority, ok := a.managementAuthorityFor(w, r, p, aggregate, false)
 	if !ok {
 		return
 	}
-	aggregate := r.PathValue("aggregate")
 	if !a.checkAdminPackage(w, r, aggregate, false) {
 		return
 	}

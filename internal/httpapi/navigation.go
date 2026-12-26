@@ -134,3 +134,74 @@ func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Princi
 	w.Header().Set("ETag", versionTag(menu.Version))
 	writeJSON(w, http.StatusOK, menu)
 }
+
+func (a *API) listNavigationHistory(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Anywhere(access.Menus) {
+		problem(w, http.StatusForbidden, "forbidden", "Viewing navigation history requires menus access.")
+		return
+	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+		problem(w, http.StatusForbidden, "forbidden", "Viewing navigation history in this garden requires menus access.")
+		return
+	}
+	limit := 20
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 || parsed > 50 {
+			problem(w, http.StatusBadRequest, "limit", "Invalid navigation history limit.")
+			return
+		}
+		limit = parsed
+	}
+	items, err := a.store.ListNavigationMenuHistoryInGarden(r.Context(), a.siteID, gardenID, r.PathValue("locale"), r.PathValue("key"), limit)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Items []storage.NavigationMenuHistoryEntry `json:"items"`
+	}{items})
+}
+
+func (a *API) restoreNavigationVersion(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Anywhere(access.Menus) {
+		problem(w, http.StatusForbidden, "forbidden", "Restoring navigation requires menus access.")
+		return
+	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+		problem(w, http.StatusForbidden, "forbidden", "Restoring navigation in this garden requires menus access.")
+		return
+	}
+	targetVersion, err := strconv.ParseInt(r.PathValue("version"), 10, 64)
+	if err != nil || targetVersion < 1 {
+		problem(w, http.StatusBadRequest, "version", "Invalid navigation menu version.")
+		return
+	}
+	locale, key := r.PathValue("locale"), r.PathValue("key")
+	current, err := a.store.NavigationMenuInGarden(r.Context(), a.siteID, gardenID, locale, key)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if !condition(w, r, current.Version) {
+		return
+	}
+	restored, err := a.store.RestoreNavigationMenuVersionInGarden(r.Context(), a.siteID, gardenID, p.UserID, locale, key, current.Version, targetVersion)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if restored.Entries == nil {
+		restored.Entries = []storage.NavigationEntry{}
+	}
+	w.Header().Set("ETag", versionTag(restored.Version))
+	writeJSON(w, http.StatusOK, restored)
+}

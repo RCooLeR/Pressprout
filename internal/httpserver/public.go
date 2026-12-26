@@ -59,6 +59,10 @@ type siteSEOReader interface {
 	SiteSEOSettings(context.Context, uuid.UUID) (storage.SiteSEOSettings, error)
 }
 
+type seoOverrideImageReader interface {
+	PublishedFeaturedRendition(ctx context.Context, site, host, article, version uuid.UUID) (storage.FeaturedRendition, error)
+}
+
 // siteMeta reads the site-level meta tags archive heads carry. A reader
 // without SEO settings (a test double) contributes none.
 func (n hostNavigation) siteMeta(ctx context.Context) ([]seo.MetaTag, error) {
@@ -792,11 +796,21 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			}
 		}
 	}
-	var featuredPath, featuredURL string
+	var featuredPath, featuredURL, overrideImageURL string
 	if page.FeaturedImageVersionID != nil {
 		featuredPath = content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID, page.FeaturedImageMediaType)
 		link, _ := seo.AbsoluteURL(h.origin, featuredPath)
 		featuredURL = link.String()
+	}
+	if !h.omitArticleImages && override.ImageVersionID != uuid.Nil {
+		if imgReader, ok := h.lookup.(seoOverrideImageReader); ok {
+			if rend, rErr := imgReader.PublishedFeaturedRendition(ctx, h.siteID, h.hostID, page.ContentID, override.ImageVersionID); rErr == nil && rend.MediaType != content.SVGRendition {
+				overridePath := content.FeaturedImagePath(page.ContentID, override.ImageVersionID, rend.MediaType)
+				if link, ok := seo.AbsoluteURL(h.origin, overridePath); ok {
+					overrideImageURL = link.String()
+				}
+			}
+		}
 	}
 	if requireDeclared && override.CanonicalContentID != uuid.Nil {
 		return representation{}, errUnknownDependencies
@@ -809,7 +823,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		preferred = canonical
 	}
 	metadata := seo.Page{
-		FeaturedImageURL: featuredURL, TypeKey: page.TypeKey,
+		FeaturedImageURL: featuredURL, OverrideImageURL: overrideImageURL, TypeKey: page.TypeKey,
 		Title: page.Title, Locale: page.Locale, Canonical: preferred, PublishedAt: page.PublishedAt,
 		SiteTitle: page.SiteTitle, SiteURL: siteURL(h.origin),
 		UpdatedAt: page.UpdatedAt, Alternates: alternates, Override: override, Settings: page.SEOSettings,

@@ -28,6 +28,29 @@ func (s *Store) ModuleAdminStates(ctx context.Context, authority ModuleManagemen
 	return result, nil
 }
 
+// ModuleAdminStatesWithGrant reads enabled module states under the caller's
+// verified live session grant so the service can filter modules by each
+// module's declared required capability.
+func (s *Store) ModuleAdminStatesWithGrant(ctx context.Context, authority ModuleManagementAuthority) ([]InstalledModuleState, UserGrant, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
+	if err != nil {
+		return nil, UserGrant{}, err
+	}
+	defer tx.Rollback()
+	grant, err := s.lockModuleCapabilityGrant(ctx, tx, authority, "")
+	if err != nil {
+		return nil, UserGrant{}, err
+	}
+	result, err := s.readModuleAdminStates(ctx, tx)
+	if err != nil {
+		return nil, UserGrant{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, UserGrant{}, err
+	}
+	return result, grant, nil
+}
+
 func (s *Store) readModuleAdminStates(ctx context.Context, tx *sql.Tx) ([]InstalledModuleState, error) {
 	const pageSize = 128
 	query := s.bind("SELECT " + installedModuleColumns + " FROM module_states WHERE enabled=TRUE AND " + compiledModuleRows + " AND module_id>? ORDER BY module_id LIMIT ?")

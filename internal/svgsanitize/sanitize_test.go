@@ -281,6 +281,27 @@ func TestSniff(t *testing.T) {
 	}
 }
 
+func TestSanitizeAllowsLargePathAttributeUpTo256KiB(t *testing.T) {
+	// A complex 100 KiB vector path attribute must succeed (above old 64 KiB cap).
+	pathData := "M0 0" + strings.Repeat("L1 1", 25_000)
+	if len(pathData) <= 64<<10 || len(pathData) >= 256<<10 {
+		t.Fatalf("unexpected fixture size: %d", len(pathData))
+	}
+	src := `<svg ` + ns + ` viewBox="0 0 100 100" width="100" height="100"><path d="` + pathData + `"/></svg>`
+	res, err := Sanitize([]byte(src), 1280)
+	if err != nil {
+		t.Fatalf("expected 100 KiB path to sanitize cleanly: %v", err)
+	}
+	assertSafe(t, res.SVG)
+
+	// Attributes exceeding the 256 KiB cap must still be rejected.
+	oversized := "M0 0" + strings.Repeat("L1 1", 70_000)
+	badSrc := `<svg ` + ns + ` viewBox="0 0 100 100" width="100" height="100"><path d="` + oversized + `"/></svg>`
+	if _, err := Sanitize([]byte(badSrc), 1280); !errors.Is(err, ErrRejected) {
+		t.Fatalf("expected oversized >256 KiB attribute rejection, got %v", err)
+	}
+}
+
 // FuzzSanitize checks the output invariants for arbitrary input.
 func FuzzSanitize(f *testing.F) {
 	f.Add([]byte(`<svg ` + ns + ` viewBox="0 0 4 4"><style>rect{fill:url(#g)}</style><defs><linearGradient id="g"/></defs><rect width="4" height="4" style="stroke:red"/></svg>`))

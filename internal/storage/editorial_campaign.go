@@ -18,7 +18,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const MaxCampaignMembers = 20
+const MaxCampaignMembers = 200
 
 type CampaignAction struct {
 	ContentID                     uuid.UUID  `json:"content_id"`
@@ -339,6 +339,177 @@ func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialS
 			return err
 		}
 		result.PublisherID, result.AuthorizedAt = &actor, &now
+		out = result
+		return nil
+	})
+	if err != nil {
+		return EditorialCampaign{}, err
+	}
+	return out, nil
+}
+
+// LaunchCampaignNow executes every member action in a proposed campaign
+// atomically within one database transaction. If any member fails validation,
+// review approval, version preconditions, or route checks, the entire campaign
+// rolls back with zero partial publications.
+func (s *Store) LaunchCampaignNow(ctx context.Context, scope EditorialScope, host, actor, campaign uuid.UUID) (EditorialCampaign, error) {
+	if scope.SiteID == uuid.Nil || host == uuid.Nil || actor == uuid.Nil || campaign == uuid.Nil {
+		return EditorialCampaign{}, ErrInvalid
+	}
+	var out EditorialCampaign
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		result, err := s.readCampaign(ctx, tx, scope, campaign, " FOR UPDATE")
+		if err != nil {
+			return err
+		}
+		if result.hostID != host {
+			return ErrNotFound
+		}
+		grant, err := s.lockScheduleGrant(ctx, tx, scope.SiteID, actor)
+		if err != nil {
+			return err
+		}
+		for _, member := range result.Members {
+			if !grant.Access().Item(CapPublish, Target{Locale: member.Locale}) {
+				return ErrScheduleForbidden
+			}
+		}
+		if result.AuthorizedAt != nil {
+			if len(result.Receipt) > 0 && result.Receipt[0].ScheduleID == uuid.Nil {
+				out = result
+				return nil
+			}
+			return ErrConflict
+		}
+		if err := checkCampaignPaths(result.Members); err != nil {
+			return err
+		}
+		// Lock every member in deterministic ContentID order first to avoid
+		// deadlocks while allowing withdrawals to free paths for launches.
+		locked := make([]transition, len(result.Members))
+		for i, member := range result.Members {
+			t, err := s.lockPublication(ctx, tx, PublicationChange{
+				SiteID:          scope.SiteID,
+				ContentID:       member.ContentID,
+				ActorID:         actor,
+				ExpectedVersion: member.ExpectedVersion,
+			})
+			if err != nil {
+				return err
+			}
+			locked[i] = t
+		}
+		receipts := make([]CampaignSchedule, len(result.Members))
+		for i, member := range result.Members {
+			if member.Action != "withdraw" {
+				continue
+			}
+			var liveRev int64
+			err := tx.QueryRowContext(ctx, s.bind("SELECT revision FROM published_items WHERE site_id=? AND content_id=?"),
+				s.id(scope.SiteID), s.id(member.ContentID)).Scan(&liveRev)
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrConflict
+			}
+			if err != nil {
+				return err
+			}
+			if member.ExpectedPublicRevision > 0 && liveRev != member.ExpectedPublicRevision {
+				return ErrConflict
+			}
+			if _, err := s.unpublishLocked(ctx, tx, locked[i], liveRev); err != nil {
+				return err
+			}
+			receipts[i] = CampaignSchedule{ContentID: member.ContentID, Generation: locked[i].generation}
+		}
+		for i, member := range result.Members {
+			if member.Action == "withdraw" {
+				continue
+			}
+			in := PublishInput{
+				PublicationChange: locked[i].PublicationChange,
+				HostID:            host,
+				Revision:          member.Revision,
+				Path:              member.Path,
+				Visibility:        member.Visibility,
+			}
+			path, err := normalizedPublishPath(in)
+			if err != nil {
+				return err
+			}
+			var pub PublishedItem
+			if err := s.publishLocked(ctx, tx, in, path, locked[i], &pub, nil); err != nil {
+				return err
+			}
+			if err := s.notifyPublishedTx(ctx, tx, pub, actor, false); err != nil {
+				return err
+			}
+			receipts[i] = CampaignSchedule{ContentID: member.ContentID, Generation: pub.Generation}
+		}
+		raw, err := json.Marshal(receipts)
+		if err != nil {
+			return err
+		}
+		now := s.now().UTC().Truncate(time.Microsecond)
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE editorial_campaigns SET publisher_id=?,authorized_at=?,receipt=?
+			WHERE site_id=? AND campaign_id=?`), s.id(actor), now, string(raw), s.id(scope.SiteID), s.id(campaign)); err != nil {
+			return err
+		}
+		result.PublisherID, result.AuthorizedAt, result.Receipt = &actor, &now, receipts
+		out = result
+		return nil
+	})
+	if err != nil {
+		return EditorialCampaign{}, err
+	}
+	return out, nil
+}
+
+// WithdrawCampaign atomically unpublishes every currently published member of a
+// campaign within one transaction so an operator can roll back a launch cleanly.
+func (s *Store) WithdrawCampaign(ctx context.Context, scope EditorialScope, host, actor, campaign uuid.UUID) (EditorialCampaign, error) {
+	if scope.SiteID == uuid.Nil || host == uuid.Nil || actor == uuid.Nil || campaign == uuid.Nil {
+		return EditorialCampaign{}, ErrInvalid
+	}
+	var out EditorialCampaign
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		result, err := s.readCampaign(ctx, tx, scope, campaign, " FOR UPDATE")
+		if err != nil {
+			return err
+		}
+		if result.hostID != host {
+			return ErrNotFound
+		}
+		grant, err := s.lockScheduleGrant(ctx, tx, scope.SiteID, actor)
+		if err != nil {
+			return err
+		}
+		for _, member := range result.Members {
+			if !grant.Access().Item(CapPublish, Target{Locale: member.Locale}) {
+				return ErrScheduleForbidden
+			}
+		}
+		for _, member := range result.Members {
+			t, err := s.lockPublicationVersion(ctx, tx, PublicationChange{
+				SiteID:    scope.SiteID,
+				ContentID: member.ContentID,
+				ActorID:   actor,
+			}, true)
+			if err != nil {
+				return err
+			}
+			var liveRev int64
+			err = tx.QueryRowContext(ctx, s.bind("SELECT revision FROM published_items WHERE site_id=? AND content_id=?"),
+				s.id(scope.SiteID), s.id(member.ContentID)).Scan(&liveRev)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := s.unpublishLocked(ctx, tx, t, liveRev); err != nil {
+				return err
+			}
+		}
 		out = result
 		return nil
 	})

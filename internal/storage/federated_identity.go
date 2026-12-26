@@ -2,10 +2,15 @@ package storage
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
+	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -168,4 +173,197 @@ func (s *Store) createFederatedSession(ctx context.Context, siteID uuid.UUID, is
 		}
 		return s.insertUserSession(ctx, tx, siteID, userID, version, token, expires)
 	})
+}
+
+// FederatedProvisionInput describes verified upstream claims used for optional
+// group-to-role sync and verified-domain JIT account provisioning.
+type FederatedProvisionInput struct {
+	SiteID      uuid.UUID
+	Issuer      string
+	Subject     string
+	Email       string
+	Roles       []string
+	AllowCreate bool
+}
+
+var jitUsernameCleanup = regexp.MustCompile(`[^a-z0-9._-]+`)
+
+func sanitizeJITUsername(email, fallbackHex string) string {
+	base := strings.ToLower(strings.TrimSpace(email))
+	if local, _, ok := strings.Cut(base, "@"); ok && local != "" {
+		base = local
+	}
+	base = jitUsernameCleanup.ReplaceAllString(base, "-")
+	base = strings.Trim(base, ".-_")
+	if base == "" {
+		base = "sso-" + fallbackHex[:8]
+	}
+	if len(base) > 48 {
+		base = base[:48]
+	}
+	return base
+}
+
+func sameRoleGrants(existing, desired []Grant) bool {
+	if len(existing) != len(desired) {
+		return false
+	}
+	keyOf := func(g Grant) string {
+		var b strings.Builder
+		b.WriteString(g.Role)
+		b.WriteByte('|')
+		for _, id := range g.Gardens {
+			b.WriteString(id.String())
+			b.WriteByte(',')
+		}
+		b.WriteByte('|')
+		b.WriteString(strings.Join(g.Locales, ","))
+		b.WriteByte('|')
+		for _, id := range g.Types {
+			b.WriteString(id.String())
+			b.WriteByte(',')
+		}
+		if g.EndsAt != nil {
+			b.WriteByte('|')
+			b.WriteString(g.EndsAt.UTC().Format(time.RFC3339))
+		}
+		return b.String()
+	}
+	a := make([]string, len(existing))
+	b := make([]string, len(desired))
+	for i := range existing {
+		a[i] = keyOf(existing[i])
+	}
+	for i := range desired {
+		b[i] = keyOf(desired[i])
+	}
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
+}
+
+// SyncFederatedAccount optionally updates role grants from verified OIDC group
+// claims for a linked user, or just-in-time provisions and links a local user
+// when AllowCreate is explicitly authorized by verified email domain rules.
+func (s *Store) SyncFederatedAccount(ctx context.Context, in FederatedProvisionInput) (uuid.UUID, bool, error) {
+	digest, err := federatedIdentityDigest(in.SiteID, in.Issuer, in.Subject)
+	if err != nil {
+		return uuid.Nil, false, ErrInvalid
+	}
+	var clean []Grant
+	if len(in.Roles) > 0 {
+		rawGrants := make([]Grant, 0, len(in.Roles))
+		for _, role := range in.Roles {
+			rawGrants = append(rawGrants, LegacyGrant(role, "", 0))
+		}
+		clean, err = normalizeUserGrantsWithPolicy(rawGrants, false)
+		if err != nil {
+			return uuid.Nil, false, err
+		}
+	}
+	var userID uuid.UUID
+	var created bool
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		site := s.id(in.SiteID)
+		var linked uuid.UUID
+		lookupErr := tx.QueryRowContext(ctx, s.bind(`SELECT user_id FROM federated_identities WHERE site_id=? AND identity_digest=?`),
+			site, digest[:]).Scan(&linked)
+		if lookupErr != nil && !errors.Is(lookupErr, sql.ErrNoRows) {
+			return lookupErr
+		}
+		if lookupErr == nil {
+			userID = linked
+			if len(clean) == 0 {
+				return nil
+			}
+			if err := s.advanceAccess(ctx, tx, in.SiteID, false); err != nil {
+				return err
+			}
+			if err := s.requireGrantTargetsTx(ctx, tx, in.SiteID, clean); err != nil {
+				return err
+			}
+			var username sql.NullString
+			var version int64
+			err := tx.QueryRowContext(ctx, s.bind(`SELECT username,credential_version FROM site_users
+				WHERE site_id=? AND user_id=? AND erased_at IS NULL FOR UPDATE`), site, s.id(linked)).Scan(&username, &version)
+			if errors.Is(err, sql.ErrNoRows) || !username.Valid {
+				return ErrNotFound
+			}
+			if err != nil {
+				return err
+			}
+			prevGrants, _, err := s.loadUserGrants(ctx, tx, in.SiteID, linked, false, s.now().UTC())
+			if err != nil {
+				return err
+			}
+			if sameRoleGrants(prevGrants, clean) {
+				return nil
+			}
+			if userHoldsUnrestrictedAdmin(prevGrants) && !userHoldsUnrestrictedAdmin(clean) {
+				if err := s.requireOtherAdministrator(ctx, tx, site, s.id(linked)); err != nil {
+					return err
+				}
+			}
+			if err := s.replaceUserGrantsTx(ctx, tx, in.SiteID, linked, clean); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
+				WHERE site_id=? AND user_id=?`), site, s.id(linked)); err != nil {
+				return err
+			}
+			if err := s.disarmPersonalKeysTx(ctx, tx, in.SiteID, linked, "owner_changed", false); err != nil {
+				return err
+			}
+			if err := s.revokeUserAgentConnections(ctx, tx, in.SiteID, linked); err != nil {
+				return err
+			}
+			prevRole, _, _ := summarizeGrants(prevGrants)
+			nextRole, _, _ := summarizeGrants(clean)
+			return s.notifyRoleChangedTx(ctx, tx, in.SiteID, uuid.Nil, linked, username.String, prevRole, nextRole, version+1)
+		}
+		if !in.AllowCreate || len(clean) == 0 {
+			return ErrNotFound
+		}
+		if err := s.requireGrantTargetsTx(ctx, tx, in.SiteID, clean); err != nil {
+			return err
+		}
+		newID, err := s.newID()
+		if err != nil {
+			return err
+		}
+		var randBuf [24]byte
+		if _, err := rand.Read(randBuf[:]); err != nil {
+			return err
+		}
+		suffix := hex.EncodeToString(digest[:4])
+		base := sanitizeJITUsername(in.Email, suffix)
+		username := base
+		var exists int
+		if qErr := tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM site_users WHERE site_id=? AND username=?`), site, username).Scan(&exists); qErr == nil {
+			username = base + "-" + suffix
+		}
+		// Unmatchable verifier prefix guarantees password sign-in is disabled
+		// until an operator or account holder explicitly sets a local password.
+		verifier := "oidc-jit:" + hex.EncodeToString(randBuf[:])
+		if err := s.createSiteUserWithGrantsTx(ctx, tx, in.SiteID, newID, username, verifier, clean, false); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO federated_identities (site_id,user_id,identity_digest) VALUES (?,?,?)`),
+			site, s.id(newID), digest[:]); err != nil {
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+			return err
+		}
+		if err := s.writeAccountAudit(ctx, tx, in.SiteID, uuid.Nil, AuditFederationLinked, newID, "", nil); err != nil {
+			return err
+		}
+		userID = newID
+		created = true
+		return nil
+	})
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	return userID, created, nil
 }

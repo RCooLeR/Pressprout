@@ -16,12 +16,13 @@ func configuredFederatedLogin(path string, admin *url.URL) (httpapi.FederatedPro
 		return nil, nil
 	}
 	var config struct {
-		Issuer          string   `json:"issuer"`
-		ClientID        string   `json:"client_id"`
-		SecretFile      string   `json:"client_secret_file"`
-		RequiredACR     string   `json:"required_acr"`
-		DirectProvider  string   `json:"direct_provider"`
-		SocialProviders []string `json:"social_providers"`
+		Issuer          string                         `json:"issuer"`
+		ClientID        string                         `json:"client_id"`
+		SecretFile      string                         `json:"client_secret_file"`
+		RequiredACR     string                         `json:"required_acr"`
+		DirectProvider  string                         `json:"direct_provider"`
+		SocialProviders []string                       `json:"social_providers"`
+		GroupMapping    *federation.GroupMappingConfig `json:"group_mapping"`
 	}
 	raw, err := readBoundedTextFile(path, 16<<10)
 	if err != nil || json.Unmarshal([]byte(raw), &config, json.RejectUnknownMembers(true)) != nil || config.SecretFile == "" {
@@ -50,6 +51,13 @@ func configuredFederatedLogin(path string, admin *url.URL) (httpapi.FederatedPro
 	}
 	if direct != "" {
 		provider, err := federation.NewDirectSocialProvider(settings, direct)
+		if err != nil {
+			return nil, err
+		}
+		return provider, nil
+	}
+	if config.GroupMapping != nil && config.GroupMapping.Enabled() {
+		provider, err := federation.NewClaimsProvider(settings, *config.GroupMapping)
 		if err != nil {
 			return nil, err
 		}

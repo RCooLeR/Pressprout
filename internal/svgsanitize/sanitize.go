@@ -33,7 +33,7 @@ const (
 	maxElements         = 20_000
 	maxDepth            = 64
 	maxAttributes       = 64
-	maxAttributeBytes   = 64 << 10
+	maxAttributeBytes   = 256 << 10
 	maxRenderedNodes    = 100_000
 	maxFilterPrimitives = 256
 	maxIntrinsicSize    = 1_000_000

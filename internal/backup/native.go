@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -70,17 +72,50 @@ func runNativeDatabase(ctx context.Context, engine storage.Engine, dsn string, r
 	return runNativeCommand(ctx, name, args, connection, src, dst)
 }
 
+type boundedStderr struct {
+	buf bytes.Buffer
+	max int
+}
+
+func (b *boundedStderr) Write(p []byte) (int, error) {
+	if remaining := b.max - b.buf.Len(); remaining > 0 {
+		if len(p) > remaining {
+			b.buf.Write(p[:remaining])
+		} else {
+			b.buf.Write(p)
+		}
+	}
+	return len(p), nil
+}
+
+var pgVersionDetailPattern = regexp.MustCompile(`server version:\s*([0-9]+(?:\.[0-9]+)?)\s*;\s*(pg_dump|pg_restore)\s+version:\s*([0-9]+(?:\.[0-9]+)?)`)
+
+func formatNativeCommandError(name string, exitCode int, stderr string) error {
+	lower := strings.ToLower(stderr)
+	if (name == "pg_dump" || name == "pg_restore") &&
+		(strings.Contains(lower, "server version mismatch") ||
+			strings.Contains(lower, "unsupported version") ||
+			strings.Contains(lower, "aborting because of server version mismatch")) {
+		if m := pgVersionDetailPattern.FindStringSubmatch(lower); len(m) == 4 {
+			return fmt.Errorf("%s failed with exit status %d: PostgreSQL client/server version mismatch (server %s, %s %s). Install PostgreSQL client tools matching the server major version and place that %s binary first on PATH", name, exitCode, m[1], m[2], m[3], name)
+		}
+		return fmt.Errorf("%s failed with exit status %d: PostgreSQL client/server version mismatch. Install PostgreSQL client tools matching the server major version and place that %s binary first on PATH", name, exitCode, name)
+	}
+	return fmt.Errorf("%s failed with exit status %d", name, exitCode)
+}
+
 func runNativeCommand(ctx context.Context, name string, args, connection []string, src io.Reader, dst io.Writer) error {
 	command := exec.CommandContext(ctx, name, args...)
 	command.Env = append(nativeClientEnvironment(os.Environ()), connection...)
-	command.Stdin, command.Stdout = src, dst
+	stderr := &boundedStderr{max: 4 << 10}
+	command.Stdin, command.Stdout, command.Stderr = src, dst, stderr
 	if err := command.Run(); err != nil {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		var exited *exec.ExitError
 		if errors.As(err, &exited) {
-			return fmt.Errorf("%s failed with exit status %d", name, exited.ExitCode())
+			return formatNativeCommandError(name, exited.ExitCode(), stderr.buf.String())
 		}
 		if command.Process != nil {
 			return fmt.Errorf("could not stream data for %s", name)

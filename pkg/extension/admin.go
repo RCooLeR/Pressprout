@@ -9,9 +9,10 @@ type AdminModuleCommand struct {
 	Aggregate string `json:"aggregate"`
 }
 type AdminModuleBinding struct {
-	Package    ModulePackage        `json:"package"`
-	Aggregates []string             `json:"aggregates"`
-	Commands   []AdminModuleCommand `json:"commands"`
+	Package            ModulePackage        `json:"package"`
+	RequiredCapability string               `json:"required_capability,omitempty"`
+	Aggregates         []string             `json:"aggregates"`
+	Commands           []AdminModuleCommand `json:"commands"`
 }
 type AdminBuildManifest struct {
 	API     string               `json:"api"`
@@ -30,7 +31,7 @@ func DescribeAdminModules(registry *Registry) AdminBuildManifest {
 		if manifest.ID == "core.content" {
 			continue
 		}
-		binding := AdminModuleBinding{Aggregates: []string{}, Commands: []AdminModuleCommand{}}
+		binding := AdminModuleBinding{RequiredCapability: manifest.AdminCapability, Aggregates: []string{}, Commands: []AdminModuleCommand{}}
 		for _, pkg := range registry.Packages() {
 			if pkg.ID == manifest.ID {
 				binding.Package = pkg
@@ -56,4 +57,21 @@ func DescribeAdminModules(registry *Registry) AdminBuildManifest {
 		result.Modules = append(result.Modules, binding)
 	}
 	return result
+}
+
+// ModuleAdminCapability returns the capability required to access a module's
+// admin screens, aggregates, and management commands, defaulting to "settings".
+func (r *Registry) ModuleAdminCapability(owner string) string {
+	if r == nil {
+		return "settings"
+	}
+	for _, manifest := range r.ordered {
+		if manifest.ID == owner {
+			if manifest.AdminCapability != "" {
+				return manifest.AdminCapability
+			}
+			return "settings"
+		}
+	}
+	return "settings"
 }

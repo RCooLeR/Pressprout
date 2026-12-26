@@ -36858,6 +36858,254 @@
           }
         }
       }
+    },
+    "/editorial-campaigns/{id}/launch": {
+      "post": {
+        "operationId": "launchEditorialCampaign",
+        "summary": "Atomically execute all publish and withdraw actions of a campaign in one transaction",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          }
+        ],
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "business",
+          "effects": [
+            "publication_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign executed or withdrawn"
+          },
+          "409": {
+            "description": "Version, review, or route conflict rolled back the entire campaign"
+          }
+        }
+      }
+    },
+    "/editorial-campaigns/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawEditorialCampaign",
+        "summary": "Atomically unpublish every currently published member of a campaign",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          }
+        ],
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "business",
+          "effects": [
+            "publication_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign executed or withdrawn"
+          },
+          "409": {
+            "description": "Version, review, or route conflict rolled back the entire campaign"
+          }
+        }
+      }
+    },
+    "/navigation/{locale}/{key}/history": {
+      "get": {
+        "operationId": "listNavigationHistory",
+        "summary": "List saved navigation menu snapshots from navigation_menu_audit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          }
+        ],
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "navigation",
+          "credential": "cookie_session",
+          "scope": "navigation",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved navigation menu history entries"
+          }
+        }
+      }
+    },
+    "/navigation/{locale}/{key}/history/{version}/restore": {
+      "post": {
+        "operationId": "restoreNavigationVersion",
+        "summary": "Restore a prior saved navigation menu version as a new version",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          }
+        ],
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "navigation",
+          "credential": "cookie_session",
+          "scope": "navigation",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restored navigation menu saved as a new version"
+          },
+          "404": {
+            "description": "Target menu version not found"
+          },
+          "409": {
+            "description": "Current menu version mismatch"
+          }
+        }
+      }
     }
   },
   "components": {
