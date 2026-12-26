@@ -992,7 +992,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           <QualityPolicy key={"review-policy:"+article.content_id} articleID={article.content_id} editable={can(session, "content") && !locked}/>
         </section>}
       </div>},
-      {id:"revisions", title:e("Revisions"), anchor:"article-revisions-box", className:"ps-revisions-box", render:() => <History article={article} blocked={saveBlocked || dirty} canRestore={can(session, "content")} layoutName={layoutName} referenceScope={referenceScope}
+      {id:"revisions", title:e("Revisions"), anchor:"article-revisions-box", className:"ps-revisions-box", render:() => <History article={article} fields={schema?.definition.fields} blocked={saveBlocked || dirty} canRestore={can(session, "content")} layoutName={layoutName} referenceScope={referenceScope}
           restore={revision => void perform(() => api(`/content/${article.content_id}/revisions/${revision}/restore`, "POST", undefined, article.version),
             "Revision {revision} restored as a new draft.", true, true, String(revision))}/>},
       ...(can(session, "discussion") && moduleOn(session, "discussion") && supported("discussion") ? [{id:"discussion", title:e("Discussion"), className:"ps-discussion-box", render:() =>

@@ -5662,7 +5662,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Begge redaktørene endret tittelen. Hvis du beholder endringene dine, erstattes «{title}».",
     "Author credits": "Forfatteropplysninger",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Skriv ett navn per linje i ønsket visningsrekkefølge. De offentlige forfatteropplysningene er uavhengige av hvem som eier artikkelen.",
-    "Add author credits": "Legg til forfatteropplysninger"
+    "Add author credits": "Legg til forfatteropplysninger",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Legg til rolle",
@@ -6259,7 +6263,8 @@
     "Text changes from the selected revision": "Tekstendringer fra den valgte revisjonen",
     "Block {number}": "Blokk {number}",
     "Removed": "Fjernet",
-    "Added": "Lagt til"
+    "Added": "Lagt til",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Forhåndsvisning av bilde",

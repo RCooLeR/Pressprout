@@ -5748,7 +5748,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Ambii editori au modificat titlul. Dacă păstrezi modificările tale, vei înlocui „{title}”.",
     "Author credits": "Menționarea autorilor",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Introdu un nume pe rând, în ordinea afișării. Aceste mențiuni publice sunt independente de proprietarul articolului.",
-    "Add author credits": "Adaugă mențiuni despre autori"
+    "Add author credits": "Adaugă mențiuni despre autori",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Adaugă rol",
@@ -6350,7 +6354,8 @@
     "Text changes from the selected revision": "Modificări de text din revizia selectată",
     "Block {number}": "Blocul {number}",
     "Removed": "Eliminat",
-    "Added": "Adăugat"
+    "Added": "Adăugat",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview imagine",

@@ -5778,7 +5778,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "عدّل كلا المحررين العنوان. إذا أبقيت تعديلاتك فستستبدل «{title}».",
     "Author credits": "أسماء المؤلفين",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "أدخل اسمًا واحدًا في كل سطر بترتيب العرض. أسماء المؤلفين المعروضة للعامة مستقلة عن مالك المقالة.",
-    "Add author credits": "إضافة أسماء المؤلفين"
+    "Add author credits": "إضافة أسماء المؤلفين",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "ارفع دورك",
@@ -6395,7 +6399,8 @@
     "Text changes from the selected revision": "تغييرات النص منذ المراجعة المحددة",
     "Block {number}": "الكتلة {number}",
     "Removed": "تمت الإزالة",
-    "Added": "تمت الإضافة"
+    "Added": "تمت الإضافة",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "مشاهدة Preview",

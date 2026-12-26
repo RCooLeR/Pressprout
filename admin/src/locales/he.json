@@ -5748,7 +5748,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "שני העורכים שינו את הכותרת. שמירת העריכות שלך תחליף את ״{title}״.",
     "Author credits": "קרדיט למחברים",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "יש להזין שם אחד בכל שורה לפי סדר ההצגה. הקרדיט הפומבי למחברים אינו תלוי בבעלות על המאמר.",
-    "Add author credits": "הוספת קרדיט למחברים"
+    "Add author credits": "הוספת קרדיט למחברים",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "תוספת תפקיד",
@@ -6350,7 +6354,8 @@
     "Text changes from the selected revision": "שינויים בטקסט מאז הגרסה שנבחרה",
     "Block {number}": "בלוק {number}",
     "Removed": "הוסר",
-    "Added": "נוסף"
+    "Added": "נוסף",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "תמונה Preview",

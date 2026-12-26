@@ -5728,7 +5728,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "ผู้แก้ไขทั้งสองคนเปลี่ยนชื่อเรื่อง หากเก็บการแก้ไขของคุณไว้ ระบบจะแทนที่ “{title}”",
     "Author credits": "รายชื่อผู้เขียน",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "ป้อนชื่อบรรทัดละหนึ่งชื่อตามลำดับที่จะแสดง รายชื่อผู้เขียนที่แสดงต่อสาธารณะนี้ไม่ขึ้นกับเจ้าของบทความ",
-    "Add author credits": "เพิ่มรายชื่อผู้เขียน"
+    "Add author credits": "เพิ่มรายชื่อผู้เขียน",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "เพิ่มบทบาท",
@@ -6320,7 +6324,8 @@
     "Text changes from the selected revision": "การเปลี่ยนแปลงข้อความจากฉบับแก้ไขที่เลือก",
     "Block {number}": "บล็อก {number}",
     "Removed": "นำออกแล้ว",
-    "Added": "เพิ่มแล้ว"
+    "Added": "เพิ่มแล้ว",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "ภาพถ่ายภาพ",

@@ -5738,7 +5738,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Και οι δύο συντάκτες άλλαξαν τον τίτλο. Αν διατηρήσετε τις αλλαγές σας, θα αντικατασταθεί το «{title}».",
     "Author credits": "Ονόματα συντακτών",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Εισαγάγετε ένα όνομα ανά γραμμή με τη σειρά εμφάνισης. Τα δημόσια ονόματα συντακτών είναι ανεξάρτητα από τον ιδιοκτήτη του άρθρου.",
-    "Add author credits": "Προσθήκη ονομάτων συντακτών"
+    "Add author credits": "Προσθήκη ονομάτων συντακτών",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Προσθέστε ρόλο",
@@ -6335,7 +6339,8 @@
     "Text changes from the selected revision": "Αλλαγές κειμένου από την επιλεγμένη αναθεώρηση",
     "Block {number}": "Μπλοκ {number}",
     "Removed": "Αφαιρέθηκε",
-    "Added": "Προστέθηκε"
+    "Added": "Προστέθηκε",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Προηγούμενο Εικόνα",

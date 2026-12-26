@@ -5728,7 +5728,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Cả hai biên tập viên đều đã đổi tiêu đề. Nếu giữ chỉnh sửa của bạn, “{title}” sẽ bị thay thế.",
     "Author credits": "Ghi công tác giả",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Nhập mỗi tên trên một dòng theo thứ tự hiển thị. Thông tin ghi công công khai này độc lập với chủ sở hữu bài viết.",
-    "Add author credits": "Thêm ghi công tác giả"
+    "Add author credits": "Thêm ghi công tác giả",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Thêm vai trò",
@@ -6320,7 +6324,8 @@
     "Text changes from the selected revision": "Thay đổi văn bản từ bản sửa đổi đã chọn",
     "Block {number}": "Khối {number}",
     "Removed": "Đã xóa",
-    "Added": "Đã thêm"
+    "Added": "Đã thêm",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview hình ảnh",

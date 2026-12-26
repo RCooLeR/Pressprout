@@ -5672,7 +5672,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Ambos editores cambiaron el título. Si conserva sus cambios, se sustituirá «{title}».",
     "Author credits": "Créditos de autoría",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Introduzca un nombre por línea en el orden en que deben aparecer. Estos créditos públicos son independientes del propietario del artículo.",
-    "Add author credits": "Añadir créditos de autoría"
+    "Add author credits": "Añadir créditos de autoría",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Añade el rol",
@@ -6274,7 +6278,8 @@
     "Text changes from the selected revision": "Cambios de texto de la revisión seleccionada",
     "Block {number}": "Bloque {number}",
     "Removed": "Eliminado",
-    "Added": "Añadido"
+    "Added": "Añadido",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview Imagen",

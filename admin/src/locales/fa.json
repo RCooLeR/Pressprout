@@ -5738,7 +5738,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "هر دو ویراستار عنوان را تغییر داده‌اند. با نگه داشتن ویرایش‌های شما «{title}» جایگزین می‌شود.",
     "Author credits": "نام نویسندگان",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "نام‌ها را به ترتیب نمایش، هر کدام در یک سطر وارد کنید. این نام‌های عمومی مستقل از مالک مقاله هستند.",
-    "Add author credits": "افزودن نام نویسندگان"
+    "Add author credits": "افزودن نام نویسندگان",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "نقش اضافه کنید",
@@ -6335,7 +6339,8 @@
     "Text changes from the selected revision": "تغییرات متن از بازبینی انتخاب‌شده",
     "Block {number}": "بلوک {number}",
     "Removed": "حذف شد",
-    "Added": "افزوده شد"
+    "Added": "افزوده شد",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "تصویر پیش بینی",

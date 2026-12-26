@@ -463,6 +463,10 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Creating type…",
   "Archive URL",
   "Content type created.",
+  "Numeric bounds",
+  "Saved bounds can only be widened or cleared.",
+  "Target content types",
+  "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
 ]);
 
 export type TypesMessage = keyof typeof typesMessages;

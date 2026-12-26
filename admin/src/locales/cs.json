@@ -5682,7 +5682,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Oba redaktoři změnili název. Zachováním svých úprav nahradíte „{title}“.",
     "Author credits": "Údaje o autorech",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Zadejte jedno jméno na řádek v pořadí zobrazení. Tento veřejný seznam autorů je nezávislý na vlastníkovi článku.",
-    "Add author credits": "Přidat údaje o autorech"
+    "Add author credits": "Přidat údaje o autorech",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Přidejte roli",
@@ -6289,7 +6293,8 @@
     "Text changes from the selected revision": "Změny textu z vybrané revize",
     "Block {number}": "Blok {number}",
     "Removed": "Odebráno",
-    "Added": "Přidáno"
+    "Added": "Přidáno",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview obrázek",

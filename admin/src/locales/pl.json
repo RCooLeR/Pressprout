@@ -5109,7 +5109,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Obaj redaktorzy zmienili tytuł. Zachowanie Twoich zmian zastąpi „{title}”.",
     "Author credits": "Autorzy artykułu",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Wpisz po jednym nazwisku w wierszu w kolejności wyświetlania. Publiczna lista autorów jest niezależna od właściciela artykułu.",
-    "Add author credits": "Dodaj autorów artykułu"
+    "Add author credits": "Dodaj autorów artykułu",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj rolę",
@@ -6848,7 +6852,8 @@
     "Text changes from the selected revision": "Zmiany tekstu względem wybranej wersji",
     "Block {number}": "Blok {number}",
     "Removed": "Usunięto",
-    "Added": "Dodano"
+    "Added": "Dodano",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",

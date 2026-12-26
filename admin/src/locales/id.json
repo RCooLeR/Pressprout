@@ -5728,7 +5728,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Kedua editor mengubah judul. Jika Anda mempertahankan perubahan, “{title}” akan diganti.",
     "Author credits": "Kredit penulis",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Masukkan satu nama per baris sesuai urutan tampilan. Kredit publik ini tidak bergantung pada pemilik artikel.",
-    "Add author credits": "Tambahkan kredit penulis"
+    "Add author credits": "Tambahkan kredit penulis",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Tambahkan peran",
@@ -6320,7 +6324,8 @@
     "Text changes from the selected revision": "Perubahan teks sejak revisi yang dipilih",
     "Block {number}": "Blok {number}",
     "Removed": "Dihapus",
-    "Added": "Ditambahkan"
+    "Added": "Ditambahkan",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview gambar",

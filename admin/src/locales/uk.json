@@ -5333,7 +5333,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Обидва редактори змінили назву. Якщо збережете свої зміни, «{title}» буде замінено.",
     "Author credits": "Відомості про авторів",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Введіть по одному імені в рядку в порядку відображення. Цей публічний список авторів не залежить від власника статті.",
-    "Add author credits": "Додати відомості про авторів"
+    "Add author credits": "Додати відомості про авторів",
+    "Numeric bounds": "Числові межі",
+    "Saved bounds can only be widened or cleared.": "Збережені межі можна лише розширити або очистити.",
+    "Target content types": "Цільові типи вмісту",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Ключі типів через кому (наприклад, news, case-study) для обмеження нових виборів. Залиште порожнім для будь-якого типу."
   },
   "features/users/identity-messages": {
     "Add role": "Додати роль",
@@ -7002,7 +7006,8 @@
     "Text changes from the selected revision": "Зміни тексту з вибраної редакції",
     "Block {number}": "Блок {number}",
     "Removed": "Видалено",
-    "Added": "Додано"
+    "Added": "Додано",
+    "Custom field changes from the selected revision": "Зміни користувацьких полів відносно вибраної ревізії"
   },
   "module-overrides#screen": {
     "Loading module fields…": "Завантаження полів модуля…",

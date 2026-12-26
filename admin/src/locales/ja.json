@@ -5728,7 +5728,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "両方の編集者がタイトルを変更しました。自分の編集を残すと「{title}」が置き換わります。",
     "Author credits": "著者表記",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "表示する順に 1 行に 1 名ずつ入力してください。この公開表記は記事の所有者とは別に設定されます。",
-    "Add author credits": "著者表記を追加"
+    "Add author credits": "著者表記を追加",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "役割追加",
@@ -6320,7 +6324,8 @@
     "Text changes from the selected revision": "選択したリビジョンからのテキスト変更",
     "Block {number}": "ブロック {number}",
     "Removed": "削除済み",
-    "Added": "追加済み"
+    "Added": "追加済み",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "プレビュー画像",

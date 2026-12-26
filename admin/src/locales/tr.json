@@ -5738,7 +5738,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Her iki editör de başlığı değiştirdi. Düzenlemelerinizi korursanız “{title}” başlığı değiştirilir.",
     "Author credits": "Yazar bilgileri",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Her satıra bir ad gelecek şekilde görüntüleme sırasına göre girin. Bu herkese açık yazar bilgileri yazının sahibinden bağımsızdır.",
-    "Add author credits": "Yazar bilgileri ekle"
+    "Add author credits": "Yazar bilgileri ekle",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Rolü ekle",
@@ -6335,7 +6339,8 @@
     "Text changes from the selected revision": "Seçilen sürümden bu yana metin değişiklikleri",
     "Block {number}": "Blok {number}",
     "Removed": "Kaldırıldı",
-    "Added": "Eklendi"
+    "Added": "Eklendi",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Önceki İçerikPreview Image",

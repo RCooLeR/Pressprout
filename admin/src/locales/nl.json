@@ -5662,7 +5662,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Beide redacteuren hebben de titel gewijzigd. Als u uw wijzigingen behoudt, wordt ‘{title}’ vervangen.",
     "Author credits": "Auteursvermeldingen",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Voer één naam per regel in de gewenste weergavevolgorde in. Deze openbare vermeldingen staan los van de eigenaar van het artikel.",
-    "Add author credits": "Auteursvermeldingen toevoegen"
+    "Add author credits": "Auteursvermeldingen toevoegen",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Voeg rol toe",
@@ -6259,7 +6263,8 @@
     "Text changes from the selected revision": "Tekstwijzigingen in de geselecteerde revisie",
     "Block {number}": "Blok {number}",
     "Removed": "Verwijderd",
-    "Added": "Toegevoegd"
+    "Added": "Toegevoegd",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview beeld",

@@ -222,13 +222,13 @@ export function initialFieldValues(fields: readonly Field[]): Value[] {
 // An integer or JSON literal can be temporarily incomplete while typing.
 // Keep its text locally, prevent submission while invalid, and send exact
 // numbers through the same lossless codec as the rest of the editor.
-function Literal({id, value, integer, optional, locale, disabled, update}: {
-  id: string; value: unknown; integer: boolean; optional: boolean; locale?: string; disabled: boolean; update: (v: unknown) => void;
+function Literal({id, value, integer, optional, minValue, maxValue, locale, disabled, update}: {
+  id: string; value: unknown; integer: boolean; optional: boolean; minValue?: string; maxValue?: string; locale?: string; disabled: boolean; update: (v: unknown) => void;
 }) {
   const t = useMessages(fieldMessages);
   const problem = t(integer ? "Enter a signed 64-bit integer." : "Enter valid JSON.");
   const refreshProblem = (input: HTMLInputElement | HTMLTextAreaElement | null) => {
-    if (input?.validity.customError) input.setCustomValidity(problem);
+    if (input?.validity.customError && !input.validationMessage) input.setCustomValidity(problem);
   };
   const saved = value === "" ? "" : writeJSON(value, !integer);
   const [text, setText] = useState(saved);
@@ -237,8 +237,19 @@ function Literal({id, value, integer, optional, locale, disabled, update}: {
     setText(input.value);
     if (optional && input.value.trim() === "") { input.setCustomValidity(""); update(""); return; }
     try {
-      if (integer && (!/^-?(0|[1-9]\d*)$/.test(input.value) || BigInt(input.value) < -(1n << 63n) || BigInt(input.value) >= 1n << 63n)) {
-        throw new Error(problem);
+      if (integer) {
+        if (!/^-?(0|[1-9]\d*)$/.test(input.value) || BigInt(input.value) < -(1n << 63n) || BigInt(input.value) >= 1n << 63n) {
+          throw new Error(problem);
+        }
+        const n = BigInt(input.value);
+        if (minValue && /^-?(0|[1-9]\d*)$/.test(minValue) && n < BigInt(minValue)) {
+          input.setCustomValidity(`Value must be at least ${minValue}.`);
+          return;
+        }
+        if (maxValue && /^-?(0|[1-9]\d*)$/.test(maxValue) && n > BigInt(maxValue)) {
+          input.setCustomValidity(`Value must be at most ${maxValue}.`);
+          return;
+        }
       }
       const next = parseJSON(input.value);
       input.setCustomValidity("");
@@ -248,7 +259,7 @@ function Literal({id, value, integer, optional, locale, disabled, update}: {
     }
   };
   return integer
-    ? <input id={id} ref={refreshProblem} inputMode="numeric" value={text} disabled={disabled} required={!optional} onChange={e => change(e.target)} />
+    ? <input id={id} ref={refreshProblem} inputMode="numeric" min={minValue} max={maxValue} value={text} disabled={disabled} required={!optional} onChange={e => change(e.target)} />
     : <textarea id={id} ref={refreshProblem} lang={locale || undefined} dir="ltr" className="ps-code" value={text} disabled={disabled} required={!optional} onChange={e => change(e.target)} />;
 }
 
@@ -490,6 +501,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       }
       return own(<ReferencePicker key={`${referenceScope}:${f.reference_editor}`} kind={f.reference_editor}
         label={label} value={value} summary={typeof entry === "object" ? entry : undefined}
+        articleFilter={f.reference_editor === "article" && f.target_types?.length ? {typeKeys: f.target_types} : undefined}
         articleLocale={locale} fallbackDefaultLocale={!!f.fallback_default_locale}
         disabled={disabled} required={f.required} removable={prunesOptionalGroup(v.value_id, v.parent_value_id)}
         autoOpen={newReferenceOccurrence?.scope === referenceScope && newReferenceOccurrence.id === v.value_id}
@@ -540,6 +552,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       update={next => f.kind === "integer" ? change(parseJSON(next)) : change(next)}/>);
     if (f.kind === "json" && presentation.format === "link") return <LinkField label={label} value={v.json_value} disabled={disabled} required={!!f.required} update={change}/>;
     if (f.kind === "json" || f.kind === "integer") return <>{head}<Literal id={id} value={v[key] ?? ""} integer={f.kind==="integer"} optional={!f.required}
+      minValue={f.kind === "integer" ? f.min_value : undefined} maxValue={f.kind === "integer" ? f.max_value : undefined}
       locale={locale} disabled={disabled} update={change}/></>;
     if (f.kind === "text" && f.text_editor === "color") return <ColorField label={label} value={String(v.text_value ?? "")}
       required={!!f.required} disabled={disabled} update={change}/>;
@@ -568,8 +581,22 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const input = <input id={id} dir={f.kind === "text" && !format ? "auto" : undefined} lang={f.kind === "text" && !format ? locale || undefined : undefined}
       type={f.kind==="date" ? "date" : format === "email" ? "email" : format === "time" ? "time" : format === "url" ? "url" : "text"}
       inputMode={f.kind === "decimal" || f.kind === "price" ? "decimal" : undefined}
+      min={f.kind === "decimal" ? f.min_value : undefined} max={f.kind === "decimal" ? f.max_value : undefined}
       value={String(v[key]??"")} disabled={disabled} placeholder={presentation.placeholder ?? placeholder} required={!!f.required}
-      onChange={e=>change(e.target.value)} />;
+      onChange={e => {
+        if (f.kind === "decimal" && (f.min_value || f.max_value)) {
+          const raw = e.target.value.trim();
+          const num = raw === "" ? NaN : Number(raw);
+          if (raw !== "" && Number.isFinite(num)) {
+            if (f.min_value && num < Number(f.min_value)) e.target.setCustomValidity(`Value must be at least ${f.min_value}.`);
+            else if (f.max_value && num > Number(f.max_value)) e.target.setCustomValidity(`Value must be at most ${f.max_value}.`);
+            else e.target.setCustomValidity("");
+          } else {
+            e.target.setCustomValidity("");
+          }
+        }
+        change(e.target.value);
+      }} />;
     return <>{head}{presentation.prepend || presentation.append
       ? <InputGroup prepend={presentation.prepend} append={presentation.append}>{input}</InputGroup> : input}
       {f.kind==="price" && <label className="ps-cf-currency">{t("Currency")}<input value={String(v.currency??"")} pattern="[A-Z]{3}" maxLength={3}
@@ -706,6 +733,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       </div>;
       return <div className="ps-cf-field" key={field.id} {...(helpID ? {role: "group", "aria-label": label, "aria-describedby": helpID} : {})}>
         <ReferencePicker key={referenceScope} kind={kind} label={label} value={String(row?.reference_value ?? "")}
+          articleFilter={kind === "article" && field.target_types?.length ? {typeKeys: field.target_types} : undefined}
           summary={typeof entry === "object" ? entry : undefined} articleLocale={locale} fallbackDefaultLocale={!!field.fallback_default_locale}
           disabled={disabled} required={minimum > 0} removable={prunesOptionalGroup(row?.value_id, scope.instance)} autoOpen={false}
           loading={!!id && entry === undefined} loadFailed={entry === "failed"} missingMessage={missingMessage} onChange={choose}/>{help}
@@ -760,6 +788,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
               summary={typeof entry === "object" ? entry : undefined} loading={!!id && entry === undefined} loadFailed={entry === "failed"}
               locale={locale} session={session} disabledIDs={others} onChange={swap}/>
               : <ReferencePicker key={referenceScope} kind={kind} label={itemLabel} value={String(row.reference_value ?? "")}
+                articleFilter={kind === "article" && field.target_types?.length ? {typeKeys: field.target_types} : undefined}
                 summary={typeof entry === "object" ? entry : undefined} articleLocale={locale} fallbackDefaultLocale={!!field.fallback_default_locale}
                 disabled={disabled} required autoOpen={false}
                 loading={!!id && entry === undefined} loadFailed={entry === "failed"} selectedIDs={selectedIDs} onChange={swap}/>}
@@ -780,6 +809,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
           {/* Keeps a gallery below its minimum from saving; the add button explains why. */}
           {needsSelections && <Missing message={missingMessage}/>}
         </> : <ReferencePicker key={referenceScope} kind={kind} label={addLabel} value=""
+          articleFilter={kind === "article" && field.target_types?.length ? {typeKeys: field.target_types} : undefined}
           disabled={false} required={needsSelections} autoOpen={false} loading={false} loadFailed={false}
           chooseLabel={addLabel} missingMessage={missingMessage} selectedIDs={selectedIDs} onChange={append}/>)}
         {/* An explicit clear (null) tells themes the list is empty on purpose. */}

@@ -5672,7 +5672,11 @@
     "Both editors changed the title. Keeping your edits replaces “{title}”.": "Oba su urednika promijenila naslov. Zadržite li svoje izmjene, zamijenit ćete „{title}”.",
     "Author credits": "Podaci o autorima",
     "Enter one name per line in display order. These public credits are independent of the article owner.": "Unesite po jedno ime u svaki redak redoslijedom prikaza. Ovaj javni popis autora ne ovisi o vlasniku članka.",
-    "Add author credits": "Dodaj podatke o autorima"
+    "Add author credits": "Dodaj podatke o autorima",
+    "Numeric bounds": "Numeric bounds",
+    "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
+    "Target content types": "Target content types",
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj ulogu",
@@ -6274,7 +6278,8 @@
     "Text changes from the selected revision": "Izmjene teksta iz odabrane revizije",
     "Block {number}": "Blok {number}",
     "Removed": "Uklonjeno",
-    "Added": "Dodano"
+    "Added": "Dodano",
+    "Custom field changes from the selected revision": "Custom field changes from the selected revision"
   },
   "image-picker-messages": {
     "Preview image": "Preview slika",
