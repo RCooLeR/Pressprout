@@ -5,7 +5,7 @@ import type {ContentType, SiteLanguages} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {isReusableSectionType} from "../../sections";
-import {createGarden, deleteGarden, deleteGardenFormerAddress, listGardensWithTheme, updateGarden} from "./gardens-api";
+import {copyGarden, createGarden, deleteGarden, deleteGardenFormerAddress, listGardensWithTheme, updateGarden} from "./gardens-api";
 import type {GardenDetail} from "./gardens-api";
 import type {SectionNavigation, SectionTheme} from "../pages/pages-api";
 import {gardensMessages} from "./gardens-messages";
@@ -82,6 +82,17 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   const [editTokenSet, setEditTokenSet] = useState("");
   const [editNavigation, setEditNavigation] = useState<SectionNavigation>("");
   const [editMenuKey, setEditMenuKey] = useState("");
+
+  // Inline copy state
+  const [copyingID, setCopyingID] = useState<string | null>(null);
+  const [copyName, setCopyName] = useState("");
+  const [copyKey, setCopyKey] = useState("");
+  const [copyKeyTouched, setCopyKeyTouched] = useState(false);
+  const [copyAddress, setCopyAddress] = useState("");
+  const [copyAddressTouched, setCopyAddressTouched] = useState(false);
+  const [copyParentID, setCopyParentID] = useState("");
+  const [copySegsBefore, setCopySegsBefore] = useState(1);
+  const [copyPublish, setCopyPublish] = useState(false);
 
   useEffect(() => onBusy(busy), [busy, onBusy]);
 
@@ -178,6 +189,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   };
 
   const startEdit = (g: GardenDetail) => {
+    setCopyingID(null);
     setEditingID(g.garden_id);
     setEditName(g.name);
     setEditAddress(g.address);
@@ -190,6 +202,63 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     setEditMenuKey(g.menu_key ?? "");
     setProblem("");
     setNotice("");
+  };
+
+  const startCopy = (g: GardenDetail) => {
+    setEditingID(null);
+    setCopyingID(g.garden_id);
+    const suggested = `${g.name} copy`;
+    const derived = slugifyGarden(`${g.key}-copy`);
+    setCopyName(suggested);
+    setCopyKey(derived);
+    setCopyKeyTouched(false);
+    setCopyAddress(derived);
+    setCopyAddressTouched(false);
+    const initialParent = g.parent_garden_id && parentCandidates.some(p => p.garden_id === g.parent_garden_id) ? g.parent_garden_id : "";
+    setCopyParentID(initialParent);
+    setCopySegsBefore(initialParent ? g.segments_before_language : Math.min(1, g.segments_before_language || 1));
+    setCopyPublish(false);
+    setProblem("");
+    setNotice("");
+  };
+
+  const handleCopyNameChange = (value: string) => {
+    setCopyName(value);
+    const derived = slugifyGarden(value);
+    if (!copyKeyTouched) setCopyKey(derived);
+    if (!copyAddressTouched) setCopyAddress(derived);
+  };
+
+  const handleCopyParentChange = (nextParentID: string) => {
+    setCopyParentID(nextParentID);
+    const nextParent = parentCandidates.find(p => p.garden_id === nextParentID);
+    if (nextParent) setCopySegsBefore(nextParent.segments_before_language);
+    else if (copySegsBefore > 1) setCopySegsBefore(1);
+  };
+
+  const submitCopy = async (g: GardenDetail) => {
+    setProblem("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const res = await copyGarden(g.garden_id, {
+        parent_garden_id: copyParentID || undefined,
+        key: copyKey.trim(),
+        name: copyName.trim(),
+        address: copyAddress.trim(),
+        segments_before_language: copySegsBefore,
+        publish_copies: copyPublish,
+      });
+      setCopyingID(null);
+      await reloadAll(t("Garden copied ({articles} articles, {menus} menus).", {
+        articles: String(res.articles_copied),
+        menus: String(res.menus_copied),
+      }));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const saveEdit = async (g: GardenDetail) => {
@@ -380,6 +449,10 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                   const parent = g.parent_garden_id ? gardenByID.get(g.parent_garden_id) : undefined;
                   const ex = examplePaths(g.full_address, g.segments_before_language, trailing, g.languages.default, g.languages.locales.find(l => l !== g.languages.default) || sampleSecondLocale);
                   const isEditing = editingID === g.garden_id;
+                  const isCopying = copyingID === g.garden_id;
+                  const copyParent = copyParentID ? gardenByID.get(copyParentID) : undefined;
+                  const copyNested = !!copyParent && !copyParent.main;
+                  const copyFullAddr = copyNested ? `/${copyParent.address}/${copyAddress.trim() || "copy"}` : `/${copyAddress.trim() || "copy"}`;
                   const editParent = g.parent_garden_id ? gardenByID.get(g.parent_garden_id) : undefined;
                   const editNested = !!editParent && !editParent.main;
                   const editFullAddr = editNested ? `/${editParent.address}/${editAddress.trim() || g.address}` : `/${editAddress.trim() || g.address}`;
@@ -448,6 +521,47 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                             </FormActions>
                           </div>
                         )}
+                        {isCopying && (
+                          <div className="ps-gardens-edit-form">
+                            <p className="ps-muted"><strong>{t("Copy from {name}", {name: g.name})}</strong></p>
+                            <FormTable>
+                              <FormTableRow label={t("Name")}>
+                                {control => <input {...control} type="text" value={copyName} onChange={e => handleCopyNameChange(e.target.value)} maxLength={120} />}
+                              </FormTableRow>
+                              <FormTableRow label={t("Key")}>
+                                {control => <input {...control} type="text" value={copyKey} onChange={e => { setCopyKeyTouched(true); setCopyKey(e.target.value); }} maxLength={48} />}
+                              </FormTableRow>
+                              <FormTableRow label={t("Address")}>
+                                {control => <input {...control} type="text" value={copyAddress} onChange={e => { setCopyAddressTouched(true); setCopyAddress(e.target.value); }} maxLength={48} />}
+                              </FormTableRow>
+                              <FormTableRow label={t("Parent garden")}>
+                                {control => (
+                                  <select {...control} value={copyParentID} onChange={e => handleCopyParentChange(e.target.value)}>
+                                    <option value="">{t("None (top-level)")}</option>
+                                    {parentCandidates.map(p => (
+                                      <option key={p.garden_id} value={p.garden_id}>{p.name} ({p.full_address})</option>
+                                    ))}
+                                  </select>
+                                )}
+                              </FormTableRow>
+                              <FormTableRow group label={t("Address style")}>
+                                {() => styleOptions(copyFullAddr, copyNested, copySegsBefore, setCopySegsBefore, `copy-style-${g.garden_id}`)}
+                              </FormTableRow>
+                              <FormTableRow group label={t("Copy garden")} description={t("Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.")}>
+                                {() => (
+                                  <label>
+                                    <input type="checkbox" checked={copyPublish} onChange={e => setCopyPublish(e.target.checked)} />{" "}
+                                    {t("Publish copied articles that were published in the source garden")}
+                                  </label>
+                                )}
+                              </FormTableRow>
+                            </FormTable>
+                            <FormActions>
+                              <button type="button" className="rc-btn rc-btn-primary" disabled={busy || !copyName.trim() || !copyKey.trim() || !copyAddress.trim()} onClick={() => void submitCopy(g)}>{t("Copy garden")}</button>
+                              <button type="button" className="rc-btn" disabled={busy} onClick={() => setCopyingID(null)}>{t("Cancel")}</button>
+                            </FormActions>
+                          </div>
+                        )}
                       </td>
                       <td>
                         <div><code>{ex.primary}</code></div>
@@ -458,6 +572,8 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                       <td>{g.article_count}</td>
                       <td className="ps-gardens-actions">
                         <button type="button" className="ps-link-button" disabled={busy} onClick={() => startEdit(g)}>{t("Edit")}</button>
+                        {" · "}
+                        <button type="button" className="ps-link-button" disabled={busy} onClick={() => startCopy(g)}>{t("Copy")}</button>
                         {!g.main && g.state !== "separate" && (
                           <>
                             {" · "}
