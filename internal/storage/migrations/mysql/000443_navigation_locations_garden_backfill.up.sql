@@ -1,0 +1,1 @@
+UPDATE navigation_locations SET garden_id = UNHEX('00000000000000000000000000000000') WHERE garden_id IS NULL;

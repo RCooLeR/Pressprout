@@ -48,11 +48,11 @@ func (s *Store) tagUse(ctx context.Context, q interface {
 	}
 	var items int64
 	for _, ref := range menus {
-		menu, err := s.readNavigationMenu(ctx, q, site, ref.locale, ref.key)
+		menu, err := s.readNavigationMenu(ctx, q, site, ref.gardenID, ref.locale, ref.key)
 		if err != nil {
 			return nil, nil, "", 0, err
 		}
-		fmt.Fprintln(hash, ref.locale, ref.key, menu.Version)
+		fmt.Fprintln(hash, ref.gardenID, ref.locale, ref.key, menu.Version)
 		items += int64(countNavigationEntries(menu.Entries, termEntry(term)))
 	}
 	return articles, menus, fmt.Sprintf("%x", hash.Sum(nil)), items, nil

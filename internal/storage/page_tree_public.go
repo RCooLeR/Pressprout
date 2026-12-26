@@ -24,18 +24,36 @@ type publicTreeRow struct {
 }
 
 // resolveGateSection reads the site sections for an article that is placed in
-// the page tree or whose type a section claims, and resolves its values.
+// the page tree or whose type a section claims, resolves its values, and fills
+// any remaining empty look values from the article's garden (and its parent/main).
 func (s *Store) resolveGateSection(ctx context.Context, tx *sql.Tx, gate *PublicRenderGate, claimed string) error {
-	if !gate.Modules.On(builtinmodules.Sections) || !gate.Section.PageTree && claimed == "" {
-		return nil
+	if gate.Modules.On(builtinmodules.Sections) && (gate.Section.PageTree || claimed != "") {
+		slot, err := s.taxonomyGardenSlot(ctx, tx, gate.Item.SiteID, gate.Item.HostID, false)
+		if err != nil {
+			return err
+		}
+		started := time.Now()
+		sections, err := s.readSectionChain(ctx, tx, gate.Item.SiteID, slot)
+		diagnostics.SQL(ctx, "public_site_sections", "site_sections", started)
+		if err != nil {
+			return err
+		}
+		resolveSiteSection(&gate.Section, sections, claimed)
 	}
-	started := time.Now()
-	sections, err := s.readSectionChain(ctx, tx, gate.Item.SiteID)
-	diagnostics.SQL(ctx, "public_site_sections", "site_sections", started)
+	gLayout, gTokenSet, gNav, gMenuKey, err := s.gardenEffectiveLook(ctx, tx, gate.Item.SiteID, gate.Item.HostID)
 	if err != nil {
 		return err
 	}
-	resolveSiteSection(&gate.Section, sections, claimed)
+	if gate.Section.Layout == "" {
+		gate.Section.Layout = gLayout
+	}
+	if gate.Section.TokenSet == "" {
+		gate.Section.TokenSet = gTokenSet
+	}
+	if gate.Section.Navigation == "" && gNav != "" {
+		gate.Section.Navigation = gNav
+		gate.Section.MenuKey = gMenuKey
+	}
 	return nil
 }
 
@@ -43,10 +61,20 @@ func (s *Store) resolveGateSection(ctx context.Context, tx *sql.Tx, gate *Public
 // language: its ancestors, siblings and children, and its section's pages.
 func (s *Store) loadPublicPageTree(ctx context.Context, tx *sql.Tx, gate PublicRenderGate) (*content.PageTreeView, *content.SiteSectionView, error) {
 	placement := gate.Section
-	if !placement.Reads() {
-		return nil, nil, nil
-	}
 	p := gate.Item
+	if !placement.Reads() {
+		if !placement.HasLook() {
+			return nil, nil, nil
+		}
+		section := &content.SiteSectionView{Layout: placement.Layout, TokenSet: placement.TokenSet}
+		if placement.Navigation == SiteSectionNavigationMenu {
+			var err error
+			if section.Menu, err = s.navigationMenuLinks(ctx, tx, p.SiteID, p.HostID, p.Locale, placement.MenuKey); err != nil {
+				return nil, nil, err
+			}
+		}
+		return nil, section, nil
+	}
 	var groups, parents []any
 	topLevel := false
 	if placement.PageTree {
@@ -161,6 +189,13 @@ func (s *Store) loadPublicPageTree(ctx context.Context, tx *sql.Tx, gate PublicR
 		default:
 			section.Menu = treeNavigation(section.Pages)
 		}
+	} else if placement.HasLook() {
+		section = &content.SiteSectionView{Layout: placement.Layout, TokenSet: placement.TokenSet}
+		if placement.Navigation == SiteSectionNavigationMenu {
+			if section.Menu, err = s.navigationMenuLinks(ctx, tx, p.SiteID, p.HostID, p.Locale, placement.MenuKey); err != nil {
+				return nil, nil, err
+			}
+		}
 	}
 	return view, section, nil
 }
@@ -261,11 +296,15 @@ func (s *Store) PageTreeContext(ctx context.Context, site, host, contentID uuid.
 	}
 	defer tx.Rollback()
 	gate := PublicRenderGate{Item: PublishedItem{ContentID: contentID, SiteID: site, HostID: host}, Modules: s.Modules(ctx)}
+	slot, err := s.taxonomyGardenSlot(ctx, tx, site, host, false)
+	if err != nil {
+		return SiteSectionPlacement{}, nil, nil, err
+	}
 	var claimed string
 	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.translation_group_id,i.type_id,i.locale,COALESCE(pt.ancestry,''),COALESCE(sst.section_key,'') FROM content_items i
 		LEFT JOIN page_tree pt ON pt.site_id=i.site_id AND pt.translation_group_id=i.translation_group_id
-		LEFT JOIN site_section_types sst ON sst.site_id=i.site_id AND sst.type_id=i.type_id
-		WHERE i.site_id=? AND i.content_id=?`), s.id(site), s.id(contentID)).
+		LEFT JOIN site_section_types sst ON sst.site_id=i.site_id AND sst.garden_id=? AND sst.type_id=i.type_id
+		WHERE i.site_id=? AND i.content_id=?`), s.id(slot), s.id(site), s.id(contentID)).
 		Scan(&gate.TranslationGroupID, &gate.Item.TypeID, &gate.Item.Locale, &gate.Section.Ancestry, &claimed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SiteSectionPlacement{}, nil, nil, ErrNotFound

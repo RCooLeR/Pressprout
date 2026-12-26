@@ -116,7 +116,7 @@ func TestNavigationTermContract(t *testing.T) {
 		return gate, page
 	}
 	initial, page := read("main", true)
-	if initial.NavigationGeneration != 1 || len(page.Navigation) != 4 || page.Navigation[0].URL != "/en/article" ||
+	if initial.NavigationGeneration != 1 || len(page.Navigation) != 4 || page.Navigation[0].URL != "/en/article/" ||
 		len(page.Navigation[1].Children) != 1 || page.Navigation[2].URL != "/_pressprout/terms/en/category/caf%C3%A9" || page.Navigation[3].URL != "/_pressprout/terms/en/tag/tag" {
 		t.Fatalf("hydrated navigation did not separate article and term targets: gate=%+v links=%+v", initial, page.Navigation)
 	}

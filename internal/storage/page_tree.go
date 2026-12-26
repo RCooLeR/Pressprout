@@ -541,21 +541,18 @@ func (s *Store) readPageTreeForGarden(ctx context.Context, site, gardenID, after
 	if err := s.loadPageTreeItems(ctx, tx, site, tree.Outside, true); err != nil {
 		return PageTree{}, err
 	}
-	if tree.Sections, err = s.readSiteSections(ctx, tx, site); err != nil {
-		return PageTree{}, err
-	}
-	if gardenID != uuid.Nil && len(tree.Sections) > 0 {
-		inGarden := make(map[uuid.UUID]bool, len(tree.Nodes))
-		for _, node := range tree.Nodes {
-			inGarden[node.GroupID] = true
+	if gardenID != uuid.Nil {
+		slot, sErr := s.taxonomyGardenSlot(ctx, tx, site, gardenID, false)
+		if sErr != nil {
+			return PageTree{}, sErr
 		}
-		filtered := make([]SiteSection, 0, len(tree.Sections))
-		for _, sec := range tree.Sections {
-			if inGarden[sec.RootGroupID] {
-				filtered = append(filtered, sec)
-			}
+		if tree.Sections, err = s.readSiteSectionsInGarden(ctx, tx, site, slot); err != nil {
+			return PageTree{}, err
 		}
-		tree.Sections = filtered
+	} else {
+		if tree.Sections, err = s.readSiteSections(ctx, tx, site); err != nil {
+			return PageTree{}, err
+		}
 	}
 	return FilterPageTreeByLocale(tree, locale), tx.Commit()
 }

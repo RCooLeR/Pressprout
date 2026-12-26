@@ -70,12 +70,16 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 		return result, ErrNotFound
 	}
 	result.ThemeScope = scope
-	key, err := s.navigationMenuForLocation(ctx, tx, site, locale, location)
+	slots, _, err := s.gardenFallbackSlots(ctx, tx, site, host)
+	if err != nil {
+		return result, err
+	}
+	menuSlot, key, err := s.navigationMenuForLocationInChain(ctx, tx, site, slots, locale, location)
 	if err != nil {
 		return result, err
 	}
 	result.MenuKey = key
-	menu, err := s.readNavigationMenu(ctx, tx, site, locale, key)
+	menu, err := s.readNavigationMenu(ctx, tx, site, menuSlot, locale, key)
 	if err != nil {
 		return result, err
 	}
@@ -85,11 +89,11 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
  JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
  JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
  JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
- WHERE n.site_id=? AND n.locale=? AND n.menu_key=?
+ WHERE n.site_id=? AND n.garden_id=? AND n.locale=? AND n.menu_key=?
  UNION ALL
  SELECT l.term_id,l.garden_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
  JOIN taxonomy_localizations l ON l.site_id=n.site_id AND l.locale=n.locale AND l.term_id=n.term_id
- WHERE n.site_id=? AND n.locale=? AND n.menu_key=? AND EXISTS (
+ WHERE n.site_id=? AND n.garden_id=? AND n.locale=? AND n.menu_key=? AND EXISTS (
  SELECT 1 FROM term_assignments ta
  JOIN published_items p ON p.site_id=ta.site_id AND p.content_id=ta.content_id AND p.revision=ta.revision
  JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.type_id=p.type_id
@@ -105,7 +109,7 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	}
 	policy := settings.layout().AddressPolicy(bases.UseTrailingSlash())
 	policy.Garden = gardenSpec
-	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key, s.id(site), locale, key, s.id(host))
+	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), s.id(menuSlot), locale, key, s.id(site), s.id(menuSlot), locale, key, s.id(host))
 	if err != nil {
 		return result, err
 	}

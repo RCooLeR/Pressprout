@@ -1,0 +1,1 @@
+ALTER TABLE navigation_menu_term_targets DROP FOREIGN KEY navigation_menu_term_targets_ibfk_1;

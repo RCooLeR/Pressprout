@@ -1,0 +1,1 @@
+ALTER TABLE navigation_locations ADD CONSTRAINT navigation_locations_site_id_locale_menu_key_fkey FOREIGN KEY (site_id, locale, menu_key) REFERENCES navigation_menus(site_id, locale, menu_key) ON DELETE CASCADE;

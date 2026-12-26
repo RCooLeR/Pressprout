@@ -507,7 +507,7 @@ func TestPageTreeMigrationContract(t *testing.T) {
 		must(err)
 		must(run(step.version, source.ReadDown))
 	}
-	for _, version := range []uint{318, 319, 320} {
+	for _, version := range []uint{318, 319, 320, 406, 407, 408, 409, 458, 459, 460, 461, 462, 463, 464} {
 		must(run(version, source.ReadUp))
 	}
 	version, err := store.PageTreeVersion(ctx, contractSite)

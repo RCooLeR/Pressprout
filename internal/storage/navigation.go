@@ -54,11 +54,12 @@ type NavigationEntry struct {
 // write token and changes only when an operator saves the menu itself. Name
 // is the editor's label for the menu; the key stays its permanent identity.
 type NavigationMenu struct {
-	Key     string            `json:"key"`
-	Locale  string            `json:"locale"`
-	Name    string            `json:"name"`
-	Version int64             `json:"version"`
-	Entries []NavigationEntry `json:"entries"`
+	GardenID uuid.UUID         `json:"garden_id,omitzero"`
+	Key      string            `json:"key"`
+	Locale   string            `json:"locale"`
+	Name     string            `json:"name"`
+	Version  int64             `json:"version"`
+	Entries  []NavigationEntry `json:"entries"`
 }
 
 // NavigationMenuSummary is sufficient to discover a saved menu without
@@ -69,9 +70,13 @@ type NavigationMenuSummary struct {
 	Version int64  `json:"version"`
 }
 
-// ListNavigationMenus returns saved keys and versions in keyset order.
-// The caller may request one extra summary to detect a continuation.
+// ListNavigationMenus returns saved keys and versions in the main garden.
 func (s *Store) ListNavigationMenus(ctx context.Context, site uuid.UUID, locale, after string, limit int) ([]NavigationMenuSummary, error) {
+	return s.ListNavigationMenusInGarden(ctx, site, uuid.Nil, locale, after, limit)
+}
+
+// ListNavigationMenusInGarden returns saved keys and versions in one garden (uuid.Nil selects main).
+func (s *Store) ListNavigationMenusInGarden(ctx context.Context, site, gardenID uuid.UUID, locale, after string, limit int) ([]NavigationMenuSummary, error) {
 	if site == uuid.Nil || (after != "" && !content.ValidNavigationKey(after)) || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
@@ -79,8 +84,12 @@ func (s *Store) ListNavigationMenus(ctx context.Context, site uuid.UUID, locale,
 	if err != nil {
 		return nil, err
 	}
-	query := "SELECT menu_key,name,version FROM navigation_menus WHERE site_id=? AND locale=?"
-	args := []any{s.id(site), locale}
+	slot, err := s.taxonomyGardenSlot(ctx, s.db, site, gardenID, gardenID != uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	query := "SELECT menu_key,name,version FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=?"
+	args := []any{s.id(site), s.id(slot), locale}
 	if after != "" {
 		query += " AND menu_key>?"
 		args = append(args, after)
@@ -101,13 +110,22 @@ func (s *Store) ListNavigationMenus(ctx context.Context, site uuid.UUID, locale,
 	return items, rows.Err()
 }
 
-// NavigationMenu returns an empty version-zero menu for a valid unsaved key.
+// NavigationMenu returns an empty version-zero menu for a valid unsaved key in the main garden.
 func (s *Store) NavigationMenu(ctx context.Context, site uuid.UUID, locale, key string) (NavigationMenu, error) {
+	return s.NavigationMenuInGarden(ctx, site, uuid.Nil, locale, key)
+}
+
+// NavigationMenuInGarden returns one menu in the named garden (uuid.Nil selects main).
+func (s *Store) NavigationMenuInGarden(ctx context.Context, site, gardenID uuid.UUID, locale, key string) (NavigationMenu, error) {
 	locale, err := navigationIdentity(site, locale, key)
 	if err != nil {
 		return NavigationMenu{}, err
 	}
-	return s.readNavigationMenu(ctx, s.db, site, locale, key)
+	slot, err := s.taxonomyGardenSlot(ctx, s.db, site, gardenID, gardenID != uuid.Nil)
+	if err != nil {
+		return NavigationMenu{}, err
+	}
+	return s.readNavigationMenu(ctx, s.db, site, slot, locale, key)
 }
 
 func navigationIdentity(site uuid.UUID, locale, key string) (string, error) {
@@ -117,12 +135,12 @@ func navigationIdentity(site uuid.UUID, locale, key string) (string, error) {
 	return normalizeLocale(locale)
 }
 
-const readNavigationMenuSQL = "SELECT version,name,definition FROM navigation_menus WHERE site_id=? AND locale=? AND menu_key=?"
+const readNavigationMenuSQL = "SELECT version,name,definition FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"
 
-func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site uuid.UUID, locale, key string) (NavigationMenu, error) {
-	menu := NavigationMenu{Locale: locale, Key: key, Entries: []NavigationEntry{}}
+func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site, gardenSlot uuid.UUID, locale, key string) (NavigationMenu, error) {
+	menu := NavigationMenu{GardenID: gardenSlot, Locale: locale, Key: key, Entries: []NavigationEntry{}}
 	var raw []byte
-	err := reader.QueryRowContext(ctx, s.bind(readNavigationMenuSQL), s.id(site), locale, key).Scan(&menu.Version, &menu.Name, &raw)
+	err := reader.QueryRowContext(ctx, s.bind(readNavigationMenuSQL), s.id(site), s.id(gardenSlot), locale, key).Scan(&menu.Version, &menu.Name, &raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return menu, nil
 	}
@@ -138,24 +156,31 @@ func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site 
 	return menu, nil
 }
 
-// SaveNavigationMenu atomically replaces one editorial menu, its reverse
-// references and its public dependency generation. Expected zero creates.
-// The menu keeps its name.
+// SaveNavigationMenu atomically replaces one editorial menu in the main garden.
 func (s *Store) SaveNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry) (NavigationMenu, error) {
-	return s.saveNavigationMenu(ctx, site, actor, locale, key, expected, entries, nil)
+	return s.saveNavigationMenu(ctx, site, uuid.Nil, actor, locale, key, expected, entries, nil)
 }
 
-// SaveNamedNavigationMenu is SaveNavigationMenu that also sets the menu's
-// name. An empty name leaves the menu unnamed.
+// SaveNavigationMenuInGarden atomically replaces one editorial menu in gardenID (uuid.Nil selects main).
+func (s *Store) SaveNavigationMenuInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry) (NavigationMenu, error) {
+	return s.saveNavigationMenu(ctx, site, gardenID, actor, locale, key, expected, entries, nil)
+}
+
+// SaveNamedNavigationMenu is SaveNavigationMenu that also sets the menu's name in the main garden.
 func (s *Store) SaveNamedNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, name string, entries []NavigationEntry) (NavigationMenu, error) {
-	return s.saveNavigationMenu(ctx, site, actor, locale, key, expected, entries, &name)
+	return s.saveNavigationMenu(ctx, site, uuid.Nil, actor, locale, key, expected, entries, &name)
+}
+
+// SaveNamedNavigationMenuInGarden saves a named navigation menu inside gardenID (uuid.Nil selects main).
+func (s *Store) SaveNamedNavigationMenuInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, name string, entries []NavigationEntry) (NavigationMenu, error) {
+	return s.saveNavigationMenu(ctx, site, gardenID, actor, locale, key, expected, entries, &name)
 }
 
 // ValidNavigationMenuName accepts an empty name or one plain-text line of at
 // most MaxNavigationLabelRunes code points.
 func ValidNavigationMenuName(name string) bool { return name == "" || validNavigationText(name) }
 
-func (s *Store) saveNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry, name *string) (NavigationMenu, error) {
+func (s *Store) saveNavigationMenu(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry, name *string) (NavigationMenu, error) {
 	locale, err := navigationIdentity(site, locale, key)
 	if err != nil || actor == uuid.Nil || expected < 0 || expected == math.MaxInt64 || (name != nil && !ValidNavigationMenuName(*name)) {
 		return NavigationMenu{}, ErrInvalid
@@ -173,7 +198,11 @@ func (s *Store) saveNavigationMenu(ctx context.Context, site, actor uuid.UUID, l
 	}
 	var result NavigationMenu
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		result = NavigationMenu{Locale: locale, Key: key, Entries: entries}
+		slot, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
+		result = NavigationMenu{GardenID: slot, Locale: locale, Key: key, Entries: entries}
 		// Publication holds its content lock while checking reverse links.
 		// Claim incoming targets first so a concurrent first link sees either
 		// the completed publication or a subsequent dependency invalidation.
@@ -187,7 +216,7 @@ func (s *Store) saveNavigationMenu(ctx context.Context, site, actor uuid.UUID, l
 				WHERE l.site_id=t.site_id AND l.term_id=t.term_id AND l.locale=?)`); err != nil {
 			return err
 		}
-		return s.replaceNavigationMenu(ctx, tx, site, actor, expected, name, &result, raw, targets)
+		return s.replaceNavigationMenu(ctx, tx, site, slot, actor, expected, name, &result, raw, targets)
 	})
 	if err != nil {
 		return NavigationMenu{}, err
@@ -261,10 +290,10 @@ func (s *Store) lockNavigationTargets(ctx context.Context, tx *sql.Tx, site uuid
 	return nil
 }
 
-func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, expected int64, name *string, menu *NavigationMenu, definition []byte, targets navigationTargetIDs) error {
-	key := []any{s.id(site), menu.Locale, menu.Key}
+func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, gardenSlot, actor uuid.UUID, expected int64, name *string, menu *NavigationMenu, definition []byte, targets navigationTargetIDs) error {
+	key := []any{s.id(site), s.id(gardenSlot), menu.Locale, menu.Key}
 	var current int64
-	err := tx.QueryRowContext(ctx, s.bind("SELECT version,name FROM navigation_menus WHERE site_id=? AND locale=? AND menu_key=? FOR UPDATE"), key...).Scan(&current, &menu.Name)
+	err := tx.QueryRowContext(ctx, s.bind("SELECT version,name FROM navigation_menus WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=? FOR UPDATE"), key...).Scan(&current, &menu.Name)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
@@ -278,7 +307,7 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, act
 		// A deleted menu's key keeps its audit history: continue its versions so a
 		// new menu under the same key never reuses an audited version.
 		var audited int64
-		if err := tx.QueryRowContext(ctx, s.bind("SELECT COALESCE(MAX(version),0) FROM navigation_menu_audit WHERE site_id=? AND locale=? AND menu_key=?"),
+		if err := tx.QueryRowContext(ctx, s.bind("SELECT COALESCE(MAX(version),0) FROM navigation_menu_audit WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"),
 			key...).Scan(&audited); err != nil {
 			return err
 		}
@@ -289,9 +318,9 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, act
 			return err
 		}
 		menu.Version = audited + 1
-		query := "INSERT INTO navigation_menus(site_id,locale,menu_key,version,definition,name) VALUES (?,?,?,?,?,?)"
+		query := "INSERT INTO navigation_menus(site_id,garden_id,locale,menu_key,version,definition,name) VALUES (?,?,?,?,?,?,?)"
 		if s.engine == PostgreSQL {
-			query += " ON CONFLICT(site_id,locale,menu_key) DO NOTHING"
+			query += " ON CONFLICT(site_id,garden_id,locale,menu_key) DO NOTHING"
 		}
 		var inserted sql.Result
 		inserted, err = tx.ExecContext(ctx, s.bind(query), append(key, menu.Version, string(definition), menu.Name)...)
@@ -309,7 +338,7 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, act
 		}
 	} else {
 		menu.Version = current + 1
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE navigation_menus SET version=?,definition=?,name=? WHERE site_id=? AND locale=? AND menu_key=?"),
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE navigation_menus SET version=?,definition=?,name=? WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"),
 			append([]any{menu.Version, string(definition), menu.Name}, key...)...)
 	}
 	if err != nil {
@@ -324,28 +353,28 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, act
 	if err := s.auditNavigationMenu(ctx, tx, key, menu.Version, actor, string(definition)); err != nil {
 		return err
 	}
-	return s.bumpNavigationMenu(ctx, tx, site, menu.Locale, menu.Key)
+	return s.bumpNavigationMenu(ctx, tx, site, gardenSlot, menu.Locale, menu.Key)
 }
 
 func (s *Store) auditNavigationMenu(ctx context.Context, tx *sql.Tx, key []any, version int64, actor uuid.UUID, definition string) error {
-	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO navigation_menu_audit(site_id,locale,menu_key,version,actor_id,definition,created_at)
-		VALUES (?,?,?,?,?,?,?)`), append(key, version, s.id(actor), definition, s.now().UTC().Truncate(time.Microsecond))...)
+	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO navigation_menu_audit(site_id,garden_id,locale,menu_key,version,actor_id,definition,created_at)
+		VALUES (?,?,?,?,?,?,?,?)`), append(key, version, s.id(actor), definition, s.now().UTC().Truncate(time.Microsecond))...)
 	return err
 }
 
 func (s *Store) replaceNavigationTargets(ctx context.Context, tx *sql.Tx, key []any, targets []uuid.UUID, table, column string) error {
-	if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM "+table+" WHERE site_id=? AND locale=? AND menu_key=?"), key...); err != nil {
+	if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM "+table+" WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"), key...); err != nil {
 		return err
 	}
 	if len(targets) == 0 {
 		return nil
 	}
-	values := make([]any, 0, 4*len(targets))
+	values := make([]any, 0, 5*len(targets))
 	for _, id := range targets {
-		values = append(values, key[0], s.id(id), key[1], key[2])
+		values = append(values, key[0], s.id(id), key[1], key[2], key[3])
 	}
-	rows := strings.TrimSuffix(strings.Repeat("(?,?,?,?),", len(targets)), ",")
-	_, err := tx.ExecContext(ctx, s.bind("INSERT INTO "+table+"(site_id,"+column+",locale,menu_key) VALUES "+rows), values...)
+	rows := strings.TrimSuffix(strings.Repeat("(?,?,?,?,?),", len(targets)), ",")
+	_, err := tx.ExecContext(ctx, s.bind("INSERT INTO "+table+"(site_id,"+column+",garden_id,locale,menu_key) VALUES "+rows), values...)
 	return err
 }
 

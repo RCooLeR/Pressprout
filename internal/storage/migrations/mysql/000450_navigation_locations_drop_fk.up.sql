@@ -1,0 +1,1 @@
+ALTER TABLE navigation_locations DROP FOREIGN KEY navigation_locations_ibfk_1;

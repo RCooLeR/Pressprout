@@ -33,6 +33,9 @@ func (s *Store) navigationLocationsResult(ctx context.Context, tx *sql.Tx, a Ope
 	return OperationNavigationLocationsResult{Locale: locale, Assignments: assignments, Theme: state.Active, Release: proof}, nil
 }
 func (s *Store) ReadOperationNavigationLocations(ctx context.Context, a OperationAuthority, locale string) (OperationNavigationLocationsResult, error) {
+	return s.ReadOperationNavigationLocationsInGarden(ctx, a, uuid.Nil, locale)
+}
+func (s *Store) ReadOperationNavigationLocationsInGarden(ctx context.Context, a OperationAuthority, gardenID uuid.UUID, locale string) (OperationNavigationLocationsResult, error) {
 	locale, err := CanonicalLocale(locale)
 	if err != nil {
 		return OperationNavigationLocationsResult{}, err
@@ -43,8 +46,12 @@ func (s *Store) ReadOperationNavigationLocations(ctx context.Context, a Operatio
 		if err != nil {
 			return err
 		}
+		slot, err := s.taxonomyGardenSlot(ctx, tx, a.SiteID, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
 		release := OperationRelease{store: s, authority: a, operation: "getNavigationLocations", access: grant, key: key, oauth: oauth, correlation: uuid.New()}
-		assignments, err := s.readNavigationLocations(ctx, tx, a.SiteID, locale)
+		assignments, err := s.readNavigationLocations(ctx, tx, a.SiteID, slot, locale)
 		if err != nil {
 			return err
 		}
@@ -66,6 +73,9 @@ func (s *Store) ReadOperationNavigationLocations(ctx context.Context, a Operatio
 	return result, nil
 }
 func (s *Store) WriteOperationNavigationLocations(ctx context.Context, a OperationAuthority, locale string, changes []NavigationLocation) (OperationNavigationLocationsResult, error) {
+	return s.WriteOperationNavigationLocationsInGarden(ctx, a, uuid.Nil, locale, changes)
+}
+func (s *Store) WriteOperationNavigationLocationsInGarden(ctx context.Context, a OperationAuthority, gardenID uuid.UUID, locale string, changes []NavigationLocation) (OperationNavigationLocationsResult, error) {
 	if changes == nil {
 		return OperationNavigationLocationsResult{}, ErrInvalid
 	}
@@ -80,8 +90,12 @@ func (s *Store) WriteOperationNavigationLocations(ctx context.Context, a Operati
 		if err != nil {
 			return err
 		}
+		slot, err := s.taxonomyGardenSlot(ctx, tx, a.SiteID, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
 		release := OperationRelease{store: s, authority: a, operation: "assignNavigationLocations", access: grant, key: key, oauth: oauth, correlation: uuid.New(), committed: true}
-		assignments, err := s.assignNavigationLocationsTx(ctx, tx, a.SiteID, locale, ordered)
+		assignments, err := s.assignNavigationLocationsTx(ctx, tx, a.SiteID, slot, locale, ordered)
 		if err != nil {
 			return err
 		}
@@ -150,6 +164,9 @@ type OperationNavigationDeleteResult struct {
 }
 
 func (s *Store) DeleteOperationNavigationMenu(ctx context.Context, a OperationAuthority, locale, key string, expected int64) (OperationNavigationDeleteResult, error) {
+	return s.DeleteOperationNavigationMenuInGarden(ctx, a, uuid.Nil, locale, key, expected)
+}
+func (s *Store) DeleteOperationNavigationMenuInGarden(ctx context.Context, a OperationAuthority, gardenID uuid.UUID, locale, key string, expected int64) (OperationNavigationDeleteResult, error) {
 	locale, err := navigationIdentity(a.SiteID, locale, key)
 	if err != nil || expected < 1 || expected == math.MaxInt64 {
 		return OperationNavigationDeleteResult{}, ErrInvalid
@@ -161,17 +178,21 @@ func (s *Store) DeleteOperationNavigationMenu(ctx context.Context, a OperationAu
 		if err != nil {
 			return err
 		}
+		slot, err := s.taxonomyGardenSlot(ctx, tx, a.SiteID, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
 		release := OperationRelease{store: s, authority: a, operation: "deleteNavigationMenu", access: grant, key: keyProof, oauth: oauth, correlation: uuid.New()}
 		actor := a.ActorID
 		if a.Kind == EditorialOAuth {
 			actor = oauth.grant.actor
 		}
-		err = s.deleteNavigationMenuTx(ctx, tx, a.SiteID, actor, locale, key, expected)
+		err = s.deleteNavigationMenuTx(ctx, tx, a.SiteID, slot, actor, locale, key, expected)
 		switch {
 		case errors.Is(err, ErrNotFound):
 			result.Missing = true
 		case errors.Is(err, ErrConflict):
-			menu, readErr := s.readNavigationMenu(ctx, tx, a.SiteID, locale, key)
+			menu, readErr := s.readNavigationMenu(ctx, tx, a.SiteID, slot, locale, key)
 			if readErr != nil {
 				return readErr
 			}

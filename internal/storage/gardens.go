@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/address"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 const (
@@ -45,6 +46,14 @@ type Garden struct {
 	EffectiveState         string                `json:"effective_state"`
 	AllTypes               bool                  `json:"all_types"`
 	TypeIDs                []uuid.UUID           `json:"type_ids,omitempty"`
+	Layout                 string                `json:"layout,omitempty"`
+	TokenSet               string                `json:"token_set,omitempty"`
+	Navigation             string                `json:"navigation,omitempty"`
+	MenuKey                string                `json:"menu_key,omitempty"`
+	EffectiveLayout        string                `json:"effective_layout,omitempty"`
+	EffectiveTokenSet      string                `json:"effective_token_set,omitempty"`
+	EffectiveNavigation    string                `json:"effective_navigation,omitempty"`
+	EffectiveMenuKey       string                `json:"effective_menu_key,omitempty"`
 	FormerAddresses        []GardenFormerAddress `json:"former_addresses,omitempty"`
 	ArticleCount           int64                 `json:"article_count"`
 	Version                int64                 `json:"version"`
@@ -75,6 +84,10 @@ type CreateGardenInput struct {
 	SegmentsBeforeLanguage int         `json:"segments_before_language"`
 	AllTypes               bool        `json:"all_types"`
 	TypeIDs                []uuid.UUID `json:"type_ids,omitempty"`
+	Layout                 string      `json:"layout,omitempty"`
+	TokenSet               string      `json:"token_set,omitempty"`
+	Navigation             string      `json:"navigation,omitempty"`
+	MenuKey                string      `json:"menu_key,omitempty"`
 	DefaultLocale          string      `json:"default_locale,omitempty"`
 	Locales                []string    `json:"locales,omitempty"`
 }
@@ -91,6 +104,10 @@ type UpdateGardenInput struct {
 	State                  *string     `json:"state,omitempty"`
 	AllTypes               *bool       `json:"all_types,omitempty"`
 	TypeIDs                []uuid.UUID `json:"type_ids,omitempty"`
+	Layout                 *string     `json:"layout,omitempty"`
+	TokenSet               *string     `json:"token_set,omitempty"`
+	Navigation             *string     `json:"navigation,omitempty"`
+	MenuKey                *string     `json:"menu_key,omitempty"`
 }
 
 // GardenClaim describes one garden's live and former prefixes for HTTP routing.
@@ -133,6 +150,28 @@ func validateGardenName(name string) (string, error) {
 		return "", fmt.Errorf("%w: garden name must be 1 to 120 characters", ErrInvalid)
 	}
 	return trimmed, nil
+}
+
+func validateGardenLook(layout, tokenSet, navigation, menuKey string) error {
+	if layout != "" && !content.ValidLayoutKey(layout) {
+		return fmt.Errorf("%w: invalid garden layout key", ErrInvalid)
+	}
+	if tokenSet != "" && !content.ValidLayoutKey(tokenSet) {
+		return fmt.Errorf("%w: invalid garden token set", ErrInvalid)
+	}
+	switch navigation {
+	case SiteSectionNavigationMenu:
+		if !content.ValidNavigationKey(menuKey) {
+			return fmt.Errorf("%w: invalid garden menu key", ErrInvalid)
+		}
+	case SiteSectionNavigationInherit, SiteSectionNavigationTree, SiteSectionNavigationNone:
+		if menuKey != "" {
+			return fmt.Errorf("%w: garden menu key requires menu navigation mode", ErrInvalid)
+		}
+	default:
+		return fmt.Errorf("%w: invalid garden navigation mode", ErrInvalid)
+	}
+	return nil
 }
 
 // ensureMainGardenTx returns the site's main garden ID, creating a main garden row if none exists yet.
@@ -299,6 +338,117 @@ func (s *Store) taxonomyGardenSlot(ctx context.Context, q rowQueryer, siteID, ga
 	return gardenID, nil
 }
 
+// gardenFallbackSlots returns the ordered storage slots (own -> parent -> main uuid.Nil)
+// and their real garden UUIDs for inheritance lookups of menus, look, and option editions.
+func (s *Store) gardenFallbackSlots(ctx context.Context, q rowQueryer, siteID, gardenID uuid.UUID) (slots []uuid.UUID, realIDs []uuid.UUID, err error) {
+	var mainID uuid.UUID
+	err = q.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM gardens WHERE site_id=? AND main_slot=1`), s.id(siteID)).Scan(&mainID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, err
+	}
+	if gardenID == uuid.Nil || gardenID == mainID {
+		return []uuid.UUID{uuid.Nil}, []uuid.UUID{mainID}, nil
+	}
+	var mainSlot sql.NullInt64
+	var parentID uuid.NullUUID
+	err = q.QueryRowContext(ctx, s.bind(`SELECT main_slot,parent_garden_id FROM gardens WHERE site_id=? AND garden_id=?`),
+		s.id(siteID), s.id(gardenID)).Scan(&mainSlot, &parentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return []uuid.UUID{uuid.Nil}, []uuid.UUID{mainID}, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if mainSlot.Valid && mainSlot.Int64 == 1 {
+		return []uuid.UUID{uuid.Nil}, []uuid.UUID{gardenID}, nil
+	}
+	slots = []uuid.UUID{gardenID}
+	realIDs = []uuid.UUID{gardenID}
+	if parentID.Valid && parentID.UUID != uuid.Nil && parentID.UUID != mainID {
+		slots = append(slots, parentID.UUID)
+		realIDs = append(realIDs, parentID.UUID)
+	}
+	slots = append(slots, uuid.Nil)
+	realIDs = append(realIDs, mainID)
+	return slots, realIDs, nil
+}
+
+// GardenEffectiveLook resolves the effective look (layout, token set, navigation, menu key)
+// for a garden host, inheriting empty fields from its parent garden and then the main garden.
+func (s *Store) GardenEffectiveLook(ctx context.Context, siteID, hostID uuid.UUID) (layout, tokenSet, navigation, menuKey string, err error) {
+	if siteID == uuid.Nil {
+		return "", "", "", "", ErrInvalid
+	}
+	return s.gardenEffectiveLook(ctx, s.db, siteID, hostID)
+}
+
+func (s *Store) gardenEffectiveLook(ctx context.Context, q rowQueryer, siteID, hostID uuid.UUID) (layout, tokenSet, navigation, menuKey string, err error) {
+	apply := func(l, ts, nav, mk string) {
+		if layout == "" {
+			layout = l
+		}
+		if tokenSet == "" {
+			tokenSet = ts
+		}
+		if navigation == "" && nav != "" {
+			navigation = nav
+			menuKey = mk
+		}
+	}
+	var parentID uuid.NullUUID
+	var mainSlot sql.NullInt64
+	if hostID != uuid.Nil {
+		var l, ts, nav, mk string
+		err = q.QueryRowContext(ctx, s.bind(`SELECT main_slot,parent_garden_id,layout_key,token_set,navigation_mode,menu_key
+			FROM gardens WHERE site_id=? AND garden_id=?`), s.id(siteID), s.id(hostID)).
+			Scan(&mainSlot, &parentID, &l, &ts, &nav, &mk)
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", "", "", "", nil
+		}
+		if err != nil {
+			return "", "", "", "", err
+		}
+		apply(l, ts, nav, mk)
+		if mainSlot.Valid && mainSlot.Int64 == 1 {
+			return layout, tokenSet, navigation, menuKey, nil
+		}
+		if layout != "" && tokenSet != "" && navigation != "" {
+			return layout, tokenSet, navigation, menuKey, nil
+		}
+		if parentID.Valid && parentID.UUID != uuid.Nil {
+			var pMain sql.NullInt64
+			var pl, pts, pnav, pmk string
+			err = q.QueryRowContext(ctx, s.bind(`SELECT main_slot,layout_key,token_set,navigation_mode,menu_key
+				FROM gardens WHERE site_id=? AND garden_id=?`), s.id(siteID), s.id(parentID.UUID)).
+				Scan(&pMain, &pl, &pts, &pnav, &pmk)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return "", "", "", "", err
+			}
+			if err == nil {
+				apply(pl, pts, pnav, pmk)
+				if pMain.Valid && pMain.Int64 == 1 {
+					return layout, tokenSet, navigation, menuKey, nil
+				}
+			}
+		}
+		if layout != "" && tokenSet != "" && navigation != "" {
+			return layout, tokenSet, navigation, menuKey, nil
+		}
+	}
+	var ml, mts, mnav, mmk string
+	err = q.QueryRowContext(ctx, s.bind(`SELECT layout_key,token_set,navigation_mode,menu_key
+		FROM gardens WHERE site_id=? AND main_slot=1`), s.id(siteID)).
+		Scan(&ml, &mts, &mnav, &mmk)
+	if errors.Is(err, sql.ErrNoRows) {
+		return layout, tokenSet, navigation, menuKey, nil
+	}
+	if err != nil {
+		return "", "", "", "", err
+	}
+	apply(ml, mts, mnav, mmk)
+	return layout, tokenSet, navigation, menuKey, nil
+}
+
 // isGardenOpenTx reports whether gardenID is an open garden (and its parent, if nested, is also open).
 func (s *Store) isGardenOpenTx(ctx context.Context, q rowQueryer, siteID, gardenID uuid.UUID) (bool, error) {
 	if gardenID == uuid.Nil {
@@ -386,7 +536,7 @@ func (s *Store) ListGardens(ctx context.Context, siteID uuid.UUID) ([]Garden, er
 }
 
 func (s *Store) listGardensTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, lock bool) ([]Garden, error) {
-	q := `SELECT garden_id,garden_key,name,main_slot,parent_garden_id,address,segments_before_language,state,all_types,version,updated_by,updated_at
+	q := `SELECT garden_id,garden_key,name,main_slot,parent_garden_id,address,segments_before_language,state,all_types,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at
 		FROM gardens WHERE site_id=? ORDER BY COALESCE(main_slot, 2), garden_key`
 	if lock {
 		q += " FOR UPDATE"
@@ -397,12 +547,13 @@ func (s *Store) listGardensTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID,
 	}
 	var list []Garden
 	byID := make(map[uuid.UUID]int)
+	mainIdx := -1
 	for rows.Next() {
 		var g Garden
 		g.SiteID = siteID
 		var mainSlot sql.NullInt64
 		var parentID, updatedBy uuid.NullUUID
-		if err := rows.Scan(&g.GardenID, &g.Key, &g.Name, &mainSlot, &parentID, &g.Address, &g.SegmentsBeforeLanguage, &g.State, &g.AllTypes, &g.Version, &updatedBy, &g.UpdatedAt); err != nil {
+		if err := rows.Scan(&g.GardenID, &g.Key, &g.Name, &mainSlot, &parentID, &g.Address, &g.SegmentsBeforeLanguage, &g.State, &g.AllTypes, &g.Layout, &g.TokenSet, &g.Navigation, &g.MenuKey, &g.Version, &updatedBy, &g.UpdatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -410,6 +561,9 @@ func (s *Store) listGardensTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID,
 		g.ParentGardenID = parentID.UUID
 		g.UpdatedBy = updatedBy.UUID
 		g.UpdatedAt = g.UpdatedAt.UTC()
+		if g.Main {
+			mainIdx = len(list)
+		}
 		byID[g.GardenID] = len(list)
 		list = append(list, g)
 	}
@@ -421,10 +575,34 @@ func (s *Store) listGardensTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID,
 	if len(list) == 0 {
 		return list, nil
 	}
-	// Populate FullAddress, Segments, EffectiveState.
+	// Populate FullAddress, Segments, EffectiveState, and Effective look (own -> parent -> main).
 	for i := range list {
 		g := &list[i]
 		g.EffectiveState = g.State
+		g.EffectiveLayout = g.Layout
+		g.EffectiveTokenSet = g.TokenSet
+		g.EffectiveNavigation = g.Navigation
+		g.EffectiveMenuKey = g.MenuKey
+		applyLook := func(src Garden) {
+			if g.EffectiveLayout == "" {
+				g.EffectiveLayout = src.Layout
+			}
+			if g.EffectiveTokenSet == "" {
+				g.EffectiveTokenSet = src.TokenSet
+			}
+			if g.EffectiveNavigation == "" && src.Navigation != "" {
+				g.EffectiveNavigation = src.Navigation
+				g.EffectiveMenuKey = src.MenuKey
+			}
+		}
+		if !g.Main && g.ParentGardenID != uuid.Nil {
+			if pi, ok := byID[g.ParentGardenID]; ok {
+				applyLook(list[pi])
+			}
+		}
+		if !g.Main && mainIdx >= 0 {
+			applyLook(list[mainIdx])
+		}
 		if g.Main || g.State == GardenStateSeparate || g.Address == "" {
 			if g.Main {
 				g.FullAddress = "/"
@@ -544,6 +722,9 @@ func (s *Store) CreateGarden(ctx context.Context, in CreateGardenInput) (Garden,
 	if in.SegmentsBeforeLanguage < 0 || in.SegmentsBeforeLanguage > 2 {
 		return Garden{}, fmt.Errorf("%w: segments_before_language out of range", ErrInvalid)
 	}
+	if err := validateGardenLook(in.Layout, in.TokenSet, in.Navigation, in.MenuKey); err != nil {
+		return Garden{}, err
+	}
 	var created Garden
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		if _, err := s.ensureMainGardenTx(ctx, tx, in.SiteID, uuid.Nil); err != nil {
@@ -611,9 +792,9 @@ func (s *Store) CreateGarden(ctx context.Context, in CreateGardenInput) (Garden,
 			parentCol = parentGarden.GardenID
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO gardens
-			(site_id,garden_id,garden_key,name,main_slot,parent_garden_id,address,segments_before_language,state,all_types,version,updated_by,updated_at)
-			VALUES (?,?,?,?,NULL,?,?,?,'open',?,1,?,?)`),
-			s.id(in.SiteID), s.id(gardenID), in.Key, name, s.nullableID(parentCol), in.Address, in.SegmentsBeforeLanguage, in.AllTypes, s.nullableID(in.ActorID), now)
+			(site_id,garden_id,garden_key,name,main_slot,parent_garden_id,address,segments_before_language,state,all_types,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at)
+			VALUES (?,?,?,?,NULL,?,?,?,'open',?,?,?,?,?,1,?,?)`),
+			s.id(in.SiteID), s.id(gardenID), in.Key, name, s.nullableID(parentCol), in.Address, in.SegmentsBeforeLanguage, in.AllTypes, in.Layout, in.TokenSet, in.Navigation, in.MenuKey, s.nullableID(in.ActorID), now)
 		if uniqueViolation(err) {
 			return ErrConflict
 		}
@@ -691,6 +872,28 @@ func (s *Store) UpdateGarden(ctx context.Context, in UpdateGardenInput) (Garden,
 		segsBefore := current.SegmentsBeforeLanguage
 		state := current.State
 		allTypes := current.AllTypes
+		layout := current.Layout
+		tokenSet := current.TokenSet
+		navigation := current.Navigation
+		menuKey := current.MenuKey
+		if in.Layout != nil {
+			layout = *in.Layout
+		}
+		if in.TokenSet != nil {
+			tokenSet = *in.TokenSet
+		}
+		if in.Navigation != nil {
+			navigation = *in.Navigation
+			if navigation != SiteSectionNavigationMenu && in.MenuKey == nil {
+				menuKey = ""
+			}
+		}
+		if in.MenuKey != nil {
+			menuKey = *in.MenuKey
+		}
+		if err := validateGardenLook(layout, tokenSet, navigation, menuKey); err != nil {
+			return err
+		}
 
 		if in.State != nil {
 			if current.Main && *in.State != GardenStateOpen {
@@ -798,9 +1001,9 @@ func (s *Store) UpdateGarden(ctx context.Context, in UpdateGardenInput) (Garden,
 		}
 
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE gardens
-			SET name=?,address=?,segments_before_language=?,state=?,all_types=?,version=version+1,updated_by=?,updated_at=?
+			SET name=?,address=?,segments_before_language=?,state=?,all_types=?,layout_key=?,token_set=?,navigation_mode=?,menu_key=?,version=version+1,updated_by=?,updated_at=?
 			WHERE site_id=? AND garden_id=?`),
-			name, addr, segsBefore, state, allTypes, s.nullableID(in.ActorID), now, s.id(in.SiteID), s.id(in.GardenID))
+			name, addr, segsBefore, state, allTypes, layout, tokenSet, navigation, menuKey, s.nullableID(in.ActorID), now, s.id(in.SiteID), s.id(in.GardenID))
 		if err != nil {
 			return err
 		}
@@ -890,8 +1093,20 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 		if hasTerms {
 			return fmt.Errorf("%w: garden still contains categories or tags", ErrConflict)
 		}
-		// Clean up garden-scoped settings & empty structures (statistics are retained as history).
+		var hasGrants bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_user_grant_gardens WHERE site_id=? AND garden_id=?)`),
+			s.id(siteID), s.id(gardenID)).Scan(&hasGrants); err != nil {
+			return err
+		}
+		if hasGrants {
+			return fmt.Errorf("%w: garden is referenced by user access grants", ErrConflict)
+		}
+		// Clean up garden-scoped settings, menus, sections, option overrides, and empty structures (statistics are retained as history).
 		for _, stmt := range []string{
+			`DELETE FROM navigation_menus WHERE site_id=? AND garden_id=?`,
+			`DELETE FROM navigation_menu_audit WHERE site_id=? AND garden_id=?`,
+			`DELETE FROM site_sections WHERE site_id=? AND garden_id=?`,
+			`DELETE FROM site_option_editions WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM reading_posts_pages WHERE site_id=? AND host_id=?`,
 			`DELETE FROM reading_site_profiles WHERE site_id=? AND host_id=?`,
 			`DELETE FROM reading_settings WHERE site_id=? AND host_id=?`,

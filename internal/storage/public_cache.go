@@ -99,7 +99,8 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	LEFT JOIN public_featured_media cover ON r.kind='canonical' AND cover.site_id=p.site_id AND cover.version_id=a.featured_image_version_id
 	LEFT JOIN media_texts cover_text ON cover_text.site_id=cover.site_id AND cover_text.version_id=cover.version_id AND cover_text.locale=p.locale
 	LEFT JOIN page_tree pt ON r.kind='canonical' AND pt.site_id=p.site_id AND pt.translation_group_id=i.translation_group_id
-	LEFT JOIN site_section_types sst ON r.kind='canonical' AND sst.site_id=p.site_id AND sst.type_id=p.type_id
+	LEFT JOIN gardens pg ON r.kind='canonical' AND pg.site_id=p.site_id AND pg.garden_id=p.host_id
+	LEFT JOIN site_section_types sst ON r.kind='canonical' AND sst.site_id=p.site_id AND sst.garden_id=CASE WHEN pg.garden_id IS NULL OR pg.main_slot=1 THEN ? ELSE p.host_id END AND sst.type_id=p.type_id
 	LEFT JOIN theme_activations theme ON theme.site_id=p.site_id AND theme.generation=(
 		SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
 	)
@@ -190,7 +191,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 	var claimed string
 	p := &gate.Item
 	started := time.Now()
-	err := tx.QueryRowContext(ctx, s.bind(publicGateSQL), s.id(siteID), s.id(hostID), path).
+	err := tx.QueryRowContext(ctx, s.bind(publicGateSQL), s.id(uuid.Nil), s.id(siteID), s.id(hostID), path).
 		Scan(&p.ContentID, &p.TypeID, &p.SiteID, &p.HostID, &p.Locale, &p.Title, &p.Path, &p.Revision,
 			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel, &kind, &gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.NoIndex, &gate.TranslationGroupID,
 			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
@@ -228,14 +229,30 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 		args = append(args, s.id(siteID), p.ContentID.String())
 		args = append(args, plan.args...)
 	}
+	var navSlots []uuid.UUID
+	loadNavSlots := func() error {
+		if len(navSlots) > 0 {
+			return nil
+		}
+		var slotErr error
+		navSlots, _, slotErr = s.gardenFallbackSlots(ctx, tx, siteID, p.HostID)
+		return slotErr
+	}
 	if gate.Section.Reads() {
 		// Tree navigation shows other pages' published titles and paths.
 		query += ` UNION ALL SELECT scope,generation FROM dependency_generations WHERE site_id=? AND scope='tree' AND scope_key=''
 			UNION ALL SELECT 'tree-content',generation FROM dependency_generations WHERE site_id=? AND scope='content' AND scope_key=?`
 		args = append(args, s.id(siteID), s.id(siteID), p.Locale)
-		if gate.Section.Navigation == SiteSectionNavigationMenu {
-			query += ` UNION ALL SELECT 'section-navigation',generation FROM dependency_generations WHERE site_id=? AND scope='navigation' AND scope_key=?`
-			args = append(args, s.id(siteID), navigationScopeKey(p.Locale, gate.Section.MenuKey))
+	}
+	if gate.Section.Navigation == SiteSectionNavigationMenu {
+		if err := loadNavSlots(); err != nil {
+			return PublicRenderGate{}, err
+		}
+		placeholders := strings.Repeat("?,", len(navSlots)-1) + "?"
+		query += ` UNION ALL SELECT 'section-navigation',generation FROM dependency_generations WHERE site_id=? AND scope='navigation' AND scope_key IN (` + placeholders + `)`
+		args = append(args, s.id(siteID))
+		for _, slot := range navSlots {
+			args = append(args, gardenNavigationScopeKey(slot, p.Locale, gate.Section.MenuKey))
 		}
 	}
 	if menu != nil {
@@ -247,8 +264,15 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 			if !content.ValidNavigationKey(gate.NavigationKey) {
 				return PublicRenderGate{}, ErrInvalid
 			}
-			query += ` UNION ALL SELECT scope,generation FROM dependency_generations WHERE site_id=? AND scope='navigation' AND scope_key=?`
-			args = append(args, s.id(siteID), navigationScopeKey(p.Locale, gate.NavigationKey))
+			if err := loadNavSlots(); err != nil {
+				return PublicRenderGate{}, err
+			}
+			placeholders := strings.Repeat("?,", len(navSlots)-1) + "?"
+			query += ` UNION ALL SELECT scope,generation FROM dependency_generations WHERE site_id=? AND scope='navigation' AND scope_key IN (` + placeholders + `)`
+			args = append(args, s.id(siteID))
+			for _, slot := range navSlots {
+				args = append(args, gardenNavigationScopeKey(slot, p.Locale, gate.NavigationKey))
+			}
 		}
 	}
 	started = time.Now()
@@ -271,7 +295,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 		case "settings":
 			gate.SettingsGeneration = version
 		case "navigation":
-			gate.NavigationGeneration = version
+			gate.NavigationGeneration += version
 		case "module-projection":
 			gate.ModuleFieldsGeneration = version
 		case "tree":
@@ -279,7 +303,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 		case "tree-content":
 			gate.Section.ContentGeneration = version
 		case "section-navigation":
-			gate.Section.MenuGeneration = version
+			gate.Section.MenuGeneration += version
 		default:
 			// Module IDs are qualified names, disjoint from the core scopes.
 			active = append(active, scope+"="+strconv.FormatInt(version, 10))

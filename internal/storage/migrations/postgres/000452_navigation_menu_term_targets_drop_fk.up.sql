@@ -1,0 +1,1 @@
+ALTER TABLE navigation_menu_term_targets DROP CONSTRAINT navigation_menu_term_targets_site_id_locale_menu_key_fkey;

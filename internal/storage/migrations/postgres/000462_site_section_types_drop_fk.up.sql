@@ -1,0 +1,1 @@
+ALTER TABLE site_section_types DROP CONSTRAINT site_section_types_site_id_section_key_fkey;

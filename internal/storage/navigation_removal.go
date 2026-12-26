@@ -49,21 +49,25 @@ func countNavigationEntries(entries []NavigationEntry, match func(NavigationEntr
 	return count
 }
 
-// navigationMenuRef names one saved menu by its locale and key.
-type navigationMenuRef struct{ locale, key string }
+// navigationMenuRef names one saved menu by its garden slot, locale, and key.
+type navigationMenuRef struct {
+	gardenID uuid.UUID
+	locale   string
+	key      string
+}
 
-// linkedNavigationMenus lists the menus whose reverse-reference table names
-// the target, optionally only in one locale, in locale and key order.
+// linkedNavigationMenus lists the menus across all gardens whose reverse-reference
+// table names the target, optionally only in one locale.
 func (s *Store) linkedNavigationMenus(ctx context.Context, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }, site uuid.UUID, table, column string, target uuid.UUID, locale string) ([]navigationMenuRef, error) {
-	query := "SELECT locale,menu_key FROM " + table + " WHERE site_id=? AND " + column + "=?"
+	query := "SELECT garden_id,locale,menu_key FROM " + table + " WHERE site_id=? AND " + column + "=?"
 	args := []any{s.id(site), s.id(target)}
 	if locale != "" {
 		query += " AND locale=?"
 		args = append(args, locale)
 	}
-	rows, err := q.QueryContext(ctx, s.bind(query+" ORDER BY locale,menu_key"), args...)
+	rows, err := q.QueryContext(ctx, s.bind(query+" ORDER BY garden_id,locale,menu_key"), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +75,7 @@ func (s *Store) linkedNavigationMenus(ctx context.Context, q interface {
 	var menus []navigationMenuRef
 	for rows.Next() {
 		var menu navigationMenuRef
-		if err := rows.Scan(&menu.locale, &menu.key); err != nil {
+		if err := rows.Scan(&menu.gardenID, &menu.locale, &menu.key); err != nil {
 			return nil, err
 		}
 		menus = append(menus, menu)
@@ -95,7 +99,7 @@ func (s *Store) rewriteNavigationTargets(ctx context.Context, tx *sql.Tx, site, 
 	for _, ref := range menus {
 		var version int64
 		var raw []byte
-		err := tx.QueryRowContext(ctx, s.bind(readNavigationMenuSQL+" FOR UPDATE"), s.id(site), ref.locale, ref.key).Scan(&version, new(string), &raw)
+		err := tx.QueryRowContext(ctx, s.bind(readNavigationMenuSQL+" FOR UPDATE"), s.id(site), s.id(ref.gardenID), ref.locale, ref.key).Scan(&version, new(string), &raw)
 		if err != nil {
 			return removed, err
 		}
@@ -118,8 +122,8 @@ func (s *Store) rewriteNavigationTargets(ctx context.Context, tx *sql.Tx, site, 
 		if err != nil {
 			return removed, err
 		}
-		menu := NavigationMenu{Locale: ref.locale, Key: ref.key, Entries: kept}
-		if err := s.replaceNavigationMenu(ctx, tx, site, actor, version, nil, &menu, definition, targets); err != nil {
+		menu := NavigationMenu{GardenID: ref.gardenID, Locale: ref.locale, Key: ref.key, Entries: kept}
+		if err := s.replaceNavigationMenu(ctx, tx, site, ref.gardenID, actor, version, nil, &menu, definition, targets); err != nil {
 			return removed, err
 		}
 		removed += n
