@@ -3,6 +3,7 @@ package storage
 import (
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"regexp"
 	"strings"
 	"time"
@@ -51,6 +52,12 @@ type FieldDefinition struct {
 	// a same-locale translation or fall back to the host's published default-locale
 	// edition when the referenced article is not published in the page's locale.
 	FallbackDefaultLocale bool `json:"fallback_default_locale,omitempty"`
+	// TargetTypes restricts an article reference picker and new server-side
+	// choices to specific content type keys ("key" or "namespace/key").
+	TargetTypes FieldTargetTypes `json:"target_types,omitempty"`
+	// MinValue and MaxValue bound plain integer or decimal scalar values (base-10 strings).
+	MinValue string `json:"min_value,omitempty"`
+	MaxValue string `json:"max_value,omitempty"`
 	// EditorDefault supplies the initial value when an editor adds this field.
 	EditorDefault FieldDefault `json:"editor_default,omitzero"`
 	// ConditionalDefaults are checked in order when adding a new occurrence.
@@ -332,6 +339,17 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 		if f.FallbackDefaultLocale && (f.Kind != "reference" || f.ReferenceEditor != "article") {
 			return fmt.Errorf("%w: default-language fallback requires an article reference field", ErrInvalid)
 		}
+		if f.TargetTypes != "" {
+			if f.Kind != "reference" || f.ReferenceEditor != "article" {
+				return fmt.Errorf("%w: target_types requires an article reference field", ErrInvalid)
+			}
+			if _, err := f.TargetTypes.Keys(); err != nil {
+				return err
+			}
+		}
+		if err := validateNumericBounds(f.Kind, f.MinValue, f.MaxValue); err != nil {
+			return err
+		}
 		if f.OneLayout && (f.Kind != "container" || !parents[f.ID]) {
 			return fmt.Errorf("%w: layout selection requires a container with at least one layout", ErrInvalid)
 		}
@@ -520,6 +538,8 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 			case "integer":
 				if v.Integer == nil {
 					reason = "expected integer_value"
+				} else if rej := checkNumericBounds(new(big.Rat).SetInt64(*v.Integer), f.MinValue, f.MaxValue, "integer_value"); rej != "" {
+					reason = rej
 				} else {
 					valid = true
 				}
@@ -528,6 +548,13 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 					reason = "expected decimal_value"
 				} else if !decimalPattern.MatchString(*v.Decimal) {
 					reason = "decimal_value must be a valid base-10 number"
+				} else if v.Kind == "decimal" && (f.MinValue != "" || f.MaxValue != "") {
+					val, _ := new(big.Rat).SetString(*v.Decimal)
+					if rej := checkNumericBounds(val, f.MinValue, f.MaxValue, "decimal_value"); rej != "" {
+						reason = rej
+					} else {
+						valid = true
+					}
 				} else {
 					valid = true
 				}
@@ -712,4 +739,77 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 		return nil, fieldValidationError(uuid.Nil, uuid.Nil, "", uuid.Nil, "cyclic parent_value_id reference")
 	}
 	return ordered, nil
+}
+
+func validateNumericBounds(kind, minRaw, maxRaw string) error {
+	if minRaw == "" && maxRaw == "" {
+		return nil
+	}
+	if kind != "integer" && kind != "decimal" {
+		return fmt.Errorf("%w: min_value and max_value require an integer or decimal field", ErrInvalid)
+	}
+	var low, high *big.Rat
+	if minRaw != "" {
+		if !decimalPattern.MatchString(minRaw) {
+			return fmt.Errorf("%w: min_value must be a valid base-10 number", ErrInvalid)
+		}
+		low, _ = new(big.Rat).SetString(minRaw)
+		if kind == "integer" && !low.IsInt() {
+			return fmt.Errorf("%w: min_value must be an integer for integer fields", ErrInvalid)
+		}
+	}
+	if maxRaw != "" {
+		if !decimalPattern.MatchString(maxRaw) {
+			return fmt.Errorf("%w: max_value must be a valid base-10 number", ErrInvalid)
+		}
+		high, _ = new(big.Rat).SetString(maxRaw)
+		if kind == "integer" && !high.IsInt() {
+			return fmt.Errorf("%w: max_value must be an integer for integer fields", ErrInvalid)
+		}
+	}
+	if low != nil && high != nil && low.Cmp(high) > 0 {
+		return fmt.Errorf("%w: min_value must not exceed max_value", ErrInvalid)
+	}
+	return nil
+}
+
+func checkNumericBounds(val *big.Rat, minRaw, maxRaw, label string) string {
+	if val == nil {
+		return ""
+	}
+	if minRaw != "" {
+		if low, ok := new(big.Rat).SetString(minRaw); ok && val.Cmp(low) < 0 {
+			return fmt.Sprintf("%s must be at least %s", label, minRaw)
+		}
+	}
+	if maxRaw != "" {
+		if high, ok := new(big.Rat).SetString(maxRaw); ok && val.Cmp(high) > 0 {
+			return fmt.Sprintf("%s must be at most %s", label, maxRaw)
+		}
+	}
+	return ""
+}
+
+func numericBoundsNarrow(oldMin, oldMax, nextMin, nextMax string) bool {
+	if nextMin != "" {
+		if oldMin == "" {
+			return true
+		}
+		o, ok1 := new(big.Rat).SetString(oldMin)
+		n, ok2 := new(big.Rat).SetString(nextMin)
+		if !ok1 || !ok2 || n.Cmp(o) > 0 {
+			return true
+		}
+	}
+	if nextMax != "" {
+		if oldMax == "" {
+			return true
+		}
+		o, ok1 := new(big.Rat).SetString(oldMax)
+		n, ok2 := new(big.Rat).SetString(nextMax)
+		if !ok1 || !ok2 || n.Cmp(o) < 0 {
+			return true
+		}
+	}
+	return false
 }

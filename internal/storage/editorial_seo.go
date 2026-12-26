@@ -268,7 +268,15 @@ func (s *Store) appendEditorialSEORevision(ctx context.Context, tx *sql.Tx, site
 	if err := s.enqueueContentQuality(ctx, tx, site, item.ContentID, revision, version); err != nil {
 		return err
 	}
-	if err := s.writeSearchDocument(ctx, tx, item.ContentID, searchDraftScope, revision, 0, item.Title, body); err != nil {
+	var rawFields []byte
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT fields FROM article_revisions WHERE content_id=? AND revision=?`), id, revision).Scan(&rawFields); err != nil {
+		return err
+	}
+	draftValues, err := decodeFieldValues(rawFields)
+	if err != nil {
+		return err
+	}
+	if err := s.writeDraftSearchDocument(ctx, tx, item.ContentID, revision, item.Title, body, draftValues); err != nil {
 		return err
 	}
 	result, err := tx.ExecContext(ctx, s.bind(`UPDATE content_items SET draft_revision=?,concurrency_version=?

@@ -49,6 +49,7 @@ func applyScope(authority storage.ContentCollection, q FiltersQuery) (storage.Ed
 	scope := authority.Scope
 	scope.TypeID = q.TypeID
 	scope.TypeKey = q.TypeKey
+	scope.TypeKeys = q.TypeKeys
 	scope.Locale = q.Locale
 	effective := scope.Reach.Narrow(q.Locale)
 	return scope, !authority.Empty && !effective.Empty()

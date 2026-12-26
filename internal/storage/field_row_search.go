@@ -10,11 +10,92 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	nethtml "golang.org/x/net/html"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
-const maxPlacedSearchBytes = 32 << 10
+const (
+	maxPlacedSearchBytes     = 32 << 10
+	maxDraftFieldSearchBytes = 64 << 10
+)
+
+// draftFieldSearchText extracts plain text (stripping HTML tags from rich text)
+// across all text custom fields on a draft revision for Desk search only.
+func draftFieldSearchText(values []FieldValue) string {
+	if len(values) == 0 {
+		return ""
+	}
+	var text strings.Builder
+	for _, value := range values {
+		if value.Kind != "text" || value.State != "scalar" || value.Text == nil {
+			continue
+		}
+		raw := strings.TrimSpace(*value.Text)
+		if raw == "" {
+			continue
+		}
+		prose := raw
+		if strings.ContainsRune(raw, '<') && strings.ContainsRune(raw, '>') {
+			prose = stripHTMLForSearch(raw)
+		}
+		prose = strings.TrimSpace(prose)
+		if prose == "" {
+			continue
+		}
+		remaining := maxDraftFieldSearchBytes - text.Len()
+		if remaining <= 0 {
+			break
+		}
+		if text.Len() > 0 {
+			text.WriteByte('\n')
+			remaining--
+		}
+		if len(prose) > remaining {
+			text.WriteString(searchFieldPrefix(prose, remaining))
+			break
+		}
+		text.WriteString(prose)
+	}
+	return text.String()
+}
+
+func stripHTMLForSearch(raw string) string {
+	z := nethtml.NewTokenizer(strings.NewReader(raw))
+	var out strings.Builder
+	skipDepth := 0
+	for {
+		tt := z.Next()
+		switch tt {
+		case nethtml.ErrorToken:
+			return out.String()
+		case nethtml.StartTagToken:
+			name, _ := z.TagName()
+			tag := strings.ToLower(string(name))
+			if tag == "script" || tag == "style" {
+				skipDepth++
+			} else if out.Len() > 0 {
+				out.WriteByte(' ')
+			}
+		case nethtml.EndTagToken:
+			name, _ := z.TagName()
+			tag := strings.ToLower(string(name))
+			if (tag == "script" || tag == "style") && skipDepth > 0 {
+				skipDepth--
+			} else if out.Len() > 0 {
+				out.WriteByte(' ')
+			}
+		case nethtml.SelfClosingTagToken:
+			if out.Len() > 0 {
+				out.WriteByte(' ')
+			}
+		case nethtml.TextToken:
+			if skipDepth == 0 {
+				out.Write(z.Text())
+			}
+		}
+	}
+}
 
 func searchableFieldDefinition(field FieldDefinition, fields map[uuid.UUID]FieldDefinition) bool {
 	if !field.VisibleInTheme() || field.Kind != "text" || (field.TextEditor != "" && field.TextEditor != "textarea") {

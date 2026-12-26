@@ -61,6 +61,9 @@ type manifest struct {
 	Assets         map[string]string        `json:"assets,omitempty"`
 	Checksums      map[string]string        `json:"checksums,omitempty"`
 	VisualDesign   *VisualDesign            `json:"visual_design,omitempty"`
+	// PreviewScripts opts this release into running its installed theme-assets
+	// scripts inside editor previews under a strict asset-origin CSP.
+	PreviewScripts bool `json:"preview_scripts,omitzero"`
 }
 
 type Release struct {
@@ -87,6 +90,7 @@ type Release struct {
 	// SectionLayouts and TokenSets are merged with the parents'.
 	SectionLayouts map[string]SectionLayout `json:"section_layouts,omitempty"`
 	TokenSets      map[string]TokenSet      `json:"token_sets,omitempty"`
+	PreviewScripts bool                     `json:"preview_scripts,omitzero"`
 }
 
 // Limits for the descriptive manifest text, counted in characters.

@@ -49,6 +49,9 @@ type FieldSummary struct {
 	ReferenceEditor       string    `json:"reference_editor,omitempty"`
 	ReferenceList         bool      `json:"reference_list,omitempty"`
 	FallbackDefaultLocale bool      `json:"fallback_default_locale,omitempty"`
+	TargetTypes           []string  `json:"target_types,omitempty"`
+	MinValue              string    `json:"min_value,omitempty"`
+	MaxValue              string    `json:"max_value,omitempty"`
 	MaxLength         int       `json:"max_length,omitempty"`
 	MinRows           int       `json:"min_rows,omitempty"`
 	MaxRows           int       `json:"max_rows,omitempty"`
@@ -93,6 +96,8 @@ func Summarize(status storage.TypeSchemaStatus) TypeSchemaSummary {
 			ReferenceEditor:       f.ReferenceEditor,
 			ReferenceList:         f.ReferenceList,
 			FallbackDefaultLocale: f.FallbackDefaultLocale,
+			MinValue:              f.MinValue,
+			MaxValue:              f.MaxValue,
 			MaxLength:         f.MaxLength,
 			MinRows:           f.MinRows,
 			MaxRows:           f.MaxRows,
@@ -111,6 +116,11 @@ func Summarize(status storage.TypeSchemaStatus) TypeSchemaSummary {
 		if f.Presentation.Control == "range" {
 			item.RangeMin = f.Presentation.RangeMin
 			item.RangeMax = f.Presentation.RangeMax
+		}
+		if f.TargetTypes != "" {
+			if keys, err := f.TargetTypes.Keys(); err == nil && len(keys) > 0 {
+				item.TargetTypes = keys
+			}
 		}
 		if f.Choices != "" {
 			if options, err := f.Choices.Options(); err == nil && len(options) > 0 {

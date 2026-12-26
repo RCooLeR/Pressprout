@@ -73,6 +73,104 @@ func (s *Store) loadRevisionThemeFields(ctx context.Context, tx *sql.Tx, item Pu
 	return s.projectRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, visible, active, values, links)
 }
 
+func (s *Store) loadPreviewThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, access Access) (content.ThemeFields, []PreviewUnpublishedLink, error) {
+	retained, active, err := s.themeFieldSchemas(ctx, tx, item.TypeID, schemaVersion, policyVersion)
+	if err != nil {
+		return nil, nil, err
+	}
+	visible := visibleThemeFields(retained, active)
+	if len(visible) == 0 {
+		return nil, nil, nil
+	}
+	values, err := s.revisionThemeValues(ctx, tx, item, retained, "preview_revision_fields")
+	if err != nil {
+		return nil, nil, err
+	}
+	links, err := s.themeArticleLinks(ctx, tx, item, visible, values)
+	if err != nil {
+		return nil, nil, err
+	}
+	fields, err := s.projectRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, visible, active, values, links)
+	if err != nil {
+		return nil, nil, err
+	}
+	omitted, err := s.collectPreviewUnpublishedLinks(ctx, tx, item.SiteID, visible, values, links, access)
+	if err != nil {
+		return nil, nil, err
+	}
+	return fields, omitted, nil
+}
+
+func (s *Store) collectPreviewUnpublishedLinks(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, visible map[uuid.UUID]FieldDefinition, values []FieldValue, links articleTargets, access Access) ([]PreviewUnpublishedLink, error) {
+	var missingIDs []uuid.UUID
+	seen := make(map[uuid.UUID]bool)
+	for _, v := range values {
+		f := visible[v.FieldID]
+		if v.Reference == nil || !f.ReferenceList || f.ReferenceEditor != "article" {
+			continue
+		}
+		ref := *v.Reference
+		if seen[ref] {
+			continue
+		}
+		resolved := links.strict[ref].URL != ""
+		if !resolved && f.FallbackDefaultLocale {
+			resolved = links.fallback[ref].URL != ""
+		}
+		if !resolved {
+			seen[ref] = true
+			missingIDs = append(missingIDs, ref)
+		}
+	}
+	if len(missingIDs) == 0 {
+		return nil, nil
+	}
+	byID := make(map[uuid.UUID]PreviewUnpublishedLink, len(missingIDs))
+	for batch := range slices.Chunk(missingIDs, 200) {
+		query := `SELECT i.content_id,i.garden_id,i.locale,i.type_id,i.owner_id,a.title
+			FROM content_items i
+			JOIN article_revisions a ON a.content_id=i.content_id AND a.revision=i.draft_revision
+			WHERE i.site_id=? AND i.content_id IN (` + strings.Repeat("?,", len(batch)-1) + "?)"
+		args := make([]any, 0, len(batch)+1)
+		args = append(args, s.id(siteID))
+		for _, id := range batch {
+			args = append(args, s.id(id))
+		}
+		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var cid, gardenID, typeID, ownerID uuid.UUID
+			var locale, title string
+			if err := rows.Scan(&cid, &gardenID, &locale, &typeID, &ownerID, &title); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			entry := PreviewUnpublishedLink{ContentID: cid}
+			if access.Item(CapReadDraft, Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: ownerID}) {
+				entry.Locale = locale
+				entry.Title = strings.TrimSpace(title)
+			}
+			byID[cid] = entry
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		rows.Close()
+	}
+	out := make([]PreviewUnpublishedLink, 0, len(missingIDs))
+	for _, id := range missingIDs {
+		if entry, ok := byID[id]; ok {
+			out = append(out, entry)
+		} else {
+			out = append(out, PreviewUnpublishedLink{ContentID: id})
+		}
+	}
+	return out, nil
+}
+
 func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64,
 	visible map[uuid.UUID]FieldDefinition, active []FieldDefinition, values []FieldValue, links articleTargets) (content.ThemeFields, error) {
 	var err error

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"path"
@@ -24,9 +26,17 @@ import (
 )
 
 // Templates can style the preview with installed assets. Scripts, form
-// submissions and framing are disabled on every preview.
+// submissions and framing are disabled on every preview by default.
 const contentSecurityPolicy = "default-src 'none'; script-src 'none'; style-src 'self' 'unsafe-inline'; " +
 	"img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox allow-same-origin"
+
+// previewScriptsCSP allows only verified installed theme scripts served from
+// themes.AssetPrefix on the preview origin while keeping inline scripts,
+// external scripts, form submissions, popups, and framing blocked.
+func previewScriptsCSP(previewOrigin url.URL) string {
+	return "default-src 'none'; script-src " + previewOrigin.String() + themes.AssetPrefix +
+		"; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox allow-same-origin allow-scripts"
+}
 
 const featuredSegment = "featured"
 const inlineSegment = "inline"
@@ -137,11 +147,14 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 			return
 		}
-		var err error
-		renderer, err = s.themes.Load(*page.Theme)
+		release, loaded, err := s.themes.LoadWithRelease(*page.Theme)
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 			return
+		}
+		renderer = loaded
+		if release.PreviewScripts {
+			w.Header().Set("Content-Security-Policy", previewScriptsCSP(s.origin))
 		}
 	}
 	if row := page.FlexibleRow; row != nil {
@@ -298,7 +311,56 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
+	if len(page.UnpublishedLinks) > 0 {
+		injectUnpublishedLinkNotice(&body, page.UnpublishedLinks)
+	}
 	writePreviewHTML(w, r, page.Locale, &body)
+}
+
+func injectUnpublishedLinkNotice(body *bytes.Buffer, links []storage.PreviewUnpublishedLink) {
+	if len(links) == 0 {
+		return
+	}
+	var names []string
+	for _, l := range links {
+		label := l.Title
+		if label == "" {
+			label = "Unpublished article"
+		}
+		if l.Locale != "" {
+			label += " (" + l.Locale + ")"
+		}
+		names = append(names, html.EscapeString(label))
+	}
+	plural := "links lead"
+	if len(links) == 1 {
+		plural = "link leads"
+	}
+	banner := fmt.Sprintf(
+		`<div role="status" data-pressprout-preview-notice="unpublished-links" style="background:#fef3c7;color:#78350f;border-bottom:1px solid #f59e0b;padding:10px 16px;font:14px/1.4 system-ui,-apple-system,sans-serif"><strong>Preview notice:</strong> %d %s to unpublished pages and were omitted: %s.</div>`,
+		len(links), plural, strings.Join(names, ", "),
+	)
+	raw := body.Bytes()
+	lower := bytes.ToLower(raw)
+	if idx := bytes.Index(lower, []byte("<body")); idx >= 0 {
+		if closeRel := bytes.IndexByte(raw[idx:], '>'); closeRel >= 0 {
+			insertAt := idx + closeRel + 1
+			var out bytes.Buffer
+			out.Grow(len(raw) + len(banner))
+			out.Write(raw[:insertAt])
+			out.WriteString(banner)
+			out.Write(raw[insertAt:])
+			body.Reset()
+			body.Write(out.Bytes())
+			return
+		}
+	}
+	var out bytes.Buffer
+	out.Grow(len(raw) + len(banner))
+	out.WriteString(banner)
+	out.Write(raw)
+	body.Reset()
+	body.Write(out.Bytes())
 }
 
 func writePreviewHTML(w http.ResponseWriter, r *http.Request, locale string, body *bytes.Buffer) {

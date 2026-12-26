@@ -646,7 +646,7 @@ func (s *Store) insertSnapshot(ctx context.Context, tx *sql.Tx, site uuid.UUID, 
 	if err := s.enqueueContentQuality(ctx, tx, site, snap.ContentID, snap.Revision, snap.Version); err != nil {
 		return err
 	}
-	return s.writeSearchDocument(ctx, tx, snap.ContentID, searchDraftScope, snap.Revision, 0, snap.Title, snap.Body)
+	return s.writeDraftSearchDocument(ctx, tx, snap.ContentID, snap.Revision, snap.Title, snap.Body, snap.Values)
 }
 
 func (s *Store) nullID(id *uuid.UUID) any {

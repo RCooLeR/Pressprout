@@ -106,11 +106,22 @@ func (r *Repository) Validate(ref Reference) (Release, error) {
 
 // Load compiles an installed release for anonymous page rendering.
 func (r *Repository) Load(ref Reference) (*rendering.Renderer, error) {
+	_, renderer, err := r.LoadWithRelease(ref)
+	return renderer, err
+}
+
+// LoadWithRelease returns both the verified Release metadata and its compiled
+// renderer so preview handlers can apply manifest options such as PreviewScripts.
+func (r *Repository) LoadWithRelease(ref Reference) (Release, *rendering.Renderer, error) {
 	s, err := r.snapshot(ref)
 	if err != nil {
-		return nil, err
+		return Release{}, nil, err
 	}
-	return s.compile()
+	renderer, err := s.compile()
+	if err != nil {
+		return Release{}, nil, err
+	}
+	return s.release, renderer, nil
 }
 
 func (s snapshot) compile() (*rendering.Renderer, error) {
@@ -203,6 +214,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 			Navigation:          make(map[string]string),
 			NavigationLocations: make(map[string]string),
 			Assets:              m.Assets,
+			PreviewScripts:      m.PreviewScripts,
 		},
 		entries:       make(map[string]string),
 		owners:        make(map[string]string),

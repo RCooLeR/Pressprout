@@ -1192,6 +1192,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestGardenMediaFormsImportHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestGardenCopyStorageContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardenCopyHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestEditorSearchTargetsPreviewContract -Required
                     # Personal integration keys keep lifecycle, native authority and restore evidence isolated.
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required

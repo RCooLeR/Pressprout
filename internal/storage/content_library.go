@@ -234,6 +234,10 @@ func (s *Store) libraryScope(scope EditorialScope, trashed bool) (string, []any)
 		where += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
 	}
+	if clause, tkArgs := typeKeysClause("t", scope.TypeKeys); clause != "" {
+		where += " AND " + clause
+		args = append(args, tkArgs...)
+	}
 	if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "i"); clause != "" {
 		where += " AND " + clause
 		args = append(args, reachArgs...)
