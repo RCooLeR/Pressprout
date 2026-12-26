@@ -36543,6 +36543,91 @@
           "admin_mcp": "unsupported"
         }
       }
+    },
+    "/gardens/{id}/copy": {
+      "post": {
+        "summary": "Copy a garden with its settings, structure, menus, taxonomies, and content",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "name",
+                  "address"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "parent_garden_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "segments_before_language": {
+                    "type": "integer"
+                  },
+                  "publish_copies": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Garden copied"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Source garden not found"
+          },
+          "409": {
+            "description": "Key or address conflict"
+          }
+        },
+        "operationId": "copyGarden",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        }
+      }
     }
   },
   "components": {
