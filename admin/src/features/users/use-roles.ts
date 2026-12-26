@@ -40,9 +40,13 @@ export function useRoleLabel(custom: readonly CustomRole[]) {
   return useCallback((id: string) => {
     switch (id) {
       case "admin": return t("Administrator");
+      case "garden_admin": return t("Garden admin");
       case "editor": return t("Editor");
       case "publisher": return t("Publisher");
       case "translator": return t("Translator");
+      case "reviewer": return t("Reviewer");
+      case "author": return t("Author");
+      case "viewer": return t("Viewer");
       default: return custom.find(role => role.id === id)?.label ?? id;
     }
   }, [t, custom]);
@@ -69,6 +73,10 @@ export function useCapabilityLabel() {
       case "agents": return t("Connect AI agents");
       case "admin_bar": return t("View admin bar");
       case "debug_bar": return t("Use debug bar and logs");
+      case "view": return t("View drafts");
+      case "own_content": return t("Edit own content");
+      case "review": return t("Review drafts");
+      case "trash": return t("Manage Trash");
       default: return capability;
     }
   }, [t]);

@@ -4,7 +4,7 @@ import type {CustomRole, Grant, ManagedUser} from "./api";
 // Role and grant rules the screens share. The server enforces each of them; the desk repeats the
 // cheap ones so a form can explain a problem before it sends anything.
 
-export const builtInRoles = ["admin", "editor", "publisher", "translator"] as const;
+export const builtInRoles = ["admin", "garden_admin", "editor", "publisher", "translator", "reviewer", "author", "viewer"] as const;
 export type BuiltInRoleID = typeof builtInRoles[number];
 
 export const isBuiltInRole = (role: string): role is BuiltInRoleID => (builtInRoles as readonly string[]).includes(role);
@@ -40,6 +40,7 @@ export function sameGrant(left: Grant, right: Grant): boolean {
 /** The grant a bulk role change asks for: the account keeps its scope unless the role allows none. */
 export function bulkGrant(current: Grant, role: string): Grant | undefined {
   if (role === "admin") return {role};
+  if (role === "garden_admin") return undefined;
   const next = grantBody({...current, role});
   return grantProblem(next) ? undefined : next;
 }
@@ -51,7 +52,8 @@ export type SiteGrantProblem = "" | "locale-required" | "garden-required" | "typ
 export function defaultSiteGrant(role = "editor"): SiteUserGrant {
   return {
     role,
-    all_gardens: true,
+    all_gardens: role !== "garden_admin",
+    ...(role === "garden_admin" ? {gardens: []} : {}),
     all_locales: role !== "translator",
     ...(role === "translator" ? {locales: []} : {}),
     all_types: true,
@@ -95,7 +97,7 @@ export function normalizeSiteGrant(grant: SiteUserGrant): SiteUserGrant {
   if (grant.role === "admin") {
     return {role: "admin", all_gardens: true, all_locales: true, all_types: true};
   }
-  const allGardens = grant.all_gardens;
+  const allGardens = grant.role === "garden_admin" ? false : grant.all_gardens;
   const gardens = allGardens ? [] : uniqueSorted(grant.gardens);
   const allLocales = grant.role === "translator" ? false : grant.all_locales;
   const locales = allLocales ? [] : uniqueSorted(grant.locales);
@@ -203,7 +205,7 @@ export function utcEndsAtToDateInput(endsAtISO: string | undefined, timeZone?: s
 export const customCapabilities = ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes",
   "analytics", "downloads", "users", "settings"] as const satisfies readonly Capability[];
 /** The capabilities used inside the grant's language; the others need a grant without one. */
-export const languageCapabilities: readonly string[] = ["content", "seo", "publish", "discussion", "forms", "admin_bar"];
+export const languageCapabilities: readonly string[] = ["content", "seo", "publish", "discussion", "forms", "admin_bar", "view", "own_content", "review", "trash"];
 
 /** Change only the selected matrix row, preserving even capabilities hidden by disabled modules. */
 export function toggleCapability(selected: readonly string[], capability: string, on: boolean): string[] {

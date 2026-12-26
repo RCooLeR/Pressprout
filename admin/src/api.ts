@@ -82,7 +82,8 @@ export function errorText(error: unknown) { return error instanceof Error ? erro
 
 /** An area capability, each holding its whole area, or agents: connecting an AI agent. */
 export type Capability = "content" | "seo" | "publish" | "media" | "menus" | "taxonomy" | "discussion" | "forms" | "themes" |
-  "analytics" | "downloads" | "users" | "settings" | "agents" | "admin_bar" | "debug_bar";
+  "analytics" | "downloads" | "users" | "settings" | "agents" | "admin_bar" | "debug_bar" |
+  "view" | "own_content" | "review" | "trash";
 
 /** Whether the session can use a capability. */
 export function can(session: {capabilities?: readonly string[]} | null | undefined, capability: Capability): boolean {
@@ -94,9 +95,10 @@ export function canSiteWide(session: {capabilities?: readonly string[]; locale?:
   return can(session, capability) && !session?.locale;
 }
 
-/** Whether the session can read and preview drafts: content, SEO and publishing include it. */
+/** Whether the session can read and preview drafts: content, SEO, publishing, view, own_content, review or trash include it. */
 export function readsDrafts(session: {capabilities?: readonly string[]} | null | undefined): boolean {
-  return can(session, "content") || can(session, "seo") || can(session, "publish");
+  return can(session, "content") || can(session, "seo") || can(session, "publish") ||
+    can(session, "view") || can(session, "own_content") || can(session, "review") || can(session, "trash");
 }
 
 /** Whether the session manages public forms and their spam protection. */
