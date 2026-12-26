@@ -29,7 +29,8 @@ func TestStorageWritesUseIssuerHelpers(t *testing.T) {
 		"runWriteWithoutCommitRetry": {reason: "non-retrying write transaction helper", allowFromServer: true},
 
 		// Read-only locking snapshot (FOR SHARE cannot run in ReadOnly: true on Postgres).
-		"ModuleAdminStates": {reason: "read-only snapshot that locks module grant with FOR SHARE", allowFromServer: true},
+		"ModuleAdminStates":          {reason: "read-only snapshot that locks module grant with FOR SHARE", allowFromServer: true},
+		"ModuleAdminStatesWithGrant": {reason: "read-only snapshot that locks module grant with FOR SHARE", allowFromServer: true},
 
 		// Special Case C: sign-out and post-outcome bookkeeping must succeed without re-proving.
 		"RevokeUserSession":    {reason: "Special Case C: sign-out deletes own session", allowFromServer: true},

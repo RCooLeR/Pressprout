@@ -25,11 +25,33 @@ func (a *API) registerModuleManagement() {
 }
 
 func (a *API) managementAuthority(w http.ResponseWriter, r *http.Request, p access.Principal) (storage.ModuleManagementAuthority, bool) {
-	token, ok := a.moduleOperator(w, r, p)
-	if !ok {
+	return a.managementAuthorityFor(w, r, p, "", false)
+}
+
+func (a *API) managementAuthorityFor(w http.ResponseWriter, r *http.Request, p access.Principal, operation string, command bool) (storage.ModuleManagementAuthority, bool) {
+	if a.modules == nil {
+		problem(w, http.StatusNotFound, "not-found", "The module action was not found.")
 		return storage.ModuleManagementAuthority{}, false
 	}
-	authority, err := modules.ManagementSessionAuthority(a.siteID, p.UserID, token)
+	allowed := p.Access.Site(access.Settings)
+	if !allowed {
+		if operation == "" {
+			allowed = a.modules.HasAnyAdminAccess(p.Access)
+		} else {
+			reqCap := a.modules.RequiredCapability(operation, command)
+			allowed = reqCap != storage.CapSettings && p.Access.Anywhere(reqCap)
+		}
+	}
+	if !allowed {
+		problem(w, http.StatusForbidden, "forbidden", "This account cannot run operator module actions.")
+		return storage.ModuleManagementAuthority{}, false
+	}
+	cookie, err := r.Cookie(a.cookie)
+	if err != nil {
+		failure(w, access.ErrCredentials)
+		return storage.ModuleManagementAuthority{}, false
+	}
+	authority, err := modules.ManagementSessionAuthority(a.siteID, p.UserID, cookie.Value)
 	if err != nil {
 		moduleManagementFailure(w, err)
 		return authority, false
@@ -58,7 +80,7 @@ func (a *API) managementAuthority(w http.ResponseWriter, r *http.Request, p acce
 }
 
 func (a *API) moduleManagement(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	authority, ok := a.managementAuthority(w, r, p)
+	authority, ok := a.managementAuthorityFor(w, r, p, r.PathValue("id"), true)
 	if !ok {
 		return
 	}
@@ -95,7 +117,7 @@ func (a *API) moduleManagement(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func (a *API) moduleAggregate(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	authority, ok := a.managementAuthority(w, r, p)
+	authority, ok := a.managementAuthorityFor(w, r, p, r.PathValue("aggregate"), false)
 	if !ok {
 		return
 	}

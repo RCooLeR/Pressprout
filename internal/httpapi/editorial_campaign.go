@@ -55,7 +55,7 @@ func (a *API) proposeEditorialCampaign(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	var proposal storage.CampaignProposal
-	if !decode(w, r, &proposal, 48<<10) {
+	if !decode(w, r, &proposal, 512<<10) {
 		return
 	}
 	result, err := a.store.ProposeCampaign(r.Context(), p.SiteID, a.hostID, p.UserID, proposal)
@@ -102,6 +102,43 @@ func (a *API) authorizeEditorialCampaign(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	result, err := a.store.AuthorizeCampaignReplacing(r.Context(), scope(p, access.Publish), a.hostID, p.UserID, id, consent.Replace)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (a *API) launchEditorialCampaign(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !campaignAccess(w, p, access.Publish) {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	result, err := a.store.LaunchCampaignNow(r.Context(), scope(p, access.Publish), a.hostID, p.UserID, id)
+	var conflict *storage.CampaignPathConflict
+	if errors.As(err, &conflict) {
+		problem(w, http.StatusConflict, "campaign-path-conflict", conflict.Error())
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (a *API) withdrawEditorialCampaign(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !campaignAccess(w, p, access.Publish) {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	result, err := a.store.WithdrawCampaign(r.Context(), scope(p, access.Publish), a.hostID, p.UserID, id)
 	if err != nil {
 		failure(w, err)
 		return

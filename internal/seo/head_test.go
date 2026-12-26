@@ -224,3 +224,23 @@ func TestSVGCoverStaysOutOfSocialCards(t *testing.T) {
 		t.Fatalf("site social image did not replace the SVG cover:\n%s", head)
 	}
 }
+
+func TestSEOOverrideImageTakesPrecedence(t *testing.T) {
+	page := Page{
+		Title:            "Guide",
+		Locale:           "en",
+		Canonical:        "https://example.test/en/guide",
+		FeaturedImageURL: "https://example.test/_media/featured/a/cover.jpg",
+		OverrideImageURL: "https://example.test/_media/featured/a/social-override.jpg",
+		SocialImageURL:   "https://example.test/_media/site/default.jpg",
+	}
+	fragment, err := Head(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := string(fragment)
+	if !strings.Contains(head, `property="og:image" content="`+page.OverrideImageURL+`"`) ||
+		!strings.Contains(head, `name="twitter:image" content="`+page.OverrideImageURL+`"`) {
+		t.Fatalf("expected override social image in og:image and twitter:image, got:\n%s", head)
+	}
+}

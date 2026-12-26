@@ -43,7 +43,7 @@ func (s *Store) ListOwnedAggregates(ctx context.Context, authority ModuleManagem
 		if err := s.requireManagementPackage(ctx, tx, binding.Owner, compiled); err != nil {
 			return empty, err
 		}
-		if err := s.lockModuleManagementGrant(ctx, tx, authority); err != nil {
+		if _, err := s.lockModuleCapabilityGrant(ctx, tx, authority, registry.ModuleAdminCapability(binding.Owner)); err != nil {
 			return empty, err
 		}
 		query := "SELECT record_id,version,private_data,public_data,purged FROM " + aggregateTable(binding, false) + " WHERE site_id=?"

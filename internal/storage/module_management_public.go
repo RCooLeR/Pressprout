@@ -61,7 +61,7 @@ func (s *Store) PrepareModuleManagement(ctx context.Context, authority ModuleMan
 		if err := s.requireManagementPackage(ctx, tx, prepared.binding.Owner, compiled); err != nil {
 			return PreparedModuleManagement{}, err
 		}
-		if err := s.lockModuleManagementGrant(ctx, tx, authority); err != nil {
+		if _, err := s.lockModuleCapabilityGrant(ctx, tx, authority, registry.ModuleAdminCapability(prepared.binding.Owner)); err != nil {
 			return PreparedModuleManagement{}, err
 		}
 		target := extension.AggregateBinding{Owner: prepared.binding.Owner, Spec: prepared.binding.Aggregate, Package: compiled}

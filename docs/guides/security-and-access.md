@@ -40,9 +40,33 @@ See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-a
 Configure `--authenticator-key-file` (base64 AES-256 key) on `pressprout serve` to enable authenticator-app 2FA and single-use recovery codes for every staff account.
 
 ### OpenID Connect Single Sign-On (`sso` module)
-Enable the `sso` module and supply `--oidc-config-file` (private JSON outside the repo). Pressprout enforces a strict **explicit linking** security model:
-- An external Identity Provider proves control of one exact `(issuer, subject)` pair — it **never** auto-links by email address and **never** grants roles dynamically.
+Enable the `sso` module and supply `--oidc-config-file` (private JSON outside the repo). By default, Pressprout enforces a strict **explicit linking** security model:
+- An external Identity Provider proves control of one exact `(issuer, subject)` pair — by default it **never** auto-links by email address and **never** grants roles dynamically.
 - An operator or the password-confirmed local account holder explicitly links the OIDC subject to a local Pressprout user.
+
+#### Optional Enterprise OIDC Group Mapping & Verified-Domain JIT Linking
+Organizations using enterprise IdPs (Okta, Microsoft Entra ID, Keycloak, Google Workspace) may opt in by adding a `group_mapping` block to the private `--oidc-config-file`:
+
+```json
+{
+  "issuer": "https://idp.example.org",
+  "client_id": "pressprout-desk",
+  "client_secret_file": "/etc/pressprout/oidc.secret",
+  "group_mapping": {
+    "groups_claim": "groups",
+    "group_roles": {
+      "cms-admins": "admin",
+      "cms-editors": "editor",
+      "cms-reviewers": "reviewer"
+    },
+    "auto_provision_domains": ["example.org"],
+    "default_role": "viewer"
+  }
+}
+```
+
+- **`group_roles`**: Maps exact upstream claim values from `groups_claim` (ID token or `UserInfo`) to Pressprout role IDs, syncing grants for linked accounts on sign-in while never removing the site's last administrator.
+- **`auto_provision_domains`**: Opt-in just-in-time (JIT) provisioning for accounts whose OIDC token asserts `email_verified: true` with an email address on an explicitly listed domain, creating a passwordless local account bound to `(issuer, subject)` with the resolved role(s) or `default_role`. When `group_mapping` is omitted, JIT provisioning and group sync stay completely disabled.
 
 ### Account Recovery
 - **Self-service email reset**: Configure `--account-recovery-key-file`, `--account-recovery-from`, and mail delivery on `serve` and `worker`.

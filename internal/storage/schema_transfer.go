@@ -382,6 +382,11 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 		field.Visibility = old.Visibility                       // Disclosure scope does not change the value contract.
 		field.FallbackDefaultLocale = old.FallbackDefaultLocale // Link resolution fallback does not change stored UUIDs.
 		field.TargetTypes = old.TargetTypes                     // Target type restrictions apply to new selections without invalidating retained revisions.
+		// Retiring a field relaxes required checks while preserving old revisions;
+		// unretiring is safe whenever the field imposes no unconditional requirement.
+		if field.Retired || (!field.Required && field.MinRows == 0 && field.LayoutMinRows == 0) || field.Conditions != "" {
+			field.Retired = old.Retired
+		}
 		if numericBoundsNarrow(old.MinValue, old.MaxValue, field.MinValue, field.MaxValue) {
 			id := field.ID
 			conflicts = append(conflicts, SchemaConflict{Code: "field_contract_changed", FieldID: &id})

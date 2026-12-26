@@ -132,6 +132,8 @@ func (s *Store) advanceInlineImagesGeneration(ctx context.Context, tx *sql.Tx, s
 
 // PublishedFeaturedRendition scopes access to one article on its current
 // canonical host. Knowing a source UUID or an old cover URL grants no access.
+// It also permits a published article's explicit seo.image_version_id override
+// when it has a raster public rendition.
 func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, article, version uuid.UUID) (FeaturedRendition, error) {
 	if site == uuid.Nil || host == uuid.Nil || article == uuid.Nil || version == uuid.Nil {
 		return FeaturedRendition{}, ErrInvalid
@@ -141,10 +143,27 @@ func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, arti
 		canonicalPublicationJoins+" "+featuredRenditionJoin+`
 		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND f.version_id=? AND p.visibility='public'`),
 		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
+	if err == nil {
+		return out, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return FeaturedRendition{}, err
+	}
+	var body []byte
+	err = s.db.QueryRowContext(ctx, s.bind(`SELECT a.body,f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
+		canonicalPublicationJoins+` JOIN public_featured_media f ON f.site_id=p.site_id AND f.version_id=?
+		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND p.visibility='public' AND f.media_type IN ('image/jpeg','image/webp')`),
+		s.id(version), s.id(site), s.id(host), s.id(article)).Scan(&body, &out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}
-	return out, err
+	if err != nil {
+		return FeaturedRendition{}, err
+	}
+	if content.ReadSEO(body).ImageVersionID != version {
+		return FeaturedRendition{}, ErrNotFound
+	}
+	return out, nil
 }
 
 // revisionCoverPrepared reports whether a revision's cover, when it has one, has

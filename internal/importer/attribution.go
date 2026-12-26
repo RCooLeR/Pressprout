@@ -83,6 +83,18 @@ func wordPressHistoricalDate(item sourceItem) (time.Time, wordPressSourceState) 
 	return date, wordPressSourceValid
 }
 
+func wordPressModifiedDate(item sourceItem) time.Time {
+	raw := strings.TrimSpace(item.ModifiedAt)
+	if raw == "" || raw == "0000-00-00 00:00:00" {
+		return time.Time{}
+	}
+	date, err := time.Parse(wordPressDateLayout, raw)
+	if err != nil || date.Year() < 1000 || date.Format(wordPressDateLayout) != raw {
+		return time.Time{}
+	}
+	return date.UTC()
+}
+
 type WordPressAttributionInventory struct {
 	CreatorsPresent        int `json:"creators_present"`
 	CreatorsMissing        int `json:"creators_missing"`

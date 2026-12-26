@@ -380,6 +380,93 @@ func (s *Store) auditNavigationMenu(ctx context.Context, tx *sql.Tx, key []any, 
 	return err
 }
 
+// NavigationMenuHistoryEntry is one saved snapshot recorded in navigation_menu_audit.
+type NavigationMenuHistoryEntry struct {
+	Version   int64             `json:"version"`
+	ActorID   uuid.UUID         `json:"actor_id"`
+	CreatedAt time.Time         `json:"created_at"`
+	Entries   []NavigationEntry `json:"entries"`
+}
+
+// ListNavigationMenuHistoryInGarden returns saved versions of a menu in reverse
+// chronological order from navigation_menu_audit.
+func (s *Store) ListNavigationMenuHistoryInGarden(ctx context.Context, site, gardenID uuid.UUID, locale, key string, limit int) ([]NavigationMenuHistoryEntry, error) {
+	locale, err := navigationIdentity(site, locale, key)
+	if err != nil {
+		return nil, err
+	}
+	if limit <= 0 {
+		limit = 20
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	gardenSlot, err := s.taxonomyGardenSlot(ctx, s.db, site, gardenID, gardenID != uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT version,actor_id,definition,created_at
+		FROM navigation_menu_audit
+		WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?
+		ORDER BY version DESC LIMIT ?`), s.id(site), s.id(gardenSlot), locale, key, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []NavigationMenuHistoryEntry{}
+	for rows.Next() {
+		var entry NavigationMenuHistoryEntry
+		var raw []byte
+		if err := rows.Scan(&entry.Version, &entry.ActorID, &raw, &entry.CreatedAt); err != nil {
+			return nil, err
+		}
+		entry.CreatedAt = entry.CreatedAt.UTC()
+		if len(raw) > 0 {
+			if err := json.Unmarshal(raw, &entry.Entries); err != nil {
+				return nil, err
+			}
+		}
+		if entry.Entries == nil {
+			entry.Entries = []NavigationEntry{}
+		}
+		out = append(out, entry)
+	}
+	return out, rows.Err()
+}
+
+// RestoreNavigationMenuVersionInGarden loads a historical snapshot from
+// navigation_menu_audit and saves it as a new menu version (preserving append-only history).
+func (s *Store) RestoreNavigationMenuVersionInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, locale, key string, expectedVersion, targetVersion int64) (NavigationMenu, error) {
+	locale, err := navigationIdentity(site, locale, key)
+	if err != nil || actor == uuid.Nil || expectedVersion < 0 || targetVersion < 1 {
+		return NavigationMenu{}, ErrInvalid
+	}
+	gardenSlot, err := s.taxonomyGardenSlot(ctx, s.db, site, gardenID, gardenID != uuid.Nil)
+	if err != nil {
+		return NavigationMenu{}, err
+	}
+	var raw []byte
+	err = s.db.QueryRowContext(ctx, s.bind(`SELECT definition FROM navigation_menu_audit
+		WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=? AND version=?`),
+		s.id(site), s.id(gardenSlot), locale, key, targetVersion).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return NavigationMenu{}, ErrNotFound
+	}
+	if err != nil {
+		return NavigationMenu{}, err
+	}
+	var entries []NavigationEntry
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &entries); err != nil {
+			return NavigationMenu{}, err
+		}
+	}
+	if entries == nil {
+		entries = []NavigationEntry{}
+	}
+	return s.SaveNavigationMenuWithOptionsInGarden(ctx, site, gardenID, actor, locale, key, expectedVersion, nil, nil, entries)
+}
+
 func (s *Store) replaceNavigationTargets(ctx context.Context, tx *sql.Tx, key []any, targets []uuid.UUID, table, column string) error {
 	if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM "+table+" WHERE site_id=? AND garden_id=? AND locale=? AND menu_key=?"), key...); err != nil {
 		return err

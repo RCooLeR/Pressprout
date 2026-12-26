@@ -625,6 +625,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return nil, err
 		}
 		if !state.Enabled || state.Fingerprint != protocol.Fingerprint() {
+			if epoch, rErr := store.RuntimeEpoch(ctx); rErr == nil && epoch != uuid.Nil && !state.Enabled {
+				return nil, errors.New("remote MCP and connected agents were disabled by database restore; re-enable Remote MCP explicitly with 'pressprout remote-mcp configure' before starting with --remote-mcp-config")
+			}
 			return nil, errors.New("remote MCP configuration must be explicitly activated and match this process")
 		}
 		remote, err = remotemcp.New(store, siteID, protocol, state.Generation, adminOrigin.String(), hostID)
@@ -649,6 +652,14 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 				if rm, nErr := remotemcp.New(store, siteID, protocol, state.Generation, adminOrigin.String(), hostID); nErr == nil {
 					rm.Clients, rm.PrivateFilesDir, rm.ImageGeneration = resolver, c.privateFiles, c.imageGeneration
 					remote = rm
+				}
+			} else if sErr == nil && !state.Enabled {
+				if epoch, rErr := store.RuntimeEpoch(ctx); rErr == nil && epoch != uuid.Nil {
+					msg := "Remote MCP and previously connected agents are disabled after database restore; re-enable Remote MCP explicitly and reconnect agents when ready."
+					fmt.Fprintln(os.Stderr, "pressprout warning:", msg)
+					if c.logs != nil {
+						c.logs.Record(diagnostics.LogEntry{Level: "warn", Source: "remote_mcp", Message: msg})
+					}
 				}
 			}
 		}

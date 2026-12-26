@@ -16,6 +16,7 @@ import (
 // SEO contains localized metadata overrides within a native revision.
 type SEO struct {
 	CanonicalContentID uuid.UUID `json:"canonical_content_id,omitzero"`
+	ImageVersionID     uuid.UUID `json:"image_version_id,omitzero"`
 	Title              string    `json:"title,omitempty"`
 	Description        string    `json:"description,omitempty"`
 	SocialTitle        string    `json:"social_title,omitempty"`
@@ -59,6 +60,7 @@ func ReadSEO(raw json.RawMessage) SEO {
 	value, err := parseSEO(fields.SEO)
 	if err != nil {
 		value.CanonicalContentID = uuid.Nil
+		value.ImageVersionID = uuid.Nil
 		value.Title, value.Description = "", ""
 		value.SocialTitle, value.SocialDescription = "", ""
 		value.TwitterTitle, value.TwitterDescription = "", ""
@@ -93,6 +95,19 @@ func parseSEO(raw json.RawMessage) (SEO, error) {
 			result.CanonicalContentID = id
 		}
 		delete(fields, "canonical_content_id")
+	}
+	if value, found := fields["image_version_id"]; found {
+		var rawID string
+		id := uuid.Nil
+		if json.Unmarshal(value, &rawID) == nil {
+			id, _ = uuid.Parse(rawID)
+		}
+		if id == uuid.Nil || id.String() != rawID {
+			invalid("image_version_id", "a media version UUID")
+		} else {
+			result.ImageVersionID = id
+		}
+		delete(fields, "image_version_id")
 	}
 	// Keep checking after the first error so historical revisions can still
 	// retain every well-formed restriction in the same metadata object.

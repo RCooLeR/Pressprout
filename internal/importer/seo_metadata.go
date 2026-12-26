@@ -31,6 +31,10 @@ type seoSourceValue struct {
 }
 
 func convertWordPressSEO(provider, locale string, item sourceItem) seoConversion {
+	return convertWordPressSEOWithAttachments(provider, locale, item, nil)
+}
+
+func convertWordPressSEOWithAttachments(provider, locale string, item sourceItem, attachments map[string]verifiedAttachment) seoConversion {
 	prefix := ""
 	switch provider {
 	case "yoast":
@@ -152,6 +156,31 @@ func convertWordPressSEO(provider, locale string, item sourceItem) seoConversion
 			take("meta-robots-adv", true), take("meta-robots", true))
 	} else {
 		out.rankMathRobots(take("robots", true), take("advanced_robots", true))
+	}
+	if len(attachments) > 0 {
+		idKeys := [2]string{"opengraph-image-id", "twitter-image-id"}
+		urlKeys := [2]string{"opengraph-image", "twitter-image"}
+		if provider == "rank-math" {
+			idKeys = [2]string{"facebook_image_id", "twitter_image_id"}
+			urlKeys = [2]string{"facebook_image", "twitter_image"}
+		}
+		for idx, idKey := range idKeys {
+			entry, exists := raw[idKey]
+			if !exists || entry.count != 1 {
+				continue
+			}
+			val := strings.TrimSpace(entry.value)
+			if val == "" || val == "0" || !attachmentID(val) {
+				continue
+			}
+			if att, ok := attachments[val]; ok && att.image {
+				out.Metadata.ImageVersionID = att.version
+				out.Converted++
+				delete(raw, idKey)
+				delete(raw, urlKeys[idx])
+				break
+			}
+		}
 	}
 
 	for key, entry := range raw {

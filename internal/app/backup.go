@@ -208,7 +208,7 @@ func restoreCommand(output io.Writer) *cli.Command {
 				if err != nil {
 					return err
 				}
-				_, err = fmt.Fprintf(output, "Restored installation ready. Cache epoch %s.\nPrivate files: %s\nThemes: %s\n", epoch, filepath.Join(assets, backup.PrivateDirectory), filepath.Join(assets, backup.ThemesDirectory))
+				_, err = fmt.Fprintf(output, "Restored installation ready. Cache epoch %s.\nPrivate files: %s\nThemes: %s\nNote: Remote MCP and all previously connected agents remain disabled after restore; re-enable Remote MCP and reconnect agents after verifying the restored site.\n", epoch, filepath.Join(assets, backup.PrivateDirectory), filepath.Join(assets, backup.ThemesDirectory))
 				return err
 			},
 		}},
@@ -294,7 +294,7 @@ func restoreBundle(ctx context.Context, c *cli.Command, output io.Writer) error 
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(output, "Restored site %s is in maintenance. Inspect held mail with mail list --state unknown, reconcile pending deliveries, then run restore finish. Start the server and review held background jobs and paused schedules in Tools > Queue and unfinished image requests in Media.\n", bundle.SiteID)
+	_, err = fmt.Fprintf(output, "Restored site %s is in maintenance. Inspect held mail with mail list --state unknown, reconcile pending deliveries, then run restore finish. Start the server and review held background jobs and paused schedules in Tools > Queue and unfinished image requests in Media. Remote MCP and all connected agents were disabled by the restore and must be re-enabled explicitly.\n", bundle.SiteID)
 	return err
 }
 

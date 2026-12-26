@@ -89,6 +89,9 @@ type FieldDefinition struct {
 	ChoiceList        bool            `json:"choice_list,omitempty"`
 	// Instructions are help text shown under the field in the editor (ACF "Instructions").
 	Instructions string `json:"instructions,omitempty"`
+	// Retired hides the field from new forms and AI summaries and waives required
+	// checks while preserving historical revision values.
+	Retired bool `json:"retired,omitempty"`
 	// Group names the content type field group a top-level field appears in.
 	Group string `json:"group,omitempty"`
 	// Presentation is how the desk draws the field; see FieldPresentation.
@@ -206,7 +209,7 @@ func emptyRequiredText(f FieldDefinition, v FieldValue) bool {
 
 func hasRequiredTextField(fields []FieldDefinition) bool {
 	for _, f := range fields {
-		if f.Required && f.Kind == "text" && f.Choices == "" {
+		if !f.Retired && f.Required && f.Kind == "text" && f.Choices == "" {
 			return true
 		}
 	}
@@ -643,7 +646,7 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 	children := make(map[uuid.UUID][]FieldValue, len(values))
 	required := make(map[uuid.UUID][]FieldDefinition, len(fields))
 	for _, f := range fields {
-		if f.Required || f.MinRows > 0 {
+		if !f.Retired && (f.Required || f.MinRows > 0) {
 			required[f.ParentID] = append(required[f.ParentID], f)
 		}
 	}
@@ -685,6 +688,9 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 			}
 		}
 		for _, quota := range schema.layoutMinima[field] {
+			if quota.list.Retired {
+				continue
+			}
 			if !quota.list.Required && quota.list.MinRows == 0 && rowCounts[fieldOccurrence{parent, quota.list.ID}] == 0 {
 				continue
 			}

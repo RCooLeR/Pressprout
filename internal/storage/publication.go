@@ -34,6 +34,8 @@ type PublishInput struct {
 	// PublishedAt optionally sets the original publication date of an article first published
 	// elsewhere. Without it a public article keeps its first date and a new one gets the current time.
 	PublishedAt time.Time `json:"published_at,omitzero"`
+	// UpdatedAt optionally preserves the source last-modified timestamp during imports.
+	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
 type PublishedItem struct {
@@ -352,6 +354,14 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	}
 	if in.Visibility == "public" {
 		t.originalPublishedAt = sql.NullTime{Time: item.PublishedAt, Valid: true}
+	}
+	if t.wordpressImport && !in.UpdatedAt.IsZero() {
+		if mod, valid := archiveInstant(in.UpdatedAt); valid && !mod.After(operationTime) {
+			if mod.Before(item.PublishedAt) {
+				mod = item.PublishedAt
+			}
+			item.UpdatedAt = mod
+		}
 	}
 	var values []FieldValue
 	if loadFields {

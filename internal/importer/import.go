@@ -595,7 +595,7 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 		lists = new(listConversion)
 	}
 	locale := destinationLocale(destination, override)
-	seo := convertWordPressSEO(opts.SEOProvider, locale, item)
+	seo := convertWordPressSEOWithAttachments(opts.SEOProvider, locale, item, run.attachments)
 	var metadata *content.SEO
 	if seo.Metadata != (content.SEO{}) {
 		metadata = &seo.Metadata
@@ -734,7 +734,7 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 		report.Attribution.HistoricalDatesRequested++
 	}
 	return &storage.WordPressImportInput{SourceKey: mapping.SourceKey, ExternalID: id, GroupKey: override.Group,
-		Fingerprint: fingerprint, Draft: draft, PublishPath: path, HostID: hostID, PostTargets: targets,
+		Fingerprint: fingerprint, Draft: draft, PublishPath: path, HostID: hostID, ModifiedAt: wordPressModifiedDate(item), PostTargets: targets,
 		TermTargets: termTargets, FeaturedImages: opts.FeaturedImages, ConvertLists: opts.ConvertLists, ListsIncomplete: unconvertedLists > 0,
 		SEOProvider: opts.SEOProvider, SEOFocus: seo.Focus, Attribution: attribution}, nil
 }

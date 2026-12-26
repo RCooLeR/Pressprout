@@ -421,6 +421,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/editorial-campaigns/{id}", api.auth(api.editorialCampaign))
 	api.mux.HandleFunc("GET /api/v1/editorial-campaigns/article/{id}", api.auth(api.campaignArticle))
 	api.mux.HandleFunc("POST /api/v1/editorial-campaigns/{id}/authorize", api.auth(api.authorizeEditorialCampaign))
+	api.mux.HandleFunc("POST /api/v1/editorial-campaigns/{id}/launch", api.auth(api.launchEditorialCampaign))
+	api.mux.HandleFunc("POST /api/v1/editorial-campaigns/{id}/withdraw", api.auth(api.withdrawEditorialCampaign))
 	api.mux.HandleFunc("POST /api/v1/content", api.auth(api.create))
 	api.mux.HandleFunc("POST /api/v1/content-packages/export", api.auth(api.exportContentPackage))
 	api.mux.HandleFunc("POST /api/v1/content-packages/preview", api.auth(api.contentPromotion))
@@ -530,6 +532,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("PUT /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("DELETE /api/v1/navigation/{locale}/{key}", api.auth(api.deleteNavigation))
+	api.mux.HandleFunc("GET /api/v1/navigation/{locale}/{key}/history", api.auth(api.listNavigationHistory))
+	api.mux.HandleFunc("POST /api/v1/navigation/{locale}/{key}/history/{version}/restore", api.auth(api.restoreNavigationVersion))
 	api.mux.HandleFunc("GET /api/v1/navigation-locations/{locale}", api.auth(api.navigationLocations))
 	api.mux.HandleFunc("PUT /api/v1/navigation-locations/{locale}", api.auth(api.navigationLocations))
 	api.mux.HandleFunc("GET /api/v1/page-tree", api.auth(api.pageTree))
@@ -991,6 +995,12 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	if a.remoteMCP != nil && modules.On(builtinmodules.Agents) {
 		info["remote_mcp"] = true
+	} else if settings && modules.On(builtinmodules.Agents) {
+		if epoch, eErr := a.store.RuntimeEpoch(r.Context()); eErr == nil && epoch != uuid.Nil {
+			if cfg, cErr := a.store.ReadRemoteMCPConfig(r.Context(), a.siteID); cErr == nil && !cfg.Enabled {
+				info["remote_mcp_disabled_by_restore"] = true
+			}
+		}
 	}
 	if modules.On(builtinmodules.Collaboration) && p.Access.Anywhere(access.ReadDraft) {
 		// Article editors join presence and follow the live editing channel.

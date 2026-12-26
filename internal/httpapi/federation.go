@@ -47,6 +47,11 @@ type directSocialFederation interface {
 	DirectProvider() string
 }
 
+type claimsFederation interface {
+	ExchangeClaims(context.Context, string, federation.Attempt) (federation.ClaimsIdentity, error)
+	GroupMapping() federation.GroupMappingConfig
+}
+
 func (a *API) federationStatus(w http.ResponseWriter, _ *http.Request) {
 	_, passive := a.federation.(passiveFederation)
 	status := struct {
@@ -293,11 +298,42 @@ func (a *API) finishFederation(w http.ResponseWriter, r *http.Request) {
 		denied()
 		return
 	}
-	identity, err := a.federation.Exchange(r.Context(), q.Get("code"), attempt.Attempt)
-	if err != nil || identity.Issuer != a.federation.Issuer() {
-		denied()
-		return
+	var identity federation.Identity
+	var claimsID *federation.ClaimsIdentity
+	if cf, ok := a.federation.(claimsFederation); ok && attempt.Link == nil {
+		exchanged, exErr := cf.ExchangeClaims(r.Context(), q.Get("code"), attempt.Attempt)
+		if exErr != nil || exchanged.Issuer != a.federation.Issuer() {
+			denied()
+			return
+		}
+		identity = exchanged.Identity
+		claimsID = &exchanged
+		mapping := cf.GroupMapping()
+		roles := mapping.ResolveRoles(exchanged.Groups)
+		allowCreate := mapping.DomainAllowed(exchanged.Email, exchanged.EmailVerified)
+		if len(roles) > 0 {
+			_, _, syncErr := a.store.SyncFederatedAccount(r.Context(), storage.FederatedProvisionInput{
+				SiteID:      a.siteID,
+				Issuer:      exchanged.Issuer,
+				Subject:     exchanged.Subject,
+				Email:       exchanged.Email,
+				Roles:       roles,
+				AllowCreate: allowCreate,
+			})
+			if syncErr != nil && !errors.Is(syncErr, storage.ErrNotFound) {
+				denied()
+				return
+			}
+		}
+	} else {
+		var exErr error
+		identity, exErr = a.federation.Exchange(r.Context(), q.Get("code"), attempt.Attempt)
+		if exErr != nil || identity.Issuer != a.federation.Issuer() {
+			denied()
+			return
+		}
 	}
+	_ = claimsID
 	if attempt.Link != nil {
 		a.finishFederationLink(w, r, *attempt.Link, attempt.Previous, identity)
 		return

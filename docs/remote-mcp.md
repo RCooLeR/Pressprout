@@ -89,6 +89,17 @@ generation and immediately invalidates the old generation. The separate
 `--remote-mcp-allow-loopback-http` serve flag and `--allow-loopback-http` configure flag permit an
 HTTP loopback desk origin for local development; do not use them for remote deployments.
 
+### Re-enabling agents after a database restore
+
+`pressprout restore` intentionally disables Remote MCP (`enabled = false`), revokes all existing
+agent OAuth connections, and disarms personal integration keys so clients connected to a source
+environment cannot replay writes against a restored copy. When starting a restored installation:
+
+1. Check the current generation: `pressprout remote-mcp status --site-id <site-uuid>`
+2. Explicitly activate Remote MCP for the restored epoch:
+   `pressprout remote-mcp configure --site-id <site-uuid> --expected-generation <generation> --config-file <path>`
+3. Restart `pressprout serve` and have users reconnect their AI clients in **Settings › Agents**.
+
 ## Tool discovery
 
 Connect to `/mcp` for the full tool list. To focus on one workflow without configuring

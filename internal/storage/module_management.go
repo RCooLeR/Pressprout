@@ -68,12 +68,17 @@ func (s *Store) managementRegistry() (*extension.Registry, error) {
 }
 
 func (s *Store) lockModuleManagementGrant(ctx context.Context, tx *sql.Tx, in ModuleManagementAuthority) error {
+	_, err := s.lockModuleCapabilityGrant(ctx, tx, in, string(CapSettings))
+	return err
+}
+
+func (s *Store) lockModuleCapabilityGrant(ctx context.Context, tx *sql.Tx, in ModuleManagementAuthority, requiredCap string) (UserGrant, error) {
 	if in.SiteID == uuid.Nil || in.ActorID == uuid.Nil {
-		return ErrInvalid
+		return UserGrant{}, ErrInvalid
 	}
 	conditioned := in.ExpectedGeneration != 0 || in.ExpectedSiteID != uuid.Nil || in.ExpectedActorID != uuid.Nil
 	if conditioned && (in.ExpectedGeneration < 1 || in.ExpectedSiteID != in.SiteID || in.ExpectedActorID != in.ActorID) {
-		return ErrConflict
+		return UserGrant{}, ErrConflict
 	}
 	var grant UserGrant
 	var err error
@@ -82,10 +87,26 @@ func (s *Store) lockModuleManagementGrant(ctx context.Context, tx *sql.Tx, in Mo
 	} else {
 		grant, err = s.lockSiteUserGrant(ctx, tx, in.SiteID, in.ActorID)
 	}
-	if errors.Is(err, ErrNotFound) || err == nil && !grant.Access().Site(CapSettings) {
-		return ErrModuleManagementForbidden
+	if errors.Is(err, ErrNotFound) {
+		return UserGrant{}, ErrModuleManagementForbidden
 	}
-	return err
+	if err != nil {
+		return UserGrant{}, err
+	}
+	if requiredCap == "" {
+		return grant, nil
+	}
+	capReq := Capability(requiredCap)
+	if capReq == CapSettings {
+		if !grant.Access().Site(CapSettings) {
+			return UserGrant{}, ErrModuleManagementForbidden
+		}
+		return grant, nil
+	}
+	if !grant.Access().Site(CapSettings) && !grant.Access().Anywhere(capReq) {
+		return UserGrant{}, ErrModuleManagementForbidden
+	}
+	return grant, nil
 }
 
 func aggregateTable(binding extension.AggregateBinding, receipts bool) string {
@@ -178,7 +199,7 @@ func (s *Store) ReadOwnedAggregate(ctx context.Context, authority ModuleManageme
 		if err := s.requireManagementPackage(ctx, tx, binding.Owner, compiled); err != nil {
 			return extension.AggregateSnapshot{}, err
 		}
-		if err := s.lockModuleManagementGrant(ctx, tx, authority); err != nil {
+		if _, err := s.lockModuleCapabilityGrant(ctx, tx, authority, r.ModuleAdminCapability(binding.Owner)); err != nil {
 			return extension.AggregateSnapshot{}, err
 		}
 		record, purged, err := s.readOwnedAggregate(ctx, tx, binding, authority.SiteID, id, false)
@@ -283,7 +304,7 @@ func (s *Store) prepareModuleManagement(ctx context.Context, authority ModuleMan
 			digest := *authority.SessionDigest
 			prepared.authority.SessionDigest = &digest
 		}
-		if err := s.lockModuleManagementGrant(ctx, tx, authority); err != nil {
+		if _, err := s.lockModuleCapabilityGrant(ctx, tx, authority, r.ModuleAdminCapability(binding.Owner)); err != nil {
 			return prepared, err
 		}
 		aggregate := extension.AggregateBinding{Owner: binding.Owner, Spec: binding.Aggregate}
@@ -359,7 +380,7 @@ func (s *Store) CommitModuleManagement(ctx context.Context, prepared PreparedMod
 				return zero, err
 			}
 			authority, in := prepared.authority, prepared.request
-			if err := s.lockModuleManagementGrant(ctx, tx, authority); err != nil {
+			if _, err := s.lockModuleCapabilityGrant(ctx, tx, authority, registry.ModuleAdminCapability(prepared.binding.Owner)); err != nil {
 				return zero, err
 			}
 			aggregate := extension.AggregateBinding{Owner: prepared.binding.Owner, Spec: prepared.binding.Aggregate}
