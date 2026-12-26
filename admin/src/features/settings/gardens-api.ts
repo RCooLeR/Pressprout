@@ -148,3 +148,28 @@ export const previewGardenMove = (targetGardenID: string, input: GardenMoveReque
 
 export const moveContentToGarden = (targetGardenID: string, input: GardenMoveRequest) =>
   api<GardenMoveResult>(`/gardens/${encodeURIComponent(targetGardenID)}/move`, "POST", input);
+
+export interface CopyGardenInput {
+  parent_garden_id?: string;
+  key: string;
+  name: string;
+  address: string;
+  segments_before_language: number;
+  publish_copies?: boolean;
+}
+
+export interface CopyGardenResult {
+  garden: GardenDetail;
+  articles_copied: number;
+  articles_published: number;
+  terms_copied: number;
+  media_files_copied: number;
+  menus_copied: number;
+  page_tree_nodes_copied: number;
+  site_sections_copied: number;
+  options_copied: number;
+  archives_copied: number;
+}
+
+export const copyGarden = (sourceGardenID: string, input: CopyGardenInput) =>
+  api<CopyGardenResult>(`/gardens/${encodeURIComponent(sourceGardenID)}/copy`, "POST", input);

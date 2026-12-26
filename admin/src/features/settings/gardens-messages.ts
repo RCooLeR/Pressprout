@@ -89,4 +89,10 @@ export const gardensMessages = defineMessages("features/settings/gardens", [
   "None",
   "Empty look settings inherit from the parent garden or the active theme.",
   "Viewing site sections for garden: {name}",
+  "Copy",
+  "Copy garden",
+  "Copy from {name}",
+  "Publish copied articles that were published in the source garden",
+  "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
+  "Garden copied ({articles} articles, {menus} menus).",
 ]);
