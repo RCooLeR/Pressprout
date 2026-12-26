@@ -106,6 +106,10 @@ func normalizePath(raw string) (string, error) {
 	return path, nil
 }
 
+func (t transition) target() Target {
+	return TargetFor(t.gardenID, t.locale, t.typeID, t.ownerID)
+}
+
 func (s *Store) lockPublication(ctx context.Context, tx *sql.Tx, change PublicationChange) (transition, error) {
 	t, err := s.lockPublicationVersion(ctx, tx, change, false)
 	if err == nil && t.trashed {

@@ -13,7 +13,11 @@ import (
 // desk's Redirects tool. Changing one still goes through the article's own
 // redirect endpoint, with the version each item carries.
 func (a *API) siteRedirects(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.SEO, storage.Place{}) {
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.SEO, a.gardenPlace(hostID)) {
 		problem(w, http.StatusForbidden, "forbidden", "The site's redirects require a site-wide operator grant.")
 		return
 	}
@@ -23,12 +27,12 @@ func (a *API) siteRedirects(w http.ResponseWriter, r *http.Request, p access.Pri
 // patternRedirects manages the host's prefix (wildcard) redirects, as the
 // `pattern-redirects` command does. The public server applies them after exact routes.
 func (a *API) patternRedirects(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.SEO, storage.Place{}) {
-		problem(w, http.StatusForbidden, "forbidden", "Prefix redirects require a site-wide operator grant.")
-		return
-	}
 	hostID, ok := a.resolveGardenHost(w, r)
 	if !ok {
+		return
+	}
+	if !p.Access.Place(access.SEO, a.gardenPlace(hostID)) {
+		problem(w, http.StatusForbidden, "forbidden", "Prefix redirects require a site-wide operator grant.")
 		return
 	}
 	ctx := r.Context()
@@ -94,12 +98,12 @@ func patternRedirectFailure(w http.ResponseWriter, err error) bool {
 // externalRedirects manages exact, prefix-rest (/*), and #fragment redirects
 // to https:// external URLs or site-relative destinations.
 func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.SEO, storage.Place{}) {
-		problem(w, http.StatusForbidden, "forbidden", "External redirects require a site-wide operator grant.")
-		return
-	}
 	hostID, ok := a.resolveGardenHost(w, r)
 	if !ok {
+		return
+	}
+	if !p.Access.Place(access.SEO, a.gardenPlace(hostID)) {
+		problem(w, http.StatusForbidden, "forbidden", "External redirects require a site-wide operator grant.")
 		return
 	}
 	ctx := r.Context()
@@ -169,7 +173,11 @@ func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access
 }
 
 func (a *API) externalRedirectHistory(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.SEO, storage.Place{}) {
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.SEO, a.gardenPlace(hostID)) {
 		problem(w, http.StatusForbidden, "forbidden", "External redirect history requires a site-wide operator grant.")
 		return
 	}
@@ -183,10 +191,6 @@ func (a *API) externalRedirectHistory(w http.ResponseWriter, r *http.Request, p 
 			return
 		}
 		limit = n
-	}
-	hostID, ok := a.resolveGardenHost(w, r)
-	if !ok {
-		return
 	}
 	items, err := a.store.ListExternalRedirectHistory(r.Context(), a.siteID, hostID, source, limit)
 	if externalRedirectFailure(w, err) {

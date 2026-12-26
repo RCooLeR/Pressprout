@@ -66,7 +66,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Use a valid BCP 47 language tag."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.Access.Site(storage.CapSettings) && !live.Access.Item(storage.CapContent, storage.Target{Locale: locale})) {
+			if err != nil || (!live.Access.Site(storage.CapSettings) && !live.Access.CoversLocale(storage.CapContent, locale)) {
 				return toolFailure("Reading this writing guide requires content access for that locale or a site-wide settings grant."), nil
 			}
 			guide, err := s.Store.EditorialWritingGuide(ctx, s.Site, locale)
@@ -212,7 +212,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Article quality findings are unavailable."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || (live.Locale != "" && live.Locale != status.Locale) {
+			if err != nil || !live.Access.Item(storage.CapReadDraft, storage.TargetOf(status)) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			limit := in.Limit
@@ -292,7 +292,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Checking article quality requires the content capability."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || !live.Access.Item(storage.CapContent, storage.Target{Locale: status.Locale}) {
+			if err != nil || !live.Access.Item(storage.CapContent, storage.TargetOf(status)) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			draft, err := s.Store.QualityDraft(ctx, storage.EditorialScope{SiteID: s.Site, Reach: storage.LocaleReach(status.Locale), Locale: status.Locale}, status.ContentID, status.DraftRevision)
@@ -357,7 +357,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Updating quality policy requires the content capability."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || !live.Access.Item(storage.CapContent, storage.Target{Locale: status.Locale}) {
+			if err != nil || !live.Access.Item(storage.CapContent, storage.TargetOf(status)) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			var due *time.Time
@@ -443,7 +443,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				if err != nil {
 					return toolFailure("Invalid locale."), nil
 				}
-				if !live.Access.Item(storage.CapReadDraft, storage.Target{Locale: loc}) {
+				if !live.Access.CoversLocale(storage.CapReadDraft, loc) {
 					return toolFailure("This connection cannot read drafts in that locale."), nil
 				}
 				sc.Locale = loc

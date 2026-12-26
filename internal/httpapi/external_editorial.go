@@ -109,7 +109,7 @@ func (a *API) externalEditorialBinding(w http.ResponseWriter, r *http.Request, p
 	if !ok {
 		return storage.EditorialMCPBinding{}, false
 	}
-	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) {
+	if !p.Access.Item(access.Content, storage.TargetOf(status)) {
 		problem(w, 403, "forbidden", "Draft editing access is required.")
 		return storage.EditorialMCPBinding{}, false
 	}
@@ -157,7 +157,7 @@ func (a *API) externalEditorialDesk(w http.ResponseWriter, r *http.Request, p ac
 			return
 		}
 		if scope.ShareArtwork {
-			if !p.Access.Place(access.Media, storage.Place{}) {
+			if !p.Access.Place(access.Media, storage.WholeSite) {
 				imageJobFailure(w, storage.ErrImageJobForbidden)
 				return
 			}

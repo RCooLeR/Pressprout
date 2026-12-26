@@ -979,7 +979,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		}
 	}
 	if a.providerAnalytics != nil && (modules.On(builtinmodules.Consent) || modules.On(builtinmodules.Analytics)) &&
-		(settings || p.Access.Place(access.Analytics, storage.Place{})) {
+		(settings || p.Access.Place(access.Analytics, storage.WholeSite)) {
 		if linked := a.providerAnalytics.LinkedProviders(r.Context(), a.siteID); len(linked) > 0 {
 			info["analytics_providers"] = linked
 		}
@@ -1021,7 +1021,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	if assistant && a.canComposeAnywhere(p) {
 		info["ai_composition"] = true
 	}
-	if a.imageGeneration != nil && modules.On(builtinmodules.ImageGeneration) && p.Access.Place(access.Media, storage.Place{}) {
+	if a.imageGeneration != nil && modules.On(builtinmodules.ImageGeneration) && p.Access.Place(access.Media, storage.WholeSite) {
 		info["ai_image_generation"] = true
 	}
 	writeJSON(w, 200, info)
@@ -1035,15 +1035,16 @@ func sessionCapabilities(p access.Principal) []string {
 		access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true,
 		access.View: true, access.OwnContent: true, access.Review: true, access.Trash: true,
 	}
-	place := map[access.Capability]bool{access.Menus: true, access.Media: true, access.Analytics: true}
+	gardenPlace := map[access.Capability]bool{access.Menus: true, access.Media: true}
 	usable := []string{}
 	for _, name := range storage.CapabilityNames() {
 		capability := access.Capability(name)
 		switch {
 		case editorial[capability] && p.Access.Anywhere(capability):
 		case (capability == access.Forms || capability == access.Agents || capability == access.AdminBar) && p.Access.Anywhere(capability):
-		case place[capability] && p.Access.Place(capability, storage.Place{}):
-		case !editorial[capability] && capability != access.Forms && capability != access.Agents && capability != access.AdminBar && !place[capability] && p.Access.Site(capability):
+		case gardenPlace[capability] && p.Access.AnyPlace(capability):
+		case capability == access.Analytics && p.Access.Place(capability, storage.WholeSite):
+		case !editorial[capability] && capability != access.Forms && capability != access.Agents && capability != access.AdminBar && !gardenPlace[capability] && capability != access.Analytics && p.Access.Site(capability):
 		default:
 			continue
 		}

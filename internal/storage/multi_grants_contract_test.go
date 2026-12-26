@@ -204,7 +204,7 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 			// ContentLibrary & EditorialList (CapReadDraft)
 			var wantRead []uuid.UUID
 			for _, a := range articles {
-				if acc.Item(CapReadDraft, Target{GardenID: a.gardenID, Locale: a.locale, TypeID: a.typeID, OwnerID: a.ownerID}) {
+				if acc.Item(CapReadDraft, TargetFor(a.gardenID, a.locale, a.typeID, a.ownerID)) {
 					wantRead = append(wantRead, a.id)
 				}
 			}
@@ -238,7 +238,7 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 			// EditorialSEODrafts (CapSEO)
 			var wantSEO []uuid.UUID
 			for _, a := range articles {
-				if acc.Item(CapSEO, Target{GardenID: a.gardenID, Locale: a.locale, TypeID: a.typeID, OwnerID: a.ownerID}) {
+				if acc.Item(CapSEO, TargetFor(a.gardenID, a.locale, a.typeID, a.ownerID)) {
 					wantSEO = append(wantSEO, a.id)
 				}
 			}
@@ -257,7 +257,7 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 
 		// Form 3 (SQL User-Finder): check ListSiteUsersForArticle, PreviewTarget, EditorialReviewers, ContentQualityAssignees.
 		for _, a := range articles {
-			target := Target{GardenID: a.gardenID, Locale: a.locale, TypeID: a.typeID, OwnerID: a.ownerID}
+			target := TargetFor(a.gardenID, a.locale, a.typeID, a.ownerID)
 			checks := []struct {
 				name         string
 				cap          Capability
@@ -344,14 +344,14 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 		// Spot-check key invariants directly:
 		multiAcc := loaded[multiID].Access()
 		// Parent-garden inheritance: Products grant covers Products/API ja post & page!
-		if !multiAcc.Item(CapContent, Target{GardenID: productsAPI.GardenID, Locale: "ja", TypeID: postType}) {
+		if !multiAcc.Item(CapContent, TargetFor(productsAPI.GardenID, "ja", postType, uuid.Nil)) {
 			t.Fatalf("[%s %s] multi should inherit Products/API from Products grant", engine, phase)
 		}
 		// Non-mixing: Products/ko/post and Support/ja/post and Products/en/post MUST be denied!
 		for _, forbidden := range []Target{
-			{GardenID: products.GardenID, Locale: "ko", TypeID: postType},
-			{GardenID: support.GardenID, Locale: "ja", TypeID: postType},
-			{GardenID: products.GardenID, Locale: "en", TypeID: postType},
+			TargetFor(products.GardenID, "ko", postType, uuid.Nil),
+			TargetFor(support.GardenID, "ja", postType, uuid.Nil),
+			TargetFor(products.GardenID, "en", postType, uuid.Nil),
 		} {
 			if multiAcc.Item(CapReadDraft, forbidden) {
 				t.Fatalf("[%s %s] multi grants mixed across rows for %+v", engine, phase, forbidden)
@@ -359,10 +359,10 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 		}
 		// Main isolation: mainOnly MUST NOT cover Products or Support!
 		mainOnlyAcc := loaded[mainOnlyID].Access()
-		if !mainOnlyAcc.Item(CapContent, Target{GardenID: mainGarden, Locale: "en", TypeID: postType}) {
+		if !mainOnlyAcc.Item(CapContent, TargetFor(mainGarden, "en", postType, uuid.Nil)) {
 			t.Fatalf("[%s %s] mainOnly should cover main garden", engine, phase)
 		}
-		if mainOnlyAcc.Item(CapReadDraft, Target{GardenID: products.GardenID, Locale: "en", TypeID: postType}) {
+		if mainOnlyAcc.Item(CapReadDraft, TargetFor(products.GardenID, "en", postType, uuid.Nil)) {
 			t.Fatalf("[%s %s] mainOnly leaked into top-level Products garden", engine, phase)
 		}
 	}
@@ -371,7 +371,7 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 	checkThreeFormParity("before-expiry")
 	expUserBefore, err := store.UserForSession(ctx, site, [32]byte{4}, now)
 	must(err)
-	if !expUserBefore.Access().Item(CapPublish, Target{GardenID: productsAPI.GardenID, Locale: "en", TypeID: postType}) {
+	if !expUserBefore.Access().Item(CapPublish, TargetFor(productsAPI.GardenID, "en", postType, uuid.Nil)) {
 		t.Fatalf("[%s] expiring user should publish Products/API en before ends_at", engine)
 	}
 
@@ -380,7 +380,7 @@ func TestMultiGrantsStorageContract(t *testing.T) {
 	checkThreeFormParity("at-expiry")
 	expUserAfter, err := store.UserForSession(ctx, site, [32]byte{4}, now)
 	must(err)
-	if expUserAfter.Access().Item(CapReadDraft, Target{GardenID: products.GardenID, Locale: "en", TypeID: postType}) {
+	if expUserAfter.Access().Item(CapReadDraft, TargetFor(products.GardenID, "en", postType, uuid.Nil)) {
 		t.Fatalf("[%s] expiring user still had access at ends_at", engine)
 	}
 

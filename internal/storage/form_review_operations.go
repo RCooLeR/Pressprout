@@ -191,13 +191,13 @@ func (s *Store) fenceFormReviewRelease(ctx context.Context, release FormReviewRe
 			}
 		}
 		if release.content != uuid.Nil {
-			var typ uuid.UUID
+			var gardenID, typ, ownerID uuid.UUID
 			var locale string
-			err := tx.QueryRowContext(ctx, s.bind("SELECT type_id,locale FROM content_items WHERE site_id=? AND content_id=?"), s.id(release.authority.SiteID), s.id(release.content)).Scan(&typ, &locale)
+			err := tx.QueryRowContext(ctx, s.bind("SELECT garden_id,type_id,owner_id,locale FROM content_items WHERE site_id=? AND content_id=?"), s.id(release.authority.SiteID), s.id(release.content)).Scan(&gardenID, &typ, &ownerID, &locale)
 			if err != nil {
 				return ErrEditorialCredentials
 			}
-			if typ != release.typ || locale != release.locale || !access.release.access.Item(CapContent, Target{Locale: locale, TypeID: typ}) || access.locale != "" && locale != access.locale || access.typ != uuid.Nil && typ != access.typ {
+			if typ != release.typ || locale != release.locale || !access.release.access.Item(CapContent, TargetFor(gardenID, locale, typ, ownerID)) || access.locale != "" && locale != access.locale || access.typ != uuid.Nil && typ != access.typ {
 				return ErrEditorialCredentials
 			}
 		}

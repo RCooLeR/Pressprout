@@ -106,7 +106,7 @@ func (a *API) transitionError(w http.ResponseWriter, r *http.Request, prior stor
 // readsSchemas reports whether the account may list content types and read their
 // fields: draft readers, and those who manage the types or the public forms.
 func readsSchemas(p access.Principal) bool {
-	return p.Access.Anywhere(access.ReadDraft) || p.Access.Site(access.Settings) || p.Access.Place(access.Forms, storage.Place{})
+	return p.Access.Anywhere(access.ReadDraft) || p.Access.Site(access.Settings) || p.Access.AnyPlace(access.Forms)
 }
 
 func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Principal) (uuid.UUID, bool) {

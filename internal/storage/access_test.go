@@ -10,10 +10,10 @@ import (
 func TestAccessZeroValuesAllowNothing(t *testing.T) {
 	var zero Access
 	allCaps := append(CapabilityNames(), string(CapReadDraft), string(CapPreview))
-	target := Target{Locale: "en", TypeID: uuid.New(), OwnerID: uuid.New()}
+	target := TargetFor(uuid.New(), "en", uuid.New(), uuid.New())
 	for _, capName := range allCaps {
 		c := Capability(capName)
-		if zero.Item(c, target) || zero.Item(c, Target{}) || zero.Place(c, Place{}) || zero.Site(c) || zero.Anywhere(c) {
+		if zero.Item(c, target) || zero.Item(c, Target{}) || zero.Place(c, Place{}) || zero.Place(c, WholeSite) || zero.Site(c) || zero.Anywhere(c) || zero.AnyPlace(c) {
 			t.Fatalf("zero Access allowed %q", capName)
 		}
 		if !zero.Reach(c).Empty() {
@@ -102,7 +102,7 @@ func TestAccessAnswerTable(t *testing.T) {
 					// 1. Item checks (own locale, foreign locale, empty locale).
 					for _, targetLocale := range []string{"uk", "en", ""} {
 						want := legacyAllows(grant, scope, capName, targetLocale)
-						got := acc.Item(c, Target{Locale: targetLocale, TypeID: uuid.New(), OwnerID: uuid.New()})
+						got := acc.Item(c, TargetFor(uuid.New(), targetLocale, uuid.New(), uuid.New()))
 						if got != want {
 							t.Fatalf("Item(%q, %q) for %s locale=%q scope=%d: got %t want %t", capName, targetLocale, rf.name, grantLocale, scope, got, want)
 						}
@@ -113,9 +113,12 @@ func TestAccessAnswerTable(t *testing.T) {
 					if got := acc.Site(c); got != wantSite {
 						t.Fatalf("Site(%q) for %s locale=%q scope=%d: got %t want %t", capName, rf.name, grantLocale, scope, got, wantSite)
 					}
-					// 3. Place check (today equivalent to Site).
-					if got := acc.Place(c, Place{}); got != wantSite {
-						t.Fatalf("Place(%q) for %s locale=%q scope=%d: got %t want %t", capName, rf.name, grantLocale, scope, got, wantSite)
+					// 3. Place check: zero Place always fails closed; WholeSite matches Site.
+					if acc.Place(c, Place{}) {
+						t.Fatalf("Place(%q, zero Place) allowed for %s locale=%q scope=%d", capName, rf.name, grantLocale, scope)
+					}
+					if got := acc.Place(c, WholeSite); got != wantSite {
+						t.Fatalf("Place(%q, WholeSite) for %s locale=%q scope=%d: got %t want %t", capName, rf.name, grantLocale, scope, got, wantSite)
 					}
 					// 4. Anywhere check (equivalent to legacy Allows(cap, grant.Locale)).
 					wantAny := legacyAllows(grant, scope, capName, grant.Locale)

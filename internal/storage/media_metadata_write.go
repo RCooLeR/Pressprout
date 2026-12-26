@@ -30,6 +30,20 @@ func (s *Store) writeMediaMetadata(ctx context.Context, a OperationAuthority, op
 		if err != nil {
 			return err
 		}
+		if !grant.Place(CapMedia, WholeSite) {
+			var fileGarden uuid.UUID
+			err = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM private_file_versions WHERE site_id=? AND version_id=? FOR UPDATE`),
+				s.id(a.SiteID), s.id(version)).Scan(&fileGarden)
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrNotFound
+			}
+			if err != nil {
+				return err
+			}
+			if !grant.Place(CapMedia, PlaceIn(fileGarden)) {
+				return ErrForbidden
+			}
+		}
 		release = OperationRelease{store: s, authority: a, operation: operation, access: grant, key: key, oauth: oauth, correlation: uuid.New()}
 		actor := a.ActorID
 		if oauth.grant.id != uuid.Nil {

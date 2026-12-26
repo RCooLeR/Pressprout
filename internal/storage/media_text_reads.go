@@ -17,7 +17,7 @@ type MediaTextsReadRelease struct {
 
 func CanReadMediaTexts(grant UserGrant) bool {
 	acc := grant.Access()
-	return acc.Place(CapMedia, Place{}) || acc.Anywhere(CapReadDraft)
+	return acc.AnyPlace(CapMedia) || acc.Anywhere(CapReadDraft)
 }
 
 func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, grant Access) error {
@@ -25,12 +25,19 @@ func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, 
 	if s.engine != PostgreSQL {
 		lock = " LOCK IN SHARE MODE"
 	}
-	var editorial bool
-	err := tx.QueryRowContext(ctx, s.bind("SELECT editorial FROM private_file_versions WHERE site_id=? AND version_id=?"+lock), s.id(site), s.id(version)).Scan(&editorial)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !editorial && !grant.Place(CapMedia, Place{}) {
+	var editorial, allGardens bool
+	var gardenID uuid.UUID
+	err := tx.QueryRowContext(ctx, s.bind("SELECT editorial,garden_id,all_gardens FROM private_file_versions WHERE site_id=? AND version_id=?"+lock), s.id(site), s.id(version)).Scan(&editorial, &gardenID, &allGardens)
+	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	if !editorial && !grant.Place(CapMedia, PlaceIn(gardenID)) && !(allGardens && grant.AnyPlace(CapMedia)) {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (s *Store) ReadOperationMediaTexts(ctx context.Context, a OperationAuthority, version uuid.UUID, locale string) (MediaTexts, MediaTextsReadRelease, error) {

@@ -119,12 +119,11 @@ func hostname(origin *url.URL) string {
 	return host
 }
 
-func authorized(user storage.SiteUser, locale string) bool {
+func authorized(user storage.SiteUser, target storage.Target) bool {
 	if user.UserID == uuid.Nil || user.SiteID == uuid.Nil {
 		return false
 	}
-	return (storage.UserGrant{Role: user.Role, Locale: user.Locale, Capabilities: user.Capabilities}).
-		Access().Item(access.Preview, storage.Target{Locale: locale})
+	return user.Access().Item(access.Preview, target)
 }
 
 // Issue validates a live admin session and snapshots the requested presentation.
@@ -140,7 +139,7 @@ func (s *Service) Issue(ctx context.Context, sessionToken string, request Reques
 	if err != nil {
 		return Link{}, err
 	}
-	if !authorized(target.User, target.Locale) {
+	if !authorized(target.User, storage.TargetFor(target.GardenID, target.Locale, target.TypeID, target.OwnerID)) {
 		return Link{}, ErrForbidden
 	}
 	theme, generation, err := s.selectTheme(ctx, request.Theme)

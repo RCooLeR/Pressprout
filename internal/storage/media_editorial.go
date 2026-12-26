@@ -61,6 +61,10 @@ func (s *Store) EditorialMediaVersionsForGarden(ctx context.Context, siteID, gar
 }
 
 func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, siteID, gardenID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
+	return s.editorialMediaVersionsForAccess(ctx, q, siteID, gardenID, before, limit, prefix, kind, includePrivate, nil)
+}
+
+func (s *Store) editorialMediaVersionsForAccess(ctx context.Context, q revisionReader, siteID, gardenID, before uuid.UUID, limit int, prefix, kind string, allPrivate bool, privateGardens []uuid.UUID) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || limit < 1 || limit > MaxEditorialSummaryIDs+1 ||
 		(prefix != "" && (!fileText(prefix, 255) || strings.ContainsAny(prefix, "/\\"))) ||
 		(kind != "" && kind != "file" && kind != "image" && kind != "video") {
@@ -72,8 +76,15 @@ func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, si
 		query += " AND (v.garden_id=? OR v.all_gardens=TRUE)"
 		args = append(args, s.id(gardenID))
 	}
-	if !includePrivate {
-		query += " AND editorial=TRUE"
+	if !allPrivate {
+		if len(privateGardens) > 0 {
+			query += " AND (v.editorial=TRUE OR v.garden_id IN (" + placeholders(len(privateGardens)) + ") OR v.all_gardens=TRUE)"
+			for _, gid := range privateGardens {
+				args = append(args, s.id(gid))
+			}
+		} else {
+			query += " AND editorial=TRUE"
+		}
 	}
 	if before != uuid.Nil {
 		query += " AND version_id<?"
@@ -311,10 +322,14 @@ func (s *Store) EditorialImagesAvailable(ctx context.Context, siteID uuid.UUID, 
 }
 
 func (s *Store) editorialMediaSummaries(ctx context.Context, q revisionReader, siteID uuid.UUID, ids []uuid.UUID, includePrivate bool) ([]EditorialMediaVersion, error) {
+	return s.editorialMediaSummariesForAccess(ctx, q, siteID, ids, includePrivate, nil)
+}
+
+func (s *Store) editorialMediaSummariesForAccess(ctx context.Context, q revisionReader, siteID uuid.UUID, ids []uuid.UUID, allPrivate bool, privateGardens []uuid.UUID) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || len(ids) < 1 || len(ids) > MaxEditorialSummaryIDs {
 		return nil, ErrInvalid
 	}
-	args := make([]any, 1, len(ids)+1)
+	args := make([]any, 1, len(ids)+len(privateGardens)+1)
 	args[0] = s.id(siteID)
 	seen := make(map[uuid.UUID]bool, len(ids))
 	for _, id := range ids {
@@ -327,8 +342,15 @@ func (s *Store) editorialMediaSummaries(ctx context.Context, q revisionReader, s
 		}
 	}
 	query := editorialMediaSelect + " AND version_id IN (" + strings.Repeat("?,", len(seen)-1) + "?)"
-	if !includePrivate {
-		query += " AND editorial=TRUE"
+	if !allPrivate {
+		if len(privateGardens) > 0 {
+			query += " AND (v.editorial=TRUE OR v.garden_id IN (" + placeholders(len(privateGardens)) + ") OR v.all_gardens=TRUE)"
+			for _, gid := range privateGardens {
+				args = append(args, s.id(gid))
+			}
+		} else {
+			query += " AND editorial=TRUE"
+		}
 	}
 	return s.readEditorialMedia(ctx, q, query+" ORDER BY version_id DESC", args)
 }

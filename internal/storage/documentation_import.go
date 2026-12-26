@@ -304,7 +304,12 @@ func (s *Store) prepareDocumentationImport(ctx context.Context, tx *sql.Tx, prep
 		if item.bound {
 			item.entry.ContentID, item.entry.BaseDocsRevision = item.state.ContentID, item.state.DocsRevision
 		}
-		if !grant.Access().Item(CapContent, Target{Locale: source.Locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: source.Locale}) {
+		destGarden, err := s.resolveMediaGardenTx(ctx, tx, in.SiteID, uuid.Nil)
+		if err != nil {
+			return plan, nil, release, err
+		}
+		destTarget := TargetFor(destGarden, source.Locale, in.TypeID, in.ActorID)
+		if !grant.Access().Item(CapContent, destTarget) || !grant.Access().Item(CapReadDraft, destTarget) {
 			return plan, nil, release, ErrDocumentationImportForbidden
 		}
 		if item.state.Purged {

@@ -52,7 +52,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) {
+	if !p.Access.Item(access.Content, storage.TargetOf(status)) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit this source draft.")
 		return
 	}
@@ -69,13 +69,13 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	input, preview, err := a.store.PlanReferenceChange(r.Context(), status, scope(p, access.ReadDraft), p.UserID,
-		p.Access.Place(access.Media, storage.Place{}), change)
+		p.Access.Place(access.Media, a.gardenPlace(status.GardenID)), change)
 	if err != nil {
 		a.transitionError(w, r, status, err)
 		return
 	}
 	owner := preview.OutputStatus
-	if !p.Access.Item(access.Content, storage.Target{Locale: owner.Locale}) {
+	if !p.Access.Item(access.Content, storage.TargetOf(owner)) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
@@ -101,7 +101,8 @@ func (a *API) mediaReferenceUsage(w http.ResponseWriter, r *http.Request, p acce
 	if !ok {
 		return
 	}
-	items, err := a.store.EditorialMediaSummaries(r.Context(), p.SiteID, []uuid.UUID{id}, p.Access.Place(access.Media, storage.Place{}))
+	allowPrivate := a.canReadPrivateMediaVersion(r.Context(), p, id)
+	items, err := a.store.EditorialMediaSummaries(r.Context(), p.SiteID, []uuid.UUID{id}, allowPrivate)
 	if err != nil {
 		failure(w, err)
 		return

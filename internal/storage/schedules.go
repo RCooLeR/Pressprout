@@ -239,7 +239,7 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 	if err != nil {
 		return scheduled, err
 	}
-	if !acc.Item(CapPublish, Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID}) {
+	if !acc.Item(CapPublish, t.target()) {
 		return scheduled, ErrScheduleForbidden
 	}
 	if prior.Generation != in.ExpectedGeneration || t.ExpectedVersion != in.ExpectedVersion || t.trashed {
@@ -322,12 +322,12 @@ func (s *Store) CancelSchedule(ctx context.Context, siteID, contentID, actorID u
 		if err != nil {
 			return err
 		}
-		var gardenID, typeID uuid.UUID
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,type_id FROM content_items WHERE site_id=? AND content_id=?`),
-			s.id(siteID), s.id(contentID)).Scan(&gardenID, &typeID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		var gardenID, typeID, ownerID uuid.UUID
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,type_id,owner_id FROM content_items WHERE site_id=? AND content_id=?`),
+			s.id(siteID), s.id(contentID)).Scan(&gardenID, &typeID, &ownerID); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		if !grant.Access().Item(CapPublish, Target{GardenID: gardenID, Locale: p.Locale, TypeID: typeID}) {
+		if !grant.Access().Item(CapPublish, TargetFor(gardenID, p.Locale, typeID, ownerID)) {
 			return ErrScheduleForbidden
 		}
 		canceled, err = s.cancelScheduleLocked(ctx, tx, p, expectedGeneration)
@@ -434,7 +434,7 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 	if err != nil {
 		return err
 	}
-	if !grant.Access().Item(CapPublish, Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID}) {
+	if !grant.Access().Item(CapPublish, t.target()) {
 		p.State, p.FailureReason = "failed", "grant_revoked"
 		return nil
 	}

@@ -27,21 +27,22 @@ func (s *Store) ReviewOperatorDraftBody(ctx context.Context, site, actor, id uui
 			return Snapshot{}, err
 		}
 		snap := Snapshot{ContentID: id}
+		var gardenID, ownerID uuid.UUID
 		var locale string
 		// PostgreSQL returns this TEXT as string; the MySQL drivers return
 		// bytes. database/sql handles both when the target is a byte slice.
 		var body []byte
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT i.type_id,i.draft_revision,i.concurrency_version,i.locale,a.body
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT i.garden_id,i.owner_id,i.type_id,i.draft_revision,i.concurrency_version,i.locale,a.body
 			FROM content_items i JOIN article_revisions a ON a.content_id=i.content_id AND a.revision=i.draft_revision
 			WHERE i.site_id=? AND i.content_id=? AND NOT i.trashed`), s.id(site), s.id(id)).
-			Scan(&snap.TypeID, &snap.Revision, &snap.Version, &locale, &body)
+			Scan(&gardenID, &ownerID, &snap.TypeID, &snap.Revision, &snap.Version, &locale, &body)
 		if errors.Is(err, sql.ErrNoRows) {
 			return Snapshot{}, ErrNotFound
 		}
 		if err != nil {
 			return Snapshot{}, err
 		}
-		if !grant.Access().Item(CapContent, Target{Locale: locale, TypeID: snap.TypeID}) {
+		if !grant.Access().Item(CapContent, TargetFor(gardenID, locale, snap.TypeID, ownerID)) {
 			return Snapshot{}, ErrForbidden
 		}
 		if snap.Version != expected {

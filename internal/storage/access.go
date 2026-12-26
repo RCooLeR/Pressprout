@@ -40,17 +40,39 @@ const (
 )
 
 // Target is one article as far as permissions are concerned.
+// Construct with TargetOf (from ContentStatus) or TargetFor (explicit fields).
+// The zero Target has an empty garden and locale, so garden-scoped or
+// language-scoped grants will not match it.
 type Target struct {
-	GardenID        uuid.UUID
-	Locale          string
-	TypeID, OwnerID uuid.UUID
+	gardenID        uuid.UUID
+	locale          string
+	typeID, ownerID uuid.UUID
 }
 
-// Place is a part of the site that owns menus, files, page tree or settings.
-// GardenID identifies the garden; uuid.Nil means an unspecified/main place.
-type Place struct {
-	GardenID uuid.UUID
+// TargetOf builds an article Target from a loaded ContentStatus.
+func TargetOf(s ContentStatus) Target { return s.Target() }
+
+// TargetFor builds an article Target with explicit garden, locale, type, and owner.
+func TargetFor(gardenID uuid.UUID, locale string, typeID, ownerID uuid.UUID) Target {
+	return Target{gardenID: gardenID, locale: locale, typeID: typeID, ownerID: ownerID}
 }
+
+// Place is a part of the site that owns menus, files, page tree, redirects,
+// forms, analytics, or garden settings. The zero Place allows nothing; build a
+// garden place with PlaceIn(gardenID) or use WholeSite for explicit site-wide
+// exceptions.
+type Place struct {
+	gardenID  uuid.UUID
+	wholeSite bool
+}
+
+// PlaceIn targets a specific garden. Passing uuid.Nil yields a zero Place that
+// allows nothing.
+func PlaceIn(gardenID uuid.UUID) Place { return Place{gardenID: gardenID} }
+
+// WholeSite is the explicit exception for Place checks that truly apply to the
+// entire site rather than one garden. Every use is auditable by grep.
+var WholeSite = Place{wholeSite: true}
 
 // Access is what an account (or narrowed agent/key credential) may do now.
 // Its zero value allows nothing. It is intentionally non-comparable with ==
@@ -170,7 +192,7 @@ func (a Access) grantEffectiveHeld(g Grant) RoleCapabilities {
 
 func (a Access) ownContentMatches(need Capability, on Target) bool {
 	return (need == CapContent || need == CapReadDraft || need == CapPreview) &&
-		a.userID != uuid.Nil && on.OwnerID == a.userID
+		a.userID != uuid.Nil && on.ownerID == a.userID
 }
 
 // held returns the union of effective capabilities across all grants.
@@ -253,7 +275,7 @@ func (a Access) Item(need Capability, on Target) bool {
 		if !g.nonEmpty() {
 			continue
 		}
-		if !g.coversGarden(on.GardenID) || !g.coversLocale(on.Locale) || !g.coversType(on.TypeID) {
+		if !g.coversGarden(on.gardenID) || !g.coversLocale(on.locale) || !g.coversType(on.typeID) {
 			continue
 		}
 		eff := a.grantEffectiveHeld(g)
@@ -274,7 +296,7 @@ func (a Access) EveryLanguage(need Capability, gardenID, typeID, ownerID uuid.UU
 		return false
 	}
 	for _, loc := range locales {
-		if !a.Item(need, Target{GardenID: gardenID, Locale: loc, TypeID: typeID, OwnerID: ownerID}) {
+		if !a.Item(need, TargetFor(gardenID, loc, typeID, ownerID)) {
 			return false
 		}
 	}
@@ -282,9 +304,13 @@ func (a Access) EveryLanguage(need Capability, gardenID, typeID, ownerID uuid.UU
 }
 
 // Place reports whether at least one grant in a authorizes need in a garden
-// without a language or content-type restriction (menus, files, page tree,
-// reading settings, garden look).
+// (or WholeSite) without a language or content-type restriction (menus, files,
+// page tree, redirects, forms, reading settings, garden look). The zero Place
+// always returns false.
 func (a Access) Place(need Capability, on Place) bool {
+	if !on.wholeSite && on.gardenID == uuid.Nil {
+		return false
+	}
 	for _, g := range a.grants {
 		if !g.nonEmpty() || !g.AllLocales || !g.AllTypes {
 			continue
@@ -292,13 +318,13 @@ func (a Access) Place(need Capability, on Place) bool {
 		if !a.grantEffectiveHeld(g).holds(string(need)) {
 			continue
 		}
-		if on.GardenID == uuid.Nil {
+		if on.wholeSite {
 			if g.AllGardens {
 				return true
 			}
 			continue
 		}
-		if g.coversGarden(on.GardenID) {
+		if g.coversGarden(on.gardenID) {
 			return true
 		}
 	}
@@ -306,7 +332,8 @@ func (a Access) Place(need Capability, on Place) bool {
 }
 
 // PlaceGardens reports whether a authorizes need in every garden (all == true)
-// or in a specific sorted set of gardens without language/content-type limits.
+// or in a specific sorted set of gardens (including expanded child gardens)
+// without language/content-type limits.
 func (a Access) PlaceGardens(need Capability) (bool, []uuid.UUID) {
 	var gardens []uuid.UUID
 	for _, g := range a.grants {
@@ -319,7 +346,7 @@ func (a Access) PlaceGardens(need Capability) (bool, []uuid.UUID) {
 		if g.AllGardens {
 			return true, nil
 		}
-		for _, id := range g.Gardens {
+		for _, id := range g.EffectiveGardens() {
 			if !slices.Contains(gardens, id) {
 				gardens = append(gardens, id)
 			}
@@ -327,6 +354,73 @@ func (a Access) PlaceGardens(need Capability) (bool, []uuid.UUID) {
 	}
 	slices.SortFunc(gardens, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
 	return false, gardens
+}
+
+// AnyPlace reports whether at least one non-empty grant in a authorizes need
+// in at least one garden without a language or content-type restriction.
+// Use for UI affordances and multi-garden entrypoints whose queries then check
+// the concrete garden with PlaceIn or filter by PlaceGardens.
+func (a Access) AnyPlace(need Capability) bool {
+	all, gardens := a.PlaceGardens(need)
+	return all || len(gardens) > 0
+}
+
+// CoversLocale reports whether at least one non-empty grant in a authorizes
+// need in locale for at least one garden (and any content type). Use for
+// shared-across-gardens locale-keyed resources such as taxonomy term lists,
+// writing guides, and editorial calendar locale filters.
+func (a Access) CoversLocale(need Capability, locale string) bool {
+	return a.CoversLocaleInGarden(need, uuid.Nil, locale)
+}
+
+// CoversLocaleInGarden reports whether at least one non-empty grant in a
+// authorizes need in (gardenID, locale) for at least one content type. When
+// gardenID is uuid.Nil, any covered garden matches.
+func (a Access) CoversLocaleInGarden(need Capability, gardenID uuid.UUID, locale string) bool {
+	if locale == "" {
+		return false
+	}
+	for _, g := range a.grants {
+		if !g.nonEmpty() || !g.coversLocale(locale) {
+			continue
+		}
+		if gardenID != uuid.Nil && !g.coversGarden(gardenID) {
+			continue
+		}
+		eff := a.grantEffectiveHeld(g)
+		if eff.holds(string(need)) {
+			return true
+		}
+		if (need == CapContent || need == CapReadDraft || need == CapPreview) && eff&capOwnContent != 0 && a.userID != uuid.Nil {
+			return true
+		}
+	}
+	return false
+}
+
+// CoversDraftCreate reports whether at least one non-empty grant in a
+// authorizes creating a new draft of (gardenID, locale, typeID). When gardenID
+// is uuid.Nil, any covered garden matches.
+func (a Access) CoversDraftCreate(gardenID uuid.UUID, locale string, typeID uuid.UUID) bool {
+	if locale == "" || typeID == uuid.Nil {
+		return false
+	}
+	for _, g := range a.grants {
+		if !g.nonEmpty() || !g.coversLocale(locale) || !g.coversType(typeID) {
+			continue
+		}
+		if gardenID != uuid.Nil && !g.coversGarden(gardenID) {
+			continue
+		}
+		eff := a.grantEffectiveHeld(g)
+		if eff.holds(string(CapContent)) {
+			return true
+		}
+		if eff&capOwnContent != 0 && a.userID != uuid.Nil {
+			return true
+		}
+	}
+	return false
 }
 
 // Site reports whether at least one grant in a authorizes need for the whole

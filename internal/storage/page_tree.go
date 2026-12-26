@@ -240,6 +240,20 @@ func (s *Store) subtreeHeight(ctx context.Context, tx *sql.Tx, site uuid.UUID, r
 	return int(deepest.Int64-int64(len(prefix)))/37 + 1, nil
 }
 
+// TranslationGroupGarden returns the owning garden ID of a translation group on site.
+func (s *Store) TranslationGroupGarden(ctx context.Context, site, group uuid.UUID) (uuid.UUID, error) {
+	if site == uuid.Nil || group == uuid.Nil {
+		return uuid.Nil, ErrInvalid
+	}
+	var gardenID uuid.UUID
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM translation_groups WHERE site_id=? AND translation_group_id=?`),
+		s.id(site), s.id(group)).Scan(&gardenID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return uuid.Nil, ErrNotFound
+	}
+	return gardenID, err
+}
+
 // PlacePageTreeNode puts a translation group under parent (uuid.Nil for the top
 // level) at position among its new siblings, clamped to the end. The group
 // keeps its descendants. expected is the tree version the operator read; the

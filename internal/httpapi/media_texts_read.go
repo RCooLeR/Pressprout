@@ -26,7 +26,7 @@ func mediaTextsReadTarget(w http.ResponseWriter, r *http.Request, strict bool) (
 }
 
 func (a *API) nativeMediaTextsRead(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.Media, storage.Place{}) && !p.Access.Anywhere(access.ReadDraft) {
+	if !p.Access.AnyPlace(access.Media) && !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
 		return
 	}

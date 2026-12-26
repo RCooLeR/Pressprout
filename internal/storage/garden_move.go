@@ -871,8 +871,8 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 
 		// Access checks (including Owner Decision Q1: publish on BOTH source and target for live items).
 		if in.Access != nil {
-			srcTarget := Target{GardenID: rec.sourceGardenID, Locale: rec.locale, TypeID: rec.typeID, OwnerID: rec.ownerID}
-			dstTarget := Target{GardenID: in.TargetGardenID, Locale: rec.locale, TypeID: rec.typeID, OwnerID: rec.ownerID}
+			srcTarget := TargetFor(rec.sourceGardenID, rec.locale, rec.typeID, rec.ownerID)
+			dstTarget := TargetFor(in.TargetGardenID, rec.locale, rec.typeID, rec.ownerID)
 			if !in.Access.Item(CapContent, srcTarget) || !in.Access.Item(CapContent, dstTarget) {
 				plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
 					Code:      "permission_denied",

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/contentservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -118,7 +120,15 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 		failure(w, err)
 		return
 	}
-	if !p.Access.Item(access.ReadDraft, storage.Target{Locale: locale}) && !p.Access.Site(access.Taxonomy) {
+	gardenFilter, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	gardenID := gardenFilter
+	if gardenID == uuid.Nil {
+		gardenID = a.hostID
+	}
+	if !p.Access.CoversLocaleInGarden(access.ReadDraft, gardenID, locale) && !p.Access.Site(access.Taxonomy) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
@@ -129,10 +139,6 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 	counts := r.URL.Query().Get("counts")
 	if counts != "" && counts != "1" {
 		problem(w, http.StatusBadRequest, "query", "Use counts=1 to include article counts.")
-		return
-	}
-	gardenID, ok := a.resolveGardenHost(w, r)
-	if !ok {
 		return
 	}
 	page, err := contentservice.ReadTaxonomyTerms(r.Context(), a.store, a.siteID, contentservice.TaxonomyQuery{GardenID: gardenID, Locale: locale, Kind: r.URL.Query().Get("kind"), After: after, Limit: limit, Counts: counts == "1"})

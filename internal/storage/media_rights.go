@@ -121,14 +121,15 @@ func mediaRightsTime(value time.Time) *time.Time {
 	return &utc
 }
 
-func (s *Store) mediaRightsFile(ctx context.Context, db rowQueryer, site, version uuid.UUID, lock string) (MediaRights, error) {
+func (s *Store) mediaRightsFile(ctx context.Context, db rowQueryer, site, version uuid.UUID, lock string) (MediaRights, uuid.UUID, error) {
 	result := MediaRights{VersionID: version}
-	err := db.QueryRowContext(ctx, s.bind(`SELECT file_id,display_name FROM private_file_versions
-		WHERE site_id=? AND version_id=?`+lock), s.id(site), s.id(version)).Scan(&result.FileID, &result.Name)
+	var gardenID uuid.UUID
+	err := db.QueryRowContext(ctx, s.bind(`SELECT file_id,display_name,garden_id FROM private_file_versions
+		WHERE site_id=? AND version_id=?`+lock), s.id(site), s.id(version)).Scan(&result.FileID, &result.Name, &gardenID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return MediaRights{}, ErrNotFound
+		return MediaRights{}, uuid.Nil, ErrNotFound
 	}
-	return result, err
+	return result, gardenID, err
 }
 
 func (s *Store) MediaVersionRights(ctx context.Context, site, version uuid.UUID, territory string) (MediaRights, error) {
@@ -141,7 +142,7 @@ func (s *Store) MediaVersionRights(ctx context.Context, site, version uuid.UUID,
 	if !errors.Is(err, sql.ErrNoRows) {
 		return rights, err
 	}
-	rights, err = s.mediaRightsFile(ctx, s.db, site, version, "")
+	rights, _, err = s.mediaRightsFile(ctx, s.db, site, version, "")
 	rights.Territory = territory
 	return rights, err
 }
@@ -173,12 +174,16 @@ func (s *Store) saveMediaVersionRightsTx(ctx context.Context, tx *sql.Tx, in Sav
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Place(CapMedia, Place{}) {
+		if !grant.Access().AnyPlace(CapMedia) {
 			return ErrMediaRightsForbidden
 		}
-		result, err = s.mediaRightsFile(ctx, tx, in.SiteID, in.VersionID, " FOR UPDATE")
+		var fileGarden uuid.UUID
+		result, fileGarden, err = s.mediaRightsFile(ctx, tx, in.SiteID, in.VersionID, " FOR UPDATE")
 		if err != nil {
 			return err
+		}
+		if !grant.Access().Place(CapMedia, PlaceIn(fileGarden)) {
+			return ErrMediaRightsForbidden
 		}
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT rights_revision FROM media_rights
 			WHERE site_id=? AND version_id=? AND territory=? ORDER BY rights_revision DESC LIMIT 1`),
@@ -220,7 +225,7 @@ func (s *Store) MediaRightsHistory(ctx context.Context, site, version uuid.UUID,
 	if site == uuid.Nil || version == uuid.Nil || !ValidMediaRightsTerritory(territory) || before < 0 || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
-	if _, err := s.mediaRightsFile(ctx, s.db, site, version, ""); err != nil {
+	if _, _, err := s.mediaRightsFile(ctx, s.db, site, version, ""); err != nil {
 		return nil, err
 	}
 	query := "SELECT " + rightsColumns + rightsJoin + " WHERE r.site_id=? AND r.version_id=? AND r.territory=?"

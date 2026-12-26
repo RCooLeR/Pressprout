@@ -110,7 +110,7 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, err := s.store.PreviewPage(ctx, s.siteID, s.hostID, digest, s.now().UTC())
-	if errors.Is(err, storage.ErrNotFound) || (err == nil && !authorized(page.User, page.Locale)) {
+	if errors.Is(err, storage.ErrNotFound) || (err == nil && !authorized(page.User, storage.TargetFor(page.GardenID, page.Locale, page.TypeID, page.OwnerID))) {
 		http.NotFound(w, r)
 		return
 	}
@@ -129,7 +129,7 @@ func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http
 		lookup = s.store.PreviewGalleryRendition
 	}
 	asset, err := lookup(ctx, s.siteID, digest, version, s.now().UTC())
-	if errors.Is(err, storage.ErrNotFound) || (err == nil && (!authorized(asset.User, asset.Locale) || svg != (asset.Rendition.MediaType == content.SVGRendition))) {
+	if errors.Is(err, storage.ErrNotFound) || (err == nil && (!authorized(asset.User, storage.TargetFor(asset.GardenID, asset.Locale, asset.TypeID, asset.OwnerID)) || svg != (asset.Rendition.MediaType == content.SVGRendition))) {
 		http.NotFound(w, r)
 		return
 	}

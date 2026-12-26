@@ -383,7 +383,7 @@ func (s *Store) writeSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapsh
 			return uuid.Nil, err
 		}
 		for _, m := range members {
-			if !access.Item(CapContent, Target{GardenID: gardenID, Locale: m.locale, TypeID: target.typeID, OwnerID: m.ownerID}) {
+			if !access.Item(CapContent, TargetFor(gardenID, m.locale, target.typeID, m.ownerID)) {
 				return uuid.Nil, ErrSharedFieldsForbidden
 			}
 		}

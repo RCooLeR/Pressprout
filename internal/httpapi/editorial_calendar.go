@@ -81,7 +81,7 @@ func (a *API) editorialCalendar(w http.ResponseWriter, r *http.Request, p access
 			invalid()
 			return
 		}
-		if !p.Access.Item(access.ReadDraft, storage.Target{Locale: valid}) {
+		if !p.Access.CoversLocale(access.ReadDraft, valid) {
 			problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts in that locale.")
 			return
 		}

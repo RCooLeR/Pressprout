@@ -15,11 +15,14 @@ import (
 // setPublicVideo allows or withdraws public playback of one original MP4. It
 // is a separate decision from sharing the version with editors.
 func (a *API) setPublicVideo(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
+	if !operatorMediaAny(w, p) {
 		return
 	}
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !a.operatorMediaVersion(w, r, p, id, false) {
 		return
 	}
 	var body struct {
@@ -55,11 +58,14 @@ func (a *API) setPublicVideo(w http.ResponseWriter, r *http.Request, p access.Pr
 
 // videoCompanions reads or replaces the poster and subtitles shown with a video.
 func (a *API) videoCompanions(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
+	if !operatorMediaAny(w, p) {
 		return
 	}
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !a.operatorMediaVersion(w, r, p, id, r.Method != http.MethodPut) {
 		return
 	}
 	var companions storage.VideoCompanions

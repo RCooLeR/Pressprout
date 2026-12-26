@@ -97,6 +97,9 @@ func (s Service) Read(ctx context.Context, a storage.OperationAuthority, operati
 	if s.HostID == uuid.Nil {
 		return fail(storage.ErrInvalid)
 	}
+	if !proof.Access().Place(storage.CapSEO, storage.PlaceIn(s.HostID)) {
+		return fail(storage.ErrForbidden)
+	}
 	result := Result{Release: proof}
 	if operation == "listSiteRedirects" {
 		result.Data, err = s.Store.SiteRedirects(ctx, a.SiteID, s.HostID, q.After, q.Search, q.Limit)

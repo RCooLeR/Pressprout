@@ -150,17 +150,18 @@ func (s *Store) Syndication(ctx context.Context, in SyndicationInput) (Syndicati
 		if err != nil {
 			return err
 		}
-		var typeID uuid.UUID
+		var gardenID, typeID, ownerID uuid.UUID
 		var locale string
-		err = tx.QueryRowContext(ctx, s.bind("SELECT type_id,locale FROM content_items WHERE site_id=? AND content_id=? AND trashed=FALSE"), s.id(in.SiteID), s.id(in.ContentID)).Scan(&typeID, &locale)
+		err = tx.QueryRowContext(ctx, s.bind("SELECT garden_id,type_id,owner_id,locale FROM content_items WHERE site_id=? AND content_id=? AND trashed=FALSE"), s.id(in.SiteID), s.id(in.ContentID)).Scan(&gardenID, &typeID, &ownerID, &locale)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) ||
-			(in.Operation != "status" && !grant.Access().Item(CapContent, Target{Locale: locale})) {
+		target := TargetFor(gardenID, locale, typeID, ownerID)
+		if !grant.Access().Item(CapReadDraft, target) ||
+			(in.Operation != "status" && !grant.Access().Item(CapContent, target)) {
 			return ErrPromotionForbidden
 		}
 		sub, public, err := s.lockSyndicationSubscription(ctx, tx, in)

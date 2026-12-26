@@ -796,7 +796,7 @@ func (s *Store) CheckUserArticleAccess(ctx context.Context, siteID, actorID, use
 			activeGrants = append(activeGrants, g)
 		}
 		fullAcc := AccessFromGrants(activeGrants).WithUser(userID)
-		target := Target{GardenID: out.GardenID, Locale: out.Locale, TypeID: out.TypeID, OwnerID: out.OwnerID}
+		target := TargetFor(out.GardenID, out.Locale, out.TypeID, out.OwnerID)
 
 		evalSingle := func(action string, capNeed Capability) ArticleAccessAction {
 			res := ArticleAccessAction{Action: action}
@@ -845,7 +845,7 @@ func (s *Store) CheckUserArticleAccess(ctx context.Context, siteID, actorID, use
 			allCovered := true
 			hasHidden := false
 			for _, m := range members {
-				mt := Target{GardenID: out.GardenID, Locale: m.locale, TypeID: out.TypeID, OwnerID: m.ownerID}
+				mt := TargetFor(out.GardenID, m.locale, out.TypeID, m.ownerID)
 				if !fullAcc.Item(CapContent, mt) {
 					allCovered = false
 					break
@@ -855,7 +855,7 @@ func (s *Store) CheckUserArticleAccess(ctx context.Context, siteID, actorID, use
 			if allCovered {
 				for _, e := range active {
 					for _, m := range members {
-						mt := Target{GardenID: out.GardenID, Locale: m.locale, TypeID: out.TypeID, OwnerID: m.ownerID}
+						mt := TargetFor(out.GardenID, m.locale, out.TypeID, m.ownerID)
 						if e.acc.Item(CapContent, mt) {
 							if e.visible {
 								if !slices.Contains(editShared.GrantOrdinals, e.ordinal) {

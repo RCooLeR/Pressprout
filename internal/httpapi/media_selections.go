@@ -18,11 +18,14 @@ func (a *API) mediaSelectionSummaries(w http.ResponseWriter, r *http.Request, p 
 }
 
 func (a *API) setMediaEditorial(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
+	if !operatorMediaAny(w, p) {
 		return
 	}
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !a.operatorMediaVersion(w, r, p, id, false) {
 		return
 	}
 	var body struct {

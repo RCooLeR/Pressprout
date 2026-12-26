@@ -54,7 +54,7 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 			return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 		}
 	} else {
-		dstTarget := Target{GardenID: status.GardenID, Locale: locale, TypeID: status.TypeID, OwnerID: acc.UserID()}
+		dstTarget := TargetFor(status.GardenID, locale, status.TypeID, acc.UserID())
 		if !acc.Item(CapContent, dstTarget) || !acc.Item(CapReadDraft, dstTarget) {
 			return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 		}

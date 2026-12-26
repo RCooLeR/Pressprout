@@ -18,11 +18,11 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	id := map[string]any{"type": "string", "format": "uuid"}
-	allowed := func(ctx context.Context) bool {
+	allowed := func(ctx context.Context, versionID uuid.UUID, allowShared bool) bool {
 		live, err := s.readCallerGrant(ctx, c)
-		return err == nil && live.Access.Place(storage.CapMedia, storage.Place{}) && live.CanMutatePublic()
+		return err == nil && live.CanMutatePublic() && s.canAccessMediaVersion(ctx, live.Access, versionID, allowShared)
 	}
-	const denied = "Managing public videos requires a site-wide media OAuth grant."
+	const denied = "Managing public videos requires a media OAuth grant covering this file's garden."
 
 	server.AddTool(&mcp.Tool{
 		Name: "set_public_video",
@@ -41,7 +41,7 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 		if !ok || in.VersionID == uuid.Nil || in.Enabled == nil {
 			return toolFailure("Provide version_id and enabled (boolean)."), nil
 		}
-		if !allowed(ctx) {
+		if !allowed(ctx, in.VersionID, false) {
 			return toolFailure(denied), nil
 		}
 		if !*in.Enabled {
@@ -70,7 +70,7 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 		if !ok || in.VersionID == uuid.Nil {
 			return toolFailure("Provide a valid version_id."), nil
 		}
-		if !allowed(ctx) {
+		if !allowed(ctx, in.VersionID, true) {
 			return toolFailure(denied), nil
 		}
 		companions, err := s.Store.VideoCompanions(ctx, s.Site, in.VersionID)
@@ -107,7 +107,7 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 		if !ok || in.VersionID == uuid.Nil || in.Subtitles == nil {
 			return toolFailure("Provide version_id and the complete subtitles list (it may be empty)."), nil
 		}
-		if !allowed(ctx) {
+		if !allowed(ctx, in.VersionID, false) {
 			return toolFailure(denied), nil
 		}
 		companions, err := downloads.SaveVideoCompanions(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID,

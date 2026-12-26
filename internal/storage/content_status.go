@@ -28,7 +28,7 @@ type ContentStatus struct {
 
 // Target returns the article identity fields used by Access.Item checks.
 func (s ContentStatus) Target() Target {
-	return Target{GardenID: s.GardenID, Locale: s.Locale, TypeID: s.TypeID, OwnerID: s.OwnerID}
+	return TargetFor(s.GardenID, s.Locale, s.TypeID, s.OwnerID)
 }
 
 // ContentStatus reads version and publication state in one site-scoped statement.

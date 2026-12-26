@@ -94,7 +94,7 @@ func (a *API) sectionApproval(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	if r.Method == http.MethodPut {
-		if !p.Access.Item(access.Publish, storage.Target{GardenID: target.GardenID, Locale: target.Locale, TypeID: target.TypeID, OwnerID: target.OwnerID}) {
+		if !p.Access.Item(access.Publish, storage.TargetOf(target)) {
 			problem(w, http.StatusForbidden, "forbidden", "This account cannot approve reusable sections.")
 			return
 		}

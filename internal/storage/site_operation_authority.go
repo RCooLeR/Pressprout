@@ -246,9 +246,10 @@ func (release OperationRelease) ActorID() uuid.UUID {
 	return release.authority.ActorID
 }
 
-// CanEditSEOSession reports a desk session that may manage SEO, such as redirects.
-func (release OperationRelease) CanEditSEOSession() bool {
-	return release.store != nil && release.authority.Kind == EditorialSession && release.access.Place(CapSEO, Place{})
+// CanEditSEOSession reports a desk session that may manage SEO, such as redirects,
+// in the given garden.
+func (release OperationRelease) CanEditSEOSession(gardenID uuid.UUID) bool {
+	return release.store != nil && release.authority.Kind == EditorialSession && release.access.Place(CapSEO, PlaceIn(gardenID))
 }
 
 type OperationAnalyticsSettingsResult struct {

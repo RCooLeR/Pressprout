@@ -75,7 +75,7 @@ func (a *API) writingGuide(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) canReadWritingGuide(w http.ResponseWriter, r *http.Request, p access.Principal, locale string) bool {
-	if p.Access.Item(access.Content, storage.Target{Locale: locale}) && p.Access.Item(access.ReadDraft, storage.Target{Locale: locale}) {
+	if p.Access.CoversLocale(access.Content, locale) && p.Access.CoversLocale(access.ReadDraft, locale) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Your account cannot access this writing guide.")

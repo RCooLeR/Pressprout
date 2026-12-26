@@ -19,11 +19,14 @@ func (a *API) setInlineRendition(w http.ResponseWriter, r *http.Request, p acces
 }
 
 func (a *API) setImageRendition(w http.ResponseWriter, r *http.Request, p access.Principal, inline bool) {
-	if !operatorMedia(w, p) {
+	if !operatorMediaAny(w, p) {
 		return
 	}
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !a.operatorMediaVersion(w, r, p, id, false) {
 		return
 	}
 	var body struct {

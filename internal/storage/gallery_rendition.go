@@ -60,13 +60,13 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	gate, gateArgs := previewArticleGrantGate(now)
 	qArgs := append([]any{s.id(site), digest[:], now.UTC(), now.UTC()}, gateArgs...)
 	qArgs = append(qArgs, s.id(version))
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.owner_id,i.locale,u.user_id,
 		p.flexible_row_id,i.type_id,a.revision,a.schema_version,t.active_schema_version,g.field_id,
 		f.checksum,f.byte_length,f.width,f.height,f.media_type `+previewGrantFrom+galleryDeliveryJoins+`
  `+
 		previewGrantScopeBase+gate+` AND g.version_id=? LIMIT 1`),
 		qArgs...).
-		Scan(&result.ContentID, &result.Locale, &result.User.UserID,
+		Scan(&result.ContentID, &result.GardenID, &result.OwnerID, &result.Locale, &result.User.UserID,
 			&rowID, &item.TypeID, &item.Revision, &retained, &active, &fieldID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -75,6 +75,7 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
+	result.TypeID = item.TypeID
 	grants, nextExp, err := s.loadUserGrants(ctx, tx, site, result.User.UserID, true, now.UTC())
 	if err != nil {
 		return PreviewFeaturedAsset{}, err

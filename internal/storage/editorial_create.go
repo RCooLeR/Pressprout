@@ -63,7 +63,7 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	target := Target{GardenID: resolvedGarden, Locale: locale, TypeID: typ, OwnerID: grant.UserID()}
+	target := TargetFor(resolvedGarden, locale, typ, grant.UserID())
 	if !grant.Item(CapContent, target) || !grant.Item(CapReadDraft, target) {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
@@ -123,7 +123,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		}
 		proof := release.operation
 		// A new draft starts with SEO fields only from an account and key that hold seo.
-		if !editsSEO(proof.access, proof.key, Target{GardenID: release.garden, Locale: locale, TypeID: in.TypeID, OwnerID: proof.access.UserID()}) {
+		if !editsSEO(proof.access, proof.key, TargetFor(release.garden, locale, in.TypeID, proof.access.UserID())) {
 			if err = requireSEOFields(nil, body.json); err != nil {
 				return err
 			}
@@ -141,7 +141,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 			Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs,
 			FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides,
 			ReferenceScope:        &references,
-			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.access.Place(CapMedia, Place{GardenID: release.garden})}
+			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.access.Place(CapMedia, PlaceIn(release.garden))}
 		if in.LayoutKey != nil {
 			create.LayoutKey = *in.LayoutKey
 		}

@@ -27,14 +27,14 @@ func (a *API) canComposeAnywhere(p access.Principal) bool {
 	return a.draftComposer != nil && p.Access.Anywhere(access.Content)
 }
 
-func (a *API) canCompose(p access.Principal, locale string) bool {
-	return a.draftComposer != nil && p.Access.Item(access.Content, storage.Target{Locale: locale})
+func (a *API) canCompose(p access.Principal, gardenID uuid.UUID, locale string, typeID uuid.UUID) bool {
+	return a.draftComposer != nil && p.Access.CoversDraftCreate(gardenID, locale, typeID)
 }
 
-func (a *API) composeTarget(w http.ResponseWriter, r *http.Request, p access.Principal, typeID uuid.UUID, locale string) bool {
+func (a *API) composeTarget(w http.ResponseWriter, r *http.Request, p access.Principal, gardenID, typeID uuid.UUID, locale string) bool {
 	// A grant scoped to an existing article cannot create a new one. Use the
 	// same empty object identity as the ordinary creation endpoint.
-	if !a.canCompose(p, locale) {
+	if !a.canCompose(p, gardenID, locale, typeID) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot compose a new draft in the requested language.")
 		return false
 	}
@@ -52,13 +52,22 @@ func (a *API) aiCompose(w http.ResponseWriter, r *http.Request, p access.Princip
 	}
 	var request struct {
 		writingGuideSelection
-		DraftID uuid.UUID `json:"draft_id"`
-		TypeID  uuid.UUID `json:"type_id"`
-		Locale  string    `json:"locale"`
-		Brief   string    `json:"brief"`
+		GardenID uuid.UUID `json:"garden_id"`
+		DraftID  uuid.UUID `json:"draft_id"`
+		TypeID   uuid.UUID `json:"type_id"`
+		Locale   string    `json:"locale"`
+		Brief    string    `json:"brief"`
 	}
 	if !decode(w, r, &request, 32<<10) {
 		return
+	}
+	gardenID := request.GardenID
+	if gardenID == uuid.Nil {
+		var ok bool
+		gardenID, ok = a.resolveGardenFilter(w, r)
+		if !ok {
+			return
+		}
 	}
 	locale, err := storage.CanonicalLocale(request.Locale)
 	input := editorialai.CompositionInput{Locale: locale, Brief: request.Brief}
@@ -66,7 +75,7 @@ func (a *API) aiCompose(w http.ResponseWriter, r *http.Request, p access.Princip
 		problem(w, http.StatusUnprocessableEntity, "invalid_composition", "Supply a new form ID, content type, language and a brief within the size limit.")
 		return
 	}
-	if !a.composeTarget(w, r, p, request.TypeID, locale) {
+	if !a.composeTarget(w, r, p, gardenID, request.TypeID, locale) {
 		return
 	}
 	release := a.reserveAssistant(w)
@@ -92,7 +101,7 @@ func (a *API) aiCompose(w http.ResponseWriter, r *http.Request, p access.Princip
 		failure(w, err)
 		return
 	}
-	if !a.composeTarget(w, r, current, request.TypeID, locale) {
+	if !a.composeTarget(w, r, current, gardenID, request.TypeID, locale) {
 		return
 	}
 	if _, ok := a.selectedWritingGuide(w, r, locale, request.writingGuideSelection); !ok {

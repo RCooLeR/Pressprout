@@ -164,7 +164,7 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.garden_id,i.type_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision FROM content_items i
 		WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE AND i.type_id<>? FOR UPDATE`),
 		s.id(site), s.id(id), s.id(SectionTypeID(site))).Scan(&gardenID, &typeID, &ownerID, &item.Locale, &item.Version, &item.DraftRevision)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !canEditSEO(grant, Target{GardenID: gardenID, Locale: item.Locale, TypeID: typeID, OwnerID: ownerID})) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !canEditSEO(grant, TargetFor(gardenID, item.Locale, typeID, ownerID))) {
 		return EditorialSEODraft{}, ErrNotFound
 	}
 	if err != nil {

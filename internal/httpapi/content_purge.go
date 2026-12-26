@@ -18,7 +18,7 @@ func (a *API) purgeContent(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	// Like Trash itself, a trashed article does not exist for accounts that
 	// cannot manage Trash.
-	if status.Trashed && !p.Access.Item(access.Publish, storage.Target{Locale: status.Locale}) {
+	if status.Trashed && !p.Access.Item(access.Publish, storage.TargetOf(status)) {
 		failure(w, storage.ErrNotFound)
 		return
 	}

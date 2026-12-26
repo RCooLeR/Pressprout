@@ -14,11 +14,7 @@ import (
 )
 
 func (a *API) nativeMediaMetadata(w http.ResponseWriter, r *http.Request, p access.Principal, operation string) {
-	if operation == "listMediaMonths" {
-		if !operatorMediaAny(w, p) {
-			return
-		}
-	} else if !operatorMedia(w, p) {
+	if !operatorMediaAny(w, p) {
 		return
 	}
 	authority, ok := a.draftAuthority(w, r, p)

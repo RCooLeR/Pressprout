@@ -13,6 +13,9 @@ import (
 
 // PreviewTarget is an exact revision scoped to an authenticated editorial session.
 type PreviewTarget struct {
+	GardenID      uuid.UUID
+	TypeID        uuid.UUID
+	OwnerID       uuid.UUID
 	Locale        string
 	User          SiteUser
 	SessionExpiry time.Time
@@ -34,6 +37,8 @@ type PreviewGrant struct {
 type PreviewPage struct {
 	SiteProfile
 	ContentID                               uuid.UUID
+	GardenID                                uuid.UUID
+	OwnerID                                 uuid.UUID
 	User                                    SiteUser
 	Locale                                  string
 	Title                                   string
@@ -74,6 +79,9 @@ type PreviewFeaturedImage struct {
 // PreviewFeaturedAsset carries the approved rendition and its current scope.
 type PreviewFeaturedAsset struct {
 	ContentID uuid.UUID
+	GardenID  uuid.UUID
+	TypeID    uuid.UUID
+	OwnerID   uuid.UUID
 	Locale    string
 	User      SiteUser
 	Rendition FeaturedRendition
@@ -138,9 +146,9 @@ func (s *Store) PreviewTarget(ctx context.Context, siteID uuid.UUID, session [32
 	result := PreviewTarget{User: SiteUser{SiteID: siteID}}
 	gate, gateArgs := previewArticleGrantGate(now)
 	args := append([]any{s.id(siteID), session[:], now.UTC(), s.id(contentID), revision}, gateArgs...)
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.locale,u.user_id,u.username,s.expires_at `+
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.garden_id,i.type_id,i.owner_id,i.locale,u.user_id,u.username,s.expires_at `+
 		previewTargetFrom+previewTargetScopeBase+gate), args...).
-		Scan(&result.Locale, &result.User.UserID, &result.User.Username, &result.SessionExpiry)
+		Scan(&result.GardenID, &result.TypeID, &result.OwnerID, &result.Locale, &result.User.UserID, &result.User.Username, &result.SessionExpiry)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewTarget{}, ErrNotFound
 	}
@@ -322,7 +330,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	}
 	defer tx.Rollback()
 	result := PreviewPage{User: SiteUser{SiteID: siteID}}
-	var gardenID, typeID uuid.UUID
+	var gardenID, typeID, ownerID uuid.UUID
 	var schemaVersion, policyVersion int64
 	var theme ThemeReference
 	var body sql.NullString
@@ -337,7 +345,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	var overrides sql.NullString
 	gate, gateArgs := previewArticleGrantGate(now)
 	qArgs := append([]any{s.id(siteID), digest[:], now.UTC(), now.UTC()}, gateArgs...)
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.locale,a.title,t.api_key,t.label,t.namespace,COALESCE(pi.canonical_path,''),COALESCE(a.layout_key,''),
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.owner_id,i.locale,a.title,t.api_key,t.label,t.namespace,COALESCE(pi.canonical_path,''),COALESCE(a.layout_key,''),
 		CASE WHEN p.flexible_row_id IS NULL THEN a.body END,a.revision,p.flexible_row_id,
 		i.type_id,a.schema_version,t.active_schema_version,a.module_overrides,
 		p.site_title,p.tagline,
@@ -347,7 +355,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 		EXISTS (SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id) `+previewGrantFrom+previewFeaturedJoin+`
 		LEFT JOIN published_items pi ON pi.content_id=i.content_id AND pi.site_id=i.site_id
 LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase+gate), qArgs...).
-		Scan(&result.ContentID, &gardenID, &result.Locale, &result.Title, &result.TypeKey, &result.TypeLabel, &result.TypeNamespace, &result.Path, &result.LayoutKey, &body, &result.Revision, &rowID,
+		Scan(&result.ContentID, &gardenID, &ownerID, &result.Locale, &result.Title, &result.TypeKey, &result.TypeLabel, &result.TypeNamespace, &result.Path, &result.LayoutKey, &body, &result.Revision, &rowID,
 			&typeID, &schemaVersion, &policyVersion, &overrides,
 			&result.SiteTitle, &result.Tagline,
 			&result.ThemeGeneration, &theme.ID, &theme.Version, &theme.Digest,
@@ -367,7 +375,9 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 	if err := result.SiteProfile.validate(); err != nil {
 		return PreviewPage{}, err
 	}
+	result.GardenID = gardenID
 	result.TypeID = typeID
+	result.OwnerID = ownerID
 	if theme.ID != "" {
 		result.Theme = &theme
 	}
@@ -405,7 +415,7 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 		return PreviewPage{}, err
 	}
 	result.Body, err = s.expandSections(ctx, tx, sectionRead{site: siteID, locale: result.Locale, includeRetired: true, allow: func(section uuid.UUID) bool {
-		return result.User.Access().Item(CapReadDraft, Target{GardenID: gardenID, Locale: result.Locale, TypeID: typeID})
+		return result.User.Access().Item(CapReadDraft, TargetFor(gardenID, result.Locale, typeID, ownerID))
 	}}, result.ContentID, json.RawMessage(body.String))
 	if err != nil {
 		return PreviewPage{}, err
@@ -438,10 +448,10 @@ func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, 
 	gate, gateArgs := previewArticleGrantGate(now)
 	qArgs := append([]any{s.id(siteID), digest[:], now.UTC(), now.UTC()}, gateArgs...)
 	qArgs = append(qArgs, s.id(version))
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.type_id,i.owner_id,i.locale,u.user_id,
 		f.checksum,f.byte_length,f.width,f.height,f.media_type `+previewGrantFrom+previewFeaturedJoin+" "+previewGrantScopeBase+gate+` AND p.flexible_row_id IS NULL AND f.version_id=?`),
 		qArgs...).
-		Scan(&result.ContentID, &result.Locale, &result.User.UserID,
+		Scan(&result.ContentID, &result.GardenID, &result.TypeID, &result.OwnerID, &result.Locale, &result.User.UserID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound

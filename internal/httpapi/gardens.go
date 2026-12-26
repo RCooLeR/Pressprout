@@ -104,6 +104,19 @@ func (a *API) gardensSessionInfo(r *http.Request) []gardenSessionSummary {
 	return out
 }
 
+// gardenPlace converts a resolved garden ID into a storage.Place, falling back
+// to the site's main host when gardenID is uuid.Nil (or WholeSite in synthetic
+// unit tests where HostID is unset).
+func (a *API) gardenPlace(gardenID uuid.UUID) storage.Place {
+	if gardenID != uuid.Nil {
+		return storage.PlaceIn(gardenID)
+	}
+	if a.hostID != uuid.Nil {
+		return storage.PlaceIn(a.hostID)
+	}
+	return storage.WholeSite
+}
+
 // resolveGardenHost resolves an optional ?garden=<key> or ?garden_id=<uuid> query parameter
 // to a single garden's host ID, defaulting to a.hostID when omitted or "all".
 func (a *API) resolveGardenHost(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
@@ -279,12 +292,12 @@ func (a *API) updateGarden(w http.ResponseWriter, r *http.Request, p access.Prin
 		in.State == nil && in.AllTypes == nil && in.TypeIDs == nil &&
 		(in.Layout != nil || in.TokenSet != nil || in.Navigation != nil || in.MenuKey != nil)
 	if !p.Access.Site(access.Settings) {
-		if !onlyLook || !p.Access.Place(access.Themes, storage.Place{GardenID: id}) {
+		if !onlyLook || !p.Access.Place(access.Themes, storage.PlaceIn(id)) {
 			problem(w, http.StatusForbidden, "forbidden", "Updating gardens requires site settings access or garden theme access for look settings.")
 			return
 		}
 		if (in.Navigation != nil && *in.Navigation == storage.SiteSectionNavigationMenu) || (in.MenuKey != nil && strings.TrimSpace(*in.MenuKey) != "") {
-			if !p.Access.Place(access.Menus, storage.Place{GardenID: id}) {
+			if !p.Access.Place(access.Menus, storage.PlaceIn(id)) {
 				problem(w, http.StatusForbidden, "forbidden", "Selecting a saved menu for a garden requires menus access.")
 				return
 			}

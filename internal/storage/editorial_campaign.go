@@ -96,8 +96,11 @@ type CampaignMember struct {
 	FailureReason     string               `json:"failure_reason,omitempty"`
 	Pending           *PublicationSchedule `json:"pending_schedule,omitempty"`
 	CampaignAction
-	Locale string `json:"locale"`
-	Title  string `json:"title"`
+	Locale   string `json:"locale"`
+	Title    string `json:"title"`
+	gardenID uuid.UUID
+	typeID   uuid.UUID
+	ownerID  uuid.UUID
 }
 
 type CampaignSchedule struct {
@@ -192,22 +195,23 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 	if err := s.normalizeSchedule(&input); err != nil {
 		return member, err
 	}
-	var typeID uuid.UUID
+	var gardenID, typeID, ownerID uuid.UUID
 	var activeSchemaVersion, schemaVersion, version int64
 	var rawValues []byte
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.type_id,t.active_schema_version,i.locale,a.title,a.schema_version,a.fields,i.concurrency_version FROM content_items i
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.garden_id,i.type_id,i.owner_id,t.active_schema_version,i.locale,a.title,a.schema_version,a.fields,i.concurrency_version FROM content_items i
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 		JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=?
 		WHERE i.site_id=? AND i.content_id=? AND i.type_id<>? AND i.trashed=FALSE`+s.shareLock()),
 		input.Revision, s.id(site), s.id(action.ContentID), s.id(SectionTypeID(site))).
-		Scan(&typeID, &activeSchemaVersion, &member.Locale, &member.Title, &schemaVersion, &rawValues, &version)
+		Scan(&gardenID, &typeID, &ownerID, &activeSchemaVersion, &member.Locale, &member.Title, &schemaVersion, &rawValues, &version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return member, ErrNotFound
 	}
 	if err != nil {
 		return member, err
 	}
-	if !grant.Access().Item(CapContent, Target{Locale: member.Locale}) {
+	member.gardenID, member.typeID, member.ownerID = gardenID, typeID, ownerID
+	if !grant.Access().Item(CapContent, TargetFor(gardenID, member.Locale, typeID, ownerID)) {
 		return member, ErrNotFound
 	}
 	if input.ExpectedVersion != version {
@@ -304,7 +308,7 @@ func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialS
 			return err
 		}
 		for _, member := range result.Members {
-			if !grant.Access().Item(CapPublish, Target{Locale: member.Locale}) {
+			if !grant.Access().Item(CapPublish, TargetFor(member.gardenID, member.Locale, member.typeID, member.ownerID)) {
 				return ErrScheduleForbidden
 			}
 		}
@@ -370,7 +374,7 @@ func (s *Store) LaunchCampaignNow(ctx context.Context, scope EditorialScope, hos
 			return err
 		}
 		for _, member := range result.Members {
-			if !grant.Access().Item(CapPublish, Target{Locale: member.Locale}) {
+			if !grant.Access().Item(CapPublish, TargetFor(member.gardenID, member.Locale, member.typeID, member.ownerID)) {
 				return ErrScheduleForbidden
 			}
 		}
@@ -484,7 +488,7 @@ func (s *Store) WithdrawCampaign(ctx context.Context, scope EditorialScope, host
 			return err
 		}
 		for _, member := range result.Members {
-			if !grant.Access().Item(CapPublish, Target{Locale: member.Locale}) {
+			if !grant.Access().Item(CapPublish, TargetFor(member.gardenID, member.Locale, member.typeID, member.ownerID)) {
 				return ErrScheduleForbidden
 			}
 		}

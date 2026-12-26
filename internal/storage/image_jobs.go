@@ -131,7 +131,7 @@ func (s *Store) imageJobOperator(ctx context.Context, tx *sql.Tx, site, actor uu
 	if err != nil {
 		return err
 	}
-	if !grant.Access().Place(CapMedia, Place{}) {
+	if !grant.Access().Place(CapMedia, WholeSite) {
 		return ErrImageJobForbidden
 	}
 	return nil

@@ -18,11 +18,11 @@ func (a *API) listNavigation(w http.ResponseWriter, r *http.Request, p access.Pr
 		problem(w, http.StatusForbidden, "forbidden", "Listing navigation requires menus access.")
 		return
 	}
-	gardenID, ok := a.resolveGardenFilter(w, r)
+	gardenID, ok := a.resolveGardenHost(w, r)
 	if !ok {
 		return
 	}
-	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		problem(w, http.StatusForbidden, "forbidden", "Listing navigation in this garden requires menus access.")
 		return
 	}
@@ -73,11 +73,11 @@ func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Princi
 		problem(w, http.StatusForbidden, "forbidden", "Managing navigation requires menus access.")
 		return
 	}
-	gardenID, ok := a.resolveGardenFilter(w, r)
+	gardenID, ok := a.resolveGardenHost(w, r)
 	if !ok {
 		return
 	}
-	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing navigation in this garden requires menus access.")
 		return
 	}
@@ -140,11 +140,11 @@ func (a *API) listNavigationHistory(w http.ResponseWriter, r *http.Request, p ac
 		problem(w, http.StatusForbidden, "forbidden", "Viewing navigation history requires menus access.")
 		return
 	}
-	gardenID, ok := a.resolveGardenFilter(w, r)
+	gardenID, ok := a.resolveGardenHost(w, r)
 	if !ok {
 		return
 	}
-	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		problem(w, http.StatusForbidden, "forbidden", "Viewing navigation history in this garden requires menus access.")
 		return
 	}
@@ -172,11 +172,11 @@ func (a *API) restoreNavigationVersion(w http.ResponseWriter, r *http.Request, p
 		problem(w, http.StatusForbidden, "forbidden", "Restoring navigation requires menus access.")
 		return
 	}
-	gardenID, ok := a.resolveGardenFilter(w, r)
+	gardenID, ok := a.resolveGardenHost(w, r)
 	if !ok {
 		return
 	}
-	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		problem(w, http.StatusForbidden, "forbidden", "Restoring navigation in this garden requires menus access.")
 		return
 	}

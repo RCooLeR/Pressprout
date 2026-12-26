@@ -78,7 +78,7 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools ma
 				"\nPrioritize missing metadata, duplicates and broken URLs, with a concrete fix for each."
 		})
 	}
-	if grant.Access.Place(storage.CapSEO, storage.Place{}) && tools["list_not_found_report"] {
+	if grant.Access.AnyPlace(storage.CapSEO) && tools["list_not_found_report"] {
 		add("triage-404s", "Identify broken links and suggest redirects.", nil, func(map[string]string) string {
 			return "Triage broken URLs, separating automated probes from human visits." +
 				step("list_not_found_report", "Inspect the top 404 paths") +

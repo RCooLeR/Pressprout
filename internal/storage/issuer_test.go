@@ -41,10 +41,13 @@ func TestNarrowPersonalKeyAccess(t *testing.T) {
 	admin := UserGrant{Role: "admin"}
 	enContent := personalKeyPolicy{locale: "en", capabilities: capContent | capSEO}
 	acc := narrowPersonalKeyAccess(admin, enContent)
-	if !acc.Item(CapContent, Target{Locale: "en"}) || !acc.Item(CapSEO, Target{Locale: "en"}) {
+	garden := uuid.New()
+	enTarget := TargetFor(garden, "en", uuid.New(), uuid.New())
+	ukTarget := TargetFor(garden, "uk", uuid.New(), uuid.New())
+	if !acc.Item(CapContent, enTarget) || !acc.Item(CapSEO, enTarget) {
 		t.Fatal("narrowed personal key lost allowed capability in its locale")
 	}
-	if acc.Item(CapContent, Target{Locale: "uk"}) || acc.Site(CapSettings) || acc.Item(CapPublish, Target{Locale: "en"}) {
+	if acc.Item(CapContent, ukTarget) || acc.Site(CapSettings) || acc.Item(CapPublish, enTarget) {
 		t.Fatal("narrowed personal key escaped locale or capability bound")
 	}
 	// Disjoint grant locale and key locale yields zero access.

@@ -85,7 +85,8 @@ func TestArticleRedirectMutationValidation(t *testing.T) {
 }
 
 func TestArticleRedirectScopeAndOrigin(t *testing.T) {
-	site, user := uuid.New(), uuid.New()
+	site, host, user := uuid.New(), uuid.New(), uuid.New()
+	scopeAPI := &API{hostID: host}
 	for _, tc := range []struct {
 		role   access.Role
 		locale string
@@ -97,7 +98,7 @@ func TestArticleRedirectScopeAndOrigin(t *testing.T) {
 		{access.Publisher, "en", "en"},
 	} {
 		p := testPrincipal(site, user, tc.role, tc.locale)
-		if locale := articleRedirectLocale(p, "en"); locale != tc.want {
+		if locale := scopeAPI.articleRedirectLocale(p, storage.ContentStatus{GardenID: host, Locale: "en"}); locale != tc.want {
 			t.Errorf("grant %+v received locale restriction %q, want %q", p, locale, tc.want)
 		}
 	}

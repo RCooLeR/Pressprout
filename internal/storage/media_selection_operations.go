@@ -42,12 +42,18 @@ func (s *Store) ReadOperationMediaSelectionsInGarden(ctx context.Context, a Oper
 			return err
 		}
 		release = MediaSelectionsRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: operation, access: grant, key: key, oauth: oauth, correlation: uuid.New()}}
-		includePrivate := grant.Place(CapMedia, Place{GardenID: gardenID})
+		var allPrivate bool
+		var privateGardens []uuid.UUID
+		if gardenID != uuid.Nil {
+			allPrivate = grant.Place(CapMedia, PlaceIn(gardenID))
+		} else {
+			allPrivate, privateGardens = grant.PlaceGardens(CapMedia)
+		}
 		var items []EditorialMediaVersion
 		if operation == "listMediaSelections" {
-			items, err = s.editorialMediaVersions(ctx, tx, a.SiteID, gardenID, before, limit+1, prefix, kind, includePrivate)
+			items, err = s.editorialMediaVersionsForAccess(ctx, tx, a.SiteID, gardenID, before, limit+1, prefix, kind, allPrivate, privateGardens)
 		} else {
-			items, err = s.editorialMediaSummaries(ctx, tx, a.SiteID, ids, includePrivate)
+			items, err = s.editorialMediaSummariesForAccess(ctx, tx, a.SiteID, ids, allPrivate, privateGardens)
 		}
 		if err != nil {
 			return err

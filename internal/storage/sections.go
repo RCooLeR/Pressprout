@@ -324,7 +324,7 @@ func (s *Store) ApproveReusableSectionWithScope(ctx context.Context, change Publ
 		if err != nil {
 			return err
 		}
-		if target.typeID != SectionTypeID(change.SiteID) || !grant.Access().Item(CapPublish, Target{GardenID: target.gardenID, Locale: target.locale, TypeID: target.typeID, OwnerID: target.ownerID}) {
+		if target.typeID != SectionTypeID(change.SiteID) || !grant.Access().Item(CapPublish, target.target()) {
 			return ErrNotFound
 		}
 		if revision != target.draftRevision {

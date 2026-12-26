@@ -147,7 +147,7 @@ func (s *Store) ExportSyndicationUpdate(ctx context.Context, site, actor, id uui
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Item(CapPublish, Target{Locale: t.locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: t.locale}) {
+		if !grant.Access().Item(CapPublish, t.target()) || !grant.Access().Item(CapReadDraft, t.target()) {
 			return ErrPromotionForbidden
 		}
 		key, err := s.storedSyndicationKey(ctx, tx, site)

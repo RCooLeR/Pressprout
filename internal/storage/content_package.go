@@ -276,18 +276,18 @@ func (remaining *packageExportBudget) charge(value any) error {
 
 func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site uuid.UUID, grant UserGrant, selection ContentPackageSelection, budget *packageExportBudget) (ContentPackageEntry, error) {
 	entry := ContentPackageEntry{ContentPackageSelection: selection}
-	var typeID uuid.UUID
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT c.type_id,c.locale,t.namespace,t.api_key
+	var gardenID, typeID, ownerID uuid.UUID
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT c.garden_id,c.type_id,c.owner_id,c.locale,t.namespace,t.api_key
 		FROM content_items c JOIN content_types t ON t.type_id=c.type_id AND t.site_id=c.site_id
 		WHERE c.site_id=? AND c.content_id=? AND c.trashed=FALSE AND t.provisioning_state='active'`),
-		s.id(site), s.id(selection.ContentID)).Scan(&typeID, &entry.Locale, &entry.Namespace, &entry.TypeKey)
+		s.id(site), s.id(selection.ContentID)).Scan(&gardenID, &typeID, &ownerID, &entry.Locale, &entry.Namespace, &entry.TypeKey)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ContentPackageEntry{}, ErrNotFound
 	}
 	if err != nil {
 		return ContentPackageEntry{}, err
 	}
-	if !grant.Access().Item(CapReadDraft, Target{Locale: entry.Locale}) {
+	if !grant.Access().Item(CapReadDraft, TargetFor(gardenID, entry.Locale, typeID, ownerID)) {
 		return ContentPackageEntry{}, ErrPromotionForbidden
 	}
 	snapshot, err := s.readRevision(ctx, tx, selection.ContentID, typeID, selection.Revision)

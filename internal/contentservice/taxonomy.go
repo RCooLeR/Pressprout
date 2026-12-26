@@ -105,7 +105,18 @@ func (s Service) Taxonomy(ctx context.Context, a storage.OperationAuthority, raw
 	if err != nil {
 		return TaxonomyResult{}, err
 	}
-	if proof.Empty || (proof.Scope.Locale != "" && proof.Scope.Locale != q.Locale) {
+	if proof.Empty || proof.Scope.Reach.Narrow(q.Locale).Empty() || (proof.Scope.Locale != "" && proof.Scope.Locale != q.Locale) {
+		return TaxonomyResult{}, storage.ErrForbidden
+	}
+	if q.GardenID == uuid.Nil {
+		q.GardenID = s.GardenID
+	}
+	checkGarden := q.GardenID
+	if checkGarden == uuid.Nil {
+		checkGarden = s.HostID
+	}
+	acc := proof.Release.Access()
+	if !acc.CoversLocaleInGarden(storage.CapReadDraft, checkGarden, q.Locale) && !acc.Site(storage.CapTaxonomy) {
 		return TaxonomyResult{}, storage.ErrForbidden
 	}
 	if q.Counts && !proof.CanOperate {

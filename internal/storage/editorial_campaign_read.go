@@ -152,8 +152,10 @@ func (s *Store) readCampaign(ctx context.Context, tx *sql.Tx, scope EditorialSco
 			return EditorialCampaign{}, err
 		}
 	}
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT locale,title,intent FROM editorial_campaign_members
-		WHERE site_id=? AND campaign_id=? ORDER BY content_id`), s.id(scope.SiteID), s.id(campaign))
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT m.locale,m.title,m.intent,i.garden_id,i.type_id,i.owner_id
+		FROM editorial_campaign_members m
+		LEFT JOIN content_items i ON i.site_id=m.site_id AND i.content_id=m.content_id
+		WHERE m.site_id=? AND m.campaign_id=? ORDER BY m.content_id`), s.id(scope.SiteID), s.id(campaign))
 	if err != nil {
 		return EditorialCampaign{}, err
 	}
@@ -161,9 +163,11 @@ func (s *Store) readCampaign(ctx context.Context, tx *sql.Tx, scope EditorialSco
 	for rows.Next() {
 		var member CampaignMember
 		var raw []byte
-		if err := rows.Scan(&member.Locale, &member.Title, &raw); err != nil {
+		var gardenID, typeID, ownerID uuid.NullUUID
+		if err := rows.Scan(&member.Locale, &member.Title, &raw, &gardenID, &typeID, &ownerID); err != nil {
 			return EditorialCampaign{}, err
 		}
+		member.gardenID, member.typeID, member.ownerID = gardenID.UUID, typeID.UUID, ownerID.UUID
 		if err := json.Unmarshal(raw, &member.CampaignAction); err != nil {
 			return EditorialCampaign{}, err
 		}

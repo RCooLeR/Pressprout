@@ -316,10 +316,11 @@ func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, a
 		return ErrNotFound
 	}
 	if rec.ContentID != nil {
+		var gardenID, ownerID uuid.UUID
 		var locale string
-		err := tx.QueryRowContext(ctx, s.bind("SELECT locale FROM content_items WHERE site_id=? AND type_id=? AND content_id=?"),
-			s.id(site), s.id(rec.TypeID), s.id(*rec.ContentID)).Scan(&locale)
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && !acc.Item(CapContent, Target{Locale: locale})) {
+		err := tx.QueryRowContext(ctx, s.bind("SELECT garden_id,owner_id,locale FROM content_items WHERE site_id=? AND type_id=? AND content_id=?"),
+			s.id(site), s.id(rec.TypeID), s.id(*rec.ContentID)).Scan(&gardenID, &ownerID, &locale)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !acc.Item(CapContent, TargetFor(gardenID, locale, rec.TypeID, ownerID))) {
 			return ErrNotFound
 		}
 		if err != nil {
@@ -340,7 +341,17 @@ func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, a
 	} else if in.Locale != "" && in.Locale != locale {
 		return fmt.Errorf("%w: destination locale does not match the receipt", ErrInvalid)
 	}
-	if !acc.Item(CapContent, Target{Locale: locale}) || (localeLimit != "" && localeLimit != locale) {
+	var formGarden uuid.UUID
+	err = tx.QueryRowContext(ctx, s.bind("SELECT garden_id FROM public_forms WHERE site_id=? AND form_key=?"),
+		s.id(site), key).Scan(&formGarden)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	destGarden, err := s.resolveMediaGardenTx(ctx, tx, site, formGarden)
+	if err != nil {
+		return err
+	}
+	if !acc.Item(CapContent, TargetFor(destGarden, locale, rec.TypeID, actor)) || (localeLimit != "" && localeLimit != locale) {
 		return ErrForbidden
 	}
 	if strings.TrimSpace(in.Title) == "" || strings.TrimSpace(in.Slug) == "" {
@@ -362,7 +373,7 @@ func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, a
 		return err
 	}
 	snap, err := s.createDraftFrom(ctx, tx, CreateDraftInput{
-		SiteID: site, TypeID: rec.TypeID, OwnerID: actor, EditorID: actor,
+		SiteID: site, GardenID: destGarden, TypeID: rec.TypeID, OwnerID: actor, EditorID: actor,
 		Locale: locale, Title: in.Title, Slug: in.Slug, Values: values,
 	}, body, nil)
 	if err != nil {

@@ -24,11 +24,11 @@ func (a *API) deleteNavigation(w http.ResponseWriter, r *http.Request, p access.
 		navigationForbidden(w)
 		return
 	}
-	gardenID, ok := a.resolveGardenFilter(w, r)
+	gardenID, ok := a.resolveGardenHost(w, r)
 	if !ok {
 		return
 	}
-	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		navigationForbidden(w)
 		return
 	}
@@ -78,11 +78,11 @@ func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p acce
 		navigationForbidden(w)
 		return
 	}
-	gardenID, ok := a.resolveGardenFilter(w, r)
+	gardenID, ok := a.resolveGardenHost(w, r)
 	if !ok {
 		return
 	}
-	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		navigationForbidden(w)
 		return
 	}

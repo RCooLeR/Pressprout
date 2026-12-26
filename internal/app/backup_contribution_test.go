@@ -162,7 +162,7 @@ func prepareContributionBackup(t *testing.T, source *storage.Store, site, host, 
 		principal, err := accounts.Authenticate(ctx, site, fresh.Token)
 		check("read the restored translator grant", err)
 		if principal.UserID != translatedBy || principal.Role != access.Translator || principal.Locale != form.Locale ||
-			!principal.Access.Item(access.Content, storage.Target{Locale: latest.Locale}) || principal.Access.Item(access.Content, storage.Target{Locale: "en"}) {
+			!principal.Access.Item(access.Content, storage.TargetOf(latest)) || principal.Access.Item(access.Content, storage.TargetFor(latest.GardenID, "en", latest.TypeID, latest.OwnerID)) {
 			t.Fatal("restore changed the translator's locale scope")
 		}
 		before := append(slices.Clone(first.Values), layoutValues...)

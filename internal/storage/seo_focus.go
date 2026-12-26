@@ -173,8 +173,8 @@ func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content
 			return err
 		}
 		if item.trashed || item.typeID == SectionTypeID(site) || item.draftRevision == 0 ||
-			!grant.Access().Item(CapReadDraft, Target{Locale: item.locale}) ||
-			(expected != nil && !grant.Access().Item(CapSEO, Target{Locale: item.locale})) {
+			!grant.Access().Item(CapReadDraft, item.target()) ||
+			(expected != nil && !grant.Access().Item(CapSEO, item.target())) {
 			return ErrNotFound
 		}
 		current, err = s.readSEOFocus(ctx, tx, site, content)

@@ -45,7 +45,7 @@ func (s *Store) MoveArticleTranslationGroup(ctx context.Context, in MoveTranslat
 		if version != in.ExpectedVersion {
 			return ErrConflict
 		}
-		if !in.Access.Item(CapContent, Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: ownerID}) {
+		if !in.Access.Item(CapContent, TargetFor(gardenID, locale, typeID, ownerID)) {
 			return ErrForbidden
 		}
 		if in.TargetGroupID == oldGroupID {
@@ -131,7 +131,7 @@ func (s *Store) MoveArticleTranslationGroup(ctx context.Context, in MoveTranslat
 					trows.Close()
 					return fmt.Errorf("%w: target translation group already has an edition in locale %s", ErrConflict, locale)
 				}
-				if !mTrashed && in.Access.Item(CapContent, Target{GardenID: mGarden, Locale: mLocale, TypeID: typeID, OwnerID: mOwner}) {
+				if !mTrashed && in.Access.Item(CapContent, TargetFor(mGarden, mLocale, typeID, mOwner)) {
 					canEditTarget = true
 				}
 			}

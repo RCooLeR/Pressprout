@@ -101,10 +101,10 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.Access.Place(storage.CapContent, storage.Place{}) && grant.CanMutatePublic() {
+	if grant.Access.AnyPlace(storage.CapContent) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "place_page_tree_node",
-			Description: "Place or move a page translation group (group_id) in the site's page tree under parent_group_id (omit for top level) at a zero-based position. Requires site-wide content OAuth grant and current page tree version.",
+			Description: "Place or move a page translation group (group_id) in its garden's page tree under parent_group_id (omit for top level) at a zero-based position. Requires an all-language content OAuth grant covering the garden and current page tree version.",
 			InputSchema: objectSchema(map[string]any{
 				"group_id":         map[string]any{"type": "string", "format": "uuid"},
 				"parent_group_id":  map[string]any{"type": "string", "format": "uuid", "description": "Optional parent group_id; omit for root level."},
@@ -123,8 +123,17 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide group_id, nonnegative position, and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() {
-				return toolFailure("Changing the page tree requires a site-wide content OAuth grant."), nil
+			if err != nil || !live.Access.AnyPlace(storage.CapContent) || !live.CanMutatePublic() {
+				return toolFailure("Changing the page tree requires an all-language content OAuth grant."), nil
+			}
+			if !live.Access.Place(storage.CapContent, storage.WholeSite) {
+				groupGarden, gErr := s.Store.TranslationGroupGarden(ctx, s.Site, in.GroupID)
+				if gErr != nil {
+					return toolFailure("Could not update the page tree."), nil
+				}
+				if !live.Access.Place(storage.CapContent, storage.PlaceIn(groupGarden)) {
+					return toolFailure("Changing the page tree requires an all-language content OAuth grant covering this garden."), nil
+				}
 			}
 			version, err := s.Store.PlacePageTreeNode(ctx, s.Site, in.GroupID, in.ParentGroupID, in.Position, in.ExpectedVersion)
 			switch {
@@ -142,7 +151,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 
 		server.AddTool(&mcp.Tool{
 			Name:        "remove_page_tree_node",
-			Description: "Remove a page translation group from the site's page tree. Requires site-wide content OAuth grant and current page tree version.",
+			Description: "Remove a page translation group from its garden's page tree. Requires an all-language content OAuth grant covering the garden and current page tree version.",
 			InputSchema: objectSchema(map[string]any{
 				"group_id":         map[string]any{"type": "string", "format": "uuid"},
 				"expected_version": map[string]any{"type": "integer", "minimum": 1},
@@ -157,8 +166,17 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide group_id and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() {
-				return toolFailure("Changing the page tree requires a site-wide content OAuth grant."), nil
+			if err != nil || !live.Access.AnyPlace(storage.CapContent) || !live.CanMutatePublic() {
+				return toolFailure("Changing the page tree requires an all-language content OAuth grant."), nil
+			}
+			if !live.Access.Place(storage.CapContent, storage.WholeSite) {
+				groupGarden, gErr := s.Store.TranslationGroupGarden(ctx, s.Site, in.GroupID)
+				if gErr != nil {
+					return toolFailure("Could not remove page from tree."), nil
+				}
+				if !live.Access.Place(storage.CapContent, storage.PlaceIn(groupGarden)) {
+					return toolFailure("Changing the page tree requires an all-language content OAuth grant covering this garden."), nil
+				}
 			}
 			version, err := s.Store.RemovePageTreeNode(ctx, s.Site, in.GroupID, in.ExpectedVersion)
 			switch {
@@ -231,11 +249,12 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if modules.On(builtinmodules.Sections) && grant.Access.Place(storage.CapContent, storage.Place{}) && grant.CanMutatePublic() {
+	if modules.On(builtinmodules.Sections) && grant.Access.AnyPlace(storage.CapContent) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "save_site_section",
-			Description: "Create (expected_version=0 or omitted) or update (expected_version>=1) a site section. Binding a saved menu also requires the site-wide menus grant.",
+			Description: "Create (expected_version=0 or omitted) or update (expected_version>=1) a site section. Binding a saved menu also requires the menus grant covering that garden.",
 			InputSchema: objectSchema(map[string]any{
+				"garden":                map[string]any{"type": "string", "description": "Optional garden key or UUID (defaults to the main garden)."},
 				"key":                   map[string]any{"type": "string"},
 				"root_group_id":         map[string]any{"type": "string", "format": "uuid", "description": "Required when creating a new section."},
 				"layout":                map[string]any{"type": "string"},
@@ -250,6 +269,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				ExpectedTreeVersion int64       `json:"expected_tree_version"`
+				Garden              string      `json:"garden"`
 				Key                 string      `json:"key"`
 				RootGroupID         uuid.UUID   `json:"root_group_id"`
 				Layout              string      `json:"layout"`
@@ -262,9 +282,13 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			if !ok || in.Key == "" || in.ExpectedVersion < 0 {
 				return toolFailure("Invalid site section arguments."), nil
 			}
+			gardenID, err := s.resolveGarden(ctx, in.Garden)
+			if err != nil {
+				return toolFailure("Garden not found."), nil
+			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
-				return toolFailure("Managing site sections requires a site-wide content OAuth grant."), nil
+			if err != nil || !live.Access.Place(storage.CapContent, s.gardenPlace(gardenID)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+				return toolFailure("Managing site sections requires an all-language content OAuth grant covering this garden."), nil
 			}
 			if in.Navigation == "" && in.MenuKey != "" {
 				in.Navigation = storage.SiteSectionNavigationMenu
@@ -276,24 +300,24 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				if in.RootGroupID == uuid.Nil {
 					return toolFailure("Provide root_group_id when creating a new site section."), nil
 				}
-				if menuBindingChangedMCP(storage.SiteSectionSettings{}, settings) && !live.Access.Place(storage.CapMenus, storage.Place{}) {
+				if menuBindingChangedMCP(storage.SiteSectionSettings{}, settings) && !live.Access.Place(storage.CapMenus, s.gardenPlace(gardenID)) {
 					return toolFailure("Binding a saved menu to a site section requires the menus capability."), nil
 				}
-				section, _, err := s.Store.CreateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.RootGroupID, in.ExpectedTreeVersion, settings)
+				section, _, err := s.Store.CreateSiteSectionInGarden(ctx, s.Site, gardenID, live.ActorID, in.Key, in.RootGroupID, in.ExpectedTreeVersion, settings)
 				if err != nil {
 					return toolFailure("Could not create site section: " + err.Error()), nil
 				}
 				return jsonResult(map[string]any{"section": section, "etag": strongDraftTag(section.Version)})
 			}
-			current, err := s.Store.SiteSection(ctx, s.Site, in.Key)
+			current, err := s.Store.SiteSectionInGarden(ctx, s.Site, gardenID, in.Key)
 			if err != nil {
 				return toolFailure("Site section not found."), nil
 			}
 			before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-			if menuBindingChangedMCP(before, settings) && !live.Access.Place(storage.CapMenus, storage.Place{}) {
+			if menuBindingChangedMCP(before, settings) && !live.Access.Place(storage.CapMenus, s.gardenPlace(gardenID)) {
 				return toolFailure("Changing a site section's menu binding requires the menus capability."), nil
 			}
-			updated, _, err := s.Store.UpdateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.ExpectedVersion, in.ExpectedTreeVersion, settings)
+			updated, _, err := s.Store.UpdateSiteSectionInGarden(ctx, s.Site, gardenID, live.ActorID, in.Key, in.ExpectedVersion, in.ExpectedTreeVersion, settings)
 			if err != nil {
 				return toolFailure("Could not update site section: " + err.Error()), nil
 			}
@@ -304,31 +328,37 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			Name:        "delete_site_section",
 			Description: "Delete a site section by key and current expected_version.",
 			InputSchema: objectSchema(map[string]any{
+				"garden":           map[string]any{"type": "string", "description": "Optional garden key or UUID (defaults to the main garden)."},
 				"key":              map[string]any{"type": "string"},
 				"expected_version": map[string]any{"type": "integer", "minimum": 1},
 			}, "key", "expected_version"),
 			Annotations: write,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
+				Garden          string `json:"garden"`
 				Key             string `json:"key"`
 				ExpectedVersion int64  `json:"expected_version"`
 			}](req.Params.Arguments, 1024)
 			if !ok || in.Key == "" || in.ExpectedVersion < 1 {
 				return toolFailure("Provide key and expected_version >= 1."), nil
 			}
-			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
-				return toolFailure("Deleting site sections requires a site-wide content OAuth grant."), nil
+			gardenID, err := s.resolveGarden(ctx, in.Garden)
+			if err != nil {
+				return toolFailure("Garden not found."), nil
 			}
-			current, err := s.Store.SiteSection(ctx, s.Site, in.Key)
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.Access.Place(storage.CapContent, s.gardenPlace(gardenID)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+				return toolFailure("Deleting site sections requires an all-language content OAuth grant covering this garden."), nil
+			}
+			current, err := s.Store.SiteSectionInGarden(ctx, s.Site, gardenID, in.Key)
 			if err != nil {
 				return toolFailure("Site section not found."), nil
 			}
 			before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-			if menuBindingChangedMCP(before, storage.SiteSectionSettings{}) && !live.Access.Place(storage.CapMenus, storage.Place{}) {
+			if menuBindingChangedMCP(before, storage.SiteSectionSettings{}) && !live.Access.Place(storage.CapMenus, s.gardenPlace(gardenID)) {
 				return toolFailure("Removing a site section bound to a saved menu requires the menus capability."), nil
 			}
-			if _, err := s.Store.DeleteSiteSection(ctx, s.Site, in.Key, in.ExpectedVersion); err != nil {
+			if _, err := s.Store.DeleteSiteSectionInGarden(ctx, s.Site, gardenID, in.Key, in.ExpectedVersion); err != nil {
 				return toolFailure("Could not delete site section (reload it first if its version changed)."), nil
 			}
 			return jsonResult(map[string]any{"deleted": true, "key": in.Key})

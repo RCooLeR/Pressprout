@@ -14,7 +14,11 @@ import (
 )
 
 func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.SEO, storage.Place{}) {
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.SEO, a.gardenPlace(hostID)) {
 		problem(w, http.StatusForbidden, "forbidden", "The 404 report requires an operator grant.")
 		return
 	}
@@ -31,10 +35,6 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 			return
 		}
 	}
-	hostID, ok := a.resolveGardenHost(w, r)
-	if !ok {
-		return
-	}
 	items, err := a.store.NotFoundReportPage(r.Context(), a.siteID, hostID, 100, offset)
 	if err != nil {
 		failure(w, err)
@@ -50,7 +50,11 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) notFoundReportCSV(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.SEO, storage.Place{}) {
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.SEO, a.gardenPlace(hostID)) {
 		problem(w, http.StatusForbidden, "forbidden", "The 404 report requires an operator grant.")
 		return
 	}
@@ -76,10 +80,6 @@ func (a *API) notFoundReportCSV(w http.ResponseWriter, r *http.Request, p access
 
 	rows := csv.NewWriter(file)
 	rows.UseCRLF = true
-	hostID, ok := a.resolveGardenHost(w, r)
-	if !ok {
-		return
-	}
 	err = rows.Write([]string{"path", "hits", "last_seen"})
 	if err == nil {
 		err = a.store.VisitNotFoundReport(r.Context(), a.siteID, hostID, func(hit storage.NotFoundHit) error {

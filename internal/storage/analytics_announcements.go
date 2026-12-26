@@ -38,7 +38,7 @@ func (s *Store) AnalyticsAnnouncements(ctx context.Context, a EditorialAuthority
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Place(CapAnalytics, Place{}) {
+		if !grant.Access().Place(CapAnalytics, WholeSite) {
 			return ErrForbidden
 		}
 		for _, module := range []string{builtinmodules.Analytics, builtinmodules.Announcements} {

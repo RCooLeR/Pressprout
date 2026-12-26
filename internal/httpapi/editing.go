@@ -175,7 +175,7 @@ func (a *API) liveContent(w http.ResponseWriter, r *http.Request, p access.Princ
 			return true
 		}
 		current, err := a.identity.Authenticate(ctx, a.siteID, token)
-		if err != nil || current.UserID != p.UserID || !current.Access.Item(access.ReadDraft, storage.Target{Locale: locale}) {
+		if err != nil || current.UserID != p.UserID || !current.Access.Item(access.ReadDraft, storage.TargetFor(status.GardenID, locale, status.TypeID, status.OwnerID)) {
 			return false
 		}
 		checked = time.Now()
@@ -352,7 +352,7 @@ func (a *API) editingLock(w http.ResponseWriter, r *http.Request, p access.Princ
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) && !p.Access.Item(access.SEO, storage.Target{Locale: status.Locale}) {
+	if !p.Access.Item(access.Content, storage.TargetOf(status)) && !p.Access.Item(access.SEO, storage.TargetOf(status)) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit this article.")
 		return
 	}

@@ -279,7 +279,14 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 		})
 	}
 
-	if modules.On(builtinmodules.Forms) && (grant.Access.Place(storage.CapForms, storage.Place{}) || grant.Access.Site(storage.CapSettings)) && grant.CanMutatePublic() {
+	if modules.On(builtinmodules.Forms) && (grant.Access.AnyPlace(storage.CapForms) || grant.Access.AnyPlace(storage.CapSettings)) && grant.CanMutatePublic() {
+		canManageForm := func(acc storage.Access, gardenID uuid.UUID) bool {
+			if acc.Site(storage.CapSettings) || acc.Place(storage.CapForms, storage.WholeSite) {
+				return true
+			}
+			place := s.gardenPlace(gardenID)
+			return acc.Place(storage.CapForms, place) || acc.Place(storage.CapSettings, place)
+		}
 		server.AddTool(&mcp.Tool{
 			Name: "submit_public_form", Description: "Submit real responses to an enabled form, including any configured notifications. Use version from list_public_forms and field IDs as keys. Reuse the same submission_id and exact input if delivery is uncertain.",
 			InputSchema: objectSchema(map[string]any{
@@ -299,8 +306,18 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Provide key, version, submission_id and fields keyed by field UUID."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.Access.Place(storage.CapForms, storage.Place{}) && !live.Access.Site(storage.CapSettings)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
-				return toolFailure("Submitting forms requires site-wide forms or settings access over OAuth."), nil
+			if err != nil || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+				return toolFailure("Submitting forms requires forms or settings access over OAuth."), nil
+			}
+			formStatus, _, fErr := s.Store.FormStatus(ctx, s.Site, in.Key)
+			if fErr != nil {
+				if !live.Access.AnyPlace(storage.CapForms) && !live.Access.AnyPlace(storage.CapSettings) {
+					return toolFailure("Submitting forms requires forms or settings access over OAuth."), nil
+				}
+				return toolFailure("Could not confirm submission. Check the enabled form, field IDs, values and existing submission before retrying."), nil
+			}
+			if !canManageForm(live.Access, formStatus.GardenID) {
+				return toolFailure("Submitting forms in this garden requires forms or settings access over OAuth."), nil
 			}
 			receipt, err := s.Store.SubmitForm(ctx, s.Site, in.Key, in.Version, in.ID, in.Fields)
 			switch {
@@ -316,10 +333,12 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 
 		server.AddTool(&mcp.Tool{
 			Name:        "save_public_form",
-			Description: "Create (expected_version=0) or update a public form definition (title, locale, backing type_id, field_ids, enabled, delivery preserved unless you supply notification_action with key and version, both inline addresses, or clear_notification=true). Requires site-wide forms or settings OAuth grant.",
+			Description: "Create (expected_version=0) or update a public form definition (title, locale, backing type_id, field_ids, enabled, delivery preserved unless you supply notification_action with key and version, both inline addresses, or clear_notification=true). Requires forms or settings OAuth grant covering the garden.",
 			InputSchema: objectSchema(map[string]any{
 				"key":                 map[string]any{"type": "string"},
 				"expected_version":    map[string]any{"type": "integer", "minimum": 0},
+				"garden_id":           map[string]any{"type": "string", "format": "uuid"},
+				"all_gardens":         map[string]any{"type": "boolean"},
 				"title":               map[string]any{"type": "string"},
 				"locale":              map[string]any{"type": "string"},
 				"type_id":             map[string]any{"type": "string", "format": "uuid"},
@@ -337,8 +356,32 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Invalid public form definition."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.Access.Place(storage.CapForms, storage.Place{}) && !live.Access.Site(storage.CapSettings)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
-				return toolFailure("Saving public forms requires a site-wide forms or settings OAuth grant."), nil
+			if err != nil || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+				return toolFailure("Saving public forms requires a forms or settings OAuth grant."), nil
+			}
+			targetGarden := in.GardenID
+			if in.ExpectedVersion == 0 {
+				if targetGarden == uuid.Nil {
+					targetGarden = s.HostID
+					in.GardenID = targetGarden
+				}
+				if !canManageForm(live.Access, targetGarden) {
+					return toolFailure("Saving public forms in this garden requires a forms or settings OAuth grant."), nil
+				}
+			} else {
+				current, _, fErr := s.Store.FormStatus(ctx, s.Site, in.Key)
+				if fErr != nil {
+					if !canManageForm(live.Access, targetGarden) {
+						return toolFailure("Saving public forms in this garden requires a forms or settings OAuth grant."), nil
+					}
+					return toolFailure("Could not save public form: " + fErr.Error()), nil
+				}
+				if !canManageForm(live.Access, current.GardenID) {
+					return toolFailure("Saving public forms in this garden requires a forms or settings OAuth grant."), nil
+				}
+				if targetGarden != uuid.Nil && targetGarden != current.GardenID && !canManageForm(live.Access, targetGarden) {
+					return toolFailure("Moving a form requires a forms or settings OAuth grant on both gardens."), nil
+				}
 			}
 			saved, err := s.Store.SaveFormEdit(ctx, s.Site, in.Key, in.FormEdit)
 			if err != nil {
@@ -349,7 +392,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 
 		server.AddTool(&mcp.Tool{
 			Name:        "delete_public_form",
-			Description: "Delete an unused public form at the version returned by list_public_forms. Requires site-wide forms or settings OAuth grant.",
+			Description: "Delete an unused public form at the version returned by list_public_forms. Requires forms or settings OAuth grant covering the garden.",
 			InputSchema: objectSchema(map[string]any{
 				"key":              map[string]any{"type": "string"},
 				"expected_version": map[string]any{"type": "integer", "minimum": 1},
@@ -364,8 +407,18 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Provide key and expected_version."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.Access.Place(storage.CapForms, storage.Place{}) && !live.Access.Site(storage.CapSettings)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
-				return toolFailure("Deleting public forms requires a site-wide forms or settings OAuth grant."), nil
+			if err != nil || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+				return toolFailure("Deleting public forms requires a forms or settings OAuth grant."), nil
+			}
+			current, _, fErr := s.Store.FormStatus(ctx, s.Site, in.Key)
+			if fErr != nil {
+				if !live.Access.AnyPlace(storage.CapForms) && !live.Access.AnyPlace(storage.CapSettings) {
+					return toolFailure("Deleting public forms requires a forms or settings OAuth grant."), nil
+				}
+				return toolFailure("Could not delete public form."), nil
+			}
+			if !canManageForm(live.Access, current.GardenID) {
+				return toolFailure("Deleting public forms in this garden requires a forms or settings OAuth grant."), nil
 			}
 			if err := s.Store.DeletePublicForm(ctx, s.Site, in.Key, in.ExpectedVersion); err != nil {
 				if errors.Is(err, storage.ErrConflict) {

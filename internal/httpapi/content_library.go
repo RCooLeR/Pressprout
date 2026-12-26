@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/google/uuid"
@@ -53,7 +54,14 @@ func (a *API) authorityContentCollection(w http.ResponseWriter, r *http.Request,
 			body, err = service.EncodeList(r.Context(), result)
 		}
 	case "listTaxonomyTerms":
-		result, e := service.Taxonomy(r.Context(), authority, r.URL.RawQuery)
+		raw := r.URL.RawQuery
+		if gardenID != uuid.Nil {
+			if q, parseErr := url.ParseQuery(raw); parseErr == nil && q.Has("garden") {
+				q.Del("garden")
+				raw = q.Encode()
+			}
+		}
+		result, e := service.Taxonomy(r.Context(), authority, raw)
 		err = e
 		if err == nil {
 			release = result.Release

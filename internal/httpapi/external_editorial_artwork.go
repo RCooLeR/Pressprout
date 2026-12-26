@@ -15,7 +15,7 @@ func (a *API) externalEditorialArtworkTarget(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return binding, uuid.Nil, false
 	}
-	if !p.Access.Place(access.Media, storage.Place{}) {
+	if !p.Access.Place(access.Media, storage.WholeSite) {
 		imageJobFailure(w, storage.ErrImageJobForbidden)
 		return binding, uuid.Nil, false
 	}

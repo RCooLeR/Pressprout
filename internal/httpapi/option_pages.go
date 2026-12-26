@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -98,7 +100,13 @@ func (a *API) optionEdition(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !ok {
 		return
 	}
-	if !p.Access.Place(access.Settings, storage.Place{GardenID: gardenID}) {
+	var allowed bool
+	if gardenID == uuid.Nil {
+		allowed = p.Access.Site(access.Settings)
+	} else {
+		allowed = p.Access.Place(access.Settings, storage.PlaceIn(gardenID))
+	}
+	if !allowed {
 		problem(w, http.StatusForbidden, "forbidden", "Managing option values in this garden requires settings access.")
 		return
 	}

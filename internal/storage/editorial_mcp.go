@@ -81,6 +81,9 @@ type editorialMCPRecord struct {
 }
 
 type editorialMCPArticle struct {
+	gardenID          uuid.UUID
+	typeID            uuid.UUID
+	ownerID           uuid.UUID
 	locale            string
 	version, revision int64
 	trashed           bool
@@ -118,7 +121,7 @@ func (s *Store) ReplaceEditorialMCP(ctx context.Context, b EditorialMCPBinding, 
 		if !article.allowed(grant, b.ContentID) {
 			return ErrNotFound
 		}
-		if scope.ShareArtwork && !grant.Access().Place(CapMedia, Place{}) {
+		if scope.ShareArtwork && !grant.Access().Place(CapMedia, WholeSite) {
 			return ErrForbidden
 		}
 		if article.version != b.Version || article.revision != b.DraftRevision {
@@ -158,9 +161,9 @@ func (s *Store) ReplaceEditorialMCP(ctx context.Context, b EditorialMCPBinding, 
 
 func (s *Store) lockEditorialMCPArticle(ctx context.Context, tx *sql.Tx, b EditorialMCPBinding) (editorialMCPArticle, error) {
 	var item editorialMCPArticle
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT locale,concurrency_version,draft_revision,trashed FROM content_items
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,type_id,owner_id,locale,concurrency_version,draft_revision,trashed FROM content_items
 		WHERE site_id=? AND content_id=? FOR UPDATE`), s.id(b.SiteID), s.id(b.ContentID)).
-		Scan(&item.locale, &item.version, &item.revision, &item.trashed)
+		Scan(&item.gardenID, &item.typeID, &item.ownerID, &item.locale, &item.version, &item.revision, &item.trashed)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNotFound
 	}
@@ -168,7 +171,8 @@ func (s *Store) lockEditorialMCPArticle(ctx context.Context, tx *sql.Tx, b Edito
 }
 
 func (a editorialMCPArticle) allowed(grant UserGrant, id uuid.UUID) bool {
-	return !a.trashed && a.revision > 0 && grant.Access().Item(CapReadDraft, Target{Locale: a.locale}) && grant.Access().Item(CapContent, Target{Locale: a.locale})
+	t := TargetFor(a.gardenID, a.locale, a.typeID, a.ownerID)
+	return !a.trashed && a.revision > 0 && grant.Access().Item(CapReadDraft, t) && grant.Access().Item(CapContent, t)
 }
 
 func (a editorialMCPArticle) matches(c EditorialMCPConnection) bool {
@@ -254,7 +258,7 @@ func (s *Store) inspectEditorialMCP(ctx context.Context, b EditorialMCPBinding) 
 			result.ArtworkDecision = ""
 			return nil
 		}
-		if result.Scope.ShareArtwork && !grant.Access().Place(CapMedia, Place{}) {
+		if result.Scope.ShareArtwork && !grant.Access().Place(CapMedia, WholeSite) {
 			result.Scope.ShareArtwork = false
 			result.ArtworkDecision = ""
 			if result.Proposal != nil {
@@ -360,7 +364,7 @@ func (s *Store) withEditorialMCP(ctx context.Context, site uuid.UUID, token stri
 			return ErrNotFound
 		}
 		record.Active = true
-		if record.Scope.ShareArtwork && !grant.Access().Place(CapMedia, Place{}) {
+		if record.Scope.ShareArtwork && !grant.Access().Place(CapMedia, WholeSite) {
 			record.Scope.ShareArtwork = false
 		}
 		return use(tx, record, item)

@@ -331,7 +331,7 @@ func (s *Store) SaveOptionEditionInGarden(ctx context.Context, site, gardenID, a
 			if !grant.Access().Site(CapSettings) {
 				return ErrForbidden
 			}
-		} else if !grant.Access().Place(CapSettings, Place{GardenID: gardenID}) {
+		} else if !grant.Access().Place(CapSettings, PlaceIn(gardenID)) {
 			return ErrForbidden
 		}
 		page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(site), key))
@@ -379,7 +379,7 @@ func (s *Store) DeleteOptionEditionInGarden(ctx context.Context, site, gardenID,
 		if slot == uuid.Nil {
 			return fmt.Errorf("%w: main garden option values cannot be reset to inherited", ErrInvalid)
 		}
-		if !grant.Access().Place(CapSettings, Place{GardenID: gardenID}) {
+		if !grant.Access().Place(CapSettings, PlaceIn(gardenID)) {
 			return ErrForbidden
 		}
 		if _, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(site), key)); err != nil {
@@ -440,7 +440,7 @@ func (s *Store) SaveOptionEditionForAgentInGarden(ctx context.Context, a RemoteM
 			if !acc.Site(CapSettings) {
 				return ErrForbidden
 			}
-		} else if !acc.Place(CapSettings, Place{GardenID: gardenID}) {
+		} else if !acc.Place(CapSettings, PlaceIn(gardenID)) {
 			return ErrForbidden
 		}
 		page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(a.SiteID), key))

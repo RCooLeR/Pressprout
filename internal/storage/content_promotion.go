@@ -141,15 +141,34 @@ func (s *Store) prepareContentPromotion(ctx context.Context, tx *sql.Tx, in Cont
 	return plan, work, err
 }
 
+func (s *Store) promotionDestGarden(ctx context.Context, tx *sql.Tx, siteID, hostID uuid.UUID) (uuid.UUID, error) {
+	if hostID != uuid.Nil {
+		var exists int
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM gardens WHERE site_id=? AND garden_id=?`),
+			s.id(siteID), s.id(hostID)).Scan(&exists)
+		if err == nil {
+			return hostID, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return uuid.Nil, err
+		}
+	}
+	return s.ensureMainGardenTx(ctx, tx, siteID, hostID)
+}
+
 func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, grant UserGrant, entry ContentPackageEntry, target ContentPromotionTarget, translation *preparedPromotionTranslation) (preparedContentPromotion, error) {
 	work := preparedContentPromotion{entry: entry, target: target, translation: translation}
 	item := &work.item
 	item.SourceContentID, item.SourceRevision = entry.ContentID, entry.Revision
 	source := in.Package.sourceIdentity()
+	destGarden, err := s.promotionDestGarden(ctx, tx, in.SiteID, in.HostID)
+	if err != nil {
+		return work, err
+	}
 	var linkedID uuid.UUID
 	var baseline, overrides []byte
 	var detached bool
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT target_content_id,source_revision,source_document,override_paths,detached FROM content_promotion_links
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT target_content_id,source_revision,source_document,override_paths,detached FROM content_promotion_links
 		WHERE site_id=? AND source_kind=? AND source_site_id=? AND source_content_id=? FOR UPDATE`),
 		s.id(in.SiteID), source.Kind, s.id(source.ID), s.id(entry.ContentID)).Scan(&linkedID, &item.BaseRevision, &baseline, &overrides, &detached)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -166,7 +185,13 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if item.ContentID == uuid.Nil {
 		item.ContentID = in.Package.destinationID(in.SiteID, entry.ContentID)
 	}
-	if !grant.Access().Item(CapContent, Target{Locale: target.Locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: target.Locale}) {
+	itemGarden, itemType, itemOwner := destGarden, target.TypeID, in.ActorID
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,type_id,owner_id FROM content_items WHERE site_id=? AND content_id=?`),
+		s.id(in.SiteID), s.id(item.ContentID)).Scan(&itemGarden, &itemType, &itemOwner); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return work, err
+	}
+	itemTarget := TargetFor(itemGarden, target.Locale, itemType, itemOwner)
+	if !grant.Access().Item(CapContent, itemTarget) || !grant.Access().Item(CapReadDraft, itemTarget) {
 		return work, ErrPromotionForbidden
 	}
 	if source.Kind == "repository" {
@@ -242,7 +267,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 			item.Conflicts = append(item.Conflicts, "destination_article_missing")
 			return work, nil
 		}
-		if !grant.Access().Item(CapContent, Target{Locale: target.Locale}) {
+		if !grant.Access().Item(CapContent, TargetFor(destGarden, target.Locale, target.TypeID, in.ActorID)) {
 			return work, ErrPromotionForbidden
 		}
 		if err := s.preparePromotionReferences(ctx, tx, in, grant, &work, fields, uuid.Nil); err != nil {
@@ -281,7 +306,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if err != nil {
 		return work, err
 	}
-	if !grant.Access().Item(CapContent, Target{Locale: t.locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: t.locale}) {
+	if !grant.Access().Item(CapContent, t.target()) || !grant.Access().Item(CapReadDraft, t.target()) {
 		return work, ErrPromotionForbidden
 	}
 	if translation != nil && t.groupID != translation.seed.TranslationGroupID {
@@ -551,11 +576,13 @@ func (s *Store) contentPromotionReceipt(ctx context.Context, tx *sql.Tx, in Cont
 		return prior, false, err
 	}
 	for _, draft := range prior.Entries {
+		var gardenID, typeID, ownerID uuid.UUID
 		var locale string
-		err = tx.QueryRowContext(ctx, s.bind("SELECT locale FROM content_items WHERE site_id=? AND content_id=? AND trashed=FALSE"),
-			s.id(in.SiteID), s.id(draft.ContentID)).Scan(&locale)
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && (!grant.Access().Item(CapContent, Target{Locale: locale}) ||
-			!grant.Access().Item(CapReadDraft, Target{Locale: locale}))) {
+		err = tx.QueryRowContext(ctx, s.bind("SELECT garden_id,type_id,owner_id,locale FROM content_items WHERE site_id=? AND content_id=? AND trashed=FALSE"),
+			s.id(in.SiteID), s.id(draft.ContentID)).Scan(&gardenID, &typeID, &ownerID, &locale)
+		dt := TargetFor(gardenID, locale, typeID, ownerID)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && (!grant.Access().Item(CapContent, dt) ||
+			!grant.Access().Item(CapReadDraft, dt))) {
 			return ContentPromotionReceipt{}, false, ErrPromotionForbidden
 		}
 		if err != nil {
@@ -582,8 +609,12 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 			terms = append(terms, term.ID)
 		}
 	}
+	destGarden, err := s.promotionDestGarden(ctx, tx, in.SiteID, in.HostID)
+	if err != nil {
+		return receipt, err
+	}
 	scope := &EditorialScope{SiteID: in.SiteID, Reach: grant.Access().Reach(CapContent)}
-	privateMedia := grant.Access().Place(CapMedia, Place{})
+	privateMedia := grant.Access().Place(CapMedia, PlaceIn(destGarden))
 	switch item.Action {
 	case "create":
 		body, err := prepareRevisionBody(doc.Body)

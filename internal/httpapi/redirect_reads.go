@@ -4,11 +4,26 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
+	"time"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/redirectservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
-	"time"
 )
+
+func stripGardenQuery(raw string) string {
+	values, err := url.ParseQuery(raw)
+	if err != nil {
+		return raw
+	}
+	if !values.Has("garden") && !values.Has("garden_id") {
+		return raw
+	}
+	values.Del("garden")
+	values.Del("garden_id")
+	return values.Encode()
+}
 
 func redirectReadFailure(w http.ResponseWriter, err error) {
 	var query *redirectservice.QueryError
@@ -19,7 +34,7 @@ func redirectReadFailure(w http.ResponseWriter, err error) {
 	}
 }
 func (a *API) nativeRedirectRead(w http.ResponseWriter, r *http.Request, p access.Principal, operation string) {
-	if _, err := redirectservice.ParseQuery(operation, r.URL.RawQuery); err != nil {
+	if _, err := redirectservice.ParseQuery(operation, stripGardenQuery(r.URL.RawQuery)); err != nil {
 		redirectReadFailure(w, err)
 		return
 	}
@@ -34,8 +49,12 @@ func (a *API) authorityRedirectRead(w http.ResponseWriter, r *http.Request, auth
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-	service := redirectservice.Service{Store: a.store, HostID: a.hostID}
-	result, err := service.Read(r.Context(), authority, operation, r.URL.RawQuery)
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	service := redirectservice.Service{Store: a.store, HostID: hostID}
+	result, err := service.Read(r.Context(), authority, operation, stripGardenQuery(r.URL.RawQuery))
 	if err != nil {
 		redirectReadFailure(w, err)
 		return

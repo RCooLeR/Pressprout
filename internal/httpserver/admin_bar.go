@@ -268,10 +268,6 @@ func sessionCookieToken(r *http.Request) string {
 
 func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Principal, showBar, collapsed, debugOn bool, slot *AdminBarPageSlot, status int, reqPath string, trace diagnostics.Trace) adminBarPayload {
 	mods := builtinmodules.FromContext(ctx)
-	pageLocale := slot.Locale
-	if pageLocale == "" {
-		pageLocale = p.Locale
-	}
 
 	page := adminBarPagePayload{
 		Path:      reqPath,
@@ -283,12 +279,16 @@ func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Prin
 		Locale:    slot.Locale,
 		Revision:  slot.Revision,
 	}
+	var pageStatus storage.ContentStatus
+	var hasPageStatus bool
 	if slot.ContentID != uuid.Nil {
 		if slot.Path != "" {
 			page.Path = slot.Path
 		}
 		page.ContentID = slot.ContentID.String()
 		if st, err := cfg.Store.ContentStatus(ctx, cfg.SiteID, slot.ContentID); err == nil {
+			pageStatus = st
+			hasPageStatus = true
 			page.LatestRevision = st.DraftRevision
 			if slot.Revision > 0 && st.DraftRevision > slot.Revision {
 				page.HasNewerDraft = true
@@ -312,19 +312,23 @@ func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Prin
 		}
 	}
 
-	pageTarget := storage.Target{Locale: pageLocale}
+	var editCurrent bool
+	if hasPageStatus {
+		pageTarget := storage.TargetOf(pageStatus)
+		editCurrent = p.Access.Item(access.Content, pageTarget) || p.Access.Item(access.SEO, pageTarget) || p.Access.Item(access.Publish, pageTarget)
+	}
 	caps := adminBarCapsPayload{
-		EditCurrent: slot.ContentID != uuid.Nil && (p.Access.Item(access.Content, pageTarget) || p.Access.Item(access.SEO, pageTarget) || p.Access.Item(access.Publish, pageTarget)),
+		EditCurrent: editCurrent,
 		CreateTypes: createTypes,
 		Design:      p.Access.Site(access.Themes),
-		Menus:       p.Access.Place(access.Menus, storage.Place{}),
-		Media:       p.Access.Place(access.Media, storage.Place{}),
+		Menus:       p.Access.AnyPlace(access.Menus),
+		Media:       p.Access.AnyPlace(access.Media),
 		Redirects:   p.Access.Anywhere(access.SEO) || p.Access.Site(access.Settings),
 		CachePurge:  p.Access.Site(access.Settings),
 		DebugBar:    p.CanUseDebugBar(),
 		Users:       p.Access.Site(access.Users),
 		Settings:    p.Access.Site(access.Settings),
-		Analytics:   mods.On(builtinmodules.Analytics) && p.Access.Place(access.Analytics, storage.Place{}),
+		Analytics:   mods.On(builtinmodules.Analytics) && p.Access.Place(access.Analytics, storage.WholeSite),
 		Forms:       mods.On(builtinmodules.Forms) && p.Access.Anywhere(access.Forms),
 		Downloads:   mods.On(builtinmodules.Downloads) && p.Access.Site(access.Downloads),
 		Discussion:  mods.On(builtinmodules.Discussion) && p.Access.Anywhere(access.Discussion),

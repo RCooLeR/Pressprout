@@ -47,7 +47,7 @@ func allowsOperationAccess(acc Access, id string) bool {
 		return false
 	}
 	if mediaSelectionOperations[id] {
-		return acc.Place(CapMedia, Place{}) || acc.Anywhere(CapReadDraft)
+		return acc.AnyPlace(CapMedia) || acc.Anywhere(CapReadDraft)
 	}
 	need := Capability(definition.Capability)
 	if trashOperations[id] {
@@ -56,13 +56,11 @@ func allowsOperationAccess(acc Access, id string) bool {
 		need = CapReview
 	}
 	if definition.ScopeKind == "site" {
-		if id == "listMedia" || id == "listMediaVersions" || id == "listMediaMonths" {
-			all, gardens := acc.PlaceGardens(need)
-			return all || len(gardens) > 0
-		}
 		switch definition.Domain {
-		case "navigation", "media", "redirects", "analytics":
-			return acc.Place(need, Place{})
+		case "media", "redirects":
+			return acc.AnyPlace(need)
+		case "navigation", "analytics":
+			return acc.Place(need, WholeSite)
 		default:
 			return acc.Site(need)
 		}

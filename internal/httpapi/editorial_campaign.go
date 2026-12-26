@@ -151,7 +151,7 @@ func (a *API) campaignArticle(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) || status.TypeID == storage.SectionTypeID(p.SiteID) {
+	if !p.Access.Item(access.Content, storage.TargetOf(status)) || status.TypeID == storage.SectionTypeID(p.SiteID) {
 		failure(w, storage.ErrNotFound)
 		return
 	}

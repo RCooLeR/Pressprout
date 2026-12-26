@@ -94,13 +94,18 @@ func agentRequestCapability(operation string) string {
 }
 
 // allowsAgentRequest reports whether acc may request or decide an approval
-// inbox entry for operation and locale.
-func allowsAgentRequest(acc Access, operation, locale string) bool {
+// inbox entry for operation and target. When a content item has been purged
+// (target.gardenID == uuid.Nil for an article operation), only site-wide grants
+// may decide it.
+func allowsAgentRequest(acc Access, operation string, target Target) bool {
 	need := Capability(agentRequestCapability(operation))
 	if agentSiteApprovalOperations[operation] != "" {
 		return acc.Site(need)
 	}
-	return acc.Item(need, Target{Locale: locale})
+	if target.gardenID == uuid.Nil {
+		return acc.Site(need)
+	}
+	return acc.Item(need, target)
 }
 
 // CreateAgentRequest puts an agent's publication, scheduling, trashing, or
@@ -122,7 +127,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 		}
 		locale := ""
 		if siteOp {
-			if !allowsAgentRequest(acc, operation, "") {
+			if !acc.Site(Capability(agentRequestCapability(operation))) {
 				return ErrForbidden
 			}
 		} else {
@@ -246,7 +251,7 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 			where += " AND (r.created_at<(SELECT created_at FROM agent_requests WHERE site_id=? AND request_id=?) OR (r.created_at=(SELECT created_at FROM agent_requests WHERE site_id=? AND request_id=?) AND r.request_id<?))"
 			args = append(args, s.id(a.SiteID), s.id(before), s.id(a.SiteID), s.id(before), s.id(before))
 		}
-		rows, err := tx.QueryContext(ctx, s.bind("SELECT "+agentRequestColumns+",t.title"+agentRequestFrom+
+		rows, err := tx.QueryContext(ctx, s.bind("SELECT "+agentRequestColumns+",t.title,i.garden_id,i.type_id,i.owner_id"+agentRequestFrom+
 			" LEFT JOIN content_items i ON i.site_id=r.site_id AND i.content_id=r.content_id LEFT JOIN article_revisions t ON t.content_id=i.content_id AND t.revision=i.draft_revision AND t.type_id=i.type_id WHERE "+where+" ORDER BY r.created_at DESC,r.request_id DESC LIMIT ?"), append(args, limit+1)...)
 		if err != nil {
 			return err
@@ -254,7 +259,8 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 		defer rows.Close()
 		for rows.Next() {
 			var title sql.NullString
-			item, err := scanAgentRequest(func(dest ...any) error { return rows.Scan(append(dest, &title)...) }, now)
+			var gardenID, typeID, ownerID uuid.NullUUID
+			item, err := scanAgentRequest(func(dest ...any) error { return rows.Scan(append(dest, &title, &gardenID, &typeID, &ownerID)...) }, now)
 			if err != nil {
 				return err
 			}
@@ -263,7 +269,7 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 				break
 			}
 			item.Title = title.String
-			item.CanDecide = item.Status == "pending" && allowsAgentRequest(acc, item.Operation, item.Locale)
+			item.CanDecide = item.Status == "pending" && allowsAgentRequest(acc, item.Operation, TargetFor(gardenID.UUID, item.Locale, typeID.UUID, ownerID.UUID))
 			items = append(items, item)
 		}
 		if err := rows.Err(); err != nil {
@@ -293,8 +299,10 @@ func (s *Store) ReadAgentRequestDecision(ctx context.Context, a EditorialAuthori
 		if err != nil {
 			return err
 		}
-		row := tx.QueryRowContext(ctx, s.bind("SELECT "+agentRequestColumns+agentRequestFrom+" WHERE r.site_id=? AND r.request_id=?"), s.id(a.SiteID), s.id(id))
-		out, err = scanAgentRequest(row.Scan, s.now().UTC())
+		row := tx.QueryRowContext(ctx, s.bind("SELECT "+agentRequestColumns+",i.garden_id,i.type_id,i.owner_id"+agentRequestFrom+
+			" LEFT JOIN content_items i ON i.site_id=r.site_id AND i.content_id=r.content_id WHERE r.site_id=? AND r.request_id=?"), s.id(a.SiteID), s.id(id))
+		var gardenID, typeID, ownerID uuid.NullUUID
+		out, err = scanAgentRequest(func(dest ...any) error { return row.Scan(append(dest, &gardenID, &typeID, &ownerID)...) }, s.now().UTC())
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -304,7 +312,7 @@ func (s *Store) ReadAgentRequestDecision(ctx context.Context, a EditorialAuthori
 		if out.Status != "pending" {
 			return ErrConflict
 		}
-		if !allowsAgentRequest(grant.Access(), out.Operation, out.Locale) {
+		if !allowsAgentRequest(grant.Access(), out.Operation, TargetFor(gardenID.UUID, out.Locale, typeID.UUID, ownerID.UUID)) {
 			return ErrForbidden
 		}
 		var revoked bool
@@ -341,14 +349,26 @@ func (s *Store) DecideAgentRequest(ctx context.Context, a EditorialAuthority, id
 			return err
 		}
 		var operation, locale string
-		err = tx.QueryRowContext(ctx, s.bind("SELECT operation,locale FROM agent_requests WHERE site_id=? AND request_id=? AND status='pending' FOR UPDATE"), s.id(a.SiteID), s.id(id)).Scan(&operation, &locale)
+		var contentID uuid.UUID
+		err = tx.QueryRowContext(ctx, s.bind("SELECT operation,locale,content_id FROM agent_requests WHERE site_id=? AND request_id=? AND status='pending' FOR UPDATE"), s.id(a.SiteID), s.id(id)).Scan(&operation, &locale, &contentID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrConflict
 		}
 		if err != nil {
 			return err
 		}
-		if !allowsAgentRequest(grant.Access(), operation, locale) {
+		var target Target
+		if contentID != uuid.Nil {
+			var gardenID, typeID, ownerID uuid.UUID
+			itemErr := tx.QueryRowContext(ctx, s.bind("SELECT garden_id,type_id,owner_id FROM content_items WHERE site_id=? AND content_id=?"), s.id(a.SiteID), s.id(contentID)).Scan(&gardenID, &typeID, &ownerID)
+			if itemErr != nil && !errors.Is(itemErr, sql.ErrNoRows) {
+				return itemErr
+			}
+			if itemErr == nil {
+				target = TargetFor(gardenID, locale, typeID, ownerID)
+			}
+		}
+		if !allowsAgentRequest(grant.Access(), operation, target) {
 			return ErrForbidden
 		}
 		now := s.now().UTC().Truncate(time.Microsecond)

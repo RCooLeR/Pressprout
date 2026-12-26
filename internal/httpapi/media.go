@@ -23,7 +23,7 @@ import (
 )
 
 func operatorMedia(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Access.Place(access.Media, storage.Place{}) {
+	if !p.Access.Place(access.Media, storage.WholeSite) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing private media requires an administrator.")
 		return false
 	}
@@ -55,11 +55,14 @@ func (r uploadReader) Read(p []byte) (int, error) {
 // deciding whether to share it or prepare it for a public placement.
 func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-	if !operatorMedia(w, p) {
+	if !operatorMediaAny(w, p) {
 		return
 	}
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if !a.operatorMediaVersion(w, r, p, id, true) {
 		return
 	}
 	source, err := a.store.FeaturedImageSource(r.Context(), a.siteID, id)
@@ -115,7 +118,7 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 		failure(w, err)
 		return
 	}
-	if !operatorMedia(w, current) {
+	if !a.operatorMediaVersion(w, r, current, id, true) {
 		return
 	}
 	w.Header().Set("Content-Type", "image/jpeg")

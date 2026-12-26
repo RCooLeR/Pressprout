@@ -30,22 +30,23 @@ func (s *Store) readContentPromotionLink(ctx context.Context, tx *sql.Tx, site, 
 	var link ContentPromotionLink
 	var source ContentPackageSource
 	var locale string
-	var typ uuid.UUID
+	var gardenID, typ, ownerID uuid.UUID
 	var paths []byte
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT l.source_kind,l.source_site_id,l.source_content_id,l.source_revision,l.target_content_id,
-		c.concurrency_version,c.locale,c.type_id,l.override_paths,l.detached
+		c.concurrency_version,c.garden_id,c.locale,c.type_id,c.owner_id,l.override_paths,l.detached
 		FROM content_promotion_links l JOIN content_items c ON c.site_id=l.site_id AND c.content_id=l.target_content_id
 		JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
 		WHERE l.site_id=? AND l.target_content_id=? AND c.trashed=FALSE`), s.id(site), s.id(id)).
 		Scan(&source.Kind, &source.ID, &link.SourceContentID, &link.SourceRevision, &link.ContentID,
-			&link.ContentVersion, &locale, &typ, &paths, &link.Detached)
+			&link.ContentVersion, &gardenID, &locale, &typ, &ownerID, &paths, &link.Detached)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ContentPromotionLink{}, ErrNotFound
 	}
 	if err != nil {
 		return ContentPromotionLink{}, err
 	}
-	if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
+	target := TargetFor(gardenID, locale, typ, ownerID)
+	if !grant.Access().Item(CapReadDraft, target) {
 		return ContentPromotionLink{}, ErrPromotionForbidden
 	}
 	if source.Kind == "site" {
@@ -55,7 +56,7 @@ func (s *Store) readContentPromotionLink(ctx context.Context, tx *sql.Tx, site, 
 	} else {
 		return ContentPromotionLink{}, ErrInvalid
 	}
-	link.CanDetach = !link.Detached && grant.Access().Item(CapContent, Target{Locale: locale})
+	link.CanDetach = !link.Detached && grant.Access().Item(CapContent, target)
 	if link.CanDetach {
 		subscribed, err := s.hasSyndicationSubscription(ctx, tx, site, id)
 		if err != nil {
@@ -113,7 +114,7 @@ func (s *Store) DetachContentPromotion(ctx context.Context, in ContentPromotionD
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Item(CapContent, Target{Locale: t.locale}) {
+		if !grant.Access().Item(CapContent, t.target()) {
 			return ErrPromotionForbidden
 		}
 		if subscribed, err := s.hasSyndicationSubscription(ctx, tx, in.SiteID, in.ContentID); err != nil {

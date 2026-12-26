@@ -201,7 +201,7 @@ func (s *Store) reconcileContentQuality(ctx context.Context, in QualityCheck, wo
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, Target{GardenID: item.gardenID, Locale: item.locale, TypeID: item.typeID}) {
+		if !canEditQuality(grant, item.target()) {
 			return ErrQualityForbidden
 		}
 		if item.trashed {
@@ -406,7 +406,7 @@ func scanQualityFinding(row interface{ Scan(...any) error }, grant UserGrant) (Q
 		finding.ResolvedAt = &utc
 	}
 	finding.OpenedAt, finding.CheckedAt = finding.OpenedAt.UTC(), finding.CheckedAt.UTC()
-	finding.CanAssign = canEditQuality(grant, Target{GardenID: gardenID, Locale: finding.Locale, TypeID: typeID, OwnerID: ownerID})
+	finding.CanAssign = canEditQuality(grant, TargetFor(gardenID, finding.Locale, typeID, ownerID))
 	return finding, err
 }
 
@@ -512,7 +512,7 @@ func (s *Store) SetContentQualityAssignee(ctx context.Context, in QualityAssignm
 		if item.trashed {
 			return ErrNotFound
 		}
-		target := Target{GardenID: item.gardenID, Locale: item.locale, TypeID: item.typeID}
+		target := item.target()
 		if !canEditQuality(grant, target) ||
 			(in.AssigneeID != uuid.Nil && !canEditQuality(assignee, target)) {
 			return ErrQualityForbidden
@@ -571,7 +571,7 @@ func (s *Store) ContentQualityAssignees(ctx context.Context, site, actor, id, af
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: ownerID}) {
+		if !canEditQuality(grant, TargetFor(gardenID, locale, typeID, ownerID)) {
 			return ErrQualityForbidden
 		}
 		holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, ownerID, capContent, false, s.now().UTC())

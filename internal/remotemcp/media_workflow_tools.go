@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,6 +16,49 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
+func (s *Server) gardenPlace(gardenID uuid.UUID) storage.Place {
+	if gardenID != uuid.Nil {
+		return storage.PlaceIn(gardenID)
+	}
+	if s.HostID != uuid.Nil {
+		return storage.PlaceIn(s.HostID)
+	}
+	return storage.WholeSite
+}
+
+func (s *Server) resolveGarden(ctx context.Context, raw string) (uuid.UUID, error) {
+	key := strings.TrimSpace(raw)
+	if key == "" {
+		return s.HostID, nil
+	}
+	if id, err := uuid.Parse(key); err == nil && id != uuid.Nil {
+		g, err := s.Store.Garden(ctx, s.Site, id)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		return g.GardenID, nil
+	}
+	g, err := s.Store.GardenByKey(ctx, s.Site, key)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return g.GardenID, nil
+}
+
+func (s *Server) canAccessMediaVersion(ctx context.Context, acc storage.Access, versionID uuid.UUID, allowShared bool) bool {
+	if acc.Place(storage.CapMedia, storage.WholeSite) {
+		return true
+	}
+	if !acc.AnyPlace(storage.CapMedia) {
+		return false
+	}
+	fileGarden, shared, err := s.Store.MediaVersionGarden(ctx, s.Site, versionID)
+	if err != nil {
+		return false
+	}
+	return acc.Place(storage.CapMedia, storage.PlaceIn(fileGarden)) || (allowShared && shared)
+}
+
 // registerMediaWorkflowTools closes the media library workflow dead-ends:
 // sharing uploaded files with editors, preparing public featured/inline
 // renditions, inspecting where a media version is referenced, and checking
@@ -23,7 +67,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
-	if grant.Access.Place(storage.CapMedia, storage.Place{}) && s.PrivateFilesDir != "" && !grant.PersonalKey {
+	if grant.Access.AnyPlace(storage.CapMedia) && s.PrivateFilesDir != "" && !grant.PersonalKey {
 		const maxChunk = 128 << 10
 		server.AddTool(&mcp.Tool{
 			Name:        "read_media_file",
@@ -47,8 +91,9 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 			if in.Format == "image" && (in.Offset != nil || in.Limit != nil) {
 				return toolFailure("format=image cannot be combined with offset or limit. Omit them to inspect the image, or use format=bytes for chunked downloads."), nil
 			}
-			if _, err := s.mediaActor(ctx, c); err != nil || c.personalKey() {
-				return toolFailure("Reading original files requires a site-wide media OAuth grant."), nil
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || c.personalKey() || !s.canAccessMediaVersion(ctx, live.Access, in.VersionID, true) {
+				return toolFailure("Reading original files requires a media OAuth grant covering this file's garden."), nil
 			}
 			version, err := s.Store.PrivateFileBlob(ctx, s.Site, in.VersionID)
 			if err != nil {
@@ -61,8 +106,8 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				}
 				preview, width, height, imgErr := downloads.RenderInspectionJPEG(ctx, s.PrivateFilesDir, version, downloads.InspectionMaxEdge)
 				if imgErr == nil {
-					if _, err := s.mediaActor(ctx, c); err != nil || c.personalKey() {
-						return toolFailure("Reading original files requires a site-wide media OAuth grant."), nil
+					if liveNow, err := s.readCallerGrant(ctx, c); err != nil || c.personalKey() || !s.canAccessMediaVersion(ctx, liveNow.Access, in.VersionID, true) {
+						return toolFailure("Reading original files requires a media OAuth grant covering this file's garden."), nil
 					}
 					meta, err := json.Marshal(map[string]any{
 						"version_id":     version.ID,
@@ -114,10 +159,10 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.Access.Place(storage.CapMedia, storage.Place{}) && grant.CanMutatePublic() {
+	if grant.Access.AnyPlace(storage.CapMedia) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "set_media_editorial",
-			Description: "Share a media version with editors (editorial=true) so it can be picked for drafts, or return it to private (editorial=false). Requires a site-wide media grant.",
+			Description: "Share a media version with editors (editorial=true) so it can be picked for drafts, or return it to private (editorial=false). Requires a media grant covering the file's garden.",
 			InputSchema: objectSchema(map[string]any{
 				"version_id": map[string]any{"type": "string", "format": "uuid"},
 				"editorial":  map[string]any{"type": "boolean"},
@@ -132,8 +177,8 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide version_id and editorial (boolean)."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapMedia, storage.Place{}) || !live.CanMutatePublic() {
-				return toolFailure("Changing media sharing requires a site-wide media OAuth grant."), nil
+			if err != nil || !live.CanMutatePublic() || !s.canAccessMediaVersion(ctx, live.Access, in.VersionID, false) {
+				return toolFailure("Changing media sharing requires a media OAuth grant covering this file's garden."), nil
 			}
 			if err := s.Store.SetMediaEditorial(ctx, s.Site, in.VersionID, *in.Editorial); err != nil {
 				if errors.Is(err, storage.ErrNotFound) {
@@ -165,8 +210,8 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 						return toolFailure("Provide version_id and enabled (boolean)."), nil
 					}
 					live, err := s.readCallerGrant(ctx, c)
-					if err != nil || !live.Access.Place(storage.CapMedia, storage.Place{}) || !live.CanMutatePublic() {
-						return toolFailure("Managing public image renditions requires a site-wide media OAuth grant."), nil
+					if err != nil || !live.CanMutatePublic() || !s.canAccessMediaVersion(ctx, live.Access, in.VersionID, false) {
+						return toolFailure("Managing public image renditions requires a media OAuth grant covering this file's garden."), nil
 					}
 					if *in.Enabled {
 						if inline {
@@ -249,7 +294,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 			if !valid {
 				return toolFailure("Invalid pagination cursor."), nil
 			}
-			summaries, err := s.Store.EditorialMediaSummaries(ctx, s.Site, []uuid.UUID{in.VersionID}, live.Access.Place(storage.CapMedia, storage.Place{}))
+			summaries, err := s.Store.EditorialMediaSummaries(ctx, s.Site, []uuid.UUID{in.VersionID}, s.canAccessMediaVersion(ctx, live.Access, in.VersionID, true))
 			if err != nil || len(summaries) != 1 {
 				return toolFailure("Media version not found or not accessible."), nil
 			}
@@ -268,7 +313,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.Access.Place(storage.CapMedia, storage.Place{}) {
+	if grant.Access.Place(storage.CapMedia, storage.WholeSite) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_expiring_media_rights",
 			Description: "List media license rights expiring within a UTC [from, to) RFC 3339 interval. Requires a site-wide media grant.",
@@ -292,7 +337,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				return toolFailure("Invalid tool arguments."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapMedia, storage.Place{}) {
+			if err != nil || !live.Access.Place(storage.CapMedia, storage.WholeSite) {
 				return toolFailure("Listing expiring media rights requires a site-wide media grant."), nil
 			}
 			from, err1 := time.Parse(time.RFC3339Nano, in.From)

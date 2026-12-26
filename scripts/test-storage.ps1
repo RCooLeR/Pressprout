@@ -1193,6 +1193,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestGardenCopyStorageContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardenCopyHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestGardensPublicMediaContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestGardensAccessContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestEditorSearchTargetsPreviewContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestMenusTranslationsAndPathsContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestCampaignsRetiredFieldsOpsContract -Required

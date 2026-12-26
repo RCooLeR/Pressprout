@@ -11,12 +11,12 @@ import (
 )
 
 func canManageFormInGarden(p access.Principal, gardenID uuid.UUID) bool {
-	if p.Access.Site(access.Settings) || p.Access.Place(access.Forms, storage.Place{}) {
+	if p.Access.Site(access.Settings) || p.Access.Place(access.Forms, storage.WholeSite) {
 		return true
 	}
 	if gardenID != uuid.Nil {
-		return p.Access.Place(access.Forms, storage.Place{GardenID: gardenID}) ||
-			p.Access.Place(access.Settings, storage.Place{GardenID: gardenID})
+		return p.Access.Place(access.Forms, storage.PlaceIn(gardenID)) ||
+			p.Access.Place(access.Settings, storage.PlaceIn(gardenID))
 	}
 	return false
 }
@@ -102,7 +102,7 @@ func (a *API) disablePublicForm(w http.ResponseWriter, r *http.Request, p access
 	key := r.PathValue("key")
 	current, _, err := a.store.FormStatus(r.Context(), a.siteID, key)
 	if err != nil {
-		if !p.Access.Site(access.Settings) && !p.Access.Place(access.Forms, storage.Place{}) {
+		if !p.Access.AnyPlace(access.Settings) && !p.Access.AnyPlace(access.Forms) {
 			problem(w, http.StatusForbidden, "forbidden", "Managing public forms requires a forms or settings grant covering this garden.")
 			return
 		}
@@ -129,7 +129,7 @@ func (a *API) deletePublicForm(w http.ResponseWriter, r *http.Request, p access.
 	key := r.PathValue("key")
 	current, _, err := a.store.FormStatus(r.Context(), a.siteID, key)
 	if err != nil {
-		if !p.Access.Site(access.Settings) && !p.Access.Place(access.Forms, storage.Place{}) {
+		if !p.Access.AnyPlace(access.Settings) && !p.Access.AnyPlace(access.Forms) {
 			problem(w, http.StatusForbidden, "forbidden", "Deleting public forms requires a forms or settings grant covering this garden.")
 			return
 		}

@@ -148,7 +148,7 @@ func (s *Store) collectPreviewUnpublishedLinks(ctx context.Context, tx *sql.Tx, 
 				return nil, err
 			}
 			entry := PreviewUnpublishedLink{ContentID: cid}
-			if access.Item(CapReadDraft, Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: ownerID}) {
+			if access.Item(CapReadDraft, TargetFor(gardenID, locale, typeID, ownerID)) {
 				entry.Locale = locale
 				entry.Title = strings.TrimSpace(title)
 			}

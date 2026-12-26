@@ -98,7 +98,12 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		id := promotionDestinationID(in.SiteID, in.Package, entry, target, linked)
 		targetIDs[entry.ContentID] = id
 		linkedTargets[entry.ContentID] = linked
-		if target.TranslationSource != nil && (!grant.Access().Item(CapReadDraft, Target{Locale: target.Locale}) || !grant.Access().Item(CapContent, Target{Locale: target.Locale})) {
+		destGarden, err := s.promotionDestGarden(ctx, tx, in.SiteID, in.HostID)
+		if err != nil {
+			return nil, err
+		}
+		destTarget := TargetFor(destGarden, target.Locale, target.TypeID, in.ActorID)
+		if target.TranslationSource != nil && (!grant.Access().Item(CapReadDraft, destTarget) || !grant.Access().Item(CapContent, destTarget)) {
 			return nil, ErrPromotionForbidden
 		}
 		destinations[id] = true
@@ -185,7 +190,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 	}, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
 	existing := make(map[uuid.UUID]bool, len(ordered))
 	for batch := range slices.Chunk(ordered, 200) {
-		query := "SELECT content_id,type_id,locale FROM content_items WHERE site_id=? AND content_id IN (" + strings.Repeat("?,", len(batch)-1) + "?)"
+		query := "SELECT content_id,garden_id,type_id,owner_id,locale FROM content_items WHERE site_id=? AND content_id IN (" + strings.Repeat("?,", len(batch)-1) + "?)"
 		args := []any{s.id(in.SiteID)}
 		for _, id := range batch {
 			args = append(args, s.id(id))
@@ -195,13 +200,13 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 			return nil, err
 		}
 		for rows.Next() {
-			var id, typ uuid.UUID
+			var id, gID, typ, oID uuid.UUID
 			var locale string
-			if err := rows.Scan(&id, &typ, &locale); err != nil {
+			if err := rows.Scan(&id, &gID, &typ, &oID, &locale); err != nil {
 				rows.Close()
 				return nil, err
 			}
-			if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
+			if !grant.Access().Item(CapReadDraft, TargetFor(gID, locale, typ, oID)) {
 				if destinations[id] || anchorIDs[id] {
 					rows.Close()
 					return nil, ErrPromotionForbidden
@@ -294,11 +299,11 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		}
 		target := targets[entry.ContentID]
 		id := targetIDs[entry.ContentID]
-		var currentType, currentGroup uuid.UUID
+		var currentGarden, currentType, currentGroup, currentOwner uuid.UUID
 		var locale string
 		var version int64
 		var trashed bool
-		err := tx.QueryRowContext(ctx, s.bind("SELECT type_id,translation_group_id,locale,concurrency_version,trashed FROM content_items WHERE site_id=? AND content_id=?"), s.id(in.SiteID), s.id(work.seed.ContentID)).Scan(&currentType, &currentGroup, &locale, &version, &trashed)
+		err := tx.QueryRowContext(ctx, s.bind("SELECT garden_id,type_id,translation_group_id,owner_id,locale,concurrency_version,trashed FROM content_items WHERE site_id=? AND content_id=?"), s.id(in.SiteID), s.id(work.seed.ContentID)).Scan(&currentGarden, &currentType, &currentGroup, &currentOwner, &locale, &version, &trashed)
 		if errors.Is(err, sql.ErrNoRows) || err == nil && (trashed || version != work.report.Version || currentType != target.TypeID || currentGroup != work.seed.TranslationGroupID) {
 			work.conflicts = append(work.conflicts, "translation_source_unavailable_or_changed")
 			continue
@@ -306,7 +311,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		if err != nil {
 			return nil, err
 		}
-		if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
+		if !grant.Access().Item(CapReadDraft, TargetFor(currentGarden, locale, currentType, currentOwner)) {
 			return nil, ErrPromotionForbidden
 		}
 		var sourceRetired bool
@@ -324,7 +329,8 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		if retired {
 			work.conflicts = append(work.conflicts, "destination_article_purged")
 		}
-		if !grant.Access().Item(CapReadDraft, Target{Locale: target.Locale}) || !grant.Access().Item(CapContent, Target{Locale: target.Locale}) {
+		destTarget := TargetFor(currentGarden, target.Locale, target.TypeID, in.ActorID)
+		if !grant.Access().Item(CapReadDraft, destTarget) || !grant.Access().Item(CapContent, destTarget) {
 			return nil, ErrPromotionForbidden
 		}
 		if existing[id] && !retired {
@@ -370,17 +376,18 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 // article's body/title are neither selected nor hashed by this operation.
 func (s *Store) promotionTranslationSnapshot(ctx context.Context, tx *sql.Tx, site uuid.UUID, source ContentPromotionTranslationSource, grant UserGrant, budget *int) (Snapshot, error) {
 	snap := Snapshot{ContentID: source.ContentID, Revision: source.Revision, Version: source.Version}
+	var srcGarden, srcOwner uuid.UUID
 	var locale string
 	var version int64
 	var trashed bool
-	err := tx.QueryRowContext(ctx, s.bind("SELECT type_id,translation_group_id,locale,concurrency_version,trashed FROM content_items WHERE site_id=? AND content_id=?"), s.id(site), s.id(source.ContentID)).Scan(&snap.TypeID, &snap.TranslationGroupID, &locale, &version, &trashed)
+	err := tx.QueryRowContext(ctx, s.bind("SELECT garden_id,type_id,translation_group_id,owner_id,locale,concurrency_version,trashed FROM content_items WHERE site_id=? AND content_id=?"), s.id(site), s.id(source.ContentID)).Scan(&srcGarden, &snap.TypeID, &snap.TranslationGroupID, &srcOwner, &locale, &version, &trashed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Snapshot{}, ErrNotFound
 	}
 	if err != nil {
 		return Snapshot{}, err
 	}
-	if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
+	if !grant.Access().Item(CapReadDraft, TargetFor(srcGarden, locale, snap.TypeID, srcOwner)) {
 		return Snapshot{}, ErrPromotionForbidden
 	}
 	var retired bool
@@ -441,8 +448,12 @@ func (s *Store) preparePromotionTranslationSeed(ctx context.Context, tx *sql.Tx,
 	if err != nil {
 		return nil, err
 	}
+	destGarden, err := s.promotionDestGarden(ctx, tx, in.SiteID, in.HostID)
+	if err != nil {
+		return nil, err
+	}
 	scope := EditorialScope{SiteID: in.SiteID, Reach: grant.Access().Reach(CapContent)}
-	if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: work.target.TypeID, content: work.item.ContentID, locale: work.target.Locale, scope: &scope, allowPrivateMedia: grant.Access().Place(CapMedia, Place{}), values: values, inlineImages: body.images}); err != nil {
+	if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: work.target.TypeID, content: work.item.ContentID, locale: work.target.Locale, scope: &scope, allowPrivateMedia: grant.Access().Place(CapMedia, PlaceIn(destGarden)), values: values, inlineImages: body.images}); err != nil {
 		if errors.Is(err, ErrArticleReferenceUnavailable) || errors.Is(err, ErrMediaReferenceUnavailable) {
 			work.item.Conflicts = append(work.item.Conflicts, "translation_seed_reference_unavailable")
 			return nil, nil

@@ -32,9 +32,11 @@ type QualityPolicyChange struct {
 
 type policyRecord struct {
 	QualityPolicy
-	locale, sourceLocale string
-	group                uuid.UUID
-	sourceTrashed        bool
+	gardenID, typeID, ownerID                   uuid.UUID
+	sourceGardenID, sourceTypeID, sourceOwnerID uuid.UUID
+	locale, sourceLocale                        string
+	group                                       uuid.UUID
+	sourceTrashed                               bool
 }
 
 // QualitySweepScope resolves the operator-selected service account before
@@ -61,19 +63,21 @@ func (s *Store) QualitySweepScope(ctx context.Context, site, actor uuid.UUID) (E
 
 func (s *Store) readQualityPolicy(ctx context.Context, tx *sql.Tx, site, content uuid.UUID) (policyRecord, error) {
 	var result policyRecord
-	var source uuid.NullUUID
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT c.locale,c.translation_group_id,COALESCE(p.version,0),p.review_due_at,
-		p.source_content_id,COALESCE(p.source_revision,0),COALESCE(src.draft_revision,0),COALESCE(src.locale,''),COALESCE(src.trashed,FALSE)
+	var source, srcGarden, srcType, srcOwner uuid.NullUUID
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT c.garden_id,c.type_id,c.owner_id,c.locale,c.translation_group_id,COALESCE(p.version,0),p.review_due_at,
+		p.source_content_id,COALESCE(p.source_revision,0),COALESCE(src.draft_revision,0),COALESCE(src.locale,''),COALESCE(src.trashed,FALSE),
+		src.garden_id,src.type_id,src.owner_id
 		FROM content_items c LEFT JOIN article_quality_policies p ON p.site_id=c.site_id AND p.content_id=c.content_id
 		LEFT JOIN content_items src ON src.site_id=p.site_id AND src.content_id=p.source_content_id
 		WHERE c.site_id=? AND c.content_id=? AND c.trashed=FALSE`), s.id(site), s.id(content)).Scan(
-		&result.locale, &result.group, &result.Version, &result.ReviewDueAt, &source, &result.SourceRevision, &result.CurrentSource,
-		&result.sourceLocale, &result.sourceTrashed)
+		&result.gardenID, &result.typeID, &result.ownerID, &result.locale, &result.group, &result.Version, &result.ReviewDueAt, &source, &result.SourceRevision, &result.CurrentSource,
+		&result.sourceLocale, &result.sourceTrashed, &srcGarden, &srcType, &srcOwner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return result, ErrNotFound
 	}
 	if err == nil && source.Valid {
 		result.SourceContentID = &source.UUID
+		result.sourceGardenID, result.sourceTypeID, result.sourceOwnerID = srcGarden.UUID, srcType.UUID, srcOwner.UUID
 		result.TranslationStale = result.SourceRevision != result.CurrentSource || result.sourceTrashed
 	}
 	return result, err
@@ -83,9 +87,10 @@ func (s *Store) readQualityPolicy(ctx context.Context, tx *sql.Tx, site, content
 // cannot read the source draft. The source identity and versions stay scoped.
 func (p policyRecord) visible(grant UserGrant) QualityPolicy {
 	result := p.QualityPolicy
-	if result.SourceContentID != nil && (p.sourceTrashed || !grant.Access().Item(CapReadDraft, Target{Locale: p.sourceLocale})) {
+	srcTarget := TargetFor(p.sourceGardenID, p.sourceLocale, p.sourceTypeID, p.sourceOwnerID)
+	if result.SourceContentID != nil && (p.sourceTrashed || !grant.Access().Item(CapReadDraft, srcTarget)) {
 		result.SourceContentID, result.SourceRevision, result.CurrentSource = nil, 0, 0
-		result.SourceHidden = !grant.Access().Item(CapReadDraft, Target{Locale: p.sourceLocale})
+		result.SourceHidden = !grant.Access().Item(CapReadDraft, srcTarget)
 		result.SourceUnavailable = !result.SourceHidden && p.sourceTrashed
 	}
 	return result
@@ -102,7 +107,7 @@ func (s *Store) ArticleQualityPolicy(ctx context.Context, site, content, actor u
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Item(CapReadDraft, Target{Locale: policy.locale}) {
+		if !grant.Access().Item(CapReadDraft, TargetFor(policy.gardenID, policy.locale, policy.typeID, policy.ownerID)) {
 			return ErrQualityForbidden
 		}
 		result = policy.visible(grant)
@@ -135,7 +140,7 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 		if err != nil {
 			return err
 		}
-		if target.trashed || !grant.Access().Item(CapContent, Target{Locale: target.locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: target.locale}) {
+		if target.trashed || !grant.Access().Item(CapContent, target.target()) || !grant.Access().Item(CapReadDraft, target.target()) {
 			return ErrQualityForbidden
 		}
 		prior, err := s.readQualityPolicy(ctx, tx, in.SiteID, in.ContentID)
@@ -148,18 +153,18 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 		sourceID, sourceRevision := prior.SourceContentID, prior.SourceRevision
 		if in.SourceContentID != uuid.Nil {
 			var locale string
-			var group uuid.UUID
+			var srcGarden, srcType, srcOwner, group uuid.UUID
 			var revision int64
-			err := tx.QueryRowContext(ctx, s.bind(`SELECT locale,translation_group_id,draft_revision FROM content_items
-				WHERE site_id=? AND content_id=? AND trashed=FALSE FOR UPDATE`), s.id(in.SiteID), s.id(in.SourceContentID)).Scan(&locale, &group, &revision)
-			if errors.Is(err, sql.ErrNoRows) || (err == nil && (group != prior.group || !grant.Access().Item(CapReadDraft, Target{Locale: locale}))) {
+			err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,type_id,owner_id,locale,translation_group_id,draft_revision FROM content_items
+				WHERE site_id=? AND content_id=? AND trashed=FALSE FOR UPDATE`), s.id(in.SiteID), s.id(in.SourceContentID)).Scan(&srcGarden, &srcType, &srcOwner, &locale, &group, &revision)
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && (group != prior.group || !grant.Access().Item(CapReadDraft, TargetFor(srcGarden, locale, srcType, srcOwner)))) {
 				return ErrQualityForbidden
 			}
 			if err != nil {
 				return err
 			}
 			if sourceID != nil && *sourceID != in.SourceContentID {
-				if !grant.Access().Item(CapReadDraft, Target{Locale: prior.sourceLocale}) {
+				if !grant.Access().Item(CapReadDraft, TargetFor(prior.sourceGardenID, prior.sourceLocale, prior.sourceTypeID, prior.sourceOwnerID)) {
 					return ErrQualityForbidden
 				}
 				// A concurrent restore must not turn a replacement into an active source switch.

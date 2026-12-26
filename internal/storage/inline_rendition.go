@@ -63,9 +63,10 @@ func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, dige
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
+	result.GardenID, result.TypeID, result.OwnerID = gardenID, typeID, ownerID
 	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
 	// All nested sections use the article's locale.
-	if !direct && !result.User.Access().Item(CapReadDraft, Target{GardenID: gardenID, Locale: result.Locale, TypeID: typeID, OwnerID: ownerID}) {
+	if !direct && !result.User.Access().Item(CapReadDraft, TargetFor(gardenID, result.Locale, typeID, ownerID)) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
 	return result, tx.Commit()

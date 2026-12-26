@@ -92,7 +92,7 @@ func (a *API) assistantDraft(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !ok {
 		return status, false
 	}
-	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) {
+	if !p.Access.Item(access.Content, storage.TargetOf(status)) {
 		problem(w, http.StatusForbidden, "forbidden", "Draft editing access is required.")
 		return status, false
 	}

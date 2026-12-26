@@ -52,22 +52,23 @@ func (s *Store) ContentQualityWorkStatus(ctx context.Context, site, actor, conte
 		if err != nil {
 			return err
 		}
-		query := `SELECT i.locale,q.saved_revision,
+		query := `SELECT i.garden_id,i.type_id,i.owner_id,i.locale,q.saved_revision,
 			CASE WHEN q.attempts = 0 OR q.available_at <= CURRENT_TIMESTAMP(6) THEN 'queued'
 				WHEN q.lease_token IS NOT NULL THEN 'checking' ELSE 'retry' END
 			FROM content_items i JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
 			LEFT JOIN content_quality_pending q ON q.site_id=i.site_id AND q.content_id=i.content_id AND q.saved_revision=i.draft_revision
 			WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE AND t.provisioning_state='active'`
+		var gardenID, typeID, ownerID uuid.UUID
 		var locale string
 		var revision sql.NullInt64
-		err = tx.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(content)).Scan(&locale, &revision, &status.State)
+		err = tx.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(content)).Scan(&gardenID, &typeID, &ownerID, &locale, &revision, &status.State)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
+		if !grant.Access().Item(CapReadDraft, TargetFor(gardenID, locale, typeID, ownerID)) {
 			return ErrQualityForbidden
 		}
 		status.Revision = revision.Int64
@@ -136,7 +137,7 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		}
 		work.Item.LastPath = lastPath.String
 		work.Item.LastPathTaken = lastPathTaken != 0
-		if !canEditQuality(grant, Target{GardenID: work.Item.GardenID, Locale: work.Item.Locale, TypeID: work.Item.TypeID, OwnerID: work.Item.OwnerID}) {
+		if !canEditQuality(grant, TargetFor(work.Item.GardenID, work.Item.Locale, work.Item.TypeID, work.Item.OwnerID)) {
 			return ErrQualityForbidden
 		}
 		work.Token, err = s.newID()
@@ -188,7 +189,7 @@ func (s *Store) RetryContentQualityWork(ctx context.Context, work QualityWork) e
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, Target{GardenID: work.Item.GardenID, Locale: work.Item.Locale, TypeID: work.Item.TypeID, OwnerID: work.Item.OwnerID}) {
+		if !canEditQuality(grant, TargetFor(work.Item.GardenID, work.Item.Locale, work.Item.TypeID, work.Item.OwnerID)) {
 			return ErrQualityForbidden
 		}
 		return s.finishQualityWork(ctx, tx, work, true)

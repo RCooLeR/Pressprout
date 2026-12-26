@@ -158,7 +158,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.Access.Site(storage.CapSettings) && !live.Access.Item(storage.CapContent, storage.Target{Locale: locale})) {
+			if err != nil || (!live.Access.Site(storage.CapSettings) && !live.Access.CoversLocale(storage.CapContent, locale)) {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			guide, err := s.Store.EditorialWritingGuide(ctx, s.Site, locale)

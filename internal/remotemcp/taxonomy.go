@@ -16,11 +16,12 @@ import (
 
 func taxonomyInputFields() (map[string]any, []string) {
 	return map[string]any{
-		"locale": map[string]any{"type": "string", "maxLength": 35},
-		"kind":   map[string]any{"type": "string", "enum": []string{"category", "tag"}},
-		"after":  map[string]any{"type": "string", "format": "uuid"},
-		"limit":  map[string]any{"type": "integer", "minimum": 1},
-		"counts": map[string]any{"type": "boolean", "description": "Published site-wide counts require an unrestricted site operator."},
+		"locale":    map[string]any{"type": "string", "maxLength": 35},
+		"kind":      map[string]any{"type": "string", "enum": []string{"category", "tag"}},
+		"garden_id": map[string]any{"type": "string", "format": "uuid"},
+		"after":     map[string]any{"type": "string", "format": "uuid"},
+		"limit":     map[string]any{"type": "integer", "minimum": 1},
+		"counts":    map[string]any{"type": "boolean", "description": "Published site-wide counts require an unrestricted site operator."},
 	}, []string{"locale"}
 }
 func parseTaxonomyInput(raw []byte) (string, error) {

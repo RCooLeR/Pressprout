@@ -48,7 +48,7 @@ type EditorialReview struct {
 }
 
 func (r EditorialReview) target() Target {
-	return Target{GardenID: r.gardenID, Locale: r.Locale, TypeID: r.typeID, OwnerID: r.ownerID}
+	return TargetFor(r.gardenID, r.Locale, r.typeID, r.ownerID)
 }
 
 type EditorialReviewRequest struct {
@@ -134,7 +134,7 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	target := Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID, OwnerID: t.ownerID}
+	target := t.target()
 	if !grant.Access().Item(CapContent, target) || !grant.Access().Item(CapReadDraft, target) {
 		return ErrReviewForbidden
 	}
@@ -248,7 +248,7 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 		return err
 	}
 	acc := grant.Access()
-	target := Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID, OwnerID: t.ownerID}
+	target := t.target()
 	if !acc.Item(CapReadDraft, target) || !acc.Item(CapReview, target) {
 		return ErrReviewForbidden
 	}
@@ -469,7 +469,7 @@ func (s *Store) editorialReviewersTx(ctx context.Context, tx *sql.Tx, site, acto
 		return err
 	}
 	acc := grant.Access()
-	target := Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: owner}
+	target := TargetFor(gardenID, locale, typeID, owner)
 	if !acc.Item(CapReadDraft, target) || !acc.Item(CapContent, target) {
 		return ErrReviewForbidden
 	}

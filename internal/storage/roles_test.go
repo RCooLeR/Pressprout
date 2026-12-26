@@ -24,9 +24,12 @@ func TestCustomRoleCapabilitiesAreExplicit(t *testing.T) {
 	}
 	grant := UserGrant{Role: "custom:reviewer", Locale: "uk", Capabilities: bits}
 	acc := grant.Access()
-	if !acc.Item(CapReadDraft, Target{Locale: "uk"}) || !acc.Item(CapPublish, Target{Locale: "uk"}) ||
-		!acc.Item(CapPreview, Target{Locale: "uk"}) || acc.Item(CapContent, Target{Locale: "uk"}) ||
-		acc.Item(CapDiscussion, Target{Locale: "uk"}) || acc.Item(CapPublish, Target{Locale: "en"}) {
+	g := uuid.New()
+	uk := TargetFor(g, "uk", uuid.New(), uuid.New())
+	en := TargetFor(g, "en", uuid.New(), uuid.New())
+	if !acc.Item(CapReadDraft, uk) || !acc.Item(CapPublish, uk) ||
+		!acc.Item(CapPreview, uk) || acc.Item(CapContent, uk) ||
+		acc.Item(CapDiscussion, uk) || acc.Item(CapPublish, en) {
 		t.Fatal("custom capability or scope drifted")
 	}
 	grant.Locale = ""
@@ -38,8 +41,8 @@ func TestCustomRoleCapabilitiesAreExplicit(t *testing.T) {
 		t.Fatal(err)
 	}
 	moderator := UserGrant{Role: "custom:moderator", Locale: "uk", Capabilities: bits}.Access()
-	if !moderator.Item(CapDiscussion, Target{Locale: "uk"}) || moderator.Item(CapDiscussion, Target{Locale: "en"}) || moderator.Item(CapPublish, Target{Locale: "uk"}) ||
-		moderator.Item(CapContent, Target{Locale: "uk"}) || moderator.Item(CapReadDraft, Target{Locale: "uk"}) {
+	if !moderator.Item(CapDiscussion, uk) || moderator.Item(CapDiscussion, en) || moderator.Item(CapPublish, uk) ||
+		moderator.Item(CapContent, uk) || moderator.Item(CapReadDraft, uk) {
 		t.Fatal("custom moderator grant leaked capability or scope")
 	}
 }
@@ -63,7 +66,7 @@ func TestFormReviewCapabilityScope(t *testing.T) {
 		{UserGrant{Role: "custom:reviewer", Locale: "uk", Capabilities: review}, "en", false},
 		{UserGrant{Role: "custom:reviewer", Locale: "uk", Capabilities: capContent}, "uk", false},
 	} {
-		if got := check.grant.Access().Item(CapForms, Target{Locale: check.locale}); got != check.want {
+		if got := check.grant.Access().Item(CapForms, TargetFor(uuid.New(), check.locale, uuid.New(), uuid.New())); got != check.want {
 			t.Errorf("forms with %+v in %q = %t, want %t", check.grant, check.locale, got, check.want)
 		}
 	}
@@ -144,7 +147,8 @@ func TestCustomRolesContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	active, err := second.UserForSession(ctx, contractSite, session, now)
-	if err != nil || active.Role != role || !active.Access().Item(CapPublish, Target{Locale: "en"}) || active.Access().Item("site.operate", Target{Locale: "en"}) {
+	enContract := TargetFor(contractHost, "en", contractType, admin)
+	if err != nil || active.Role != role || !active.Access().Item(CapPublish, enContract) || active.Access().Item("site.operate", enContract) {
 		t.Fatalf("unexpected effective custom grant: %+v, %v", active, err)
 	}
 	rows, err := second.EditorialList(ctx, EditorialScope{SiteID: contractSite, Reach: LocaleReach(active.Locale)}, uuid.Nil, 10)
@@ -168,7 +172,7 @@ func TestCustomRolesContract(t *testing.T) {
 	if err := store.CreatePreview(ctx, preview, now); err != nil {
 		t.Fatal(err)
 	}
-	if page, err := second.PreviewPage(ctx, contractSite, contractHost, token, now); err != nil || !page.User.Access().Item(CapPreview, Target{Locale: "en"}) {
+	if page, err := second.PreviewPage(ctx, contractSite, contractHost, token, now); err != nil || !page.User.Access().Item(CapPreview, TargetFor(page.GardenID, page.Locale, page.TypeID, page.OwnerID)) {
 		t.Fatalf("custom preview permission lost: %+v, %v", page, err)
 	}
 
@@ -203,7 +207,7 @@ func TestCustomRolesContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	current, err := store.UserForSession(ctx, contractSite, newSession, now)
-	if err != nil || current.Access().Item(CapReadDraft, Target{Locale: "en"}) {
+	if err != nil || current.Access().Item(CapReadDraft, enContract) {
 		t.Fatalf("fresh session inherited demoted capabilities: %+v, %v", current, err)
 	}
 	if _, err := second.PreviewTarget(ctx, contractSite, newSession, contractContent, 1, now); !errors.Is(err, ErrNotFound) {

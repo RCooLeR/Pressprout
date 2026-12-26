@@ -216,7 +216,7 @@ func (s *Store) buildPathPrefixRenamePreviewTx(ctx context.Context, tx *sql.Tx, 
 		if !strings.HasPrefix(c.item.CurrentPath, prefixSlash) {
 			continue
 		}
-		if !in.Access.Item(CapPublish, Target{GardenID: c.gardenID, Locale: c.item.Locale, TypeID: c.typeID, OwnerID: c.ownerID}) {
+		if !in.Access.Item(CapPublish, TargetFor(c.gardenID, c.item.Locale, c.typeID, c.ownerID)) {
 			continue
 		}
 		c.item.NewPath = in.NewPrefix + strings.TrimPrefix(c.item.CurrentPath, in.OldPrefix)

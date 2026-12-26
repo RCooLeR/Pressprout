@@ -81,6 +81,21 @@ func ReadMetadata(ctx context.Context, store *storage.Store, authority storage.O
 	if (operation == "listMediaMonths") != (query.VersionID == uuid.Nil) {
 		return result, storage.ErrInvalid
 	}
+	if operation != "listMediaMonths" && !release.Access().Place(storage.CapMedia, storage.WholeSite) {
+		fileGarden, shared, gErr := store.MediaVersionGarden(ctx, authority.SiteID, query.VersionID)
+		if gErr != nil {
+			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
+				return MetadataResult{}, fence
+			}
+			return MetadataResult{}, gErr
+		}
+		if !release.Access().Place(storage.CapMedia, storage.PlaceIn(fileGarden)) && !(shared && release.Access().AnyPlace(storage.CapMedia)) {
+			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
+				return MetadataResult{}, fence
+			}
+			return MetadataResult{}, storage.ErrForbidden
+		}
+	}
 	switch operation {
 	case "listMediaMonths":
 		allGardens, allowedGardens := release.Access().PlaceGardens(storage.CapMedia)

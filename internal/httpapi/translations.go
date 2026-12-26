@@ -56,7 +56,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return
 	}
-	if !p.Access.Item(access.Content, storage.Target{Locale: locale}) {
+	if !p.Access.Item(access.Content, storage.TargetFor(source.GardenID, locale, source.TypeID, p.UserID)) {
 		problem(w, 403, "forbidden", "This account cannot create an item in the requested locale.")
 		return
 	}
@@ -71,7 +71,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		ExpectedSourceVersion: source.Version, OwnerID: p.UserID, EditorID: p.UserID, Locale: locale,
 		Title: input.Title, Slug: input.Slug, Body: input.Body, Values: input.Values, TermIDs: input.TermIDs,
 		ModuleOverrides:        input.ModuleOverrides,
-		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Access.Place(access.Media, storage.Place{}),
+		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Access.Place(access.Media, a.gardenPlace(source.GardenID)),
 	})
 	if err != nil {
 		a.transitionError(w, r, source, err)
@@ -85,12 +85,16 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 func (a *API) sharedEditions(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	// Earlier editions can contain unpublished fields from any locale in
 	// the group. A single-locale grant cannot authorize that read.
-	if !p.Access.Place(access.Content, storage.Place{}) {
-		problem(w, 403, "forbidden", "Managing shared field editions requires site-wide editorial access.")
+	if !p.Access.AnyPlace(access.Content) {
+		problem(w, 403, "forbidden", "Managing shared field editions requires all-language editorial access.")
 		return
 	}
 	status, ok := a.target(w, r, p)
 	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Content, a.gardenPlace(status.GardenID)) {
+		problem(w, 403, "forbidden", "Managing shared field editions requires editorial access for this garden.")
 		return
 	}
 	if r.Method != http.MethodPost {

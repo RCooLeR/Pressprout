@@ -15,11 +15,11 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	if !p.Access.Item(access.SEO, storage.Target{Locale: state.Locale}) {
+	if !p.Access.Item(access.SEO, storage.TargetOf(state)) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing redirects requires the SEO capability.")
 		return
 	}
-	locale := articleRedirectLocale(p, state.Locale)
+	locale := a.articleRedirectLocale(p, state)
 	// A translator limited to a language manages only the paths the host's layout gives it.
 	var layout storage.LanguageLayout
 	if locale != "" {
@@ -79,11 +79,11 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 	}{Version: version})
 }
 
-func articleRedirectLocale(p access.Principal, locale string) string {
-	if p.Access.Place(access.SEO, storage.Place{}) {
+func (a *API) articleRedirectLocale(p access.Principal, state storage.ContentStatus) string {
+	if p.Access.Place(access.SEO, a.gardenPlace(state.GardenID)) {
 		return ""
 	}
-	return locale
+	return state.Locale
 }
 
 func articleRedirectPageParams(w http.ResponseWriter, rawQuery string, layout storage.LanguageLayout, locale string) (after string, limit int, ok bool) {

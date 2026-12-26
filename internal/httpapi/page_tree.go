@@ -27,16 +27,28 @@ func pageTreeReadable(w http.ResponseWriter, p access.Principal) bool {
 	return true
 }
 
-func pageTreeWritable(w http.ResponseWriter, p access.Principal) bool {
-	return pageTreeWritableInGarden(w, p, uuid.Nil)
-}
-
-func pageTreeWritableInGarden(w http.ResponseWriter, p access.Principal, gardenID uuid.UUID) bool {
-	if !p.Access.Place(access.Content, storage.Place{GardenID: gardenID}) {
+func (a *API) pageTreeWritableInGarden(w http.ResponseWriter, p access.Principal, gardenID uuid.UUID) bool {
+	if !p.Access.Place(access.Content, a.gardenPlace(gardenID)) {
 		problem(w, http.StatusForbidden, "forbidden", "Changing the page tree or site sections requires content access for every language.")
 		return false
 	}
 	return true
+}
+
+func (a *API) pageTreeWritableForGroup(w http.ResponseWriter, r *http.Request, p access.Principal, group uuid.UUID) bool {
+	if !p.Access.AnyPlace(access.Content) {
+		problem(w, http.StatusForbidden, "forbidden", "Changing the page tree or site sections requires content access for every language.")
+		return false
+	}
+	if p.Access.Place(access.Content, storage.WholeSite) {
+		return true
+	}
+	groupGarden, err := a.store.TranslationGroupGarden(r.Context(), a.siteID, group)
+	if err != nil {
+		failure(w, err)
+		return false
+	}
+	return a.pageTreeWritableInGarden(w, p, groupGarden)
 }
 
 func pageTreeFailure(w http.ResponseWriter, err error) {
@@ -123,12 +135,16 @@ func (a *API) pageTreeStale(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) placePageTreeNode(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !pageTreeWritable(w, p) {
+	if !p.Access.AnyPlace(access.Content) {
+		problem(w, http.StatusForbidden, "forbidden", "Changing the page tree or site sections requires content access for every language.")
 		return
 	}
 	group, err := uuid.Parse(r.PathValue("group"))
 	if err != nil {
 		failure(w, storage.ErrNotFound)
+		return
+	}
+	if !a.pageTreeWritableForGroup(w, r, p, group) {
 		return
 	}
 	expected, ok := requiredVersion(w, r, 1, "page tree")
@@ -155,12 +171,16 @@ func (a *API) placePageTreeNode(w http.ResponseWriter, r *http.Request, p access
 }
 
 func (a *API) removePageTreeNode(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !pageTreeWritable(w, p) {
+	if !p.Access.AnyPlace(access.Content) {
+		problem(w, http.StatusForbidden, "forbidden", "Changing the page tree or site sections requires content access for every language.")
 		return
 	}
 	group, err := uuid.Parse(r.PathValue("group"))
 	if err != nil {
 		failure(w, storage.ErrNotFound)
+		return
+	}
+	if !a.pageTreeWritableForGroup(w, r, p, group) {
 		return
 	}
 	expected, ok := requiredVersion(w, r, 1, "page tree")
@@ -275,10 +295,10 @@ func (a *API) createSiteSection(w http.ResponseWriter, r *http.Request, p access
 	if gardenID == uuid.Nil && input.GardenID != uuid.Nil {
 		gardenID = input.GardenID
 	}
-	if !pageTreeWritableInGarden(w, p, gardenID) {
+	if !a.pageTreeWritableInGarden(w, p, gardenID) {
 		return
 	}
-	if menuBindingChanged(storage.SiteSectionSettings{}, input.settings()) && !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if menuBindingChanged(storage.SiteSectionSettings{}, input.settings()) && !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		siteSectionMenuForbidden(w)
 		return
 	}
@@ -304,7 +324,7 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 	if !ok {
 		return
 	}
-	if r.Method == http.MethodGet && !pageTreeReadable(w, p) || r.Method != http.MethodGet && !pageTreeWritableInGarden(w, p, gardenID) {
+	if r.Method == http.MethodGet && !pageTreeReadable(w, p) || r.Method != http.MethodGet && !a.pageTreeWritableInGarden(w, p, gardenID) {
 		return
 	}
 	ctx := r.Context()
@@ -323,7 +343,7 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 			return
 		}
 		before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-		if menuBindingChanged(before, storage.SiteSectionSettings{}) && !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+		if menuBindingChanged(before, storage.SiteSectionSettings{}) && !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 			siteSectionMenuForbidden(w)
 			return
 		}
@@ -346,7 +366,7 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 		return
 	}
 	before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-	if menuBindingChanged(before, input.settings()) && !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+	if menuBindingChanged(before, input.settings()) && !p.Access.Place(access.Menus, a.gardenPlace(gardenID)) {
 		siteSectionMenuForbidden(w)
 		return
 	}

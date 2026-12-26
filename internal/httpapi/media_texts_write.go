@@ -13,7 +13,7 @@ import (
 )
 
 func (a *API) nativeMediaTextsWrite(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
+	if !operatorMediaAny(w, p) {
 		return
 	}
 	authority, ok := a.draftAuthority(w, r, p)
