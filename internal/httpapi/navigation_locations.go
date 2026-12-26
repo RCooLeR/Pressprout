@@ -20,13 +20,21 @@ func navigationForbidden(w http.ResponseWriter) {
 }
 
 func (a *API) deleteNavigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.Menus, storage.Place{}) {
+	if !p.Access.Anywhere(access.Menus) {
+		navigationForbidden(w)
+		return
+	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
 		navigationForbidden(w)
 		return
 	}
 	ctx := r.Context()
 	locale, key := r.PathValue("locale"), r.PathValue("key")
-	menu, err := a.store.NavigationMenu(ctx, a.siteID, locale, key)
+	menu, err := a.store.NavigationMenuInGarden(ctx, a.siteID, gardenID, locale, key)
 	if err != nil {
 		failure(w, err)
 		return
@@ -38,11 +46,11 @@ func (a *API) deleteNavigation(w http.ResponseWriter, r *http.Request, p access.
 	if !condition(w, r, menu.Version) {
 		return
 	}
-	err = a.store.DeleteNavigationMenu(ctx, a.siteID, p.UserID, locale, key, menu.Version)
+	err = a.store.DeleteNavigationMenuInGarden(ctx, a.siteID, gardenID, p.UserID, locale, key, menu.Version)
 	switch {
 	case errors.Is(err, storage.ErrConflict):
 		// Another operator saved the menu after the precondition read.
-		latest, readErr := a.store.NavigationMenu(ctx, a.siteID, locale, key)
+		latest, readErr := a.store.NavigationMenuInGarden(ctx, a.siteID, gardenID, locale, key)
 		if readErr != nil {
 			failure(w, readErr)
 			return
@@ -66,7 +74,15 @@ type navigationLocationView = navigationservice.LocationView
 type navigationLocationsView = navigationservice.LocationsView
 
 func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.Menus, storage.Place{}) {
+	if !p.Access.Anywhere(access.Menus) {
+		navigationForbidden(w)
+		return
+	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
 		navigationForbidden(w)
 		return
 	}
@@ -88,14 +104,17 @@ func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p acce
 			failure(w, storage.ErrInvalid)
 			return
 		}
-		assignments, err = a.store.AssignNavigationLocations(ctx, a.siteID, locale, input.Assignments)
+		_, err = a.store.AssignNavigationLocationsInGarden(ctx, a.siteID, gardenID, locale, input.Assignments)
 		if errors.Is(err, storage.ErrInvalid) {
 			problem(w, http.StatusUnprocessableEntity, "navigation-location",
 				"Name each location once, by its key, and choose a menu saved in this language or none.")
 			return
 		}
+		if err == nil {
+			assignments, err = a.store.EffectiveNavigationLocationsInGarden(ctx, a.siteID, gardenID, locale)
+		}
 	} else {
-		assignments, err = a.store.NavigationLocations(ctx, a.siteID, locale)
+		assignments, err = a.store.EffectiveNavigationLocationsInGarden(ctx, a.siteID, gardenID, locale)
 	}
 	if err != nil {
 		failure(w, err)

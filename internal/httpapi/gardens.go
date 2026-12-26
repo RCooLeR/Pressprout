@@ -43,6 +43,14 @@ type gardenSessionSummary struct {
 	EffectiveState         string                 `json:"effective_state"`
 	AllTypes               bool                   `json:"all_types"`
 	TypeIDs                []uuid.UUID            `json:"type_ids,omitempty"`
+	Layout                 string                 `json:"layout,omitempty"`
+	TokenSet               string                 `json:"token_set,omitempty"`
+	Navigation             string                 `json:"navigation,omitempty"`
+	MenuKey                string                 `json:"menu_key,omitempty"`
+	EffectiveLayout        string                 `json:"effective_layout,omitempty"`
+	EffectiveTokenSet      string                 `json:"effective_token_set,omitempty"`
+	EffectiveNavigation    string                 `json:"effective_navigation,omitempty"`
+	EffectiveMenuKey       string                 `json:"effective_menu_key,omitempty"`
 	Languages              gardenLanguagesSummary `json:"languages"`
 }
 
@@ -73,6 +81,14 @@ func (a *API) gardensSessionInfo(r *http.Request) []gardenSessionSummary {
 			EffectiveState:         g.EffectiveState,
 			AllTypes:               g.AllTypes,
 			TypeIDs:                g.TypeIDs,
+			Layout:                 g.Layout,
+			TokenSet:               g.TokenSet,
+			Navigation:             g.Navigation,
+			MenuKey:                g.MenuKey,
+			EffectiveLayout:        g.EffectiveLayout,
+			EffectiveTokenSet:      g.EffectiveTokenSet,
+			EffectiveNavigation:    g.EffectiveNavigation,
+			EffectiveMenuKey:       g.EffectiveMenuKey,
 			Languages: gardenLanguagesSummary{
 				Default: layout.Default,
 				Locales: layout.Locales,
@@ -173,7 +189,12 @@ func (a *API) listGardens(w http.ResponseWriter, r *http.Request, p access.Princ
 			},
 		})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	offer, err := a.activeSectionTheme(r.Context())
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "theme": offer})
 }
 
 func (a *API) createGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -189,6 +210,10 @@ func (a *API) createGarden(w http.ResponseWriter, r *http.Request, p access.Prin
 		SegmentsBeforeLanguage int         `json:"segments_before_language"`
 		AllTypes               *bool       `json:"all_types"`
 		TypeIDs                []uuid.UUID `json:"type_ids"`
+		Layout                 string      `json:"layout"`
+		TokenSet               string      `json:"token_set"`
+		Navigation             string      `json:"navigation"`
+		MenuKey                string      `json:"menu_key"`
 		DefaultLocale          string      `json:"default_locale"`
 		Locales                []string    `json:"locales"`
 	}
@@ -209,6 +234,10 @@ func (a *API) createGarden(w http.ResponseWriter, r *http.Request, p access.Prin
 		SegmentsBeforeLanguage: in.SegmentsBeforeLanguage,
 		AllTypes:               allTypes,
 		TypeIDs:                in.TypeIDs,
+		Layout:                 strings.TrimSpace(in.Layout),
+		TokenSet:               strings.TrimSpace(in.TokenSet),
+		Navigation:             strings.TrimSpace(in.Navigation),
+		MenuKey:                strings.TrimSpace(in.MenuKey),
 		DefaultLocale:          strings.TrimSpace(in.DefaultLocale),
 		Locales:                in.Locales,
 	})
@@ -221,10 +250,6 @@ func (a *API) createGarden(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) updateGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Site(access.Settings) {
-		problem(w, http.StatusForbidden, "forbidden", "Updating gardens requires site settings access.")
-		return
-	}
 	id, ok := pathID(w, r)
 	if !ok {
 		return
@@ -237,18 +262,45 @@ func (a *API) updateGarden(w http.ResponseWriter, r *http.Request, p access.Prin
 		State                  *string     `json:"state"`
 		AllTypes               *bool       `json:"all_types"`
 		TypeIDs                []uuid.UUID `json:"type_ids"`
+		Layout                 *string     `json:"layout"`
+		TokenSet               *string     `json:"token_set"`
+		Navigation             *string     `json:"navigation"`
+		MenuKey                *string     `json:"menu_key"`
 	}
 	if !decode(w, r, &in, 16<<10) {
 		return
+	}
+	onlyLook := in.Name == nil && in.Address == nil && in.SegmentsBeforeLanguage == nil &&
+		in.State == nil && in.AllTypes == nil && in.TypeIDs == nil &&
+		(in.Layout != nil || in.TokenSet != nil || in.Navigation != nil || in.MenuKey != nil)
+	if !p.Access.Site(access.Settings) {
+		if !onlyLook || !p.Access.Place(access.Themes, storage.Place{GardenID: id}) {
+			problem(w, http.StatusForbidden, "forbidden", "Updating gardens requires site settings access or garden theme access for look settings.")
+			return
+		}
+		if (in.Navigation != nil && *in.Navigation == storage.SiteSectionNavigationMenu) || (in.MenuKey != nil && strings.TrimSpace(*in.MenuKey) != "") {
+			if !p.Access.Place(access.Menus, storage.Place{GardenID: id}) {
+				problem(w, http.StatusForbidden, "forbidden", "Selecting a saved menu for a garden requires menus access.")
+				return
+			}
+		}
 	}
 	if in.ExpectedVersion == nil || *in.ExpectedVersion < 1 {
 		problem(w, http.StatusUnprocessableEntity, "expected-version", "Provide the current garden version.")
 		return
 	}
-	if in.Address != nil {
-		trimmed := strings.TrimSpace(*in.Address)
-		in.Address = &trimmed
+	trimOpt := func(v *string) *string {
+		if v == nil {
+			return nil
+		}
+		t := strings.TrimSpace(*v)
+		return &t
 	}
+	in.Address = trimOpt(in.Address)
+	in.Layout = trimOpt(in.Layout)
+	in.TokenSet = trimOpt(in.TokenSet)
+	in.Navigation = trimOpt(in.Navigation)
+	in.MenuKey = trimOpt(in.MenuKey)
 	updated, err := a.store.UpdateGarden(r.Context(), storage.UpdateGardenInput{
 		SiteID:                 a.siteID,
 		GardenID:               id,
@@ -260,6 +312,10 @@ func (a *API) updateGarden(w http.ResponseWriter, r *http.Request, p access.Prin
 		State:                  in.State,
 		AllTypes:               in.AllTypes,
 		TypeIDs:                in.TypeIDs,
+		Layout:                 in.Layout,
+		TokenSet:               in.TokenSet,
+		Navigation:             in.Navigation,
+		MenuKey:                in.MenuKey,
 	})
 	if err != nil {
 		gardenMutationFailure(w, err)

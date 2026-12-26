@@ -390,6 +390,9 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	if err == nil {
 		page.SiteMeta, err = navigation.siteMeta(ctx)
 	}
+	if err == nil && page.SiteSection == nil {
+		page.SiteSection, err = navigation.gardenLook(ctx, page.Locale)
+	}
 	if err != nil {
 		publicReadError(w, r, err)
 		return false

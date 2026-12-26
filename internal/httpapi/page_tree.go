@@ -28,7 +28,11 @@ func pageTreeReadable(w http.ResponseWriter, p access.Principal) bool {
 }
 
 func pageTreeWritable(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Access.Place(access.Content, storage.Place{}) {
+	return pageTreeWritableInGarden(w, p, uuid.Nil)
+}
+
+func pageTreeWritableInGarden(w http.ResponseWriter, p access.Principal, gardenID uuid.UUID) bool {
+	if !p.Access.Place(access.Content, storage.Place{GardenID: gardenID}) {
 		problem(w, http.StatusForbidden, "forbidden", "Changing the page tree or site sections requires content access for every language.")
 		return false
 	}
@@ -204,8 +208,12 @@ func (a *API) siteSections(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !pageTreeReadable(w, p) {
 		return
 	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
 	ctx := r.Context()
-	sections, err := a.store.SiteSections(ctx, a.siteID)
+	sections, err := a.store.SiteSectionsInGarden(ctx, a.siteID, gardenID)
 	if err != nil {
 		failure(w, err)
 		return
@@ -224,6 +232,7 @@ func (a *API) siteSections(w http.ResponseWriter, r *http.Request, p access.Prin
 // siteSectionInput is a section's settings; creation also names the key and root.
 type siteSectionInput struct {
 	ExpectedTreeVersion int64       `json:"expected_tree_version"`
+	GardenID            uuid.UUID   `json:"garden_id"`
 	Key                 string      `json:"key"`
 	RootGroupID         uuid.UUID   `json:"root_group_id"`
 	Layout              string      `json:"layout"`
@@ -255,18 +264,25 @@ func writeSiteSection(w http.ResponseWriter, status int, section storage.SiteSec
 }
 
 func (a *API) createSiteSection(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !pageTreeWritable(w, p) {
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
 		return
 	}
 	var input siteSectionInput
 	if !decode(w, r, &input, 8<<10) {
 		return
 	}
-	if menuBindingChanged(storage.SiteSectionSettings{}, input.settings()) && !p.Access.Place(access.Menus, storage.Place{}) {
+	if gardenID == uuid.Nil && input.GardenID != uuid.Nil {
+		gardenID = input.GardenID
+	}
+	if !pageTreeWritableInGarden(w, p, gardenID) {
+		return
+	}
+	if menuBindingChanged(storage.SiteSectionSettings{}, input.settings()) && !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
 		siteSectionMenuForbidden(w)
 		return
 	}
-	section, _, err := a.store.CreateSiteSection(r.Context(), a.siteID, p.UserID, input.Key, input.RootGroupID, input.ExpectedTreeVersion, input.settings())
+	section, _, err := a.store.CreateSiteSectionInGarden(r.Context(), a.siteID, gardenID, p.UserID, input.Key, input.RootGroupID, input.ExpectedTreeVersion, input.settings())
 	if errors.Is(err, storage.ErrConflict) && !errors.Is(err, storage.ErrSectionTreeChanged) && !errors.Is(err, storage.ErrSiteSectionRootTaken) && !isTypeConflict(err) {
 		problem(w, http.StatusConflict, "site-section-key", "Another site section already uses this key.")
 		return
@@ -284,12 +300,16 @@ func isTypeConflict(err error) bool {
 }
 
 func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if r.Method == http.MethodGet && !pageTreeReadable(w, p) || r.Method != http.MethodGet && !pageTreeWritable(w, p) {
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if r.Method == http.MethodGet && !pageTreeReadable(w, p) || r.Method != http.MethodGet && !pageTreeWritableInGarden(w, p, gardenID) {
 		return
 	}
 	ctx := r.Context()
 	key := r.PathValue("key")
-	current, err := a.store.SiteSection(ctx, a.siteID, key)
+	current, err := a.store.SiteSectionInGarden(ctx, a.siteID, gardenID, key)
 	if err != nil {
 		failure(w, err)
 		return
@@ -303,12 +323,12 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 			return
 		}
 		before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-		if menuBindingChanged(before, storage.SiteSectionSettings{}) && !p.Access.Place(access.Menus, storage.Place{}) {
+		if menuBindingChanged(before, storage.SiteSectionSettings{}) && !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
 			siteSectionMenuForbidden(w)
 			return
 		}
-		if _, err := a.store.DeleteSiteSection(ctx, a.siteID, key, current.Version); err != nil {
-			a.siteSectionWriteFailure(w, r, key, err)
+		if _, err := a.store.DeleteSiteSectionInGarden(ctx, a.siteID, gardenID, key, current.Version); err != nil {
+			a.siteSectionWriteFailure(w, r, gardenID, key, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -326,22 +346,22 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 		return
 	}
 	before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-	if menuBindingChanged(before, input.settings()) && !p.Access.Place(access.Menus, storage.Place{}) {
+	if menuBindingChanged(before, input.settings()) && !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
 		siteSectionMenuForbidden(w)
 		return
 	}
-	updated, _, err := a.store.UpdateSiteSection(ctx, a.siteID, p.UserID, key, current.Version, input.ExpectedTreeVersion, input.settings())
+	updated, _, err := a.store.UpdateSiteSectionInGarden(ctx, a.siteID, gardenID, p.UserID, key, current.Version, input.ExpectedTreeVersion, input.settings())
 	if err != nil {
-		a.siteSectionWriteFailure(w, r, key, err)
+		a.siteSectionWriteFailure(w, r, gardenID, key, err)
 		return
 	}
 	writeSiteSection(w, http.StatusOK, updated)
 }
 
 // siteSectionWriteFailure answers a lost race with the section's current version.
-func (a *API) siteSectionWriteFailure(w http.ResponseWriter, r *http.Request, key string, err error) {
+func (a *API) siteSectionWriteFailure(w http.ResponseWriter, r *http.Request, gardenID uuid.UUID, key string, err error) {
 	if errors.Is(err, storage.ErrConflict) && !isTypeConflict(err) {
-		latest, readErr := a.store.SiteSection(r.Context(), a.siteID, key)
+		latest, readErr := a.store.SiteSectionInGarden(r.Context(), a.siteID, gardenID, key)
 		if readErr != nil {
 			failure(w, readErr)
 			return

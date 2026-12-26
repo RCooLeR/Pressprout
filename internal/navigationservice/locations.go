@@ -8,6 +8,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
 )
@@ -16,11 +18,13 @@ const PrimaryLocation = "primary"
 const LocationsInputLimit = 32 << 10
 
 type LocationView struct {
-	Location  string   `json:"location"`
-	Label     string   `json:"label,omitempty"`
-	MenuKey   string   `json:"menu_key"`
-	Templates []string `json:"templates"`
-	Declared  bool     `json:"declared"`
+	Location              string    `json:"location"`
+	Label                 string    `json:"label,omitempty"`
+	MenuKey               string    `json:"menu_key"`
+	Templates             []string  `json:"templates"`
+	Declared              bool      `json:"declared"`
+	Inherited             bool      `json:"inherited,omitempty"`
+	InheritedFromGardenID uuid.UUID `json:"inherited_from_garden_id,omitzero"`
 }
 type LocationsView struct {
 	Locale           string            `json:"locale"`
@@ -89,9 +93,9 @@ func (s Service) BuildLocationsView(locale string, ref *themes.Reference, assign
 		return view, err
 	}
 	view.ThemeUnavailable = unavailable
-	assigned := make(map[string]string, len(assignments))
+	assigned := make(map[string]storage.NavigationLocation, len(assignments))
 	for _, assignment := range assignments {
-		assigned[assignment.Location] = assignment.MenuKey
+		assigned[assignment.Location] = assignment
 	}
 	budget := 512
 	appendRow := func(row LocationView) error {
@@ -107,13 +111,14 @@ func (s Service) BuildLocationsView(locale string, ref *themes.Reference, assign
 		return nil
 	}
 	for _, location := range slices.Sorted(maps.Keys(declared)) {
-		if err = appendRow(LocationView{Location: location, Label: labels[location], MenuKey: assigned[location], Templates: declared[location], Declared: true}); err != nil {
+		a := assigned[location]
+		if err = appendRow(LocationView{Location: location, Label: labels[location], MenuKey: a.MenuKey, Templates: declared[location], Declared: true, Inherited: a.Inherited, InheritedFromGardenID: a.InheritedFromGardenID}); err != nil {
 			return view, err
 		}
 	}
 	for _, assignment := range assignments {
 		if _, ok := declared[assignment.Location]; !ok {
-			if err = appendRow(LocationView{Location: assignment.Location, Label: labels[assignment.Location], MenuKey: assignment.MenuKey, Templates: []string{}}); err != nil {
+			if err = appendRow(LocationView{Location: assignment.Location, Label: labels[assignment.Location], MenuKey: assignment.MenuKey, Templates: []string{}, Inherited: assignment.Inherited, InheritedFromGardenID: assignment.InheritedFromGardenID}); err != nil {
 				return view, err
 			}
 		}

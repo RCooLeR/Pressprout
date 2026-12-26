@@ -474,7 +474,7 @@ func TestPageTreeMigrationContract(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if engine != PostgreSQL && strings.HasPrefix(string(statement), "-- require") {
+		if engine != PostgreSQL && strings.HasPrefix(strings.TrimSpace(string(statement)), "-- ") {
 			return (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
 		}
 		_, err = store.db.ExecContext(ctx, string(statement))

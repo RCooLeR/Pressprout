@@ -20,7 +20,8 @@ func canManageFieldGroups(w http.ResponseWriter, p access.Principal) bool {
 }
 
 func (a *API) listOptionPages(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageFieldGroups(w, p) {
+	if !p.Access.Anywhere(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing option pages requires settings access.")
 		return
 	}
 	after, limit, ok := fieldGroupWindow(w, r)
@@ -71,28 +72,69 @@ func fieldGroupWindow(w http.ResponseWriter, r *http.Request) (string, int, bool
 }
 
 func (a *API) optionEdition(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageFieldGroups(w, p) {
+	if !p.Access.Anywhere(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing these fields requires settings access.")
 		return
 	}
 	key, locale := r.PathValue("key"), r.PathValue("locale")
 	if r.URL.RawQuery != "" || r.URL.ForceQuery {
-		problem(w, http.StatusBadRequest, "query", "Select the option page and locale in its path.")
+		if r.URL.ForceQuery && r.URL.RawQuery == "" {
+			problem(w, http.StatusBadRequest, "query", "Select the option page and locale in its path.")
+			return
+		}
+		query, qErr := url.ParseQuery(r.URL.RawQuery)
+		if qErr != nil {
+			problem(w, http.StatusBadRequest, "query", "Select the option page and locale in its path.")
+			return
+		}
+		for qKey := range query {
+			if qKey != "garden" && qKey != "garden_id" {
+				problem(w, http.StatusBadRequest, "query", "Select the option page and locale in its path.")
+				return
+			}
+		}
+	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Settings, storage.Place{GardenID: gardenID}) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing option values in this garden requires settings access.")
 		return
 	}
 	var edition storage.OptionPageEdition
 	var err error
-	if r.Method == http.MethodPut {
+	switch r.Method {
+	case http.MethodPut:
 		edit, ok := a.readFieldEditionEdit(w, r)
 		if !ok {
 			return
 		}
-		edition, err = a.store.SaveOptionEdition(r.Context(), a.siteID, p.UserID, edit.session, key, locale, edit.version, edit.schema, edit.values)
+		edition, err = a.store.SaveOptionEditionInGarden(r.Context(), a.siteID, gardenID, p.UserID, edit.session, key, locale, edit.version, edit.schema, edit.values)
 		if errors.Is(err, storage.ErrConflict) {
 			problem(w, http.StatusConflict, "option-version", "The page definition or this language edition changed. Reload before saving.")
 			return
 		}
-	} else {
-		edition, err = a.store.OptionEdition(r.Context(), a.siteID, key, locale)
+	case http.MethodDelete:
+		schema, version, ok := optionPrecondition(w, r)
+		if !ok {
+			return
+		}
+		if schema < 1 || version < 1 {
+			problem(w, http.StatusPreconditionFailed, "stale", "This garden has no saved option override to reset.")
+			return
+		}
+		digest, ok := a.requestSessionDigest(w, r)
+		if !ok {
+			return
+		}
+		edition, err = a.store.DeleteOptionEditionInGarden(r.Context(), a.siteID, gardenID, p.UserID, digest, key, locale, version)
+		if errors.Is(err, storage.ErrConflict) {
+			problem(w, http.StatusConflict, "option-version", "The page definition or this language edition changed. Reload before resetting.")
+			return
+		}
+	default:
+		edition, err = a.store.OptionEditionInGarden(r.Context(), a.siteID, gardenID, key, locale)
 	}
 	if err != nil {
 		failure(w, err)

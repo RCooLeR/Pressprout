@@ -6,20 +6,34 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) listNavigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.Menus, storage.Place{}) {
-		problem(w, http.StatusForbidden, "forbidden", "Listing navigation requires a site-wide operator grant.")
+	if !p.Access.Anywhere(access.Menus) {
+		problem(w, http.StatusForbidden, "forbidden", "Listing navigation requires menus access.")
 		return
 	}
-	a.navigationMenuPage(w, r)
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+		problem(w, http.StatusForbidden, "forbidden", "Listing navigation in this garden requires menus access.")
+		return
+	}
+	a.navigationMenuPageInGarden(w, r, gardenID)
 }
 
 func (a *API) navigationMenuPage(w http.ResponseWriter, r *http.Request) {
+	a.navigationMenuPageInGarden(w, r, uuid.Nil)
+}
+
+func (a *API) navigationMenuPageInGarden(w http.ResponseWriter, r *http.Request, gardenID uuid.UUID) {
 	query, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil || len(query["after"]) > 1 || len(query["limit"]) > 1 {
 		problem(w, http.StatusBadRequest, "pagination", "Invalid navigation pagination parameters.")
@@ -38,7 +52,7 @@ func (a *API) navigationMenuPage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	items, err := a.store.ListNavigationMenus(r.Context(), a.siteID, r.PathValue("locale"), after, limit+1)
+	items, err := a.store.ListNavigationMenusInGarden(r.Context(), a.siteID, gardenID, r.PathValue("locale"), after, limit+1)
 	if err != nil {
 		failure(w, err)
 		return
@@ -55,13 +69,21 @@ func (a *API) navigationMenuPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Place(access.Menus, storage.Place{}) {
-		problem(w, http.StatusForbidden, "forbidden", "Managing navigation requires a site-wide operator grant.")
+	if !p.Access.Anywhere(access.Menus) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing navigation requires menus access.")
+		return
+	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !p.Access.Place(access.Menus, storage.Place{GardenID: gardenID}) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing navigation in this garden requires menus access.")
 		return
 	}
 	ctx := r.Context()
 	locale, key := r.PathValue("locale"), r.PathValue("key")
-	menu, err := a.store.NavigationMenu(ctx, a.siteID, locale, key)
+	menu, err := a.store.NavigationMenuInGarden(ctx, a.siteID, gardenID, locale, key)
 	if err != nil {
 		failure(w, err)
 		return
@@ -88,14 +110,14 @@ func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Princi
 		}
 		var updated storage.NavigationMenu
 		if input.Name != nil {
-			updated, err = a.store.SaveNamedNavigationMenu(ctx, a.siteID, p.UserID, locale, key, menu.Version, *input.Name, input.Entries)
+			updated, err = a.store.SaveNamedNavigationMenuInGarden(ctx, a.siteID, gardenID, p.UserID, locale, key, menu.Version, *input.Name, input.Entries)
 		} else {
-			updated, err = a.store.SaveNavigationMenu(ctx, a.siteID, p.UserID, locale, key, menu.Version, input.Entries)
+			updated, err = a.store.SaveNavigationMenuInGarden(ctx, a.siteID, gardenID, p.UserID, locale, key, menu.Version, input.Entries)
 		}
 		if err != nil {
 			if errors.Is(err, storage.ErrConflict) {
 				// Another operator may have committed after the precondition read.
-				latest, readErr := a.store.NavigationMenu(ctx, a.siteID, locale, key)
+				latest, readErr := a.store.NavigationMenuInGarden(ctx, a.siteID, gardenID, locale, key)
 				if readErr != nil {
 					failure(w, readErr)
 					return
