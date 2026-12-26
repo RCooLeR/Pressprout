@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strconv"
 
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 
 type MetadataQuery struct {
 	VersionID uuid.UUID
+	GardenID  uuid.UUID
 	Territory string
 	Before    int64
 	Limit     int
@@ -81,8 +83,15 @@ func ReadMetadata(ctx context.Context, store *storage.Store, authority storage.O
 	}
 	switch operation {
 	case "listMediaMonths":
+		allGardens, allowedGardens := release.Access().PlaceGardens(storage.CapMedia)
+		if !allGardens && query.GardenID != uuid.Nil && !slices.Contains(allowedGardens, query.GardenID) {
+			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
+				return MetadataResult{}, fence
+			}
+			return MetadataResult{}, storage.ErrForbidden
+		}
 		var items []storage.MediaMonth
-		items, err = store.MediaLibraryMonths(ctx, authority.SiteID)
+		items, err = store.MediaLibraryMonthsForGarden(ctx, authority.SiteID, query.GardenID, allowedGardens)
 		result.Data = struct {
 			Items []storage.MediaMonth `json:"items"`
 		}{items}

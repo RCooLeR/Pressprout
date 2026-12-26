@@ -131,10 +131,10 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 }
 
 func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
-		return
-	}
 	if r.Method != http.MethodPost {
+		if !operatorMediaAny(w, p) {
+			return
+		}
 		authority, ok := a.draftAuthority(w, r, p)
 		if !ok {
 			return
@@ -147,18 +147,33 @@ func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Princi
 		return
 	}
 	var fileID uuid.UUID
+	var targetGarden uuid.UUID
 	if r.PathValue("id") != "" {
 		var ok bool
 		fileID, ok = pathID(w, r)
 		if !ok {
 			return
 		}
-		if err := a.store.MediaFileExists(r.Context(), a.siteID, fileID); err != nil {
+		fileGarden, _, err := a.store.MediaFileGarden(r.Context(), a.siteID, fileID)
+		if err != nil {
 			failure(w, err)
 			return
 		}
+		if !operatorMediaInGarden(w, p, fileGarden) {
+			return
+		}
+		targetGarden = fileGarden
+	} else {
+		var ok bool
+		targetGarden, ok = a.resolveGardenHost(w, r)
+		if !ok {
+			return
+		}
+		if !operatorMediaInGarden(w, p, targetGarden) {
+			return
+		}
 	}
-	a.uploadMedia(w, r, fileID, p.UserID)
+	a.uploadMediaInGarden(w, r, fileID, targetGarden, p.UserID)
 }
 
 func mediaPage(query url.Values) (int, uuid.UUID, error) {
@@ -186,6 +201,10 @@ func validMediaName(name string) bool {
 }
 
 func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorID uuid.UUID) {
+	a.uploadMediaInGarden(w, r, fileID, a.hostID, actorID)
+}
+
+func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID, gardenID, actorID uuid.UUID) {
 	if a.privateFilesDir == "" {
 		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
 		return
@@ -214,7 +233,7 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorI
 	body := uploadReader{Reader: capped, controller: controller}
 	var version storage.PrivateFileVersion
 	if fileID == uuid.Nil {
-		version, err = downloads.Import(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, name, "", body)
+		version, err = downloads.ImportToGarden(r.Context(), a.privateFilesDir, a.store, a.siteID, gardenID, fileID, name, "", body)
 	} else {
 		// A new version of a library file starts with the previous version's texts and rights.
 		version, err = downloads.ImportReplacement(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, actorID, name, body)

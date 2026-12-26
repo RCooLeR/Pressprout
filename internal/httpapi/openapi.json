@@ -36414,6 +36414,135 @@
           "admin_mcp": "unsupported"
         }
       }
+    },
+    "/media/files/{id}/sharing": {
+      "put": {
+        "summary": "Set whether a media file is shared across all gardens",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "all_gardens"
+                ],
+                "properties": {
+                  "all_gardens": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated media file sharing state"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Media file not found"
+          }
+        },
+        "operationId": "setMediaFileSharing",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "media",
+          "credential": "cookie_session",
+          "scope": "media",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        }
+      }
+    },
+    "/media/files/{id}/garden": {
+      "put": {
+        "summary": "Move a media file to another garden",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "garden_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "garden": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved media file to target garden"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Media file or garden not found"
+          }
+        },
+        "operationId": "moveMediaFileGarden",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "media",
+          "credential": "cookie_session",
+          "scope": "media",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        }
+      }
     }
   },
   "components": {

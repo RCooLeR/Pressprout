@@ -96,11 +96,15 @@ func ParseSelectionQuery(operation, raw string, strict bool) (SelectionQuery, er
 	return out, nil
 }
 func ReadSelections(ctx context.Context, store *storage.Store, a storage.OperationAuthority, operation, raw string, strict bool) (SelectionResult, error) {
+	return ReadSelectionsInGarden(ctx, store, a, operation, uuid.Nil, raw, strict)
+}
+
+func ReadSelectionsInGarden(ctx context.Context, store *storage.Store, a storage.OperationAuthority, operation string, gardenID uuid.UUID, raw string, strict bool) (SelectionResult, error) {
 	query, err := ParseSelectionQuery(operation, raw, strict)
 	if err != nil {
 		return SelectionResult{}, err
 	}
-	result, err := store.ReadOperationMediaSelections(ctx, a, operation, query.Before, query.Limit, query.Prefix, query.Kind, query.IDs)
+	result, err := store.ReadOperationMediaSelectionsInGarden(ctx, a, operation, gardenID, query.Before, query.Limit, query.Prefix, query.Kind, query.IDs)
 	if err != nil {
 		return SelectionResult{}, err
 	}

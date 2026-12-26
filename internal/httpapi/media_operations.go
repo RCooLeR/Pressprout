@@ -43,6 +43,11 @@ func (a *API) authorityMedia(w http.ResponseWriter, r *http.Request, authority s
 		failure(w, storage.ErrInvalid)
 		return
 	}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	query.GardenID = gardenID
 	query.FileID = file
 	result, err := mediaservice.List(ctx, a.store, authority, operation, query)
 	if err != nil {
