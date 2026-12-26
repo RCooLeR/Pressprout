@@ -96,7 +96,7 @@ func manages(actor Access, role string, bits RoleCapabilities) bool {
 	if actor.isUnrestrictedAdmin() {
 		return true
 	}
-	return role != "admin" && bits&^actor.held() == 0
+	return role != "admin" && effectiveCapabilities(bits)&^effectiveCapabilities(actor.held()) == 0
 }
 
 // requireManagedRole refuses a built-in or custom role the actor may not manage.

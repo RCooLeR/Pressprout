@@ -365,6 +365,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/users/activity", api.auth(api.accountActivity))
 	api.mux.HandleFunc("GET /api/v1/users/{id}/grant-history", api.auth(api.siteUserGrantHistory))
 	api.mux.HandleFunc("PUT /api/v1/users/{id}/grant", api.auth(api.setSiteUserGrant))
+	api.mux.HandleFunc("GET /api/v1/users/{id}/check-access", api.auth(api.checkUserArticleAccess))
 	api.mux.HandleFunc("DELETE /api/v1/users/{id}/authenticator", api.auth(api.resetUserAuthenticator))
 	api.mux.HandleFunc("POST /api/v1/users/{id}/password-reset", api.auth(api.sendUserPasswordReset))
 	api.mux.HandleFunc("GET /api/v1/mail", api.auth(api.mailLog))

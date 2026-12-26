@@ -195,7 +195,8 @@ func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.
 
 func validGrantRole(role string) bool {
 	switch access.Role(role) {
-	case access.Admin, access.Editor, access.Publisher, access.Translator:
+	case access.Admin, access.Editor, access.Publisher, access.Translator,
+		access.Viewer, access.Author, access.Reviewer, access.GardenAdmin:
 		return true
 	}
 	return storage.IsCustomRole(role)

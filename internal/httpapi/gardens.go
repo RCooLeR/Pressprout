@@ -22,6 +22,10 @@ func (a *API) registerGardens() {
 	a.mux.HandleFunc("PUT /api/v1/gardens/{id}/archives/{type_id}", a.auth(a.saveGardenArchive))
 	a.mux.HandleFunc("POST /api/v1/gardens/{id}/move/preview", a.auth(a.previewGardenMove))
 	a.mux.HandleFunc("POST /api/v1/gardens/{id}/move", a.auth(a.moveContentToGarden))
+	a.mux.HandleFunc("GET /api/v1/gardens/{id}/users", a.auth(a.listGardenUsers))
+	a.mux.HandleFunc("GET /api/v1/gardens/{id}/users/{user_id}", a.auth(a.getGardenUser))
+	a.mux.HandleFunc("PUT /api/v1/gardens/{id}/users/{user_id}/grants", a.auth(a.setGardenUserGrants))
+	a.mux.HandleFunc("GET /api/v1/gardens/{id}/roles", a.auth(a.listGardenAssignableRoles))
 }
 
 type gardenLanguagesSummary struct {

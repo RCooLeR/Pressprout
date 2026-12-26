@@ -108,7 +108,8 @@ func ParseAccountQuery(op, raw string, strict bool) (AccountQuery, error) {
 			return invalid("prefix", "Use at most 64 printable ASCII characters in a username prefix.")
 		}
 	}
-	if out.Role != "" && out.Role != "admin" && out.Role != "editor" && out.Role != "publisher" && out.Role != "translator" && !storage.IsCustomRole(out.Role) {
+	if out.Role != "" && out.Role != "admin" && out.Role != "editor" && out.Role != "publisher" && out.Role != "translator" &&
+		out.Role != "viewer" && out.Role != "author" && out.Role != "reviewer" && out.Role != "garden_admin" && !storage.IsCustomRole(out.Role) {
 		return invalid("role", "Use a built-in role or a custom:<name> role.")
 	}
 	return out, nil
