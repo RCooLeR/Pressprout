@@ -22,18 +22,21 @@ var gzipWriterPool = sync.Pool{
 // CompressMiddleware transparently gzip-compresses compressible HTTP responses
 // (HTML, CSS, JS, JSON, XML, SVG, plain text) of at least 1 KiB when the client
 // advertises gzip support in Accept-Encoding. It always adds Vary: Accept-Encoding
-// for compressible media types, weakens strong ETags when encoding changes the
-// representation (RFC 9110 §8.8.3.3), and bypasses SSE streams, range requests,
-// small payloads, HEAD/empty responses, and already-compressed binary media.
+// for compressible media types (including HEAD and 304 responses per RFC 9110),
+// weakens strong ETags when encoding changes the representation (RFC 9110 §8.8.3.3)
+// and on matching gzip 304 revalidations, and bypasses SSE streams, range requests,
+// small payloads, and already-compressed binary media.
 func CompressMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodHead || r.Header.Get("Range") != "" || r.Header.Get("Upgrade") != "" {
+		if r.Header.Get("Range") != "" || r.Header.Get("Upgrade") != "" {
 			next.ServeHTTP(w, r)
 			return
 		}
 		cw := &compressResponseWriter{
 			ResponseWriter: w,
 			acceptsGzip:    acceptsGzip(r.Header.Values("Accept-Encoding")),
+			head:           r.Method == http.MethodHead,
+			ifNoneMatch:    r.Header.Values("If-None-Match"),
 		}
 		defer cw.Close()
 		next.ServeHTTP(cw, r)
@@ -124,6 +127,21 @@ func weakenETag(h http.Header) {
 	}
 }
 
+func matchesWeakIfNoneMatch(values []string, strongETag string) bool {
+	if !strings.HasPrefix(strongETag, `"`) || len(values) == 0 {
+		return false
+	}
+	want := "W/" + strongETag
+	for _, header := range values {
+		for part := range strings.SplitSeq(header, ",") {
+			if strings.TrimSpace(part) == want {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func statusHasBody(status int) bool {
 	return status >= 200 && status != http.StatusNoContent && status != http.StatusNotModified
 }
@@ -139,6 +157,8 @@ const (
 type compressResponseWriter struct {
 	http.ResponseWriter
 	acceptsGzip bool
+	head        bool
+	ifNoneMatch []string
 	mode        compressMode
 	status      int
 	wroteHeader bool
@@ -154,18 +174,39 @@ func (w *compressResponseWriter) WriteHeader(status int) {
 	}
 	w.wroteHeader = true
 	w.status = status
+	h := w.Header()
+	if status == http.StatusNotModified {
+		if ct := h.Get("Content-Type"); ct == "" || isCompressibleContentType(ct) {
+			if h.Get("ETag") != "" || isCompressibleContentType(ct) {
+				addVary(h, "Accept-Encoding")
+			}
+		}
+		if w.acceptsGzip && matchesWeakIfNoneMatch(w.ifNoneMatch, h.Get("ETag")) {
+			weakenETag(h)
+		}
+		w.mode = compressBypass
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
 	if !statusHasBody(status) {
 		w.mode = compressBypass
 		w.ResponseWriter.WriteHeader(status)
 		return
 	}
-	h := w.Header()
 	if h.Get("Content-Encoding") != "" {
 		w.mode = compressBypass
 		w.ResponseWriter.WriteHeader(status)
 		return
 	}
 	ct := h.Get("Content-Type")
+	if w.head {
+		if isCompressibleContentType(ct) {
+			addVary(h, "Accept-Encoding")
+		}
+		w.mode = compressBypass
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
 	if ct != "" {
 		if !isCompressibleContentType(ct) {
 			w.mode = compressBypass
