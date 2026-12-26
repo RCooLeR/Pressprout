@@ -22,6 +22,7 @@ func (a *API) registerGardens() {
 	a.mux.HandleFunc("PUT /api/v1/gardens/{id}/archives/{type_id}", a.auth(a.saveGardenArchive))
 	a.mux.HandleFunc("POST /api/v1/gardens/{id}/move/preview", a.auth(a.previewGardenMove))
 	a.mux.HandleFunc("POST /api/v1/gardens/{id}/move", a.auth(a.moveContentToGarden))
+	a.mux.HandleFunc("POST /api/v1/gardens/{id}/copy", a.auth(a.copyGarden))
 	a.mux.HandleFunc("GET /api/v1/gardens/{id}/users", a.auth(a.listGardenUsers))
 	a.mux.HandleFunc("GET /api/v1/gardens/{id}/users/{user_id}", a.auth(a.getGardenUser))
 	a.mux.HandleFunc("PUT /api/v1/gardens/{id}/users/{user_id}/grants", a.auth(a.setGardenUserGrants))
@@ -554,6 +555,44 @@ func (a *API) moveContentToGarden(w http.ResponseWriter, r *http.Request, p acce
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+func (a *API) copyGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Copying a garden requires site-wide settings access.")
+		return
+	}
+	sourceID, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		ParentGardenID         uuid.UUID `json:"parent_garden_id"`
+		Key                    string    `json:"key"`
+		Name                   string    `json:"name"`
+		Address                string    `json:"address"`
+		SegmentsBeforeLanguage int       `json:"segments_before_language"`
+		PublishCopies          bool      `json:"publish_copies"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	result, err := a.store.CopyGarden(r.Context(), storage.CopyGardenInput{
+		SiteID:                 a.siteID,
+		SourceGardenID:         sourceID,
+		ActorID:                p.UserID,
+		ParentGardenID:         in.ParentGardenID,
+		Key:                    in.Key,
+		Name:                   in.Name,
+		Address:                in.Address,
+		SegmentsBeforeLanguage: in.SegmentsBeforeLanguage,
+		PublishCopies:          in.PublishCopies,
+	})
+	if err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, result)
 }
 
 func gardenMutationFailure(w http.ResponseWriter, err error) {
