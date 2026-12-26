@@ -3184,7 +3184,14 @@
     "Track type": "نوع مسیر",
     "Captions": "زیرنویس ویژهٔ ناشنوایان",
     "Tracks remaining: {count}": "مسیرهای باقی‌مانده: {count}",
-    "Use each language only once per track type.": "برای هر نوع مسیر از هر زبان فقط یک بار استفاده کنید."
+    "Use each language only once per track type.": "برای هر نوع مسیر از هر زبان فقط یک بار استفاده کنید.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6846,7 +6853,9 @@
     "Checking section approval…": "بررسی بخش تایید ...",
     "This revision is approved for public reuse.": "این اصلاحات برای استفاده مجدد عمومی تایید شده است.",
     "Approve this revision before publishing articles that link to it.": "قبل از انتشار مقالات مرتبط با آن، این اصلاحات را تصویب کنید.",
-    "Approve for public reuse": "مجوز برای بازیافت عمومی"
+    "Approve for public reuse": "مجوز برای بازیافت عمومی",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus عبارت",
@@ -7910,7 +7919,10 @@
     "Optional recipient email": "ایمیل گیرنده (اختیاری)",
     "Actions": "عملیات",
     "Yes": "بله",
-    "No": "خیر"
+    "No": "خیر",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -966,7 +966,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       schedule={article && can(session, "publish") && !reusableSection ? <Scheduling article={article} path={path} visibility={visibility}
         blocked={publishBlocked} canOpenEvents={can(session, "settings")} onStale={refreshConflict}/> : undefined}
       approval={article && reusableSection ? <SectionApproval key={`section-approval:${article.content_id}:${article.draft_revision}`}
-        article={article} allowed={can(session, "publish")} blocked={saveBlocked || dirty}/> : undefined}/>},
+        article={article} allowed={can(session, "publish")} blocked={saveBlocked || dirty} multiGarden={(session.gardens?.length ?? 0) > 1}/> : undefined}/>},
     ...(!article ? [documentBox, languageBox] : []),
     ...(supported("categories") ? [{id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
       <CategoryBox {...termProps}/>}] : []),

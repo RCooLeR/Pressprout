@@ -3108,7 +3108,14 @@
     "Track type": "Sáv típusa",
     "Captions": "Akadálymentes feliratok",
     "Tracks remaining: {count}": "Hátralévő sávok: {count}",
-    "Use each language only once per track type.": "Sávtípusonként minden nyelvet csak egyszer használjon."
+    "Use each language only once per track type.": "Sávtípusonként minden nyelvet csak egyszer használjon.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6770,7 +6777,9 @@
     "Checking section approval…": "A jóváhagyás ellenőrzése...",
     "This revision is approved for public reuse.": "Ez a felülvizsgálat nyilvános újrafelhasználásra jóváhagyott.",
     "Approve this revision before publishing articles that link to it.": "Ezt a felülvizsgálatot jóvá kell hagynia, mielőtt olyan cikkeket tesz közzé, amelyek hozzá kapcsolódnak.",
-    "Approve for public reuse": "Nyilvános újrafelhasználás engedélyezése"
+    "Approve for public reuse": "Nyilvános újrafelhasználás engedélyezése",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO fókusz kifejezések",
@@ -7910,7 +7919,10 @@
     "Optional recipient email": "Címzett e-mail-címe (nem kötelező)",
     "Actions": "Műveletek",
     "Yes": "Igen",
-    "No": "Nem"
+    "No": "Nem",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

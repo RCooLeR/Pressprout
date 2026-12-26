@@ -3208,7 +3208,14 @@
     "Track type": "نوع المسار",
     "Captions": "الترجمة الوصفية",
     "Tracks remaining: {count}": "المسارات المتبقية: {count}",
-    "Use each language only once per track type.": "استخدم كل لغة مرة واحدة فقط لكل نوع من المسارات."
+    "Use each language only once per track type.": "استخدم كل لغة مرة واحدة فقط لكل نوع من المسارات.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6906,7 +6913,9 @@
     "Checking section approval…": "تحديد قسم التأشيرة ...",
     "This revision is approved for public reuse.": "يتم قبول هذه التعديلات للمستخدمين الجدد.",
     "Approve this revision before publishing articles that link to it.": "اقرأ هذا التعديل قبل نشر المواد التي تتصل بها.",
-    "Approve for public reuse": "التوافق على إعادة الاستخدام العام"
+    "Approve for public reuse": "التوافق على إعادة الاستخدام العام",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "كلمة SEO Focus",
@@ -7974,7 +7983,10 @@
     "Optional recipient email": "البريد الإلكتروني للمستلم (اختياري)",
     "Actions": "الإجراءات",
     "Yes": "نعم",
-    "No": "لا"
+    "No": "لا",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

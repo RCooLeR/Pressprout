@@ -15,7 +15,7 @@ import {MediaPackageForm} from "./media-package";
 import {useThumbnail} from "./media-thumbnail";
 import {MediaThumbnail} from "./media-thumbnail";
 import {VideoCompanionsEditor, type VideoPreview} from "./video-companions";
-import {deleteMediaFile, fileSize, isImage, isVideo, readFileVersions, renditionImageTypes, setEditorial, setPublicVideo, setRendition, uploadLimit, uploadMediaFile} from "./media-api";
+import {deleteMediaFile, fileSize, isImage, isVideo, readFileVersions, renditionImageTypes, setEditorial, setMediaGardenSharing, setPublicVideo, setRendition, uploadLimit, uploadMediaFile} from "./media-api";
 import type {LibraryItem, RenditionKind, VideoSubtitles} from "./media-api";
 import {detailTabs} from "./library-query";
 import type {DetailTab} from "./library-query";
@@ -138,6 +138,14 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
     update({...target, editorial: receipt.editorial});
     setNotice(receipt.editorial ? t("Version shared with editors.") : t("Version retracted from editors."));
   });
+  const toggleGardenSharing = (target: LibraryItem) => act(async () => {
+    const receipt = await setMediaGardenSharing(target.file_id, !target.all_gardens);
+    setVersions(previous => previous?.map(version => ({...version, all_gardens: receipt.all_gardens})));
+    if (newest) onChanged({...newest, all_gardens: receipt.all_gardens, version_count: versions?.length, attached});
+    setNotice(receipt.all_gardens ? t("File shared with all gardens.") : t("File restricted to its owning garden."));
+  });
+  const multiGarden = (session.gardens?.length ?? 0) > 1;
+  const owningGardenName = session.gardens?.find(g => g.garden_id === item?.garden_id)?.name ?? "";
   const playback = (target: LibraryItem) => act(async () => {
     const {public_video} = await setPublicVideo(target.version_id, !target.public_video);
     update({...target, public_video});
@@ -218,6 +226,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                 <dt>{t("Version")}</dt><dd><code>{item.version_id}</code></dd>
                 <dt>{t("Sharing")}</dt><dd><span className={"ps-media-chip" + (item.editorial ? "" : " is-muted")}>
                   {item.editorial ? t("Shared with editors") : t("Operator only")}</span></dd>
+                {multiGarden && <><dt>{t("Garden")}</dt><dd>{owningGardenName || "—"}{item.all_gardens && <> · <span className="ps-media-chip">{t("Shared with all gardens")}</span></>}</dd></>}
                 {renditionImageTypes.has(item.detected_type) && <><dt>{t("Public images")}</dt><dd>
                   {item.featured_rendition ? t("Featured image prepared") : t("Featured image not prepared")}
                   {" · "}{item.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}</dd></>}
@@ -232,6 +241,8 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
               <div className="ps-media-links">
                 <button type="button" disabled={busy} onClick={() => void share(item)}>
                   {item.editorial ? t("Retract from editors") : t("Share with editors")}</button>
+                {multiGarden && <button type="button" disabled={busy} onClick={() => void toggleGardenSharing(item)}>
+                  {item.all_gardens ? t("Restrict to this garden") : t("Share with all gardens")}</button>}
                 {isVideo(item) && <button type="button" disabled={busy} onClick={() => void playback(item)}>
                   {item.public_video ? t("Revoke public playback") : t("Allow public playback")}</button>}
                 {(["featured", "inline"] as const).map(kind => (item[`${kind}_rendition`] || renditionImageTypes.has(item.detected_type)) &&

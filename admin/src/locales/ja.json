@@ -3178,7 +3178,14 @@
     "Track type": "トラックの種類",
     "Captions": "キャプション",
     "Tracks remaining: {count}": "残り {count} トラック",
-    "Use each language only once per track type.": "トラックの種類ごとに、各言語は一度だけ使用してください。"
+    "Use each language only once per track type.": "トラックの種類ごとに、各言語は一度だけ使用してください。",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6831,7 +6838,9 @@
     "Checking section approval…": "認証セクションのチェック...",
     "This revision is approved for public reuse.": "この修正は、公共の再利用のために承認されています。",
     "Approve this revision before publishing articles that link to it.": "この修正は、それにリンクする記事を掲載する前に承認してください。",
-    "Approve for public reuse": "公共再利用の承認"
+    "Approve for public reuse": "公共再利用の承認",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO フォーカス フレーズ",
@@ -7894,7 +7903,10 @@
     "Optional recipient email": "送信先のメールアドレス（任意）",
     "Actions": "操作",
     "Yes": "はい",
-    "No": "いいえ"
+    "No": "いいえ",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

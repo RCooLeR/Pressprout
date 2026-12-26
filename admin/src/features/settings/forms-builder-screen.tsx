@@ -2,7 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {loadFormFields} from "./form-fields";
-import {api, errorText, type ContentType, type Field} from "../../api";
+import {api, errorText, type ContentType, type Field, type GardenSummary, type Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {defineMessages} from "../../desk-language-packs";
 import {SiteLanguageSelect} from "../../site-language-select";
@@ -58,6 +58,9 @@ const formBuilderMessages = defineMessages("forms-builder#screen", [
   "Actions",
   "Yes",
   "No",
+  "Garden",
+  "Share with all gardens",
+  "All gardens",
 ]);
 
 interface RecaptchaView {
@@ -123,14 +126,18 @@ interface SiteFormSummary {
   version: number;
   definition: {
     key: string; title: string; locale: string; type_id: string;
+    garden_id?: string; all_gardens?: boolean;
     notification_action?: {key: string; version: number};
     field_ids: string[]; enabled: boolean; notify_from?: string; notify_to?: string;
   };
 }
 
-export function FormsBuilderScreen({types}: {types: ContentType[]}) {
+export function FormsBuilderScreen({session, activeGarden, types}: {session?: Session; activeGarden?: GardenSummary; types: ContentType[]}) {
   const t = useMessages(formBuilderMessages);
   const tw = useMessages(workspaceMessages);
+  const gardens = session?.gardens ?? [];
+  const multiGarden = gardens.length > 1;
+  const defaultGardenID = activeGarden?.garden_id ?? gardens.find(g => g.main)?.garden_id ?? "";
   const [forms, setForms] = useState<SiteFormSummary[]>([]);
   const [nextCursor, setNextCursor] = useState("");
   const [loading, setLoading] = useState(false);
@@ -143,6 +150,8 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
   const [version, setVersion] = useState(0);
   const [title, setTitle] = useState("");
   const [locale, setLocale] = useState("en");
+  const [gardenID, setGardenID] = useState(defaultGardenID);
+  const [allGardens, setAllGardens] = useState(false);
   const [typeID, setTypeID] = useState("");
   const [fields, setFields] = useState<Field[] | null>(null);
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
@@ -152,12 +161,20 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (version === 0) setGardenID(defaultGardenID);
+  }, [defaultGardenID, version]);
+
   const load = useCallback(async (after = "") => {
     const request = ++listRequest.current;
     setLoading(true);
     setError("");
     try {
-      const res = await api<{items: SiteFormSummary[]; next_cursor?: string}>(after ? `/forms?after=${encodeURIComponent(after)}` : "/forms");
+      const params = new URLSearchParams();
+      if (after) params.set("after", after);
+      if (activeGarden?.key) params.set("garden", activeGarden.key);
+      const q = params.toString();
+      const res = await api<{items: SiteFormSummary[]; next_cursor?: string}>(q ? `/forms?${q}` : "/forms");
       if (request !== listRequest.current) return;
       setForms(prev => after ? [...prev, ...res.items] : res.items);
       setNextCursor(res.next_cursor ?? "");
@@ -166,7 +183,7 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
     } finally {
       if (request === listRequest.current) setLoading(false);
     }
-  }, []);
+  }, [activeGarden?.key]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -184,14 +201,14 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
 
   const reset = () => {
     setAction(undefined); setDelivery("inline");
-    setKey(""); setVersion(0); setTitle(""); setLocale("en"); setTypeID("");
+    setKey(""); setVersion(0); setTitle(""); setLocale("en"); setGardenID(defaultGardenID); setAllGardens(false); setTypeID("");
     setSelectedFields([]); setEnabled(true); setNotifyFrom(""); setNotifyTo("");
   };
 
   const loadForEdit = (f: SiteFormSummary) => {
     setAction(f.definition.notification_action); setDelivery(f.definition.notification_action ? "keep" : "inline");
     setKey(f.key); setVersion(f.version); setTitle(f.definition.title);
-    setLocale(f.definition.locale); setTypeID(f.definition.type_id);
+    setLocale(f.definition.locale); setGardenID(f.definition.garden_id ?? defaultGardenID); setAllGardens(!!f.definition.all_gardens); setTypeID(f.definition.type_id);
     setSelectedFields(f.definition.field_ids ?? []); setEnabled(f.definition.enabled);
     setNotifyFrom(f.definition.notify_from ?? ""); setNotifyTo(f.definition.notify_to ?? "");
   };
@@ -208,6 +225,8 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
         expected_version: version,
         title: title.trim(),
         locale: locale.trim(),
+        ...(multiGarden && gardenID ? {garden_id: gardenID} : {}),
+        ...(multiGarden ? {all_gardens: allGardens} : {}),
         type_id: typeID,
         field_ids: selectedFields,
         enabled,
@@ -266,6 +285,14 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
           <FormTableRow label={t("Language")}>
             {c => <SiteLanguageSelect id={c.id} describedBy={c["aria-describedby"]} required value={locale} onChange={setLocale}/>}
           </FormTableRow>
+          {multiGarden && <FormTableRow label={t("Garden")}>
+            {c => <select {...c} className="form-select" value={gardenID} onChange={e => setGardenID(e.target.value)}>
+              {gardens.map(g => <option key={g.garden_id} value={g.garden_id}>{g.name}</option>)}
+            </select>}
+          </FormTableRow>}
+          {multiGarden && <FormTableRow label={t("Share with all gardens")}>
+            {c => <input {...c} type="checkbox" checked={allGardens} onChange={e => setAllGardens(e.target.checked)}/>}
+          </FormTableRow>}
           <FormTableRow label={t("Content type")}>
             {c => <select {...c} className="form-select" required value={typeID} onChange={e => { setTypeID(e.target.value); setSelectedFields([]); }}>
               <option value="">{t("Select a content type…")}</option>
@@ -314,11 +341,12 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
       {forms.length === 0 ? <p>{t("No public forms configured yet.")}</p> :
         <div className="table-responsive ps-table-scroll">
           <table className="widefat striped">
-            <thead><tr><th>{t("Form key")}</th><th>{t("Title")}</th><th>{t("Language")}</th><th>{t("Public URL")}</th><th>{t("Enabled")}</th><th>{t("Actions")}</th></tr></thead>
+            <thead><tr><th>{t("Form key")}</th><th>{t("Title")}</th><th>{t("Language")}</th>{multiGarden && <th>{t("Garden")}</th>}<th>{t("Public URL")}</th><th>{t("Enabled")}</th><th>{t("Actions")}</th></tr></thead>
             <tbody>{forms.map(f => <tr key={f.key}>
               <td><code>{f.key}</code></td>
               <td>{f.definition.title}</td>
               <td>{f.definition.locale}</td>
+              {multiGarden && <td>{gardens.find(g => g.garden_id === f.definition.garden_id)?.name ?? "—"}{f.definition.all_gardens ? ` · ${t("All gardens")}` : ""}</td>}
               <td><code>/_pressprout/forms/{f.key}</code></td>
               <td>{f.definition.enabled ? t("Yes") : t("No")}</td>
               <td>

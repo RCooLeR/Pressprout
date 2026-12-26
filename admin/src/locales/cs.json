@@ -3120,7 +3120,14 @@
     "Track type": "Typ stopy",
     "Captions": "Titulky pro neslyšící",
     "Tracks remaining: {count}": "Zbývající stopy: {count}",
-    "Use each language only once per track type.": "Pro každý typ stopy použijte každý jazyk jen jednou."
+    "Use each language only once per track type.": "Pro každý typ stopy použijte každý jazyk jen jednou.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6800,7 +6807,9 @@
     "Checking section approval…": "Kontrolní sekce schválení...",
     "This revision is approved for public reuse.": "Tato revize je schválena pro veřejné opakované použití.",
     "Approve this revision before publishing articles that link to it.": "Přijměte tuto revizi před zveřejněním článků, které k ní odkazují.",
-    "Approve for public reuse": "Schválení pro veřejné opětovné použití"
+    "Approve for public reuse": "Schválení pro veřejné opětovné použití",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus fráze",
@@ -7942,7 +7951,10 @@
     "Optional recipient email": "E-mail příjemce (nepovinné)",
     "Actions": "Akce",
     "Yes": "Ano",
-    "No": "Ne"
+    "No": "Ne",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

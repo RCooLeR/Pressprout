@@ -3108,7 +3108,14 @@
     "Track type": "Sportype",
     "Captions": "Teksting for hørselshemmede",
     "Tracks remaining: {count}": "Gjenværende spor: {count}",
-    "Use each language only once per track type.": "Bruk hvert språk bare én gang per sportype."
+    "Use each language only once per track type.": "Bruk hvert språk bare én gang per sportype.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6770,7 +6777,9 @@
     "Checking section approval…": "Kontroll av godkjenningsseksjon...",
     "This revision is approved for public reuse.": "Denne revisjonen er godkjent for offentlig gjenbruk.",
     "Approve this revision before publishing articles that link to it.": "Godkjenn denne revisjonen før du publiserer artikler som linker til den.",
-    "Approve for public reuse": "Godkjennelse for offentlig gjenbruk"
+    "Approve for public reuse": "Godkjennelse for offentlig gjenbruk",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO fokus fraser",
@@ -7910,7 +7919,10 @@
     "Optional recipient email": "Mottakerens e-post (valgfritt)",
     "Actions": "Handlinger",
     "Yes": "Ja",
-    "No": "Nei"
+    "No": "Nei",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -3108,7 +3108,14 @@
     "Track type": "Raidan tyyppi",
     "Captions": "Tekstitys kuulovammaisille",
     "Tracks remaining: {count}": "Raitoja jäljellä: {count}",
-    "Use each language only once per track type.": "Käytä kutakin kieltä vain kerran raitatyyppiä kohden."
+    "Use each language only once per track type.": "Käytä kutakin kieltä vain kerran raitatyyppiä kohden.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6770,7 +6777,9 @@
     "Checking section approval…": "Hyväksytyn osaston tarkastus...",
     "This revision is approved for public reuse.": "Tämä tarkistus on hyväksytty julkiseen uudelleenkäyttöön.",
     "Approve this revision before publishing articles that link to it.": "Hyväksy tämä tarkistus ennen kuin julkaiset artikkeleita, jotka linkittävät siihen.",
-    "Approve for public reuse": "Hyväksytään julkiseen uudelleenkäyttöön"
+    "Approve for public reuse": "Hyväksytään julkiseen uudelleenkäyttöön",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus -lauseet",
@@ -7910,7 +7919,10 @@
     "Optional recipient email": "Vastaanottajan sähköposti (valinnainen)",
     "Actions": "Toiminnot",
     "Yes": "Kyllä",
-    "No": "Ei"
+    "No": "Ei",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

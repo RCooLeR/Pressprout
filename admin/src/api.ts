@@ -196,6 +196,7 @@ export interface TypeSettings {
 export interface ArticleLinkSummary {content_id: string; type_id: string; locale: string; title: string;}
 export interface MediaVersion {
   file_id: string; version_id: string; name: string; bytes: number; detected_type: string; created_at?: string; editorial: boolean;
+  garden_id?: string; all_gardens?: boolean;
   featured_rendition?: boolean; inline_rendition?: boolean; public_video?: boolean;
 }
 export type ReferenceEditor = "article" | "image" | "file" | "video";

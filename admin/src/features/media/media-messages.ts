@@ -186,4 +186,11 @@ export const mediaMessages = defineMessages("features/media/media-messages", [
   "The library alt text and caption could not be loaded.",
   "The article keeps its own copy; edit it there.",
   "Select a file to see its details.",
+  "Garden",
+  "All gardens",
+  "Shared with all gardens",
+  "Share with all gardens",
+  "Restrict to this garden",
+  "File shared with all gardens.",
+  "File restricted to its owning garden.",
 ]);

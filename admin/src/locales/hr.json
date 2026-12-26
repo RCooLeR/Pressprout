@@ -3114,7 +3114,14 @@
     "Track type": "Vrsta zapisa",
     "Captions": "Titlovi za osobe oštećena sluha",
     "Tracks remaining: {count}": "Preostalo zapisa: {count}",
-    "Use each language only once per track type.": "Za svaku vrstu zapisa upotrijebite svaki jezik samo jednom."
+    "Use each language only once per track type.": "Za svaku vrstu zapisa upotrijebite svaki jezik samo jednom.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6785,7 +6792,9 @@
     "Checking section approval…": "Provjeravanje odobrenja odjeljka...",
     "This revision is approved for public reuse.": "Ova revizija je odobrena za javnu ponovnu uporabu.",
     "Approve this revision before publishing articles that link to it.": "Odobrite ovu reviziju prije objavljivanja članaka koji se povezuju s njom.",
-    "Approve for public reuse": "Odobrenje za javnu ponovnu uporabu"
+    "Approve for public reuse": "Odobrenje za javnu ponovnu uporabu",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO fokus fraze",
@@ -7926,7 +7935,10 @@
     "Optional recipient email": "E-pošta primatelja (neobavezno)",
     "Actions": "Radnje",
     "Yes": "Da",
-    "No": "Ne"
+    "No": "Ne",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -3178,7 +3178,14 @@
     "Track type": "ประเภทแทร็ก",
     "Captions": "คำบรรยายสำหรับผู้บกพร่องทางการได้ยิน",
     "Tracks remaining: {count}": "เหลืออีก {count} แทร็ก",
-    "Use each language only once per track type.": "ใช้แต่ละภาษาได้เพียงครั้งเดียวต่อประเภทแทร็ก"
+    "Use each language only once per track type.": "ใช้แต่ละภาษาได้เพียงครั้งเดียวต่อประเภทแทร็ก",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6831,7 +6838,9 @@
     "Checking section approval…": "ตรวจสอบส่วนการอนุมัติ ...",
     "This revision is approved for public reuse.": "การแก้ไขนี้ได้รับการอนุมัติเพื่อใช้ใหม่โดยสาธารณะ",
     "Approve this revision before publishing articles that link to it.": "ยอมรับการแก้ไขนี้ก่อนที่จะเผยแพร่บทความที่เชื่อมโยงกับมัน",
-    "Approve for public reuse": "อนุมัติสําหรับการใช้งานใหม่ของสาธารณะ"
+    "Approve for public reuse": "อนุมัติสําหรับการใช้งานใหม่ของสาธารณะ",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus คําพูด",
@@ -7894,7 +7903,10 @@
     "Optional recipient email": "อีเมลผู้รับ (ไม่บังคับ)",
     "Actions": "การดำเนินการ",
     "Yes": "ใช่",
-    "No": "ไม่"
+    "No": "ไม่",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

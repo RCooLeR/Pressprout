@@ -2835,7 +2835,14 @@
     "Track type": "Тип доріжки",
     "Captions": "Субтитри для людей із порушеннями слуху",
     "Tracks remaining: {count}": "Залишилося доріжок: {count}",
-    "Use each language only once per track type.": "Використовуйте кожну мову лише раз для кожного типу доріжки."
+    "Use each language only once per track type.": "Використовуйте кожну мову лише раз для кожного типу доріжки.",
+    "Garden": "Сад",
+    "All gardens": "Усі сади",
+    "Shared with all gardens": "Спільний для всіх садів",
+    "Share with all gardens": "Поділитися з усіма садами",
+    "Restrict to this garden": "Обмежити цим садом",
+    "File shared with all gardens.": "Файл відкрито для всіх садів.",
+    "File restricted to its owning garden.": "Файл обмежено власним садом."
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Редактор прав на медіафайл",
@@ -7184,7 +7191,9 @@
     "Checking section approval…": "Перевірка схвалення розділу…",
     "This revision is approved for public reuse.": "Цю редакцію схвалено для публічного повторного використання.",
     "Approve this revision before publishing articles that link to it.": "Схваліть цю редакцію, перш ніж публікувати статті, які на неї посилаються.",
-    "Approve for public reuse": "Схвалити для публічного повторного використання"
+    "Approve for public reuse": "Схвалити для публічного повторного використання",
+    "Share with all gardens": "Поділитися з усіма садами",
+    "Update garden sharing": "Оновити спільний доступ садів"
   },
   "syndication#screen": {
     "Signed syndication": "Підписана синдикація",
@@ -7942,7 +7951,10 @@
     "Optional recipient email": "Електронна пошта одержувача (необов’язково)",
     "Actions": "Дії",
     "Yes": "Так",
-    "No": "Ні"
+    "No": "Ні",
+    "Garden": "Сад",
+    "Share with all gardens": "Поділитися з усіма садами",
+    "All gardens": "Усі сади"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

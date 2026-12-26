@@ -3178,7 +3178,14 @@
     "Track type": "Jenis trek",
     "Captions": "Teks tertutup",
     "Tracks remaining: {count}": "Sisa trek: {count}",
-    "Use each language only once per track type.": "Gunakan setiap bahasa hanya sekali untuk tiap jenis trek."
+    "Use each language only once per track type.": "Gunakan setiap bahasa hanya sekali untuk tiap jenis trek.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6831,7 +6838,9 @@
     "Checking section approval…": "Bagian verifikasi persetujuan...",
     "This revision is approved for public reuse.": "Revisi ini disetujui untuk digunakan kembali oleh publik.",
     "Approve this revision before publishing articles that link to it.": "Setujui revisi ini sebelum menerbitkan artikel yang menghubungkan ke itu.",
-    "Approve for public reuse": "Disetujui untuk penggunaan ulang publik"
+    "Approve for public reuse": "Disetujui untuk penggunaan ulang publik",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Fokus Kata Kata",
@@ -7894,7 +7903,10 @@
     "Optional recipient email": "Email penerima (opsional)",
     "Actions": "Tindakan",
     "Yes": "Ya",
-    "No": "Tidak"
+    "No": "Tidak",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

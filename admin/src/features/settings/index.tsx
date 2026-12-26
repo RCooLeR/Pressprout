@@ -76,7 +76,7 @@ export const settingsFeature = defineDeskFeature({
     {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => can(session, "settings"),
       render: () => <BackupsScreen/>},
     {id: "form-builder", module: "forms", path: "tools/forms", title: deskMessage(workspaceMessages, "Form builder"), visible: managesForms,
-      render: ({types}) => <FormsBuilderScreen types={types}/>},
+      render: ({session, activeGarden, types}) => <FormsBuilderScreen session={session} activeGarden={activeGarden} types={types}/>},
     {id: "queue", path: "tools/queue", title: deskMessage(workspaceMessages, "Queue"), visible: session => can(session, "settings"),
       render: () => <QueueScreen/>},
     {id: "webhooks", path: "tools/webhooks", title: deskMessage(workspaceMessages, "Webhooks"), visible: session => can(session, "settings"),

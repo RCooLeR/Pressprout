@@ -3178,7 +3178,14 @@
     "Track type": "Loại rãnh",
     "Captions": "Phụ đề cho người khiếm thính",
     "Tracks remaining: {count}": "Số rãnh còn lại: {count}",
-    "Use each language only once per track type.": "Mỗi ngôn ngữ chỉ được dùng một lần cho mỗi loại rãnh."
+    "Use each language only once per track type.": "Mỗi ngôn ngữ chỉ được dùng một lần cho mỗi loại rãnh.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6831,7 +6838,9 @@
     "Checking section approval…": "Kiểm tra phần phê duyệt...",
     "This revision is approved for public reuse.": "Bản sửa đổi này được phê duyệt để tái sử dụng công khai.",
     "Approve this revision before publishing articles that link to it.": "Chấp nhận sửa đổi này trước khi xuất bản các bài viết liên kết với nó.",
-    "Approve for public reuse": "Chấp nhận tái sử dụng công cộng"
+    "Approve for public reuse": "Chấp nhận tái sử dụng công cộng",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus phrases (tạm dịch: cụm từ tập trung)",
@@ -7894,7 +7903,10 @@
     "Optional recipient email": "Email người nhận (không bắt buộc)",
     "Actions": "Thao tác",
     "Yes": "Có",
-    "No": "Không"
+    "No": "Không",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -3178,7 +3178,14 @@
     "Track type": "트랙 유형",
     "Captions": "청각 장애인용 자막",
     "Tracks remaining: {count}": "남은 트랙 {count}개",
-    "Use each language only once per track type.": "트랙 유형별로 각 언어를 한 번만 사용하세요."
+    "Use each language only once per track type.": "트랙 유형별로 각 언어를 한 번만 사용하세요.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6831,7 +6838,9 @@
     "Checking section approval…": "승인된 부분을 확인해 보세요...",
     "This revision is approved for public reuse.": "이 개정은 대중의 재사용을 위해 승인됩니다.",
     "Approve this revision before publishing articles that link to it.": "이 수정 내용을 링크하는 기사를 게시하기 전에 승인하십시오.Approve this revision before publishing articles that link to it.",
-    "Approve for public reuse": "공공 재사용에 대한 승인"
+    "Approve for public reuse": "공공 재사용에 대한 승인",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus 단어",
@@ -7894,7 +7903,10 @@
     "Optional recipient email": "받는 사람 이메일(선택 사항)",
     "Actions": "작업",
     "Yes": "예",
-    "No": "아니요"
+    "No": "아니요",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -3184,7 +3184,14 @@
     "Track type": "Spårtyp",
     "Captions": "Textning för hörselskadade",
     "Tracks remaining: {count}": "Återstående spår: {count}",
-    "Use each language only once per track type.": "Använd varje språk endast en gång per spårtyp."
+    "Use each language only once per track type.": "Använd varje språk endast en gång per spårtyp.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6846,7 +6853,9 @@
     "Checking section approval…": "Kontrollera avsnittet Godkännande ...",
     "This revision is approved for public reuse.": "Denna översyn är godkänd för offentlig återanvändning.",
     "Approve this revision before publishing articles that link to it.": "Godkänn denna översyn innan du publicerar artiklar som länkar till den.",
-    "Approve for public reuse": "Godkännande för offentlig återanvändning"
+    "Approve for public reuse": "Godkännande för offentlig återanvändning",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO fokus fraser",
@@ -7910,7 +7919,10 @@
     "Optional recipient email": "Mottagarens e-post (valfritt)",
     "Actions": "Åtgärder",
     "Yes": "Ja",
-    "No": "Nej"
+    "No": "Nej",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
