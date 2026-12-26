@@ -41,7 +41,7 @@ func (s Service) Create(ctx context.Context, authority storage.OperationAuthorit
 	if in.TypeID == uuid.Nil {
 		return storage.DraftCreationResult{}, storage.ErrInvalid
 	}
-	prepared, err := s.Store.PrepareDraftCreation(ctx, authority, in.TypeID, locale)
+	prepared, err := s.Store.PrepareDraftCreationInGarden(ctx, authority, in.GardenID, in.TypeID, locale)
 	if err != nil {
 		return storage.DraftCreationResult{}, err
 	}

@@ -1186,6 +1186,8 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestMultiGrantsHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestGardenMenusSectionsLookStorageContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardenMenusSectionsLookHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestGardenRolesAndSharedFieldsStorageContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestGardenRolesAndSharedFieldsHTTPContract -Required
                     # Personal integration keys keep lifecycle, native authority and restore evidence isolated.
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
