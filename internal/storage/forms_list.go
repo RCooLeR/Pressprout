@@ -27,6 +27,8 @@ type FormEdit struct {
 	TypeID            uuid.UUID            `json:"type_id"`
 	FieldIDs          []uuid.UUID          `json:"field_ids"`
 	Enabled           bool                 `json:"enabled"`
+	GardenID          uuid.UUID            `json:"garden_id,omitzero"`
+	AllGardens        bool                 `json:"all_gardens,omitempty"`
 	NotifyFrom        string               `json:"notify_from"`
 	NotifyTo          string               `json:"notify_to"`
 	Notification      *FormNotificationRef `json:"notification_action"`
@@ -35,7 +37,7 @@ type FormEdit struct {
 
 func (s *Store) SaveFormEdit(ctx context.Context, site uuid.UUID, key string, in FormEdit) (SiteFormSummary, error) {
 	def := FormDefinition{Key: key, Title: in.Title, Locale: in.Locale, TypeID: in.TypeID, FieldIDs: in.FieldIDs,
-		Enabled: in.Enabled, NotifyFrom: in.NotifyFrom, NotifyTo: in.NotifyTo, Notification: in.Notification}
+		Enabled: in.Enabled, GardenID: in.GardenID, AllGardens: in.AllGardens, NotifyFrom: in.NotifyFrom, NotifyTo: in.NotifyTo, Notification: in.Notification}
 	if in.Notification != nil || in.NotifyFrom != "" || in.NotifyTo != "" {
 		if in.ClearNotification {
 			return SiteFormSummary{}, ErrInvalid
@@ -49,9 +51,19 @@ func (s *Store) SaveFormEdit(ctx context.Context, site uuid.UUID, key string, in
 			return SiteFormSummary{}, ErrConflict
 		}
 		def.Notification, def.NotifyFrom, def.NotifyTo = current.Notification, current.NotifyFrom, current.NotifyTo
+		if def.GardenID == uuid.Nil {
+			def.GardenID = current.GardenID
+		}
 	}
 	version, err := s.SaveForm(ctx, site, in.ExpectedVersion, def)
-	return SiteFormSummary{Key: key, Version: version, Definition: def}, err
+	if err != nil {
+		return SiteFormSummary{}, err
+	}
+	saved, _, err := s.FormStatus(ctx, site, key)
+	if err != nil {
+		return SiteFormSummary{Key: key, Version: version, Definition: def}, nil
+	}
+	return SiteFormSummary{Key: key, Version: version, Definition: saved}, nil
 }
 
 type SiteFormsPage struct {
@@ -69,8 +81,20 @@ func (s *Store) ListSiteForms(ctx context.Context, scope EditorialScope, after s
 	if reach.Empty() {
 		return SiteFormsPage{Items: []SiteFormSummary{}}, nil
 	}
-	query := "SELECT form_key,version,definition FROM public_forms WHERE site_id=? AND form_key>?"
+	query := "SELECT form_key,version,definition,garden_id,all_gardens FROM public_forms WHERE site_id=? AND form_key>?"
 	args := []any{s.id(scope.SiteID), after}
+	if scope.GardenID != uuid.Nil {
+		query += " AND (garden_id=? OR all_gardens=TRUE)"
+		args = append(args, s.id(scope.GardenID))
+	} else if allGardens, gardens := reach.gardenFilter(); !allGardens {
+		if len(gardens) == 0 {
+			return SiteFormsPage{Items: []SiteFormSummary{}}, nil
+		}
+		query += " AND (garden_id IN (" + placeholders(len(gardens)) + ") OR all_gardens=TRUE)"
+		for _, gid := range gardens {
+			args = append(args, s.id(gid))
+		}
+	}
 	if allLocales, locales := reach.localeFilter(); !allLocales {
 		if len(locales) == 0 {
 			return SiteFormsPage{Items: []SiteFormSummary{}}, nil
@@ -102,12 +126,16 @@ func (s *Store) ListSiteForms(ctx context.Context, scope EditorialScope, after s
 		}
 		var item SiteFormSummary
 		var raw []byte
-		if err := rows.Scan(&item.Key, &item.Version, &raw); err != nil {
+		var gardenID uuid.UUID
+		var allGardens bool
+		if err := rows.Scan(&item.Key, &item.Version, &raw, &gardenID, &allGardens); err != nil {
 			return SiteFormsPage{}, err
 		}
 		if err := json.Unmarshal(raw, &item.Definition); err != nil {
 			return SiteFormsPage{}, err
 		}
+		item.Definition.GardenID = gardenID
+		item.Definition.AllGardens = allGardens
 		page.Items = append(page.Items, item)
 	}
 	return page, rows.Err()

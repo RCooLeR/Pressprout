@@ -34,12 +34,24 @@ var ErrEmptyFile = fmt.Errorf("%w: the file is empty", storage.ErrInvalid)
 // it before registering the immutable database version. An interrupted SQL
 // write leaves only an unreferenced blob, which a retry can reuse.
 func Import(ctx context.Context, dir string, store *storage.Store, siteID, fileID uuid.UUID, name, expected string, reader io.Reader) (storage.PrivateFileVersion, error) {
-	return ImportWithMirror(ctx, dir, store, siteID, fileID, name, expected, reader, nil)
+	return ImportToGardenWithMirror(ctx, dir, store, siteID, uuid.Nil, fileID, name, expected, reader, nil)
+}
+
+// ImportToGarden imports a private file version owned by a specific garden
+// (or the site's main garden when gardenID is uuid.Nil).
+func ImportToGarden(ctx context.Context, dir string, store *storage.Store, siteID, gardenID, fileID uuid.UUID, name, expected string, reader io.Reader) (storage.PrivateFileVersion, error) {
+	return ImportToGardenWithMirror(ctx, dir, store, siteID, gardenID, fileID, name, expected, reader, nil)
 }
 
 // ImportWithMirror keeps the normal local blob and verifies that the configured
 // mirror has a copy before registering the immutable version.
 func ImportWithMirror(ctx context.Context, dir string, store *storage.Store, siteID, fileID uuid.UUID, name, expected string, reader io.Reader, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
+	return ImportToGardenWithMirror(ctx, dir, store, siteID, uuid.Nil, fileID, name, expected, reader, mirror)
+}
+
+// ImportToGardenWithMirror imports a private file version into gardenID while
+// verifying the configured S3 mirror copy before registering metadata.
+func ImportToGardenWithMirror(ctx context.Context, dir string, store *storage.Store, siteID, gardenID, fileID uuid.UUID, name, expected string, reader io.Reader, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
@@ -49,6 +61,7 @@ func ImportWithMirror(ctx context.Context, dir string, store *storage.Store, sit
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
+	file.GardenID = gardenID
 	return registerBlob(ctx, root, store, siteID, fileID, name, file, mirror)
 }
 
@@ -83,6 +96,12 @@ func registerBlob(ctx context.Context, root *os.Root, store *storage.Store, site
 // attachment version. The boolean reports whether this call created the version.
 // The caller owns the private blob root.
 func ImportWordPressAttachment(ctx context.Context, root *os.Root, store *storage.Store, siteID uuid.UUID, sourceKey string, externalID int64, name string, reader io.Reader) (storage.PrivateFileVersion, bool, error) {
+	return ImportWordPressAttachmentToGarden(ctx, root, store, siteID, uuid.Nil, sourceKey, externalID, name, reader)
+}
+
+// ImportWordPressAttachmentToGarden installs a private blob and registers its
+// immutable attachment version in gardenID (or the main garden when uuid.Nil).
+func ImportWordPressAttachmentToGarden(ctx context.Context, root *os.Root, store *storage.Store, siteID, gardenID uuid.UUID, sourceKey string, externalID int64, name string, reader io.Reader) (storage.PrivateFileVersion, bool, error) {
 	known, err := store.WordPressAttachment(ctx, siteID, sourceKey, externalID)
 	if err == nil {
 		if err := verifyWordPressAttachment(ctx, root, known, name, reader); err != nil {
@@ -98,6 +117,7 @@ func ImportWordPressAttachment(ctx context.Context, root *os.Root, store *storag
 		return storage.PrivateFileVersion{}, false, err
 	}
 	file.Name = name
+	file.GardenID = gardenID
 	return store.RegisterWordPressAttachment(ctx, siteID, sourceKey, externalID, file)
 }
 

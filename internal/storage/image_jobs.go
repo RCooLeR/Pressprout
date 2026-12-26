@@ -555,7 +555,11 @@ func (s *Store) CompleteImageJob(ctx context.Context, claim ImageJobClaim, file 
 		if err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at) VALUES (?,?,?,?,?,?,?,?)`), s.id(record.SiteID), s.id(version), s.id(logical), file.Checksum, file.Size, file.ContentType, file.Name, now); err != nil {
+		gardenID, err := s.resolveMediaGardenTx(ctx, tx, record.SiteID, file.GardenID)
+		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,?,?,?,?)`), s.id(record.SiteID), s.id(version), s.id(logical), file.Checksum, file.Size, file.ContentType, file.Name, now, s.id(gardenID), file.AllGardens); err != nil {
 			return err
 		}
 		record.State, record.Code, record.Prompt = "completed", "", ""

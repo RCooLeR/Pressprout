@@ -56,6 +56,10 @@ func allowsOperationAccess(acc Access, id string) bool {
 		need = CapReview
 	}
 	if definition.ScopeKind == "site" {
+		if id == "listMedia" || id == "listMediaVersions" {
+			all, gardens := acc.PlaceGardens(need)
+			return all || len(gardens) > 0
+		}
 		switch definition.Domain {
 		case "navigation", "media", "redirects", "analytics":
 			return acc.Place(need, Place{})

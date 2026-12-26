@@ -20,6 +20,8 @@ type EditorialMediaVersion struct {
 	Name              string    `json:"name"`
 	DetectedType      string    `json:"detected_type"`
 	Bytes             int64     `json:"bytes"`
+	GardenID          uuid.UUID `json:"garden_id,omitzero"`
+	AllGardens        bool      `json:"all_gardens,omitempty"`
 	CreatedAt         time.Time `json:"created_at"`
 	Editorial         bool      `json:"editorial"`
 	FeaturedRendition bool      `json:"featured_rendition"`
@@ -35,7 +37,7 @@ type AssistantImage struct {
 	Description string    `json:"description,omitempty"`
 }
 
-const editorialMediaColumns = `v.version_id,v.file_id,v.display_name,v.detected_type,v.byte_length,v.created_at,v.editorial,
+const editorialMediaColumns = `v.version_id,v.file_id,v.display_name,v.detected_type,v.byte_length,v.garden_id,v.all_gardens,v.created_at,v.editorial,
 	EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 	EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 	EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id)
@@ -49,10 +51,16 @@ func literalMediaPrefix(prefix string) string {
 // EditorialMediaVersions pages picker metadata by descending version UUID.
 // File includes images, while image selects versions detected as images.
 func (s *Store) EditorialMediaVersions(ctx context.Context, siteID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
-	return s.editorialMediaVersions(ctx, s.db, siteID, before, limit, prefix, kind, includePrivate)
+	return s.editorialMediaVersions(ctx, s.db, siteID, uuid.Nil, before, limit, prefix, kind, includePrivate)
 }
 
-func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, siteID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
+// EditorialMediaVersionsForGarden pages picker metadata visible in gardenID
+// (files owned by gardenID or shared across all gardens).
+func (s *Store) EditorialMediaVersionsForGarden(ctx context.Context, siteID, gardenID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
+	return s.editorialMediaVersions(ctx, s.db, siteID, gardenID, before, limit, prefix, kind, includePrivate)
+}
+
+func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, siteID, gardenID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || limit < 1 || limit > MaxEditorialSummaryIDs+1 ||
 		(prefix != "" && (!fileText(prefix, 255) || strings.ContainsAny(prefix, "/\\"))) ||
 		(kind != "" && kind != "file" && kind != "image" && kind != "video") {
@@ -60,6 +68,10 @@ func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, si
 	}
 	query := editorialMediaSelect
 	args := []any{s.id(siteID)}
+	if gardenID != uuid.Nil {
+		query += " AND (v.garden_id=? OR v.all_gardens=TRUE)"
+		args = append(args, s.id(gardenID))
+	}
 	if !includePrivate {
 		query += " AND editorial=TRUE"
 	}
@@ -330,7 +342,7 @@ func (s *Store) readEditorialMedia(ctx context.Context, q revisionReader, query 
 	items := []EditorialMediaVersion{}
 	for rows.Next() {
 		var item EditorialMediaVersion
-		if err := rows.Scan(&item.VersionID, &item.FileID, &item.Name, &item.DetectedType, &item.Bytes, &item.CreatedAt,
+		if err := rows.Scan(&item.VersionID, &item.FileID, &item.Name, &item.DetectedType, &item.Bytes, &item.GardenID, &item.AllGardens, &item.CreatedAt,
 			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo); err != nil {
 			return nil, err
 		}
@@ -369,6 +381,12 @@ func IsEditorialImage(detectedType string) bool {
 // checkDraftMediaTargets locks referenced version rows during draft writes so
 // sharing and retraction cannot race the decision to persist a reference.
 func (s *Store) checkDraftMediaTargets(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, includePrivate bool, targets map[uuid.UUID]bool) error {
+	return s.checkDraftMediaTargetsForGarden(ctx, tx, siteID, uuid.Nil, includePrivate, targets)
+}
+
+// checkDraftMediaTargetsForGarden additionally enforces that newly attached media
+// versions belong to gardenID or are shared across all gardens (when gardenID != uuid.Nil).
+func (s *Store) checkDraftMediaTargetsForGarden(ctx context.Context, tx *sql.Tx, siteID, gardenID uuid.UUID, includePrivate bool, targets map[uuid.UUID]bool) error {
 	if _, hasNil := targets[uuid.Nil]; siteID == uuid.Nil || hasNil {
 		return ErrInvalid
 	}
@@ -390,13 +408,13 @@ func (s *Store) checkDraftMediaTargets(ctx context.Context, tx *sql.Tx, siteID u
 		for _, id := range batch {
 			args = append(args, s.id(id))
 		}
-		query := "SELECT version_id,editorial,detected_type FROM " + table +
+		query := "SELECT version_id,editorial,detected_type,garden_id,all_gardens FROM " + table +
 			" WHERE site_id=? AND version_id IN (" + strings.Repeat("?,", len(batch)-1) + "?) ORDER BY version_id" + lock
 		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 		if err != nil {
 			return err
 		}
-		err = validateEditorialMediaTargets(rows, len(batch), targets, includePrivate)
+		err = validateEditorialMediaTargets(rows, len(batch), gardenID, targets, includePrivate)
 		rows.Close()
 		if err != nil {
 			return err
@@ -405,16 +423,19 @@ func (s *Store) checkDraftMediaTargets(ctx context.Context, tx *sql.Tx, siteID u
 	return nil
 }
 
-func validateEditorialMediaTargets(rows *sql.Rows, want int, targets map[uuid.UUID]bool, includePrivate bool) error {
+func validateEditorialMediaTargets(rows *sql.Rows, want int, gardenID uuid.UUID, targets map[uuid.UUID]bool, includePrivate bool) error {
 	found := 0
 	for rows.Next() {
-		var id uuid.UUID
-		var editorial bool
+		var id, ownerGarden uuid.UUID
+		var editorial, allGardens bool
 		var detectedType string
-		if err := rows.Scan(&id, &editorial, &detectedType); err != nil {
+		if err := rows.Scan(&id, &editorial, &detectedType, &ownerGarden, &allGardens); err != nil {
 			return err
 		}
 		if (!editorial && !includePrivate) || (targets[id] && !IsEditorialImage(detectedType)) {
+			return ErrMediaReferenceUnavailable
+		}
+		if gardenID != uuid.Nil && !allGardens && ownerGarden != gardenID {
 			return ErrMediaReferenceUnavailable
 		}
 		found++

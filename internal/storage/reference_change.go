@@ -101,14 +101,14 @@ func (s *Store) PlanReferenceChange(ctx context.Context, status ContentStatus, s
 		if change.SectionRevision <= preview.SectionRevision || preview.SectionRevision == 0 || change.ReplacementID != uuid.Nil {
 			return in, preview, ErrInvalid
 		}
-		sel := sectionRead{site: scope.SiteID, locale: status.Locale, approveOnly: true, allow: sectionPermission(&scope, scope.SiteID, status.Locale)}
+		sel := sectionRead{site: scope.SiteID, gardenID: status.GardenID, locale: status.Locale, approveOnly: true, allow: sectionPermission(&scope, scope.SiteID, status.Locale)}
 		pin := content.SectionPin{SectionID: change.TargetID, Revision: change.SectionRevision}
 		if _, err := s.sectionBody(ctx, s.db, sel, pin); err != nil {
 			return in, preview, err
 		}
 		in.Body, err = changeReferenceBlock(snap.Body, preview.Location, "core.section", "revision", preview.SectionRevision, change.SectionRevision, &preview)
 		if err == nil {
-			_, err = s.validateDraftSections(ctx, s.db, scope.SiteID, snap.ContentID, snap.TypeID, status.Locale, snap.Revision, in.Body, &scope)
+			_, err = s.validateDraftSections(ctx, s.db, scope.SiteID, status.GardenID, snap.ContentID, snap.TypeID, status.Locale, snap.Revision, in.Body, &scope)
 		}
 	case "media":
 		if change.SectionRevision != 0 || change.ReplacementID == uuid.Nil || change.ReplacementID == change.TargetID {
@@ -119,6 +119,9 @@ func (s *Store) PlanReferenceChange(ctx context.Context, status ContentStatus, s
 			return in, preview, err
 		}
 		if len(items) != 1 {
+			return in, preview, ErrMediaReferenceUnavailable
+		}
+		if owner.GardenID != uuid.Nil && !items[0].AllGardens && items[0].GardenID != owner.GardenID {
 			return in, preview, ErrMediaReferenceUnavailable
 		}
 		preview.ReplacementName = items[0].Name

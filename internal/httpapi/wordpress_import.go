@@ -153,6 +153,9 @@ func (a *API) wordpressApply(w http.ResponseWriter, r *http.Request, p access.Pr
 	opts := importer.Options{SiteID: a.siteID, ActorID: p.UserID, HostID: a.hostID, Publish: upload.publish,
 		Progress: func(items int) { processed.Add(int64(items)) }}
 	ctx := r.Context()
+	if gardens, err := importer.LoadGardenTargets(ctx, a.store, a.siteID, false); err == nil {
+		opts.Gardens = gardens
+	}
 	type outcome struct {
 		report importer.Report
 		err    error

@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"bytes"
 	"slices"
 	"strings"
 
@@ -302,6 +303,30 @@ func (a Access) Place(need Capability, on Place) bool {
 		}
 	}
 	return false
+}
+
+// PlaceGardens reports whether a authorizes need in every garden (all == true)
+// or in a specific sorted set of gardens without language/content-type limits.
+func (a Access) PlaceGardens(need Capability) (bool, []uuid.UUID) {
+	var gardens []uuid.UUID
+	for _, g := range a.grants {
+		if !g.nonEmpty() || !g.AllLocales || !g.AllTypes {
+			continue
+		}
+		if !a.grantEffectiveHeld(g).holds(string(need)) {
+			continue
+		}
+		if g.AllGardens {
+			return true, nil
+		}
+		for _, id := range g.Gardens {
+			if !slices.Contains(gardens, id) {
+				gardens = append(gardens, id)
+			}
+		}
+	}
+	slices.SortFunc(gardens, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	return false, gardens
 }
 
 // Site reports whether at least one grant in a authorizes need for the whole
@@ -619,6 +644,34 @@ func (r Reach) localeFilter() (bool, []string) {
 	}
 	slices.Sort(locales)
 	return false, locales
+}
+
+// GardenFilter returns (true, nil) when r covers all gardens, or (false, sortedGardens)
+// for the union of gardens across r's clauses.
+func (r Reach) GardenFilter() (bool, []uuid.UUID) {
+	return r.gardenFilter()
+}
+
+func (r Reach) gardenFilter() (bool, []uuid.UUID) {
+	if r.all {
+		return true, nil
+	}
+	var gardens []uuid.UUID
+	for _, c := range r.clauses {
+		if c.empty() {
+			continue
+		}
+		if c.allGardens {
+			return true, nil
+		}
+		for _, id := range c.gardens {
+			if !slices.Contains(gardens, id) {
+				gardens = append(gardens, id)
+			}
+		}
+	}
+	slices.SortFunc(gardens, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	return false, gardens
 }
 
 // where returns the SQL predicate (without leading AND) and bind parameters

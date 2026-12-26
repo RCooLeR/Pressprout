@@ -145,7 +145,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		if in.LayoutKey != nil {
 			create.LayoutKey = *in.LayoutKey
 		}
-		if err = s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: a.SiteID, typeID: in.TypeID, locale: locale,
+		if err = s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: a.SiteID, typeID: in.TypeID, gardenID: release.garden, locale: locale,
 			scope: &references, allowPrivateMedia: create.CanSelectPrivateMedia, values: in.Values, featuredImage: in.FeaturedImageVersionID,
 			inlineImages: body.images}); err != nil {
 			return err

@@ -34,6 +34,8 @@ type PrivateFileVersion struct {
 	Size        int64     `json:"bytes"`
 	ContentType string    `json:"detected_type"`
 	Name        string    `json:"name"`
+	GardenID    uuid.UUID `json:"garden_id,omitzero"`
+	AllGardens  bool      `json:"all_gardens,omitempty"`
 }
 
 // DownloadPackageInput configures an entitlement for one or more file versions.
@@ -109,8 +111,9 @@ func (s *Store) RegisterMirroredFileVersion(ctx context.Context, siteID uuid.UUI
 	if file.ID, err = s.newID(); err != nil {
 		return PrivateFileVersion{}, err
 	}
+	var gardenID uuid.UUID
 	if verify == nil {
-		err = s.insertPrivateFileVersion(ctx, siteID, file)
+		gardenID, err = s.insertPrivateFileVersion(ctx, siteID, file)
 	} else {
 		err = s.runWrite(ctx, func(tx *sql.Tx) error {
 			query := "INSERT INTO private_blob_releases(checksum,released_at) VALUES (?,?)"
@@ -125,12 +128,15 @@ func (s *Store) RegisterMirroredFileVersion(ctx context.Context, siteID uuid.UUI
 			if err := verify(); err != nil {
 				return err
 			}
-			return s.insertFileVersion(ctx, tx, siteID, file)
+			var err error
+			gardenID, err = s.insertFileVersion(ctx, tx, siteID, file)
+			return err
 		})
 	}
 	if err != nil {
 		return PrivateFileVersion{}, err
 	}
+	file.GardenID = gardenID
 	return file, nil
 }
 
@@ -139,19 +145,28 @@ func validPrivateFileVersion(siteID uuid.UUID, file PrivateFileVersion) bool {
 		fileText(file.Name, 255) && !strings.ContainsAny(file.Name, "/\\") && fileText(file.ContentType, 128)
 }
 
-func (s *Store) insertPrivateFileVersion(ctx context.Context, siteID uuid.UUID, file PrivateFileVersion) error {
-	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		return s.insertFileVersion(ctx, tx, siteID, file)
+func (s *Store) insertPrivateFileVersion(ctx context.Context, siteID uuid.UUID, file PrivateFileVersion) (uuid.UUID, error) {
+	var gardenID uuid.UUID
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		var err error
+		gardenID, err = s.insertFileVersion(ctx, tx, siteID, file)
+		return err
 	})
+	return gardenID, err
 }
 
-func (s *Store) insertFileVersion(ctx context.Context, db interface {
-	ExecContext(context.Context, string, ...any) (sql.Result, error)
-}, siteID uuid.UUID, file PrivateFileVersion) error {
-	_, err := db.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions
-		(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at) VALUES (?,?,?,?,?,?,?,?)`),
-		s.id(siteID), s.id(file.ID), s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, s.now().UTC())
-	return err
+func (s *Store) insertFileVersion(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, file PrivateFileVersion) (uuid.UUID, error) {
+	gardenID, err := s.resolveMediaGardenTx(ctx, tx, siteID, file.GardenID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions
+		(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,?,?,?,?)`),
+		s.id(siteID), s.id(file.ID), s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, s.now().UTC(), s.id(gardenID), file.AllGardens)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return gardenID, nil
 }
 
 // CreateDownloadPackage records an entitlement with immutable version bindings.

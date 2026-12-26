@@ -73,7 +73,7 @@ func (s *Store) MediaVersions(ctx context.Context, siteID, fileID, before uuid.U
 	if siteID == uuid.Nil || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
-	query := `SELECT version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,editorial,
+	query := `SELECT version_id,file_id,checksum,byte_length,detected_type,display_name,garden_id,all_gardens,created_at,editorial,
 		EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id)
@@ -95,7 +95,7 @@ func (s *Store) MediaVersions(ctx context.Context, siteID, fileID, before uuid.U
 	items := make([]MediaVersion, 0, limit)
 	for rows.Next() {
 		var item MediaVersion
-		err = rows.Scan(&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.CreatedAt,
+		err = rows.Scan(&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.GardenID, &item.AllGardens, &item.CreatedAt,
 			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo)
 		if err != nil {
 			return nil, err

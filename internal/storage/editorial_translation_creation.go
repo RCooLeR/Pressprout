@@ -304,6 +304,13 @@ func (r TranslationCreationRelease) SourceVersion() int64 { return r.version }
 // picker and nested section targets before taking ordered item locks, followed
 // by media locks. Native translation inheritance remains a separate contract.
 func (s *Store) prepareTranslationReferences(ctx context.Context, tx *sql.Tx, scope EditorialScope, source uuid.UUID, locale string, body revisionBody, fields []FieldDefinition, values []FieldValue, featured *uuid.UUID) error {
+	var sourceGarden uuid.UUID
+	if source != uuid.Nil {
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM content_items WHERE site_id=? AND content_id=?`),
+			s.id(scope.SiteID), s.id(source)).Scan(&sourceGarden); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+	}
 	pickers := make(map[uuid.UUID]string)
 	for _, field := range fields {
 		pickers[field.ID] = field.ReferenceEditor
@@ -313,7 +320,7 @@ func (s *Store) prepareTranslationReferences(ctx context.Context, tx *sql.Tx, sc
 		media[use.VersionID] = true
 	}, func(pin content.SectionPin, _ bool) (json.RawMessage, error) {
 		articles[pin.SectionID] = true
-		return s.sectionBody(ctx, tx, sectionRead{site: scope.SiteID, locale: locale, allow: sectionPermission(&scope, scope.SiteID, locale)}, pin)
+		return s.sectionBody(ctx, tx, sectionRead{site: scope.SiteID, gardenID: sourceGarden, locale: locale, allow: sectionPermission(&scope, scope.SiteID, locale)}, pin)
 	})
 	if err != nil {
 		return sectionEditorialError(err, "invalid, inaccessible, retired, or cyclic reusable section")
@@ -328,7 +335,7 @@ func (s *Store) prepareTranslationReferences(ctx context.Context, tx *sql.Tx, sc
 		return err
 	}
 	if len(media) != 0 {
-		return s.checkDraftMediaTargets(ctx, tx, scope.SiteID, false, media)
+		return s.checkDraftMediaTargetsForGarden(ctx, tx, scope.SiteID, sourceGarden, false, media)
 	}
 	return nil
 }

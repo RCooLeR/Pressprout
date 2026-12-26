@@ -185,7 +185,7 @@ func matchesWordPressGroupHeader(header, input WordPressImportInput) bool {
 		sameWordPressSEOFocus(header.SEOFocus, input.SEOFocus) &&
 		header.ConvertLists == input.ConvertLists && header.ListsIncomplete == input.ListsIncomplete &&
 		header.Attribution == input.Attribution &&
-		a.SiteID == b.SiteID && a.TypeID == b.TypeID && a.ContentID == b.ContentID && a.TranslationGroupID == b.TranslationGroupID &&
+		a.SiteID == b.SiteID && a.GardenID == b.GardenID && a.TypeID == b.TypeID && a.ContentID == b.ContentID && a.TranslationGroupID == b.TranslationGroupID &&
 		a.OwnerID == b.OwnerID && a.EditorID == b.EditorID && a.Locale == b.Locale &&
 		a.Title == b.Title && a.Slug == b.Slug && a.LayoutKey == b.LayoutKey &&
 		(header.TermTargets == nil) == (input.TermTargets == nil) &&

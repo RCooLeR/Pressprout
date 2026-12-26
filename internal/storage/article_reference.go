@@ -27,10 +27,10 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 	var revision int64
 	if in.source != uuid.Nil {
 		var version int64
-		var site, typeID uuid.UUID
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT site_id,type_id,draft_revision,concurrency_version
+		var site, typeID, gardenID uuid.UUID
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT site_id,type_id,garden_id,draft_revision,concurrency_version
 			FROM content_items WHERE content_id=? AND trashed=FALSE`), s.id(in.source)).
-			Scan(&site, &typeID, &revision, &version)
+			Scan(&site, &typeID, &gardenID, &revision, &version)
 		if err == sql.ErrNoRows {
 			return ErrNotFound
 		}
@@ -41,6 +41,9 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 			return ErrNotFound
 		}
 		in.site, in.typeID = site, typeID
+		if in.gardenID == uuid.Nil {
+			in.gardenID = gardenID
+		}
 		if version != in.expectedVersion {
 			return ErrConflict
 		}
@@ -137,7 +140,15 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 				return ErrConflict
 			}
 		}
-		return s.checkDraftMediaTargets(ctx, tx, scope.SiteID, in.scope == nil || in.allowPrivateMedia, media)
+		gardenID := in.gardenID
+		if gardenID == uuid.Nil {
+			var err error
+			gardenID, err = s.ensureMainGardenTx(ctx, tx, scope.SiteID, uuid.Nil)
+			if err != nil {
+				return err
+			}
+		}
+		return s.checkDraftMediaTargetsForGarden(ctx, tx, scope.SiteID, gardenID, in.scope == nil || in.allowPrivateMedia, media)
 	}
 	return nil
 }
@@ -164,14 +175,14 @@ func (s *Store) validateNewArticleTargets(ctx context.Context, tx *sql.Tx, in dr
 }
 
 type draftReferenceWrite struct {
-	site, typeID, content, source uuid.UUID
-	expectedVersion               int64
-	locale                        string
-	scope                         *EditorialScope
-	allowPrivateMedia             bool
-	values                        []FieldValue
-	featuredImage                 *uuid.UUID
-	inlineImages                  map[uuid.UUID]bool
+	site, typeID, content, source, gardenID uuid.UUID
+	expectedVersion                         int64
+	locale                                  string
+	scope                                   *EditorialScope
+	allowPrivateMedia                       bool
+	values                                  []FieldValue
+	featuredImage                           *uuid.UUID
+	inlineImages                            map[uuid.UUID]bool
 }
 
 // ErrArticleReferenceUnavailable covers missing and unreadable article targets.

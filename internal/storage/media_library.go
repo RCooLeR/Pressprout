@@ -50,6 +50,8 @@ func mediaTypeCondition(kind string) (string, bool) {
 // version of the file). Before pages by version ID in descending order.
 type MediaLibraryQuery struct {
 	SiteID, FileID, Before uuid.UUID
+	GardenID               uuid.UUID
+	AllowedGardens         []uuid.UUID
 	Limit                  int
 	Files                  bool
 	Type                   string
@@ -107,13 +109,22 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	if q.FileID != uuid.Nil {
 		usageColumns = strings.ReplaceAll(mediaRevisionUsed+","+mediaPackageUsed+","+mediaVideoUsed, "%[1]s", "v")
 	}
-	query := `SELECT v.version_id,v.file_id,v.checksum,v.byte_length,v.detected_type,v.display_name,v.created_at,v.editorial,
+	query := `SELECT v.version_id,v.file_id,v.checksum,v.byte_length,v.detected_type,v.display_name,v.garden_id,v.all_gardens,v.created_at,v.editorial,
 		EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id),
 		` + usageColumns + `,` + versionCount + `
 		FROM private_file_versions v WHERE v.site_id=?`
 	args := []any{s.id(q.SiteID)}
+	if q.GardenID != uuid.Nil {
+		query += " AND (v.garden_id=? OR v.all_gardens=TRUE)"
+		args = append(args, s.id(q.GardenID))
+	} else if len(q.AllowedGardens) > 0 {
+		query += " AND (v.garden_id IN (" + placeholders(len(q.AllowedGardens)) + ") OR v.all_gardens=TRUE)"
+		for _, gid := range q.AllowedGardens {
+			args = append(args, s.id(gid))
+		}
+	}
 	if q.FileID != uuid.Nil {
 		query += " AND v.file_id=?"
 		args = append(args, s.id(q.FileID))
@@ -155,7 +166,7 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	items := make([]MediaLibraryItem, 0, q.Limit)
 	for rows.Next() {
 		var item MediaLibraryItem
-		columns := []any{&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.CreatedAt,
+		columns := []any{&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.GardenID, &item.AllGardens, &item.CreatedAt,
 			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo}
 		if q.FileID != uuid.Nil {
 			columns = append(columns, &item.UsedByRevision, &item.UsedByPackage, &item.UsedByVideo)
@@ -182,11 +193,27 @@ type MediaMonth struct {
 // MediaLibraryMonths lists the months of the library's date filter, newest
 // first. Months are bucketed in Go so every engine uses UTC the same way.
 func (s *Store) MediaLibraryMonths(ctx context.Context, site uuid.UUID) ([]MediaMonth, error) {
+	return s.MediaLibraryMonthsForGarden(ctx, site, uuid.Nil, nil)
+}
+
+// MediaLibraryMonthsForGarden lists the months of the library's date filter
+// visible within a garden (or a caller's allowed gardens).
+func (s *Store) MediaLibraryMonthsForGarden(ctx context.Context, site, gardenID uuid.UUID, allowedGardens []uuid.UUID) ([]MediaMonth, error) {
 	if site == uuid.Nil {
 		return nil, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT v.created_at FROM private_file_versions v WHERE v.site_id=?`+
-		newestMediaVersion), s.id(site))
+	query := `SELECT v.created_at FROM private_file_versions v WHERE v.site_id=?`
+	args := []any{s.id(site)}
+	if gardenID != uuid.Nil {
+		query += " AND (v.garden_id=? OR v.all_gardens=TRUE)"
+		args = append(args, s.id(gardenID))
+	} else if len(allowedGardens) > 0 {
+		query += " AND (v.garden_id IN (" + placeholders(len(allowedGardens)) + ") OR v.all_gardens=TRUE)"
+		for _, gid := range allowedGardens {
+			args = append(args, s.id(gid))
+		}
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+newestMediaVersion), args...)
 	if err != nil {
 		return nil, err
 	}

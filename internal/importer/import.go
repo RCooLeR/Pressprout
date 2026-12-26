@@ -30,6 +30,7 @@ const MaxWordPressMappingBytes = 16 << 20
 
 type Mapping struct {
 	SourceKey    string                 `json:"source_key"`
+	Garden       string                 `json:"garden,omitempty"`
 	SEOProvider  string                 `json:"seo_provider,omitempty"`
 	ConvertLists bool                   `json:"convert_lists,omitempty"`
 	Types        map[string]TypeMapping `json:"types"`
@@ -46,12 +47,14 @@ type Mapping struct {
 type TypeMapping struct {
 	TypeID    uuid.UUID               `json:"type_id"`
 	Locale    string                  `json:"locale"`
+	Garden    string                  `json:"garden,omitempty"`
 	Fields    map[string]FieldMapping `json:"fields,omitempty"`
 	ACFScreen *ACFLocationContext     `json:"acf_screen,omitempty"`
 }
 
 type ItemMapping struct {
 	Locale      string `json:"locale,omitempty"`
+	Garden      string `json:"garden,omitempty"`
 	Group       string `json:"translation_group,omitempty"`
 	PublishPath string `json:"publish_path,omitempty"`
 }
@@ -62,7 +65,10 @@ type Target interface {
 }
 
 type Options struct {
-	SiteID, ActorID, HostID uuid.UUID
+	SiteID, ActorID, HostID, GardenID uuid.UUID
+	// Gardens maps garden keys and canonical UUID strings to per-garden language
+	// layouts and path suggesters for multi-garden WordPress imports.
+	Gardens map[string]GardenTarget
 	// Languages is the host's language layout, which approved and suggested routes must fit.
 	// The zero layout prefixes every language.
 	Languages      storage.LanguageLayout
@@ -141,6 +147,9 @@ func validateWordPressMapping(mapping Mapping) error {
 	if !mappingKey.MatchString(mapping.SourceKey) || len(mapping.Types)+len(mapping.TemplateTypes) == 0 {
 		return errors.New("mapping requires a source_key and at least one type mapping")
 	}
+	if !validMappingGardenRef(mapping.Garden) {
+		return fmt.Errorf("invalid destination garden %q", mapping.Garden)
+	}
 	if err := validateSEOProvider(mapping.SEOProvider); err != nil {
 		return err
 	}
@@ -150,7 +159,9 @@ func validateWordPressMapping(mapping Mapping) error {
 	for rawID, entry := range mapping.Items {
 		id, err := strconv.ParseInt(rawID, 10, 64)
 		if err != nil || id < 1 || strconv.FormatInt(id, 10) != rawID ||
-			(entry.Locale != "" && canonicalLocale(entry.Locale) == "") || (entry.Group != "" && !mappingKey.MatchString(entry.Group)) {
+			(entry.Locale != "" && canonicalLocale(entry.Locale) == "") ||
+			!validMappingGardenRef(entry.Garden) ||
+			(entry.Group != "" && !mappingKey.MatchString(entry.Group)) {
 			return fmt.Errorf("invalid item mapping for %q", rawID)
 		}
 	}
@@ -189,8 +200,8 @@ func Apply(ctx context.Context, target Target, input io.ReadSeeker, acf io.Reade
 	if err := report.Inventory.selectSEOProvider(opts.SEOProvider); err != nil {
 		return report, err
 	}
-	if opts.SiteID == uuid.Nil || opts.ActorID == uuid.Nil || (opts.Publish && opts.HostID == uuid.Nil) {
-		return report, errors.New("import requires site and actor IDs, plus host ID when publishing")
+	if opts.SiteID == uuid.Nil || opts.ActorID == uuid.Nil || (opts.Publish && opts.HostID == uuid.Nil && opts.GardenID == uuid.Nil && len(opts.Gardens) == 0) {
+		return report, errors.New("import requires site and actor IDs, plus host or garden ID when publishing")
 	}
 	if err := validateMappingRoutes(mapping); err != nil {
 		return report, err
@@ -213,6 +224,9 @@ func Apply(ctx context.Context, target Target, input io.ReadSeeker, acf io.Reade
 	}
 	run := wordpressRun{target: target, mapping: mapping, definitions: definitions, plans: plans, corePosts: corePosts, opts: opts, report: &report,
 		relations: relations, attachments: attachments, destinations: indexRouteDestinations(mapping), taxonomyLocales: indexTaxonomyLocales(mapping.Taxonomies)}
+	if err := run.validateMappingGardens(); err != nil {
+		return report, err
+	}
 	if opts.ImportAttachment != nil {
 		if run.attachments == nil {
 			run.attachments = make(map[string]verifiedAttachment)
@@ -357,10 +371,15 @@ func supportsFlatACFMapping(source acfField, mapped FieldMapping) bool {
 func (run *wordpressRun) preflight(ctx context.Context, input io.Reader) error {
 	mapping, report, relations := run.mapping, run.report, run.relations
 	digest := sha256.New()
-	routes := map[string]int64{}
+	type routeKey struct {
+		garden uuid.UUID
+		path   string
+	}
+	routes := map[routeKey]int64{}
 	type translation struct {
-		typeID  uuid.UUID
-		locales map[string]bool
+		typeID   uuid.UUID
+		gardenID uuid.UUID
+		locales  map[string]bool
 	}
 	groups := map[string]translation{}
 	seen := map[string]bool{}
@@ -411,26 +430,31 @@ func (run *wordpressRun) preflight(ctx context.Context, input io.Reader) error {
 			return fmt.Errorf("WXR item %d has a per-item mapping but its type is unmapped", id)
 		}
 		locale := destinationLocale(destination, override)
+		gardenID, layout, _, err := run.resolveGarden(destination, override)
+		if err != nil {
+			return fmt.Errorf("WXR item %d: %w", id, err)
+		}
 		if override.Group != "" {
 			prior, exists := groups[override.Group]
-			if exists && (prior.typeID != destination.TypeID || prior.locales[locale]) {
-				return fmt.Errorf("WXR item %d has a conflicting locale or type in translation group %q", id, override.Group)
+			if exists && (prior.typeID != destination.TypeID || prior.gardenID != gardenID || prior.locales[locale]) {
+				return fmt.Errorf("WXR item %d has a conflicting locale, type, or garden in translation group %q", id, override.Group)
 			}
 			if !exists {
-				prior = translation{destination.TypeID, map[string]bool{}}
+				prior = translation{destination.TypeID, gardenID, map[string]bool{}}
 			}
 			prior.locales[locale] = true
 			groups[override.Group] = prior
 		}
 		if override.PublishPath != "" {
-			path, err := storage.NormalizeWordPressRoute(run.opts.Languages, locale, override.PublishPath)
+			path, err := storage.NormalizeWordPressRoute(layout, locale, override.PublishPath)
 			if err != nil {
 				return fmt.Errorf("invalid approved route for WXR item %d: %w", id, err)
 			}
-			if prior := routes[path]; prior != 0 {
+			rk := routeKey{garden: gardenID, path: path}
+			if prior := routes[rk]; prior != 0 {
 				return fmt.Errorf("WXR items %d and %d have conflicting approved routes", prior, id)
 			}
-			routes[path] = id
+			routes[rk] = id
 		}
 		return nil
 	}, nil, run.index, visitTerm)
@@ -629,21 +653,32 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 		}
 		return drop("rejected", err.Error())
 	}
+	gardenID, layout, suggestPath, err := run.resolveGarden(destination, override)
+	if err != nil {
+		return drop("rejected", err.Error())
+	}
 	var path string
 	holdHistorical := false
-	if opts.Publish && item.Status == "publish" && item.Password == "" && override.PublishPath == "" && opts.SuggestPath != nil {
+	if opts.Publish && item.Status == "publish" && item.Password == "" && override.PublishPath == "" && suggestPath != nil {
 		published := attribution.PublishedAt
 		if published.IsZero() {
 			published = time.Now()
 		}
-		if suggested, err := opts.SuggestPath(destination.TypeID, locale, item.Slug, published); err == nil {
-			if normalized, err := storage.NormalizeWordPressRoute(opts.Languages, locale, suggested); err == nil {
+		if suggested, err := suggestPath(destination.TypeID, locale, item.Slug, published); err == nil {
+			if normalized, err := storage.NormalizeWordPressRoute(layout, locale, suggested); err == nil {
 				override.PublishPath = normalized
 				report.SuggestedPaths++
 			}
 		}
 	}
+	hostID := gardenID
+	if hostID == uuid.Nil {
+		hostID = opts.HostID
+	}
 	if opts.Publish && item.Status == "publish" && item.Password == "" && override.PublishPath != "" {
+		if hostID == uuid.Nil {
+			return drop("rejected", "publication requires a destination host or garden")
+		}
 		holdHistorical = badDate
 		if unconvertedLists > 0 {
 			report.ListsPublicationHeld++
@@ -660,7 +695,7 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 	} else if opts.Publish {
 		report.Inventory.Unsupported["not_approved_for_publication"]++
 	}
-	draft := storage.CreateDraftInput{SiteID: opts.SiteID, TypeID: destination.TypeID, OwnerID: opts.ActorID, EditorID: opts.ActorID,
+	draft := storage.CreateDraftInput{SiteID: opts.SiteID, GardenID: gardenID, TypeID: destination.TypeID, OwnerID: opts.ActorID, EditorID: opts.ActorID,
 		Locale: locale, Title: item.Title, Slug: item.Slug, Body: body, Values: values, FeaturedImageVersionID: featuredImage}
 	termTargets, matchedTerms, err := mappedWordPressTerms(run.taxonomyLocales[draft.Locale], item.Terms)
 	if err != nil {
@@ -699,7 +734,7 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 		report.Attribution.HistoricalDatesRequested++
 	}
 	return &storage.WordPressImportInput{SourceKey: mapping.SourceKey, ExternalID: id, GroupKey: override.Group,
-		Fingerprint: fingerprint, Draft: draft, PublishPath: path, HostID: opts.HostID, PostTargets: targets,
+		Fingerprint: fingerprint, Draft: draft, PublishPath: path, HostID: hostID, PostTargets: targets,
 		TermTargets: termTargets, FeaturedImages: opts.FeaturedImages, ConvertLists: opts.ConvertLists, ListsIncomplete: unconvertedLists > 0,
 		SEOProvider: opts.SEOProvider, SEOFocus: seo.Focus, Attribution: attribution}, nil
 }
