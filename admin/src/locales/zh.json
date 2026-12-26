@@ -3178,7 +3178,14 @@
     "Track type": "轨道类型",
     "Captions": "无障碍字幕",
     "Tracks remaining: {count}": "剩余轨道数为 {count}",
-    "Use each language only once per track type.": "每种轨道类型中的每种语言只能使用一次。"
+    "Use each language only once per track type.": "每种轨道类型中的每种语言只能使用一次。",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6831,7 +6838,9 @@
     "Checking section approval…": "检查部分批准...",
     "This revision is approved for public reuse.": "此修订已被批准供公众再使用。",
     "Approve this revision before publishing articles that link to it.": "在发布链接到它的文章之前,请批准此修订。",
-    "Approve for public reuse": "批准公共再利用"
+    "Approve for public reuse": "批准公共再利用",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "精心设计 SEO 专注词",
@@ -7894,7 +7903,10 @@
     "Optional recipient email": "收件人邮箱（选填）",
     "Actions": "操作",
     "Yes": "是",
-    "No": "否"
+    "No": "否",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

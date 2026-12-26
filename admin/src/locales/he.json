@@ -3190,7 +3190,14 @@
     "Track type": "סוג רצועה",
     "Captions": "כתוביות לכבדי שמיעה",
     "Tracks remaining: {count}": "רצועות שנותרו: {count}",
-    "Use each language only once per track type.": "יש להשתמש בכל שפה פעם אחת בלבד לכל סוג רצועה."
+    "Use each language only once per track type.": "יש להשתמש בכל שפה פעם אחת בלבד לכל סוג רצועה.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6861,7 +6868,9 @@
     "Checking section approval…": "בדיקת סעיף אישור...",
     "This revision is approved for public reuse.": "תיקון זה מאושר לשימוש חוזר לציבור.",
     "Approve this revision before publishing articles that link to it.": "אישר את התיקון הזה לפני פרסום מאמרים שמחברים אליו.",
-    "Approve for public reuse": "אישור לשימוש חוזר לציבור"
+    "Approve for public reuse": "אישור לשימוש חוזר לציבור",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus ביטויים",
@@ -7926,7 +7935,10 @@
     "Optional recipient email": "דוא״ל הנמען (לא חובה)",
     "Actions": "פעולות",
     "Yes": "כן",
-    "No": "לא"
+    "No": "לא",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

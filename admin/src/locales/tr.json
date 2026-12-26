@@ -3184,7 +3184,14 @@
     "Track type": "Parça türü",
     "Captions": "İşitme engelliler için altyazılar",
     "Tracks remaining: {count}": "Kalan parça: {count}",
-    "Use each language only once per track type.": "Her parça türü için her dili yalnızca bir kez kullanın."
+    "Use each language only once per track type.": "Her parça türü için her dili yalnızca bir kez kullanın.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6846,7 +6853,9 @@
     "Checking section approval…": "Onaylı bölüm kontrolü...",
     "This revision is approved for public reuse.": "Bu revizyon, kamuya yeniden kullanım için onaylanmıştır.",
     "Approve this revision before publishing articles that link to it.": "Bu revizyonu ona bağlantı veren makaleleri yayınlamadan önce onaylayın.",
-    "Approve for public reuse": "Halkın Yeniden Kullanımına İzin Verilmesi"
+    "Approve for public reuse": "Halkın Yeniden Kullanımına İzin Verilmesi",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO Focus Sözleri",
@@ -7910,7 +7919,10 @@
     "Optional recipient email": "Alıcının e-postası (isteğe bağlı)",
     "Actions": "İşlemler",
     "Yes": "Evet",
-    "No": "Hayır"
+    "No": "Hayır",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

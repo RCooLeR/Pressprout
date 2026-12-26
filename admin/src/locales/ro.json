@@ -3190,7 +3190,14 @@
     "Track type": "Tip de pistă",
     "Captions": "Subtitrări pentru persoane cu deficiențe de auz",
     "Tracks remaining: {count}": "Piste rămase: {count}",
-    "Use each language only once per track type.": "Folosește fiecare limbă o singură dată pentru fiecare tip de pistă."
+    "Use each language only once per track type.": "Folosește fiecare limbă o singură dată pentru fiecare tip de pistă.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6861,7 +6868,9 @@
     "Checking section approval…": "Verificarea secțiunii de aprobare...",
     "This revision is approved for public reuse.": "Această revizuire este aprobată pentru reutilizare publică.",
     "Approve this revision before publishing articles that link to it.": "Aprobați această revizuire înainte de a publica articole care leagă.",
-    "Approve for public reuse": "Aprobare pentru reutilizare publică"
+    "Approve for public reuse": "Aprobare pentru reutilizare publică",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO FOCUS FRAZELE",
@@ -7926,7 +7935,10 @@
     "Optional recipient email": "E-mailul destinatarului (opțional)",
     "Actions": "Acțiuni",
     "Yes": "Da",
-    "No": "Nu"
+    "No": "Nu",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

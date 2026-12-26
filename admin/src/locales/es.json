@@ -3114,7 +3114,14 @@
     "Track type": "Tipo de pista",
     "Captions": "Subtítulos para sordos",
     "Tracks remaining: {count}": "Pistas restantes: {count}",
-    "Use each language only once per track type.": "Use cada idioma una sola vez por tipo de pista."
+    "Use each language only once per track type.": "Use cada idioma una sola vez por tipo de pista.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6785,7 +6792,9 @@
     "Checking section approval…": "Control de aprobación de la sección...",
     "This revision is approved for public reuse.": "Esta revisión está aprobada para su reutilización pública.",
     "Approve this revision before publishing articles that link to it.": "Aprobe esta revisión antes de publicar artículos que enlacen a ella.",
-    "Approve for public reuse": "Aprobación para reutilización pública"
+    "Approve for public reuse": "Aprobación para reutilización pública",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "Frases de SEO Focus",
@@ -7926,7 +7935,10 @@
     "Optional recipient email": "Correo del destinatario (opcional)",
     "Actions": "Acciones",
     "Yes": "Sí",
-    "No": "No"
+    "No": "No",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

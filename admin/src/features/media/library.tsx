@@ -7,7 +7,7 @@ import type {FormEvent} from "react";
 import {ListTable, Notice, ScreenHeader, useListSelection} from "@rcooler/react-admin";
 import type {ListColumn, RowAction} from "@rcooler/react-admin";
 import {APIError, errorText, can} from "../../api";
-import type {Session} from "../../api";
+import type {GardenSummary, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../desk/router";
@@ -32,6 +32,7 @@ const typeLabels: Record<MediaType, "Images" | "Audio" | "Video" | "Documents" |
 
 export interface MediaLibraryProps {
   session: Session;
+  activeGarden?: GardenSummary;
   query: LibraryQuery;
   onQuery: (next: LibraryQuery, options?: {replace?: boolean}) => void;
   hrefFor: (next: LibraryQuery) => string;
@@ -43,10 +44,11 @@ export interface MediaLibraryProps {
 
 interface DeleteReport {deleted: string[]; inUse: string[]; failed: {name: string; error: string}[]}
 
-export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, onOpenArticle, onDirty}: MediaLibraryProps) {
+export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, openUploader, onOpenArticle, onDirty}: MediaLibraryProps) {
   const t = useMessages(mediaMessages);
   const labels = useAdminPatternLabels();
   const {locale} = useDeskLanguage();
+  const gardenKey = activeGarden?.key;
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [next, setNext] = useState("");
   const [cursors, setCursors] = useState<string[]>([""]);
@@ -62,7 +64,7 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
   const [refresh, setRefresh] = useState(0);
   const main = useRef<HTMLElement>(null);
   const request = useRef<AbortController | null>(null);
-  const listingKey = `${query.type}|${query.month}|${query.unattached}|${query.search}|${query.mode}|${refresh}`;
+  const listingKey = `${gardenKey ?? ""}|${query.type}|${query.month}|${query.unattached}|${query.search}|${query.mode}|${refresh}`;
   const selection = useListSelection(items.map(item => item.file_id));
   const limit = query.mode === "list" ? listPage : gridPage;
 
@@ -77,7 +79,7 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
     setProblem("");
     const before = target === "more" ? next : target === "reset" ? "" : known[target - 1] ?? "";
     try {
-      const result = await readLibrary({type: query.type, month: query.month, unattached: query.unattached, prefix: query.search},
+      const result = await readLibrary({garden: gardenKey, type: query.type, month: query.month, unattached: query.unattached, prefix: query.search},
         {before: before || undefined, limit}, controller.signal);
       if (controller.signal.aborted) return;
       setItems(previous => target === "more" ? [...previous, ...result.items] : result.items);
@@ -94,7 +96,7 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [next, query.type, query.month, query.unattached, query.search, limit]);
+  }, [next, gardenKey, query.type, query.month, query.unattached, query.search, limit]);
 
   useEffect(() => {
     void load("reset");
@@ -102,12 +104,12 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
   }, [listingKey]);
 
   const loadMonths = useCallback(() => {
-    readMonths().then(setMonths, () => setMonths([]));
-  }, []);
+    readMonths(undefined, gardenKey).then(setMonths, () => setMonths([]));
+  }, [gardenKey]);
   useEffect(loadMonths, [loadMonths]);
 
   const filtered = !!(query.type || query.month || query.unattached || query.search);
-  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {onProgress, signal}), {
+  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {garden: gardenKey, onProgress, signal}), {
     concurrency: 2, maxBytes: uploadLimit,
     tooLarge: () => t("This file is larger than the 128 MiB upload limit."),
     errorText: error => errorText(error),
@@ -174,7 +176,14 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
 
   const selectedItems = items.filter(item => selection.selected.has(item.file_id));
   const index = query.item ? items.findIndex(item => item.file_id === query.item) : -1;
-  const sharing = (item: LibraryItem) => item.editorial ? t("Shared with editors") : t("Operator only");
+  const multiGarden = (session.gardens?.length ?? 0) > 1;
+  const gardenName = (id?: string) => session.gardens?.find(g => g.garden_id === id)?.name ?? "";
+  const sharing = (item: LibraryItem) => {
+    const base = item.editorial ? t("Shared with editors") : t("Operator only");
+    if (!multiGarden) return base;
+    const scope = item.all_gardens ? t("All gardens") : gardenName(item.garden_id);
+    return scope ? `${base} · ${scope}` : base;
+  };
   const date = (value?: string) => value ? new Intl.DateTimeFormat(locale, {dateStyle: "medium"}).format(new Date(value)) : "—";
 
   const columns: ListColumn<LibraryItem>[] = useMemo(() => [
@@ -344,7 +353,7 @@ export function Media({session, onOpen, onDirty}: {session: Session; onOpen: (id
 }
 
 /** The Library screen at /admin/media (and /admin/media/new, which opens the uploader). */
-export function MediaLibraryScreen({session, location, articles, setDirty}: DeskScreenContext) {
+export function MediaLibraryScreen({session, activeGarden, location, articles, setDirty}: DeskScreenContext) {
   const query = useMemo(() => parseLibraryQuery(location.query), [location.query]);
   const previous = useRef(query);
   const hrefFor = useCallback((next: LibraryQuery) => deskHref("media", libraryParams(next)), []);
@@ -354,6 +363,6 @@ export function MediaLibraryScreen({session, location, articles, setDirty}: Desk
     navigate(deskHref("media", libraryParams(next)), {replace});
   }, []);
   useEffect(() => { previous.current = query; }, [query]);
-  return <MediaLibrary session={session} query={query} onQuery={onQuery} hrefFor={hrefFor} openUploader={location.path === "media/new"}
+  return <MediaLibrary session={session} activeGarden={activeGarden} query={query} onQuery={onQuery} hrefFor={hrefFor} openUploader={location.path === "media/new"}
     onOpenArticle={id => articles.open(id)} onDirty={setDirty}/>;
 }

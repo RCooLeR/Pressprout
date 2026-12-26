@@ -29,11 +29,12 @@ export const renditionImageTypes = new Set([...rasterImageTypes, "image/svg+xml"
 export const isVideo = (item: Pick<MediaVersion, "detected_type">) => item.detected_type === "video/mp4";
 export const isImage = (item: Pick<MediaVersion, "detected_type">) => item.detected_type.toLowerCase().startsWith("image/");
 
-export interface LibraryFilter {type?: MediaType | ""; month?: string; unattached?: boolean; prefix?: string}
+export interface LibraryFilter {type?: MediaType | ""; month?: string; unattached?: boolean; prefix?: string; garden?: string}
 
 export function libraryPath(filter: LibraryFilter, options: {before?: string; limit?: number; fileID?: string} = {}) {
   const params = new URLSearchParams();
   if (!options.fileID) params.set("view", "files");
+  if (filter.garden && filter.garden !== "all") params.set("garden", filter.garden);
   if (filter.type) params.set("type", filter.type);
   if (filter.month) params.set("month", filter.month);
   if (filter.unattached) params.set("unattached", "1");
@@ -60,11 +61,19 @@ export async function readFileVersions(fileID: string, signal: AbortSignal) {
   return versions;
 }
 
-export const readMonths = (signal?: AbortSignal) =>
-  api<{items?: unknown[]}>("/media/files/months", "GET", undefined, undefined, signal).then(result => (result.items ?? []).filter(
+export const readMonths = (signal?: AbortSignal, garden?: string) => {
+  const path = garden && garden !== "all" ? `/media/files/months?garden=${encodeURIComponent(garden)}` : "/media/files/months";
+  return api<{items?: unknown[]}>(path, "GET", undefined, undefined, signal).then(result => (result.items ?? []).filter(
     (entry): entry is LibraryMonth => typeof (entry as LibraryMonth)?.month === "string" && /^\d{4}-\d{2}$/.test((entry as LibraryMonth).month)));
+};
 
 export const deleteMediaFile = (fileID: string) => api<null>(`/media/files/${encodeURIComponent(fileID)}`, "DELETE");
+
+export const setMediaGardenSharing = (fileID: string, allGardens: boolean) =>
+  api<{file_id: string; garden_id: string; all_gardens: boolean}>(`/media/files/${encodeURIComponent(fileID)}/sharing`, "PUT", {all_gardens: allGardens});
+
+export const moveMediaFileGarden = (fileID: string, gardenID: string) =>
+  api<{file_id: string; garden_id: string}>(`/media/files/${encodeURIComponent(fileID)}/garden`, "PUT", {garden_id: gardenID});
 
 const textsPath = (versionID: string, locale: string) =>
   `/media/versions/${encodeURIComponent(versionID)}/texts?locale=${encodeURIComponent(locale)}`;
@@ -102,12 +111,14 @@ export const setRendition = (versionID: string, kind: RenditionKind, enabled: bo
     `/media/versions/${encodeURIComponent(versionID)}/${kind}-rendition`, "PUT", {enabled});
 
 /** Uploads one file as a new logical file, or as a new version of fileID, reporting progress 0–1. */
-export function uploadMediaFile(file: File, options: {fileID?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal} = {}): Promise<MediaVersion> {
+export function uploadMediaFile(file: File, options: {fileID?: string; garden?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal} = {}): Promise<MediaVersion> {
   const path = options.fileID ? `/api/v1/media/files/${encodeURIComponent(options.fileID)}/versions` : "/api/v1/media/files";
+  const params = new URLSearchParams({name: file.name});
+  if (!options.fileID && options.garden && options.garden !== "all") params.set("garden", options.garden);
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     const abort = () => request.abort();
-    request.open("POST", `${path}?name=${encodeURIComponent(file.name)}`);
+    request.open("POST", `${path}?${params.toString()}`);
     request.withCredentials = true;
     request.setRequestHeader("Content-Type", "application/octet-stream");
     request.setRequestHeader("Accept", "application/json");

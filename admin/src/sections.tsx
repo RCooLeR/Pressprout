@@ -24,6 +24,8 @@ const screenMessages = defineMessages("sections#screen", [
   "This revision is approved for public reuse.",
   "Approve this revision before publishing articles that link to it.",
   "Approve for public reuse",
+  "Share with all gardens",
+  "Update garden sharing",
 ]);
 
 
@@ -122,31 +124,46 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
   </>;
 }
 
-export function SectionApproval({article, allowed, blocked}: {article: Article; allowed: boolean; blocked: boolean}) {
+export function SectionApproval({article, allowed, blocked, multiGarden}: {article: Article; allowed: boolean; blocked: boolean; multiGarden?: boolean}) {
   const t = useMessages(screenMessages);
   const [approved, setApproved] = useState<boolean>();
+  const [allGardens, setAllGardens] = useState(false);
+  const [savedAllGardens, setSavedAllGardens] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const endpoint = `/content/${article.content_id}/section-approval`;
   useEffect(() => {
     const abort = new AbortController();
-    api<{approved: boolean}>(endpoint, "GET", undefined, undefined, abort.signal).then(result => {
-      if (!abort.signal.aborted) setApproved(result.approved);
+    api<{approved: boolean; all_gardens?: boolean}>(endpoint, "GET", undefined, undefined, abort.signal).then(result => {
+      if (!abort.signal.aborted) {
+        setApproved(result.approved);
+        setAllGardens(!!result.all_gardens);
+        setSavedAllGardens(!!result.all_gardens);
+      }
     }).catch(error => {if (!abort.signal.aborted) setProblem(errorText(error));});
     return () => abort.abort();
   }, [endpoint, article.draft_revision, article.version]);
   const approve = async () => {
     setBusy(true); setProblem("");
     try {
-      const result = await api<{approved:boolean}>(endpoint, "PUT", undefined, article.version);
+      const payload = multiGarden ? {all_gardens: allGardens} : undefined;
+      const result = await api<{approved:boolean; all_gardens?: boolean}>(endpoint, "PUT", payload, article.version);
       setApproved(result.approved);
+      setAllGardens(!!result.all_gardens);
+      setSavedAllGardens(!!result.all_gardens);
     } catch (error) {setProblem(errorText(error));}
     finally {setBusy(false);}
   };
   return <div>
     <p role="status">{approved === undefined ? t("Checking section approval…") : approved
       ? t("This revision is approved for public reuse.") : t("Approve this revision before publishing articles that link to it.")}</p>
-    {allowed && !approved && <button type="button" disabled={blocked || busy || approved === undefined} onClick={() => void approve()}>{t("Approve for public reuse")}</button>}
+    {allowed && multiGarden && approved !== undefined && <label className="ps-checkbox">
+      <input type="checkbox" checked={allGardens} disabled={blocked || busy} onChange={event => setAllGardens(event.target.checked)}/>
+      {" "}{t("Share with all gardens")}
+    </label>}
+    {allowed && (!approved || (multiGarden && allGardens !== savedAllGardens)) && <button type="button" disabled={blocked || busy || approved === undefined} onClick={() => void approve()}>
+      {approved ? t("Update garden sharing") : t("Approve for public reuse")}
+    </button>}
     {problem && <p role="alert">{problem}</p>}
   </div>;
 }

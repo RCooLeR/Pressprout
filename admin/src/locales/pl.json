@@ -2611,7 +2611,14 @@
     "Track type": "Typ ścieżki",
     "Captions": "Napisy dla niesłyszących",
     "Tracks remaining: {count}": "Pozostałe ścieżki: {count}",
-    "Use each language only once per track type.": "Każdego języka użyj tylko raz dla danego typu ścieżki."
+    "Use each language only once per track type.": "Każdego języka użyj tylko raz dla danego typu ścieżki.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Edytor praw do pliku",
@@ -7064,7 +7071,9 @@
     "Checking section approval…": "Sprawdzanie zatwierdzenia sekcji…",
     "This revision is approved for public reuse.": "Ta wersja jest zatwierdzona do publicznego użytku.",
     "Approve this revision before publishing articles that link to it.": "Zatwierdź tę wersję, zanim opublikujesz artykuły, które się do niej odwołują.",
-    "Approve for public reuse": "Zatwierdź do publicznego użytku"
+    "Approve for public reuse": "Zatwierdź do publicznego użytku",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-readability": {
     "SEO readability": "Czytelność SEO",
@@ -7942,7 +7951,10 @@
     "Optional recipient email": "E-mail odbiorcy (opcjonalnie)",
     "Actions": "Działania",
     "Yes": "Tak",
-    "No": "Nie"
+    "No": "Nie",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -3108,7 +3108,14 @@
     "Track type": "Вид на пистата",
     "Captions": "Субтитри за хора с увреден слух",
     "Tracks remaining: {count}": "Оставащи писти: {count}",
-    "Use each language only once per track type.": "Използвайте всеки език само веднъж за всеки вид писта."
+    "Use each language only once per track type.": "Използвайте всеки език само веднъж за всеки вид писта.",
+    "Garden": "Garden",
+    "All gardens": "All gardens",
+    "Shared with all gardens": "Shared with all gardens",
+    "Share with all gardens": "Share with all gardens",
+    "Restrict to this garden": "Restrict to this garden",
+    "File shared with all gardens.": "File shared with all gardens.",
+    "File restricted to its owning garden.": "File restricted to its owning garden."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -6770,7 +6777,9 @@
     "Checking section approval…": "Проверка на одобрението...",
     "This revision is approved for public reuse.": "Тази ревизия е одобрена за публична повторна употреба.",
     "Approve this revision before publishing articles that link to it.": "Одобрете тази ревизия, преди да публикувате статии, които са свързани с нея.",
-    "Approve for public reuse": "Одобрение за публично повторно използване"
+    "Approve for public reuse": "Одобрение за публично повторно използване",
+    "Share with all gardens": "Share with all gardens",
+    "Update garden sharing": "Update garden sharing"
   },
   "seo-focus": {
     "SEO focus phrases": "SEO фокусиране фрази",
@@ -7910,7 +7919,10 @@
     "Optional recipient email": "Имейл на получателя (по избор)",
     "Actions": "Действия",
     "Yes": "Да",
-    "No": "Не"
+    "No": "Не",
+    "Garden": "Garden",
+    "Share with all gardens": "Share with all gardens",
+    "All gardens": "All gardens"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
