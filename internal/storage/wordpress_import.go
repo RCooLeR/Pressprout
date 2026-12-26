@@ -179,6 +179,12 @@ func (s *Store) ImportWordPressItem(ctx context.Context, in WordPressImportInput
 }
 
 func normalizeWordPressImport(in WordPressImportInput) (WordPressImportInput, error) {
+	if in.Draft.GardenID != uuid.Nil && in.HostID != uuid.Nil && in.Draft.GardenID != in.HostID {
+		return WordPressImportInput{}, ErrInvalid
+	}
+	if in.HostID == uuid.Nil && in.Draft.GardenID != uuid.Nil && in.PublishPath != "" {
+		in.HostID = in.Draft.GardenID
+	}
 	if !ValidWordPressSourceKey(in.SourceKey) || in.ExternalID < 1 || in.Draft.SiteID == uuid.Nil ||
 		(in.SEOProvider != "" && in.SEOProvider != "yoast" && in.SEOProvider != "rank-math") ||
 		(in.ListsIncomplete && (!in.ConvertLists || in.PublishPath != "")) ||
@@ -239,22 +245,32 @@ func (s *Store) importWordPressItem(ctx context.Context, tx *sql.Tx, in WordPres
 			return result, err
 		}
 	}
+	if draft.GardenID == uuid.Nil && in.HostID != uuid.Nil {
+		var hostIsGarden bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM gardens WHERE site_id=? AND garden_id=?)`),
+			s.id(draft.SiteID), s.id(in.HostID)).Scan(&hostIsGarden); err != nil {
+			return result, err
+		}
+		if hostIsGarden {
+			draft.GardenID = in.HostID
+		}
+	}
 	var fingerprint []byte
 	var oldRevision, oldVersion, generation int64
 	var locale, groupKey, priorSEOProvider string
-	var typeID, groupID, ownerID uuid.UUID
+	var typeID, groupID, ownerID, existingGardenID uuid.UUID
 	var priorFeatured uuid.NullUUID
 	var trashed, priorLists bool
 	if in.GroupKey != "" {
 		draft.TranslationGroupID = uuid.NewSHA1(draft.SiteID, []byte("pressprout:wordpress-group:"+in.SourceKey+":"+in.GroupKey))
 	}
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT m.content_id,m.fingerprint,m.draft_revision,m.content_version,m.group_key,m.seo_provider,m.convert_lists,COALESCE(m.list_revision,0),m.seo_focus_version,
-		c.draft_revision,c.concurrency_version,c.type_id,c.locale,c.translation_group_id,c.trashed,c.owner_id,c.publication_generation,
+		c.draft_revision,c.concurrency_version,c.type_id,c.locale,c.translation_group_id,c.trashed,c.owner_id,c.publication_generation,c.garden_id,
 		(SELECT r.featured_image_version_id FROM article_revisions r WHERE r.content_id=c.content_id AND r.revision=c.draft_revision)
 		FROM wordpress_import_items m JOIN content_items c ON c.content_id=m.content_id AND c.site_id=m.site_id
 		WHERE m.site_id=? AND m.source_key=? AND m.external_id=? FOR UPDATE`), s.id(draft.SiteID), in.SourceKey, in.ExternalID).
 		Scan(&result.ContentID, &fingerprint, &oldRevision, &oldVersion, &groupKey, &priorSEOProvider, &priorLists, &result.listRevision, &result.focusVersion,
-			&result.Revision, &result.Version, &typeID, &locale, &groupID, &trashed, &ownerID, &generation, &priorFeatured)
+			&result.Revision, &result.Version, &typeID, &locale, &groupID, &trashed, &ownerID, &generation, &existingGardenID, &priorFeatured)
 	newItem := errors.Is(err, sql.ErrNoRows)
 	if err != nil && !newItem {
 		return result, err
@@ -267,7 +283,8 @@ func (s *Store) importWordPressItem(ctx context.Context, tx *sql.Tx, in WordPres
 	}
 	// Even a matching fingerprint may publish, so reject local edits before validation.
 	if !newItem && (trashed || result.Revision != oldRevision || result.Version != oldVersion || draft.TypeID != typeID || draft.Locale != locale ||
-		groupKey != in.GroupKey || (draft.TranslationGroupID != uuid.Nil && draft.TranslationGroupID != groupID)) {
+		groupKey != in.GroupKey || (draft.TranslationGroupID != uuid.Nil && draft.TranslationGroupID != groupID) ||
+		(draft.GardenID != uuid.Nil && draft.GardenID != existingGardenID)) {
 		return result, ErrImportEdited
 	}
 	if err := s.verifyWordPressAuthor(ctx, tx, draft.SiteID, in.Attribution.AuthorID); err != nil {
@@ -465,6 +482,18 @@ func (s *Store) applyWordPressSEOFocus(ctx context.Context, tx *sql.Tx, item tra
 func (s *Store) ensureImportedGroup(ctx context.Context, tx *sql.Tx, draft CreateDraftInput) error {
 	gardenID, err := s.resolveWriteGardenTx(ctx, tx, draft.SiteID, draft.GardenID, draft.TypeID)
 	if err != nil {
+		return err
+	}
+	var existingGarden uuid.UUID
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM translation_groups WHERE translation_group_id=? AND site_id=?`),
+		s.id(draft.TranslationGroupID), s.id(draft.SiteID)).Scan(&existingGarden)
+	if err == nil {
+		if existingGarden != gardenID {
+			return ErrInvalid
+		}
+		return nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	query := "INSERT INTO translation_groups (translation_group_id,site_id,type_id,garden_id) VALUES (?,?,?,?)"

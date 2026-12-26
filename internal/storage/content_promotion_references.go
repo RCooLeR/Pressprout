@@ -315,7 +315,7 @@ func (s *Store) preparePromotionReferences(ctx context.Context, tx *sql.Tx, in C
 			if doc == nil {
 				continue
 			}
-			if _, err := s.validateDraftSections(ctx, tx, in.SiteID, item.ContentID, work.target.TypeID, work.target.Locale, 0, doc.Body, &scope); err != nil {
+			if _, err := s.validateDraftSections(ctx, tx, in.SiteID, uuid.Nil, item.ContentID, work.target.TypeID, work.target.Locale, 0, doc.Body, &scope); err != nil {
 				if !errors.Is(err, ErrInvalid) {
 					return err
 				}

@@ -24,20 +24,22 @@ func (s *Store) RegisterReplacementVersion(ctx context.Context, siteID, actorID 
 	}
 	site, version := s.id(siteID), s.id(file.ID)
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		var previous uuid.UUID
+		var previous, gardenID uuid.UUID
+		var allGardens bool
 		// Lock the newest version so a library delete of the file waits for this upload.
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT version_id FROM private_file_versions v WHERE site_id=? AND file_id=?`+
-			newestMediaVersion+` FOR UPDATE`), site, s.id(file.FileID)).Scan(&previous)
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT version_id,garden_id,all_gardens FROM private_file_versions v WHERE site_id=? AND file_id=?`+
+			newestMediaVersion+` FOR UPDATE`), site, s.id(file.FileID)).Scan(&previous, &gardenID, &allGardens)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
+		file.GardenID, file.AllGardens = gardenID, allGardens
 		now := s.now().UTC().Truncate(time.Microsecond)
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions
-			(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at) VALUES (?,?,?,?,?,?,?,?)`),
-			site, version, s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, now); err != nil {
+			(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,?,?,?,?)`),
+			site, version, s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, now, s.id(gardenID), allGardens); err != nil {
 			return err
 		}
 		from := s.id(previous)

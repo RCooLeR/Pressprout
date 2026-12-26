@@ -31,8 +31,9 @@ func (s *Store) RegisterWordPressAttachment(ctx context.Context, siteID uuid.UUI
 		return PrivateFileVersion{}, false, ErrInvalid
 	}
 	file.FileID, file.ID = wordpressAttachmentIDs(siteID, sourceKey, externalID)
-	err := s.insertPrivateFileVersion(ctx, siteID, file)
+	gardenID, err := s.insertPrivateFileVersion(ctx, siteID, file)
 	if err == nil {
+		file.GardenID = gardenID
 		return file, true, nil
 	}
 	if !uniqueViolation(err) {
@@ -48,7 +49,9 @@ func (s *Store) RegisterWordPressAttachment(ctx context.Context, siteID uuid.UUI
 	if err != nil {
 		return PrivateFileVersion{}, false, err
 	}
-	if existing != file {
+	if existing.FileID != file.FileID || existing.Checksum != file.Checksum || existing.Size != file.Size ||
+		existing.ContentType != file.ContentType || existing.Name != file.Name ||
+		(file.GardenID != uuid.Nil && existing.GardenID != file.GardenID) {
 		return PrivateFileVersion{}, false, ErrConflict
 	}
 	return existing, false, nil
@@ -56,9 +59,9 @@ func (s *Store) RegisterWordPressAttachment(ctx context.Context, siteID uuid.UUI
 
 func (s *Store) wordpressAttachment(ctx context.Context, siteID, fileID, versionID uuid.UUID) (PrivateFileVersion, error) {
 	existing := PrivateFileVersion{ID: versionID}
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT file_id,checksum,byte_length,detected_type,display_name
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT file_id,checksum,byte_length,detected_type,display_name,garden_id,all_gardens
 		FROM private_file_versions WHERE site_id=? AND version_id=?`), s.id(siteID), s.id(versionID)).
-		Scan(&existing.FileID, &existing.Checksum, &existing.Size, &existing.ContentType, &existing.Name)
+		Scan(&existing.FileID, &existing.Checksum, &existing.Size, &existing.ContentType, &existing.Name, &existing.GardenID, &existing.AllGardens)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PrivateFileVersion{}, ErrNotFound
 	}

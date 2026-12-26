@@ -31,6 +31,9 @@ type OperationRelease struct {
 	seoWriteSchema int64
 }
 
+// Access returns the locked capability snapshot captured when the operation was prepared.
+func (r OperationRelease) Access() Access { return r.access }
+
 func (a OperationAuthority) validOperation(operation string) bool {
 	credential := EditorialAuthority(a)
 	definition, ok := machineops.Lookup(operation)

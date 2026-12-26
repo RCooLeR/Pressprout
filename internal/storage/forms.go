@@ -30,6 +30,8 @@ type FormDefinition struct {
 	TypeID       uuid.UUID            `json:"type_id"`
 	FieldIDs     []uuid.UUID          `json:"field_ids"`
 	Enabled      bool                 `json:"enabled"`
+	GardenID     uuid.UUID            `json:"garden_id,omitzero"`
+	AllGardens   bool                 `json:"all_gardens,omitempty"`
 	NotifyFrom   string               `json:"notify_from,omitempty"`
 	NotifyTo     string               `json:"notify_to,omitempty"`
 	Notification *FormNotificationRef `json:"notification_action,omitempty"`
@@ -41,6 +43,8 @@ type PublicForm struct {
 	Key, Title, Locale string
 	Version            int64
 	Fields             []FieldDefinition
+	GardenID           uuid.UUID
+	AllGardens         bool
 }
 
 type formRow struct {
@@ -152,8 +156,17 @@ func (s *Store) SaveForm(ctx context.Context, site uuid.UUID, expected int64, de
 			}
 		}
 		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO public_forms(site_id,form_key,version,type_id,schema_version,definition,window_minute,window_count)
-				VALUES (?,?,1,?,?,?,-1,0)`), s.id(site), def.Key, s.id(def.TypeID), schema, string(raw))
+			gardenID, err := s.resolveMediaGardenTx(ctx, tx, site, def.GardenID)
+			if err != nil {
+				return err
+			}
+			def.GardenID = gardenID
+			raw, err = json.Marshal(def)
+			if err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO public_forms(site_id,form_key,version,type_id,schema_version,definition,window_minute,window_count,garden_id,all_gardens)
+				VALUES (?,?,1,?,?,?,-1,0,?,?)`), s.id(site), def.Key, s.id(def.TypeID), schema, string(raw), s.id(gardenID), def.AllGardens)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -178,8 +191,30 @@ func (s *Store) SaveForm(ctx context.Context, site uuid.UUID, expected int64, de
 			_, err = tx.ExecContext(ctx, s.bind("DELETE FROM deleted_form_versions WHERE site_id=? AND form_key=?"), s.id(site), def.Key)
 			return err
 		}
-		res, err := tx.ExecContext(ctx, s.bind(`UPDATE public_forms SET version=version+1,type_id=?,schema_version=?,definition=?
-			WHERE site_id=? AND form_key=? AND version=?`), s.id(def.TypeID), schema, string(raw), s.id(site), def.Key, expected)
+		var existingGarden uuid.UUID
+		var existingVersion int64
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT version,garden_id FROM public_forms WHERE site_id=? AND form_key=? FOR UPDATE`),
+			s.id(site), def.Key).Scan(&existingVersion, &existingGarden)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && existingVersion != expected) {
+			return ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		gardenID := existingGarden
+		if def.GardenID != uuid.Nil {
+			gardenID, err = s.resolveMediaGardenTx(ctx, tx, site, def.GardenID)
+			if err != nil {
+				return err
+			}
+		}
+		def.GardenID = gardenID
+		raw, err = json.Marshal(def)
+		if err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, s.bind(`UPDATE public_forms SET version=version+1,type_id=?,schema_version=?,definition=?,garden_id=?,all_gardens=?
+			WHERE site_id=? AND form_key=? AND version=?`), s.id(def.TypeID), schema, string(raw), s.id(gardenID), def.AllGardens, s.id(site), def.Key, expected)
 		if err != nil {
 			return err
 		}
@@ -201,7 +236,9 @@ func (s *Store) formRow(ctx context.Context, db rowQueryer, site uuid.UUID, key 
 		return row, ErrNotFound
 	}
 	var raw, schema []byte
-	q := `SELECT f.version,f.schema_version,f.window_minute,f.window_count,f.definition,sv.definition
+	var gardenID uuid.UUID
+	var allGardens bool
+	q := `SELECT f.version,f.schema_version,f.window_minute,f.window_count,f.definition,f.garden_id,f.all_gardens,sv.definition
 		FROM public_forms f JOIN schema_versions sv ON sv.type_id=f.type_id AND sv.schema_version=f.schema_version
 		WHERE f.site_id=? AND f.form_key=?`
 	if lock {
@@ -221,7 +258,7 @@ func (s *Store) formRow(ctx context.Context, db rowQueryer, site uuid.UUID, key 
 			}
 		}
 	}
-	err := db.QueryRowContext(ctx, s.bind(q), s.id(site), key).Scan(&row.version, &row.schema, &row.minute, &row.count, &raw, &schema)
+	err := db.QueryRowContext(ctx, s.bind(q), s.id(site), key).Scan(&row.version, &row.schema, &row.minute, &row.count, &raw, &gardenID, &allGardens, &schema)
 	if errors.Is(err, sql.ErrNoRows) {
 		return row, ErrNotFound
 	}
@@ -231,6 +268,8 @@ func (s *Store) formRow(ctx context.Context, db rowQueryer, site uuid.UUID, key 
 	if err = json.Unmarshal(raw, &row.def); err != nil {
 		return row, err
 	}
+	row.def.GardenID = gardenID
+	row.def.AllGardens = allGardens
 	fields, err := decodeSchemaDefinition(schema)
 	if err == nil {
 		row.fields, err = formFields(fields, row.def.FieldIDs)
@@ -239,6 +278,12 @@ func (s *Store) formRow(ctx context.Context, db rowQueryer, site uuid.UUID, key 
 }
 
 func (s *Store) PublicForm(ctx context.Context, site uuid.UUID, key string) (PublicForm, error) {
+	return s.PublicFormForGarden(ctx, site, uuid.Nil, key)
+}
+
+// PublicFormForGarden returns the active public form when it belongs to gardenID
+// or is shared with all gardens (when gardenID == uuid.Nil, any enabled form matches).
+func (s *Store) PublicFormForGarden(ctx context.Context, site, gardenID uuid.UUID, key string) (PublicForm, error) {
 	row, err := s.formRow(ctx, s.db, site, key, false)
 	if err != nil {
 		return PublicForm{}, err
@@ -246,7 +291,10 @@ func (s *Store) PublicForm(ctx context.Context, site uuid.UUID, key string) (Pub
 	if !row.def.Enabled {
 		return PublicForm{}, ErrNotFound
 	}
-	return PublicForm{key, row.def.Title, row.def.Locale, row.version, row.fields}, nil
+	if gardenID != uuid.Nil && !row.def.AllGardens && row.def.GardenID != gardenID {
+		return PublicForm{}, ErrNotFound
+	}
+	return PublicForm{Key: key, Title: row.def.Title, Locale: row.def.Locale, Version: row.version, Fields: row.fields, GardenID: row.def.GardenID, AllGardens: row.def.AllGardens}, nil
 }
 
 // formMail builds a form's notification with the built-in text.

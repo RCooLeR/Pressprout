@@ -104,6 +104,9 @@ func validateMappingRoutes(m Mapping) error {
 		if !mappingKey.MatchString(route.kind) || !articleType(route.kind) || target.TypeID == uuid.Nil || canonicalLocale(target.Locale) == "" {
 			return fmt.Errorf("invalid type or locale mapping for %q", route.kind)
 		}
+		if !validMappingGardenRef(target.Garden) {
+			return fmt.Errorf("invalid destination garden %q for %q", target.Garden, route.kind)
+		}
 		if err := validateMappingACFScreen(route.kind, target.ACFScreen); err != nil {
 			return fmt.Errorf("invalid mapping for %q: %w", route.kind, err)
 		}
@@ -127,6 +130,9 @@ func CombineWordPressMappings(mappings ...Mapping) (Mapping, error) {
 		}
 		if input.SourceKey != result.SourceKey {
 			return Mapping{}, errors.New("WordPress mappings must use the same source_key")
+		}
+		if err := mergeMappingText(&result.Garden, input.Garden); err != nil {
+			return Mapping{}, fmt.Errorf("conflicting garden values: %w", err)
 		}
 		if err := mergeMappingText(&result.SEOProvider, input.SEOProvider); err != nil {
 			return Mapping{}, fmt.Errorf("conflicting seo_provider values: %w", err)
@@ -178,6 +184,9 @@ func mergeMappingBindings(result *Mapping, input Mapping) error {
 		incoming := input.Items[id]
 		if err := mergeMappingText(&entry.Locale, incoming.Locale); err != nil {
 			return fmt.Errorf("conflicting locale for item %q: %w", id, err)
+		}
+		if err := mergeMappingText(&entry.Garden, incoming.Garden); err != nil {
+			return fmt.Errorf("conflicting garden for item %q: %w", id, err)
 		}
 		if err := mergeMappingText(&entry.Group, incoming.Group); err != nil {
 			return fmt.Errorf("conflicting translation_group for item %q: %w", id, err)

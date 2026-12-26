@@ -296,7 +296,7 @@ func (s *Store) CreateDraft(ctx context.Context, in CreateDraftInput) (Snapshot,
 	}
 	return s.writeDraft(ctx, func(tx *sql.Tx) (Snapshot, error) {
 		if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: in.TypeID,
-			content: in.ContentID, locale: in.Locale, scope: in.ReferenceScope, allowPrivateMedia: in.CanSelectPrivateMedia,
+			content: in.ContentID, gardenID: in.GardenID, locale: in.Locale, scope: in.ReferenceScope, allowPrivateMedia: in.CanSelectPrivateMedia,
 			values: in.Values, featuredImage: in.FeaturedImageVersionID, inlineImages: body.images}); err != nil {
 			return Snapshot{}, err
 		}
@@ -383,7 +383,7 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 		snap.FeaturedImageVersionID = in.FeaturedImageVersionID
 	}
 	snap.TermIDs = in.TermIDs
-	sectionImages, err := s.validateDraftSections(ctx, tx, in.SiteID, in.ContentID, in.TypeID, in.Locale, 0, snap.Body, in.ReferenceScope)
+	sectionImages, err := s.validateDraftSections(ctx, tx, in.SiteID, gardenID, in.ContentID, in.TypeID, in.Locale, 0, snap.Body, in.ReferenceScope)
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -525,7 +525,7 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 			return Snapshot{}, err
 		}
 	}
-	sectionImages, err := s.validateDraftSections(ctx, tx, target.siteID, in.ContentID, in.TypeID, locale, revision, snap.Body, in.ReferenceScope)
+	sectionImages, err := s.validateDraftSections(ctx, tx, target.siteID, gardenID, in.ContentID, in.TypeID, locale, revision, snap.Body, in.ReferenceScope)
 	if err != nil {
 		return Snapshot{}, err
 	}

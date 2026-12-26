@@ -273,6 +273,11 @@ func (s *Store) MoveContentToGarden(ctx context.Context, in GardenMoveInput) (Ga
 		// schedules, passwords, and posts-page pointers.
 		now := s.now().UTC().Truncate(time.Microsecond)
 		for _, item := range plan.items {
+			// Keep section_public_approvals aligned with the moved content_items row.
+			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE section_public_approvals SET garden_id=? WHERE site_id=? AND content_id=?`),
+				s.id(in.TargetGardenID), s.id(in.SiteID), s.id(item.contentID)); err != nil {
+				return err
+			}
 			// Clear posts-page assignment if the moved page was the source garden's posts page.
 			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM reading_posts_pages WHERE site_id=? AND host_id=? AND content_id=?`),
 				s.id(in.SiteID), s.id(item.sourceGardenID), s.id(item.contentID)); err != nil {

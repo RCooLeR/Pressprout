@@ -22,6 +22,12 @@ type MediaSelectionsResult struct {
 // ReadOperationMediaSelections takes a bounded picker snapshot under the same
 // actor and sharing rules as Desk. The release rechecks each returned version.
 func (s *Store) ReadOperationMediaSelections(ctx context.Context, a OperationAuthority, operation string, before uuid.UUID, limit int, prefix, kind string, ids []uuid.UUID) (MediaSelectionsResult, error) {
+	return s.ReadOperationMediaSelectionsInGarden(ctx, a, operation, uuid.Nil, before, limit, prefix, kind, ids)
+}
+
+// ReadOperationMediaSelectionsInGarden scopes media picker listings to gardenID
+// (files owned by gardenID or shared across all gardens) when gardenID != uuid.Nil.
+func (s *Store) ReadOperationMediaSelectionsInGarden(ctx context.Context, a OperationAuthority, operation string, gardenID, before uuid.UUID, limit int, prefix, kind string, ids []uuid.UUID) (MediaSelectionsResult, error) {
 	if operation != "listMediaSelections" && operation != "mediaSelectionSummaries" {
 		return MediaSelectionsResult{}, ErrInvalid
 	}
@@ -36,10 +42,10 @@ func (s *Store) ReadOperationMediaSelections(ctx context.Context, a OperationAut
 			return err
 		}
 		release = MediaSelectionsRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: operation, access: grant, key: key, oauth: oauth, correlation: uuid.New()}}
-		includePrivate := grant.Place(CapMedia, Place{})
+		includePrivate := grant.Place(CapMedia, Place{GardenID: gardenID})
 		var items []EditorialMediaVersion
 		if operation == "listMediaSelections" {
-			items, err = s.editorialMediaVersions(ctx, tx, a.SiteID, before, limit+1, prefix, kind, includePrivate)
+			items, err = s.editorialMediaVersions(ctx, tx, a.SiteID, gardenID, before, limit+1, prefix, kind, includePrivate)
 		} else {
 			items, err = s.editorialMediaSummaries(ctx, tx, a.SiteID, ids, includePrivate)
 		}

@@ -42,7 +42,8 @@ func importCommand(output io.Writer) *cli.Command {
 					&cli.BoolFlag{Name: "inline-images", Usage: "Convert simple Gutenberg image blocks using verified attachment versions"},
 					&cli.StringFlag{Name: "site-id", Required: true, Usage: "Destination site UUID"},
 					&cli.StringFlag{Name: "actor-id", Required: true, Usage: "Import audit actor UUID"},
-					&cli.StringFlag{Name: "host-id", Usage: "Destination public host UUID, required with --publish"},
+					&cli.StringFlag{Name: "host-id", Usage: "Destination public host UUID, required with --publish unless --garden or mapping gardens are set"},
+					&cli.StringFlag{Name: "garden", Usage: "Default destination garden key or UUID (mappings may also target gardens per type or item)"},
 					&cli.BoolFlag{Name: "publish", Usage: "Publish source-public posts with individually approved destination paths"},
 					&cli.BoolFlag{Name: "path-templates", Usage: "With --publish, publish posts the mapping gives no publish_path at their type's permalink template"}),
 				Action: func(ctx context.Context, c *cli.Command) error { return applyWordPressImport(ctx, c, output) }},
@@ -190,10 +191,10 @@ func applyWordPressImport(ctx context.Context, c *cli.Command, output io.Writer)
 	opts.InlineImages = c.Bool("inline-images")
 	opts.ConvertLists = c.Bool("lists")
 	opts.SEOProvider = c.String("seo-provider")
-	if opts.Publish || c.String("host-id") != "" {
+	if c.String("host-id") != "" {
 		opts.HostID, err = uuid.Parse(c.String("host-id"))
 		if err != nil || opts.HostID == uuid.Nil {
-			return errors.New("publication requires a nonzero host-id UUID")
+			return errors.New("host-id must be a nonzero UUID")
 		}
 	}
 	wxr, acf, closeFiles, err := openWordPressInputs(c)
@@ -210,17 +211,34 @@ func applyWordPressImport(ctx context.Context, c *cli.Command, output io.Writer)
 		return err
 	}
 	defer store.Close()
-	// An import publishes only with a host; its routes must then fit that host's languages.
-	if opts.HostID != uuid.Nil {
+	if c.Bool("path-templates") && !opts.Publish {
+		return errors.New("--path-templates requires --publish")
+	}
+	if opts.Gardens, err = importer.LoadGardenTargets(ctx, store, opts.SiteID, c.Bool("path-templates")); err != nil {
+		return err
+	}
+	if gardenFlag := c.String("garden"); gardenFlag != "" {
+		target, err := importer.ResolveGardenRef(gardenFlag, opts.Gardens)
+		if err != nil {
+			return err
+		}
+		if opts.HostID != uuid.Nil && opts.HostID != target.GardenID {
+			return errors.New("--garden and --host-id refer to different gardens")
+		}
+		opts.GardenID = target.GardenID
+		if opts.HostID == uuid.Nil {
+			opts.HostID = target.GardenID
+		}
+		opts.Languages = target.Languages
+		opts.SuggestPath = target.SuggestPath
+	} else if opts.HostID != uuid.Nil {
+		// An import publishes only with a host; its routes must then fit that host's languages.
 		if opts.Languages, err = store.LanguageLayout(ctx, opts.SiteID, opts.HostID); err != nil {
 			return err
 		}
-	}
-	if c.Bool("path-templates") {
-		if !opts.Publish {
-			return errors.New("--path-templates requires --publish")
+		if c.Bool("path-templates") {
+			opts.SuggestPath = store.PathSuggester(ctx, opts.SiteID, opts.HostID)
 		}
-		opts.SuggestPath = store.PathSuggester(ctx, opts.SiteID, opts.HostID)
 	}
 	if dir := c.String("uploads-dir"); dir != "" {
 		privateDir := c.String("private-files-dir")
@@ -245,7 +263,7 @@ func applyWordPressImport(ctx context.Context, c *cli.Command, output io.Writer)
 				return storage.PrivateFileVersion{}, false, err
 			}
 			defer file.Close()
-			version, created, err := downloads.ImportWordPressAttachment(ctx, private, store, opts.SiteID, mapping.SourceKey, externalID, path.Base(relativePath), file)
+			version, created, err := downloads.ImportWordPressAttachmentToGarden(ctx, private, store, opts.SiteID, opts.GardenID, mapping.SourceKey, externalID, path.Base(relativePath), file)
 			return version, created, withoutLocalPath(err)
 		}
 	}

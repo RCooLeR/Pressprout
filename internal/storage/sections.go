@@ -30,11 +30,13 @@ func (s *Store) EnableReusableSections(ctx context.Context, site uuid.UUID) erro
 }
 
 type SectionChoice struct {
-	ContentID uuid.UUID `json:"content_id"`
-	Revision  int64     `json:"revision"`
-	Title     string    `json:"title"`
-	Locale    string    `json:"locale"`
-	Approved  bool      `json:"approved"`
+	ContentID  uuid.UUID `json:"content_id"`
+	Revision   int64     `json:"revision"`
+	Title      string    `json:"title"`
+	Locale     string    `json:"locale"`
+	GardenID   uuid.UUID `json:"garden_id,omitzero"`
+	AllGardens bool      `json:"all_gardens,omitempty"`
+	Approved   bool      `json:"approved"`
 	// Keep pagination by content ID even when the chooser offers two revisions.
 	LatestApproved *ApprovedSectionRevision `json:"latest_approved,omitempty"`
 }
@@ -46,6 +48,7 @@ type ApprovedSectionRevision struct {
 
 type sectionRead struct {
 	site           uuid.UUID
+	gardenID       uuid.UUID
 	locale         string
 	approveOnly    bool
 	includeRetired bool
@@ -59,9 +62,15 @@ func (s *Store) sectionBody(ctx context.Context, q rowQueryer, sel sectionRead, 
 	query := `SELECT a.body FROM content_items i JOIN article_revisions a
 		ON a.content_id=i.content_id AND a.type_id=i.type_id
 		WHERE i.site_id=? AND i.content_id=? AND i.type_id=? AND i.locale=? AND a.revision=?`
+	args := []any{s.id(sel.site), s.id(pin.SectionID), s.id(SectionTypeID(sel.site)), sel.locale, pin.Revision}
 	if !sel.includeRetired {
 		query += ` AND i.trashed=FALSE AND EXISTS (SELECT 1 FROM content_types t
 			WHERE t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active')`
+		if sel.gardenID != uuid.Nil {
+			query += ` AND (i.garden_id=? OR EXISTS (SELECT 1 FROM section_public_approvals sp
+				WHERE sp.site_id=i.site_id AND sp.content_id=i.content_id AND sp.revision=a.revision AND sp.all_gardens=TRUE))`
+			args = append(args, s.id(sel.gardenID))
+		}
 	}
 	if sel.approveOnly {
 		query += ` AND EXISTS (SELECT 1 FROM section_public_approvals p
@@ -69,8 +78,7 @@ func (s *Store) sectionBody(ctx context.Context, q rowQueryer, sel sectionRead, 
 	}
 	var raw []byte
 	started := time.Now()
-	err := q.QueryRowContext(ctx, s.bind(query), s.id(sel.site), s.id(pin.SectionID), s.id(SectionTypeID(sel.site)),
-		sel.locale, pin.Revision).Scan(&raw)
+	err := q.QueryRowContext(ctx, s.bind(query), args...).Scan(&raw)
 	diagnostics.SQL(ctx, "section_pinned_revision", query, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -91,7 +99,7 @@ func sectionPermission(scope *EditorialScope, site uuid.UUID, locale string) fun
 	}
 }
 
-func (s *Store) validateDraftSections(ctx context.Context, q rowQueryer, site, item, typeID uuid.UUID, locale string, revision int64, raw json.RawMessage, scope *EditorialScope) ([]content.SectionImageUse, error) {
+func (s *Store) validateDraftSections(ctx context.Context, q rowQueryer, site, gardenID, item, typeID uuid.UUID, locale string, revision int64, raw json.RawMessage, scope *EditorialScope) ([]content.SectionImageUse, error) {
 	if typeID == SectionTypeID(site) {
 		if err := content.ValidateSectionBody(raw); err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
@@ -120,7 +128,7 @@ func (s *Store) validateDraftSections(ctx context.Context, q rowQueryer, site, i
 	_, err = content.ExpandSectionsRetaining(raw, item, uuid.Nil, retained, func(use content.SectionImageUse) {
 		images = append(images, use)
 	}, func(pin content.SectionPin, keep bool) (json.RawMessage, error) {
-		sel := sectionRead{site: site, locale: locale, includeRetired: keep}
+		sel := sectionRead{site: site, gardenID: gardenID, locale: locale, includeRetired: keep}
 		if !keep {
 			sel.allow = sectionPermission(scope, site, locale)
 		}
@@ -206,11 +214,14 @@ func (s *Store) EditorialSections(ctx context.Context, scope EditorialScope, loc
 		return nil, ErrInvalid
 	}
 	result := make([]SectionChoice, 0, limit)
-	if !scope.effectiveReach().covers(locale) {
+	reach := scope.effectiveReach()
+	if !reach.covers(locale) {
 		return result, nil
 	}
-	query := `SELECT i.content_id,a.revision,a.title,i.locale,
-		approved.revision,approved.title
+	query := `SELECT i.content_id,a.revision,a.title,i.locale,i.garden_id,
+		approved.revision,approved.title,
+		COALESCE((SELECT p.all_gardens FROM section_public_approvals p
+			WHERE p.site_id=i.site_id AND p.content_id=i.content_id AND p.revision=approved.revision), FALSE)
 		FROM content_items i JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=i.draft_revision
 		LEFT JOIN article_revisions approved ON approved.content_id=i.content_id AND approved.type_id=i.type_id
 			AND approved.revision=(SELECT MAX(p.revision) FROM section_public_approvals p
@@ -218,6 +229,20 @@ func (s *Store) EditorialSections(ctx context.Context, scope EditorialScope, loc
 		JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
 		WHERE i.site_id=? AND i.type_id=? AND i.locale=? AND i.trashed=FALSE AND i.content_id>?`
 	args := []any{s.id(scope.SiteID), s.id(SectionTypeID(scope.SiteID)), locale, s.id(after)}
+	if scope.GardenID != uuid.Nil {
+		query += ` AND (i.garden_id=? OR EXISTS (SELECT 1 FROM section_public_approvals p
+			WHERE p.site_id=i.site_id AND p.content_id=i.content_id AND p.all_gardens=TRUE))`
+		args = append(args, s.id(scope.GardenID))
+	} else if allGardens, gardens := reach.gardenFilter(); !allGardens {
+		if len(gardens) == 0 {
+			return result, nil
+		}
+		query += ` AND (i.garden_id IN (` + placeholders(len(gardens)) + `) OR EXISTS (SELECT 1 FROM section_public_approvals p
+			WHERE p.site_id=i.site_id AND p.content_id=i.content_id AND p.all_gardens=TRUE))`
+		for _, gid := range gardens {
+			args = append(args, s.id(gid))
+		}
+	}
 	if scope.ContentID != uuid.Nil {
 		query += " AND i.content_id=?"
 		args = append(args, s.id(scope.ContentID))
@@ -232,7 +257,7 @@ func (s *Store) EditorialSections(ctx context.Context, scope EditorialScope, loc
 		var item SectionChoice
 		var revision sql.NullInt64
 		var title sql.NullString
-		if err := rows.Scan(&item.ContentID, &item.Revision, &item.Title, &item.Locale, &revision, &title); err != nil {
+		if err := rows.Scan(&item.ContentID, &item.Revision, &item.Title, &item.Locale, &item.GardenID, &revision, &title, &item.AllGardens); err != nil {
 			return nil, err
 		}
 		item.Approved = revision.Valid && revision.Int64 == item.Revision
@@ -280,8 +305,16 @@ func (s *Store) CopyReusableSection(ctx context.Context, scope EditorialScope, l
 }
 
 // ApproveReusableSection authorizes only the current saved revision to be
-// reused publicly. Approvals are immutable so prior public pages stay frozen.
+// reused publicly within its owning garden. Approvals are immutable so prior
+// public pages stay frozen.
 func (s *Store) ApproveReusableSection(ctx context.Context, change PublicationChange, revision int64) error {
+	return s.ApproveReusableSectionWithScope(ctx, change, revision, false)
+}
+
+// ApproveReusableSectionWithScope authorizes the current saved revision of a
+// reusable section and sets whether other gardens may pin that approved revision.
+// When the revision is already approved, it updates the sharing flag in place.
+func (s *Store) ApproveReusableSectionWithScope(ctx context.Context, change PublicationChange, revision int64, allGardens bool) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, err := s.lockSiteUserGrant(ctx, tx, change.SiteID, change.ActorID)
 		if err != nil {
@@ -291,7 +324,7 @@ func (s *Store) ApproveReusableSection(ctx context.Context, change PublicationCh
 		if err != nil {
 			return err
 		}
-		if target.typeID != SectionTypeID(change.SiteID) || !grant.Access().Item(CapPublish, Target{Locale: target.locale}) {
+		if target.typeID != SectionTypeID(change.SiteID) || !grant.Access().Item(CapPublish, Target{GardenID: target.gardenID, Locale: target.locale, TypeID: target.typeID, OwnerID: target.ownerID}) {
 			return ErrNotFound
 		}
 		if revision != target.draftRevision {
@@ -314,24 +347,44 @@ func (s *Store) ApproveReusableSection(ctx context.Context, change PublicationCh
 		if _, err := s.expandSections(ctx, tx, sectionRead{site: change.SiteID, locale: target.locale, approveOnly: true, includeRetired: true}, change.ContentID, body); err != nil {
 			return sectionEditorialError(err, "approve all exact nested section revisions first")
 		}
-		var approved bool
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS(SELECT 1 FROM section_public_approvals
-			WHERE site_id=? AND content_id=? AND revision=?)`), s.id(change.SiteID), s.id(change.ContentID), revision).Scan(&approved); err != nil {
+		var currentShared bool
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT all_gardens FROM section_public_approvals
+			WHERE site_id=? AND content_id=? AND revision=?`), s.id(change.SiteID), s.id(change.ContentID), revision).Scan(&currentShared)
+		if err == nil {
+			if currentShared == allGardens {
+				return nil
+			}
+			_, err = tx.ExecContext(ctx, s.bind(`UPDATE section_public_approvals SET all_gardens=?
+				WHERE site_id=? AND content_id=? AND revision=?`), allGardens, s.id(change.SiteID), s.id(change.ContentID), revision)
 			return err
 		}
-		if approved {
-			return nil
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO section_public_approvals
-			(site_id,content_id,revision,publisher_id,approved_at) VALUES (?,?,?,?,?)`),
-			s.id(change.SiteID), s.id(change.ContentID), revision, s.id(change.ActorID), s.now().UTC())
+			(site_id,content_id,revision,publisher_id,approved_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,?)`),
+			s.id(change.SiteID), s.id(change.ContentID), revision, s.id(change.ActorID), s.now().UTC(), s.id(target.gardenID), allGardens)
 		return err
 	})
 }
 
 func (s *Store) ReusableSectionApproved(ctx context.Context, site, item uuid.UUID, revision int64) (bool, error) {
-	var approved bool
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM section_public_approvals
-		WHERE site_id=? AND content_id=? AND revision=?)`), s.id(site), s.id(item), revision).Scan(&approved)
+	approved, _, _, err := s.ReusableSectionApprovalStatus(ctx, site, item, revision)
 	return approved, err
+}
+
+// ReusableSectionApprovalStatus returns whether revision is approved, whether it is
+// shared with all gardens, and its owning garden ID when approved.
+func (s *Store) ReusableSectionApprovalStatus(ctx context.Context, site, item uuid.UUID, revision int64) (bool, bool, uuid.UUID, error) {
+	var allGardens bool
+	var gardenID uuid.UUID
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT all_gardens,garden_id FROM section_public_approvals
+		WHERE site_id=? AND content_id=? AND revision=?`), s.id(site), s.id(item), revision).Scan(&allGardens, &gardenID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, false, uuid.Nil, nil
+	}
+	if err != nil {
+		return false, false, uuid.Nil, err
+	}
+	return true, allGardens, gardenID, nil
 }

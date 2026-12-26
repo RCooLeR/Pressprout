@@ -1101,6 +1101,30 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 		if hasGrants {
 			return fmt.Errorf("%w: garden is referenced by user access grants", ErrConflict)
 		}
+		var hasMedia bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM private_file_versions WHERE site_id=? AND garden_id=?)`),
+			s.id(siteID), s.id(gardenID)).Scan(&hasMedia); err != nil {
+			return err
+		}
+		if hasMedia {
+			return fmt.Errorf("%w: garden still contains media files", ErrConflict)
+		}
+		var hasForms bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM public_forms WHERE site_id=? AND garden_id=?)`),
+			s.id(siteID), s.id(gardenID)).Scan(&hasForms); err != nil {
+			return err
+		}
+		if hasForms {
+			return fmt.Errorf("%w: garden still contains forms", ErrConflict)
+		}
+		var hasSectionApprovals bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM section_public_approvals WHERE site_id=? AND garden_id=?)`),
+			s.id(siteID), s.id(gardenID)).Scan(&hasSectionApprovals); err != nil {
+			return err
+		}
+		if hasSectionApprovals {
+			return fmt.Errorf("%w: garden still contains approved reusable sections", ErrConflict)
+		}
 		// Clean up garden-scoped settings, menus, sections, option overrides, and empty structures (statistics are retained as history).
 		for _, stmt := range []string{
 			`DELETE FROM navigation_menus WHERE site_id=? AND garden_id=?`,

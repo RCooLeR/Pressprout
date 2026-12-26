@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 470
+const coreSchemaVersion = 480
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -466,6 +466,12 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "site_section_types", "garden_id", "binary(16)"
 	case 465:
 		table, column, expected = "site_option_editions", "garden_id", "binary(16)"
+	case 471:
+		table, column, expected = "private_file_versions", "garden_id", "binary(16)"
+	case 475:
+		table, column, expected = "public_forms", "garden_id", "binary(16)"
+	case 478:
+		table, column, expected = "section_public_approvals", "garden_id", "binary(16)"
 	default:
 		return false, nil
 	}
@@ -619,6 +625,9 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_no_subgarden_site_option_editions":         {"site_option_editions WRITE, site_option_pages READ", "site_option_editions WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden site option editions before downgrading"},
 	"-- require_no_extended_role_capabilities":             {"site_roles WRITE", "site_roles WHERE capabilities > 65535", "remove view, own_content, review or trash capabilities from custom roles before downgrading"},
 	"-- require_no_new_builtin_roles":                      {"site_user_grants WRITE", "site_user_grants WHERE role IN ('viewer', 'author', 'reviewer', 'garden_admin')", "remove viewer, author, reviewer or garden_admin grants before downgrading"},
+	"-- require_main_unshared_media":                       {"private_file_versions WRITE, gardens READ", "private_file_versions JOIN gardens ON gardens.site_id = private_file_versions.site_id AND gardens.garden_id = private_file_versions.garden_id WHERE private_file_versions.all_gardens OR gardens.main_slot IS NULL", "unshare media files and move non-main garden media files before downgrading"},
+	"-- require_main_unshared_forms":                       {"public_forms WRITE, gardens READ", "public_forms JOIN gardens ON gardens.site_id = public_forms.site_id AND gardens.garden_id = public_forms.garden_id WHERE public_forms.all_gardens OR gardens.main_slot IS NULL", "unshare forms and move non-main garden forms before downgrading"},
+	"-- require_main_unshared_sections":                    {"section_public_approvals WRITE, gardens READ", "section_public_approvals JOIN gardens ON gardens.site_id = section_public_approvals.site_id AND gardens.garden_id = section_public_approvals.garden_id WHERE section_public_approvals.all_gardens OR gardens.main_slot IS NULL", "unshare reusable sections and move non-main garden reusable sections before downgrading"},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can
