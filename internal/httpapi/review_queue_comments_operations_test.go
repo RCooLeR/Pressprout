@@ -45,7 +45,7 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"listEditorialReviews", "listEditorialReviewComments", "appendEditorialReviewComment"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: append(keyCapabilities(all), "publish"), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: append(storage.AgentScopeNames(), "article:full-read"), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -234,6 +234,13 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 	}
 	// Independent first-use keys record successful release for all three adapters.
 	allKey := issued
+	// Commenting needs content, or publish for a review the owner may decide. Both have to be the key's own.
+	for capability, status := range map[string]int{"content": 201, "publish": 201, "seo": 403} {
+		issued, err = s.CreatePersonalKey(ctx, authority, "Comment with "+capability, storage.PersonalKeyPolicy{Capabilities: []string{capability}, ExpiresAt: time.Now().Add(time.Hour)})
+		must(err)
+		key("GET", path(second), "", nil, 200)
+		key("POST", path(second), "", map[string]any{"request_id": uuid.New(), "body": "With " + capability}, status)
+	}
 	for _, op := range all {
 		fresh, err := s.CreatePersonalKey(ctx, authority, "One review operation", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)

@@ -173,7 +173,8 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	must(e)
 	selectionPath := "/api/v1/media/selections"
 	summaryPath := selectionPath + "/summaries?ids=" + private.String() + "," + shared.String() + "," + foreign.String()
-	selectionParity := func(path, op string, args any, count int) {
+	// The desk shows what the account may see, a key and an agent what they hold themselves.
+	selections := func(path, op string, args any, inDesk, delegated int) {
 		t.Helper()
 		native := desk("GET", path, session.Token, "", nil, 200)
 		machine := key("GET", path, "", nil, 200)
@@ -182,12 +183,16 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 		must(json.Unmarshal(native.Body.Bytes(), &a))
 		must(json.Unmarshal(machine.Body.Bytes(), &b))
 		must(json.Unmarshal(raw, &c))
-		if !reflect.DeepEqual(a, b) || !reflect.DeepEqual(a, c) || len(a["items"].([]any)) != count {
-			t.Fatal("selection parity/visibility", op)
+		if !reflect.DeepEqual(b, c) || inDesk == delegated && !reflect.DeepEqual(a, b) || len(a["items"].([]any)) != inDesk || len(b["items"].([]any)) != delegated {
+			t.Fatal("selection parity/visibility", op, len(a["items"].([]any)), len(b["items"].([]any)), len(c["items"].([]any)))
 		}
 		if head := key("HEAD", path, "", nil, 200); head.Body.Len() != 0 {
 			t.Fatal("selection HEAD body")
 		}
+	}
+	selectionParity := func(path, op string, args any, count int) {
+		t.Helper()
+		selections(path, op, args, count, count)
 	}
 	selectionParity(selectionPath, "listMediaSelections", map[string]any{}, 2)
 	selectionParity(summaryPath, "mediaSelectionSummaries", map[string]any{"version_ids": []string{private.String(), shared.String(), foreign.String()}}, 2)
@@ -238,6 +243,23 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	key("GET", "/api/v1/media/versions/"+shared.String()+"/texts", "", nil, 422)
 	call("getMediaTexts", map[string]any{"version_id": shared.String(), "locale": "??"}, true)
 	call("getMediaTexts", map[string]any{"version_id": shared.String(), "locale": "fr", "if_match": `"0"`}, true)
+	// A key without media sees only the files that are shared with editors, also when its owner,
+	// here the administrator, may see all of them.
+	whole := issued
+	issued, e = s.CreatePersonalKey(ctx, authority, "Content only", storage.PersonalKeyPolicy{Capabilities: []string{"content"}, ExpiresAt: time.Now().Add(time.Hour)})
+	must(e)
+	for path, count := range map[string]int{selectionPath: 1, summaryPath: 1, selectionPath + "/summaries?ids=" + private.String(): 0} {
+		var seen struct {
+			Items []storage.EditorialMediaVersion
+		}
+		must(json.Unmarshal(key("GET", path, "", nil, 200).Body.Bytes(), &seen))
+		if len(seen.Items) != count || count == 1 && seen.Items[0].VersionID != shared {
+			t.Fatalf("content-only key sees %d files at %s", len(seen.Items), path)
+		}
+	}
+	key("GET", path(shared, "fr"), "", nil, 200)
+	key("GET", path(private, "fr"), "", nil, 404)
+	issued = whole
 	alt, caption := strings.Repeat("<", storage.MaxMediaAltBytes), strings.Repeat("<", storage.MaxMediaCaptionBytes)
 	_, e = s.SetMediaTexts(ctx, site, shared, "en-US", 0, alt, caption)
 	must(e)
@@ -252,7 +274,8 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(raw, &maxTool))
 	operatorSession := session
-	// An editor who may also connect agents; the language limit keeps media out of an agent's reach.
+	// An editor who may also connect agents. The role brings media, but neither the key nor the
+	// agent below asks for it.
 	_, e = s.SetSiteRole(ctx, site, "custom:scoped-text-reader", "Scoped text reader", append(storage.BuiltInRoleCapabilities("editor"), "agents"), 0)
 	must(e)
 	reader, e := identity.CreateUser(ctx, site, "scoped-text-reader", password, access.Role("custom:scoped-text-reader"), "en", false)
@@ -286,8 +309,8 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(reply.Body.Bytes(), &exchanged))
 	compare(shared, "fr") // Requested global-default language is independent of the article's en scope.
-	selectionParity(selectionPath, "listMediaSelections", map[string]any{}, 1)
-	selectionParity(summaryPath, "mediaSelectionSummaries", map[string]any{"version_ids": []string{private.String(), shared.String(), foreign.String()}}, 1)
+	selections(selectionPath, "listMediaSelections", map[string]any{}, 2, 1)
+	selections(summaryPath, "mediaSelectionSummaries", map[string]any{"version_ids": []string{private.String(), shared.String(), foreign.String()}}, 2, 1)
 	secondShared := register(site, "Second shared paper")
 	must(s.SetMediaEditorial(ctx, site, secondShared, true))
 	batchPath := selectionPath + "/summaries?ids=" + shared.String() + "," + secondShared.String()
@@ -298,7 +321,7 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 		t.Fatal("sharing loss released selection")
 	}
 	must(s.SetMediaEditorial(ctx, site, shared, true))
-	desk("GET", path(private, "fr"), session.Token, "", nil, 404)
+	desk("GET", path(private, "fr"), session.Token, "", nil, 200)
 	key("GET", path(private, "fr"), "", nil, 404)
 	call("getMediaTexts", map[string]any{"version_id": private.String(), "locale": "fr"}, true)
 	key("GET", path(private, "??"), "", nil, 404) // Sharing visibility precedes locale validation for inaccessible versions.

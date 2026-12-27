@@ -41,7 +41,7 @@ func TestTaxonomyTermsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listTaxonomyTerms"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: append(keyCapabilities(all), "taxonomy"), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -196,15 +196,25 @@ func TestTaxonomyTermsHTTPMCPContract(t *testing.T) {
 	for _, args := range []any{map[string]any{"locale": "en", "admin_email": "x"}, map[string]any{"locale": nil}, map[string]any{"locale": "en", "limit": 0}} {
 		call("listTaxonomyTerms", args, true)
 	}
+	contentKey, err := s.CreatePersonalKey(ctx, authority, "content", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
+	must(err)
 	localeKey, err := s.CreatePersonalKey(ctx, authority, "locale", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	for query, want := range map[string]int{"locale=en": 200, "locale=uk": 403, "locale=en&counts=1": 403} {
-		r := httptest.NewRequest("GET", origin.String()+path+"?"+query, nil)
-		r.Header.Set("Authorization", "Bearer "+localeKey.Credential)
+	// Counts show the use of a term in every article, so they need taxonomy from the key itself.
+	for _, test := range []struct {
+		credential, query string
+		want              int
+	}{{localeKey.Credential, "locale=en", 200}, {localeKey.Credential, "locale=uk", 403}, {localeKey.Credential, "locale=en&counts=1", 403},
+		{contentKey.Credential, "locale=en", 200}, {contentKey.Credential, "locale=en&counts=1", 403}} {
+		r := httptest.NewRequest("GET", origin.String()+path+"?"+test.query, nil)
+		r.Header.Set("Authorization", "Bearer "+test.credential)
 		w := httptest.NewRecorder()
 		api.ServeHTTP(w, r)
-		if w.Code != want {
-			t.Fatalf("scoped query %s: got %d wanted %d", query, w.Code, want)
+		if w.Code != test.want {
+			t.Fatalf("scoped query %s: got %d wanted %d", test.query, w.Code, test.want)
+		}
+		if strings.Contains(test.query, "counts") && !strings.Contains(w.Body.String(), "needs the taxonomy capability") {
+			t.Fatalf("the refusal does not name the missing capability: %s", w.Body)
 		}
 	}
 	editorID, err := identity.CreateUser(ctx, site, "taxonomy-editor", password, access.Editor, "en", false)

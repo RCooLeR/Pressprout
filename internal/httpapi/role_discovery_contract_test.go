@@ -55,7 +55,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listGrantCapabilities", "listManagedUserRoles", "createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole", "listManagedUsers", "countManagedUsers", "getManagedUser", "listAccountActivity", "listManagedUserGrantHistory"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: append(keyCapabilities(all), "content", "seo"), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -202,6 +202,39 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	call("listManagedUsers", map[string]any{"admin_email": "x"}, true)
 	// Exercise the same role through the Desk, key and MCP before discovery paging.
 	desk("POST", "/api/v1/users/roles", session.Token, "", map[string]any{"id": "custom:wire", "label": "Wire", "capabilities": []string{"seo"}}, 201)
+	// Like an agent, a key manages only roles within its own capabilities, whatever its owner holds:
+	// it raises none, and it does not touch one that holds more.
+	usersOnly, err := s.CreatePersonalKey(ctx, authority, "Users only", storage.PersonalKeyPolicy{Capabilities: []string{"users"}, ExpiresAt: time.Now().Add(time.Hour)})
+	must(err)
+	withinItsCapabilities := func(wireTag, wireHolds string) {
+		t.Helper()
+		whole := issued
+		issued = usersOnly
+		defer func() { issued = whole }()
+		refused := func(w *httptest.ResponseRecorder, missing string) {
+			t.Helper()
+			if !strings.Contains(w.Body.String(), "Missing here: "+missing) {
+				t.Fatalf("the refusal does not name %s: %s", missing, w.Body)
+			}
+		}
+		key("GET", "/api/v1/users/roles", "", nil, 200)
+		key("POST", "/api/v1/users/roles", "", map[string]any{"id": "custom:within", "label": "Within", "capabilities": []string{"users"}}, 201)
+		for _, capability := range []string{"seo", "publish", "agents"} {
+			raised := map[string]any{"label": "Raised", "capabilities": []string{"users", capability}}
+			refused(key("PUT", "/api/v1/roles/custom:within", "\"1\"", raised, 403), capability)
+			raised["id"] = "custom:raised"
+			refused(key("POST", "/api/v1/users/roles", "", raised, 403), capability)
+		}
+		for _, capabilities := range [][]string{{wireHolds}, {"users"}, {}} {
+			refused(key("PUT", "/api/v1/roles/custom:wire", wireTag, map[string]any{"label": "Lowered", "capabilities": capabilities}, 403), wireHolds)
+		}
+		refused(key("DELETE", "/api/v1/roles/custom:wire", wireTag, nil, 403), wireHolds)
+		key("PUT", "/api/v1/roles/admin", "\"1\"", map[string]any{"label": "Administrator", "capabilities": []string{"users"}}, 422)
+		key("DELETE", "/api/v1/roles/admin", "\"1\"", nil, 422)
+		key("PUT", "/api/v1/roles/custom:within", "\"1\"", map[string]any{"label": "Within still", "capabilities": []string{"users"}}, 200)
+		key("DELETE", "/api/v1/roles/custom:within", "\"2\"", nil, 204)
+	}
+	withinItsCapabilities("\"1\"", "seo")
 	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Wire changed", "capabilities": []string{"content"}}, 200)
 	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Stale", "capabilities": []string{"seo"}}, 412)
 	holderPassword := uuid.NewString()
@@ -209,6 +242,8 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	holderSession, err := identity.SignIn(ctx, site, "role-holder", holderPassword)
 	must(err)
+	// The same when somebody holds the role.
+	withinItsCapabilities("\"2\"", "content")
 	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Omitted"}, 422)
 	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Null", "capabilities": nil}, 422)
 	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Label only", "capabilities": []string{"content"}}, 200)

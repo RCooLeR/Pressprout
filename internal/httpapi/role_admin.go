@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,7 +36,11 @@ func roleView(role storage.RoleDefinition) grantRoleResponse {
 func roleWriteFailure(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, storage.ErrRoleRestricted):
-		problem(w, http.StatusForbidden, "role-restricted", "You can only manage roles with capabilities you have.")
+		title := "You can only manage roles with capabilities you have."
+		if restricted, ok := errors.AsType[*storage.RoleRestrictedError](err); ok && len(restricted.Missing) > 0 {
+			title += " Missing here: " + strings.Join(restricted.Missing, ", ") + "."
+		}
+		problem(w, http.StatusForbidden, "role-restricted", title)
 	case errors.Is(err, storage.ErrRoleInUse):
 		problem(w, http.StatusConflict, "role-in-use", "Accounts still hold this role. Give them another role first.")
 	case errors.Is(err, storage.ErrNotFound):

@@ -15,7 +15,6 @@ import (
 type SchemaReadAccess struct {
 	Scope        EditorialScope
 	Empty        bool
-	Operator     bool
 	Release      OperationRelease
 	Target       uuid.UUID
 	Version      int64
@@ -102,7 +101,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 	if key.id != uuid.Nil {
 		reach = reach.Narrow(key.policy.locale)
 	}
-	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Reach: reach}, Operator: acc.Site(CapSettings), Empty: reach.Empty(), Target: target}
+	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Reach: reach}, Empty: reach.Empty(), Target: target}
 	result.Release = OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	if target != uuid.Nil {
 		if err = s.lockActiveDraftType(ctx, tx, a.SiteID, target); err != nil {
