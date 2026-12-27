@@ -4,14 +4,21 @@
   margin-inline-start: 0.5rem;
 }
 
-.ps-garden-switcher {
+.ps-admin select.ps-garden-switcher {
+  width: auto;
   font-size: 0.875rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--rc-radius-sm, 0.25rem);
-  border: 1px solid var(--rc-border, #d0d7de);
-  background: var(--rc-surface, #ffffff);
-  color: inherit;
+  margin-top: 0;
+  padding: 0.25rem 2rem 0.25rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--ps-control);
+  background-color: var(--ps-paper);
+  color: var(--ps-ink);
   max-width: 14rem;
+
+  option {
+    background-color: var(--ps-paper);
+    color: var(--ps-ink);
+  }
 }
 
 .ps-gardens-style-options {
@@ -49,7 +56,7 @@
 .ps-gardens-edit-form {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--rc-border, #d0d7de);
+  border-top: 1px solid var(--ps-border);
 }
 
 .ps-gardens-types {
