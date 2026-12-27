@@ -412,15 +412,8 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	metadata := content.ReadSEO(body)
 	if in.Visibility == "public" {
 		if id := metadata.CanonicalContentID; id != uuid.Nil {
-			if id == in.ContentID {
-				return ErrInvalid
-			}
-			target, err := s.canonicalTarget(ctx, tx, in.SiteID, in.HostID, id)
-			if err != nil {
+			if _, err := s.validateCanonicalTarget(ctx, tx, in.SiteID, in.HostID, in.ContentID, id); err != nil {
 				return err
-			}
-			if target == "" {
-				return ErrInvalid
 			}
 		}
 		item.Excerpt = content.ReadExcerpt(body)

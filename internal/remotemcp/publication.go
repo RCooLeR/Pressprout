@@ -117,6 +117,9 @@ func (s *Server) runPublication(ctx context.Context, authority storage.Operation
 		case errors.Is(err, storage.ErrReservedPath):
 			return toolFailure(storage.ReservedPathMessage), nil
 		case errors.Is(err, storage.ErrInvalid):
+			if fv, ok := errors.AsType[*storage.FieldValidationError](err); ok {
+				return inputProblem(fv.FieldKey, fv.Reason).result(), nil
+			}
 			return toolFailure(`{"code":"invalid"}`), nil
 		case errors.Is(err, storage.ErrForbidden):
 			return toolFailure(`{"code":"forbidden"}`), nil

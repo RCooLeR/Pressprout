@@ -689,19 +689,43 @@ func (h *publicHandler) canonicalOverride(ctx context.Context, target uuid.UUID)
 	if target == uuid.Nil {
 		return "", nil
 	}
-	reader, ok := h.lookup.(interface {
+	var targetHost uuid.UUID
+	var path string
+	var err error
+	if siteReader, ok := h.lookup.(interface {
+		PublicCanonicalTargetInSite(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (storage.CanonicalTarget, error)
+	}); ok {
+		resolved, rErr := siteReader.PublicCanonicalTargetInSite(ctx, h.siteID, h.hostID, target)
+		targetHost, path, err = resolved.HostID, resolved.Path, rErr
+	} else if reader, ok := h.lookup.(interface {
 		PublicCanonicalTarget(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (string, error)
-	})
-	if !ok {
+	}); ok {
+		targetHost = h.hostID
+		path, err = reader.PublicCanonicalTarget(ctx, h.siteID, h.hostID, target)
+	} else {
 		return "", nil
 	}
-	path, err := reader.PublicCanonicalTarget(ctx, h.siteID, h.hostID, target)
 	if err != nil || path == "" {
 		return "", err
 	}
-	policy, err := h.addressPolicy(ctx)
-	if err != nil {
-		return "", err
+	var policy address.Policy
+	if targetHost != uuid.Nil && targetHost != h.hostID {
+		if p, ok, pErr := readAddressPolicy(ctx, []any{h.lookup, h.collections}, h.siteID, targetHost); ok {
+			if pErr != nil {
+				return "", pErr
+			}
+			policy = p
+		} else {
+			policy, err = h.addressPolicy(ctx)
+			if err != nil {
+				return "", err
+			}
+		}
+	} else {
+		policy, err = h.addressPolicy(ctx)
+		if err != nil {
+			return "", err
+		}
 	}
 	if link, ok := policy.PublicURL(h.origin, path); ok {
 		return link.String(), nil

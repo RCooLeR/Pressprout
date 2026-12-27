@@ -1201,6 +1201,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensMCPErgonomicsContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensSitemapContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensPublicURLContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestGardensCanonicalTargetContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestEditorSearchTargetsPreviewContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestMenusTranslationsAndPathsContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestCampaignsRetiredFieldsOpsContract -Required

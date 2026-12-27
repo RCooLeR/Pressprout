@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -41,9 +42,28 @@ const activePublicationJoins = `
 const canonicalPublicationJoins = `
 	JOIN routes r ON ` + canonicalRouteMembership + activePublicationJoins
 
+// CanonicalTarget identifies an eligible canonical publication and the garden
+// host that owns its route so callers can build its public URL with the target
+// garden's address policy.
+type CanonicalTarget struct {
+	HostID uuid.UUID
+	Path   string
+}
+
 // PublicCanonicalTarget follows moves while the target is still indexable on this host.
 func (s *Store) PublicCanonicalTarget(ctx context.Context, site, host, id uuid.UUID) (string, error) {
 	return s.canonicalTarget(ctx, s.db, site, host, id)
+}
+
+// PublicCanonicalTargetInSite resolves an indexable canonical target on the
+// same host or in any open same-host garden of the site. Closed gardens and
+// separate-host gardens are not returned across hosts.
+func (s *Store) PublicCanonicalTargetInSite(ctx context.Context, site, sourceHost, id uuid.UUID) (CanonicalTarget, error) {
+	target, err := s.validateCanonicalTarget(ctx, s.db, site, sourceHost, uuid.Nil, id)
+	if errors.Is(err, ErrInvalid) {
+		return CanonicalTarget{}, nil
+	}
+	return target, err
 }
 
 func (s *Store) canonicalTarget(ctx context.Context, q rowQueryer, site, host, id uuid.UUID) (string, error) {
@@ -54,6 +74,82 @@ func (s *Store) canonicalTarget(ctx context.Context, q rowQueryer, site, host, i
 		return "", nil
 	}
 	return path, err
+}
+
+func (s *Store) gardenCanonicalState(ctx context.Context, q rowQueryer, site, gardenID uuid.UUID) (state string, effectiveOpen bool, found bool, err error) {
+	var parentID uuid.NullUUID
+	err = q.QueryRowContext(ctx, s.bind(`SELECT state, parent_garden_id FROM gardens WHERE site_id=? AND garden_id=?`),
+		s.id(site), s.id(gardenID)).Scan(&state, &parentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, false, nil
+	}
+	if err != nil {
+		return "", false, false, err
+	}
+	if state != GardenStateOpen {
+		return state, false, true, nil
+	}
+	if parentID.Valid && parentID.UUID != uuid.Nil {
+		var parentState string
+		err = q.QueryRowContext(ctx, s.bind(`SELECT state FROM gardens WHERE site_id=? AND garden_id=?`),
+			s.id(site), s.id(parentID.UUID)).Scan(&parentState)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return "", false, false, err
+		}
+		if parentState != GardenStateOpen {
+			return GardenStateClosed, false, true, nil
+		}
+	}
+	return state, true, true, nil
+}
+
+func (s *Store) validateCanonicalTarget(ctx context.Context, q rowQueryer, site, sourceHost, selfID, targetID uuid.UUID) (CanonicalTarget, error) {
+	if selfID != uuid.Nil && targetID == selfID {
+		return CanonicalTarget{}, fieldValidationError(uuid.Nil, uuid.Nil, "seo.canonical_content_id", uuid.Nil, "canonical target cannot reference this article itself")
+	}
+	const query = `SELECT p.host_id, p.canonical_path, p.visibility, p.noindex,
+		CASE WHEN EXISTS (SELECT 1 FROM site_seo_noindex_types nx
+			JOIN content_types nt ON nt.site_id=nx.site_id AND nt.api_key=nx.type_key
+			WHERE nx.site_id=p.site_id AND nt.type_id=p.type_id) THEN 1 ELSE 0 END
+		FROM published_items p` + canonicalPublicationJoins + `
+		WHERE p.site_id=? AND p.content_id=?`
+	var targetHost uuid.UUID
+	var path, visibility string
+	var noindex bool
+	var typeNoindex int
+	err := q.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(targetID)).Scan(&targetHost, &path, &visibility, &noindex, &typeNoindex)
+	if errors.Is(err, sql.ErrNoRows) {
+		return CanonicalTarget{}, fieldValidationError(uuid.Nil, uuid.Nil, "seo.canonical_content_id", uuid.Nil, "canonical target must be a published public page")
+	}
+	if err != nil {
+		return CanonicalTarget{}, err
+	}
+	if visibility != "public" {
+		return CanonicalTarget{}, fieldValidationError(uuid.Nil, uuid.Nil, "seo.canonical_content_id", uuid.Nil, "canonical target is private and cannot be used as a public canonical URL")
+	}
+	if noindex || typeNoindex != 0 {
+		return CanonicalTarget{}, fieldValidationError(uuid.Nil, uuid.Nil, "seo.canonical_content_id", uuid.Nil, "canonical target is marked noindex")
+	}
+	if targetHost != sourceHost {
+		targetState, targetOpen, targetFound, err := s.gardenCanonicalState(ctx, q, site, targetHost)
+		if err != nil {
+			return CanonicalTarget{}, err
+		}
+		if !targetFound || targetState == GardenStateSeparate {
+			return CanonicalTarget{}, fieldValidationError(uuid.Nil, uuid.Nil, "seo.canonical_content_id", uuid.Nil, "canonical target is hosted on a separate origin")
+		}
+		if !targetOpen {
+			return CanonicalTarget{}, fieldValidationError(uuid.Nil, uuid.Nil, "seo.canonical_content_id", uuid.Nil, "canonical target is in a closed garden")
+		}
+		sourceState, _, sourceFound, err := s.gardenCanonicalState(ctx, q, site, sourceHost)
+		if err != nil {
+			return CanonicalTarget{}, err
+		}
+		if sourceFound && sourceState == GardenStateSeparate {
+			return CanonicalTarget{}, fieldValidationError(uuid.Nil, uuid.Nil, "seo.canonical_content_id", uuid.Nil, "canonical target must belong to the same host")
+		}
+	}
+	return CanonicalTarget{HostID: targetHost, Path: path}, nil
 }
 
 const groupPublicationLocales = `SELECT p.locale,p.canonical_path FROM content_items i
