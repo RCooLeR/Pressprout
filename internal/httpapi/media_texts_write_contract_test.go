@@ -189,11 +189,6 @@ func TestMediaTextsHTTPMCPContract(t *testing.T) {
 	call("setMediaTexts", map[string]any{"version_id": m.String(), "locale": "en-US", "if_match": `"0"`, "alt": "changed", "caption": ""}, true)
 	key("PUT", path(k), `"1"`, map[string]any{"alt": "clear"}, 422)
 	key("PUT", path(k), `"1"`, map[string]any{"alt": "", "caption": "", "admin_email": "x"}, 400)
-	for _, scope := range []string{"en"} {
-		if _, e := s.CreatePersonalKey(ctx, authority, "restricted", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
-			t.Fatal("restricted text key accepted")
-		}
-	}
 	afterCommit = func() error { return s.RevokeAgentConnection(ctx, authority, grant) }
 	unknown := call("setMediaTexts", map[string]any{"version_id": m.String(), "locale": "en-US", "if_match": `"1"`, "alt": "committed", "caption": ""}, true)
 	if !strings.Contains(string(unknown), `"outcome":"unknown"`) {

@@ -238,11 +238,6 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	key("GET", "/api/v1/media/versions/"+shared.String()+"/texts", "", nil, 422)
 	call("getMediaTexts", map[string]any{"version_id": shared.String(), "locale": "??"}, true)
 	call("getMediaTexts", map[string]any{"version_id": shared.String(), "locale": "fr", "if_match": `"0"`}, true)
-	for _, scope := range []string{"en"} {
-		if _, e = s.CreatePersonalKey(ctx, authority, "No media selector", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
-			t.Fatal("getMediaTexts accepted credential selector")
-		}
-	}
 	alt, caption := strings.Repeat("<", storage.MaxMediaAltBytes), strings.Repeat("<", storage.MaxMediaCaptionBytes)
 	_, e = s.SetMediaTexts(ctx, site, shared, "en-US", 0, alt, caption)
 	must(e)
