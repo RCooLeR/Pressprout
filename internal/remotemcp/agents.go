@@ -277,6 +277,22 @@ func approvalContent(op string, raw []byte) (uuid.UUID, error) {
 	return uuid.Nil, storage.ErrInvalid
 }
 
+// publicationProblem names the field and the reason of a refused publication.
+// It is nil for an error that has no field.
+func publicationProblem(err error) *toolProblem {
+	var field, reason string
+	if value, ok := errors.AsType[*storage.FieldValidationError](err); ok && value.FieldKey != "" {
+		field, reason = value.FieldKey, value.Reason
+	} else if path, ok := errors.AsType[*storage.PathError](err); ok {
+		field, reason = "path", path.Reason
+	} else if errors.Is(err, storage.ErrReservedPath) {
+		field, reason = "path", storage.ReservedPathMessage
+	} else {
+		return nil
+	}
+	return inputProblem(field, field+": "+reason)
+}
+
 // requestApproval turns an agent's publication, scheduling or trashing call
 // into a request in the desk approval inbox (D4).
 func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw []byte) (*mcp.CallToolResult, error) {
@@ -291,11 +307,25 @@ func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw [
 		return toolFailure("Invalid arguments."), nil
 	}
 	request, err := s.Store.CreateAgentRequest(ctx, c.OAuth, op, content, raw)
+	if problem := publicationProblem(err); problem != nil {
+		return problem.result(), nil
+	}
+	if errors.Is(err, storage.ErrReviewRequired) {
+		return toolFailure("This article needs an approved editorial review before it can be published. Request publication after a person approved the review."), nil
+	}
 	if errors.Is(err, storage.ErrAgentDraftChanged) {
 		return toolFailure("The draft has changed. Reload and review the current draft before requesting approval for its revision."), nil
 	}
 	if errors.Is(err, storage.ErrAgentInboxFull) {
 		return toolFailure("Too many requests are waiting for approval. Ask a person to review the approval inbox."), nil
+	}
+	if errors.Is(err, storage.ErrConflict) {
+		return toolFailure("The article or its schedule changed. Read them again and repeat the request with the current etag and generation."), nil
+	}
+	if errors.Is(err, storage.ErrInvalid) {
+		if _, reason, ok := strings.Cut(err.Error(), storage.ErrInvalid.Error()+": "); ok {
+			return toolFailure(reason), nil
+		}
 	}
 	if err != nil {
 		return toolFailure("The approval request could not be created."), nil

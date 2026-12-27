@@ -118,6 +118,14 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 	}
 	var out AgentRequest
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		// The schedule is locked before the credential, as in lockScheduleOperation.
+		var prior PublicationSchedule
+		if operation == "schedule" {
+			var err error
+			if prior, err = s.scheduleBase(ctx, tx, a.SiteID, content); err != nil {
+				return err
+			}
+		}
 		acc, deadline, g, err := s.lockAgentConnection(ctx, tx, a)
 		if err != nil {
 			return remoteMCPEditorialError(err)
@@ -142,6 +150,9 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			// publish or schedule exactly that revision.
 			if revision, ok := requestedRevision(operation, arguments); ok && revision != status.DraftRevision {
 				return ErrAgentDraftChanged
+			}
+			if err := s.tryAgentRequest(ctx, tx, a.SiteID, g.actor, acc, status, prior, operation, arguments); err != nil {
+				return err
 			}
 			locale = status.Locale
 		}
@@ -183,6 +194,52 @@ func requestedRevision(operation string, arguments json.RawMessage) (int64, bool
 		return 0, operation == "publish"
 	}
 	return *in.Revision, true
+}
+
+// tryAgentRequest runs a requested publication or schedule and takes it back,
+// so that an agent learns at once what cannot work. It runs the code of the
+// real operation instead of a copy of its rules. Approval runs it again.
+func (s *Store) tryAgentRequest(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, acc Access, status ContentStatus, prior PublicationSchedule, operation string, arguments json.RawMessage) error {
+	if operation != "publish" && operation != "schedule" {
+		return nil
+	}
+	var in struct {
+		IfMatch string `json:"if_match"`
+		ScheduleInput
+	}
+	if json.Unmarshal(arguments, &in) != nil {
+		return ErrInvalid
+	}
+	if in.IfMatch != fmt.Sprintf(`"%d"`, status.Version) {
+		return ErrConflict
+	}
+	in.PublicationChange = PublicationChange{SiteID: site, ContentID: status.ContentID, ActorID: actor, ExpectedVersion: status.Version}
+	in.HostID = status.GardenID
+	if _, err := tx.ExecContext(ctx, "SAVEPOINT agent_request"); err != nil {
+		return err
+	}
+	if operation == "schedule" {
+		if err := s.normalizeSchedule(&in.ScheduleInput); err != nil {
+			return err
+		}
+		if _, err := s.schedulePublication(ctx, tx, in.ScheduleInput, prior, acc); err != nil {
+			return err
+		}
+	} else {
+		path, err := normalizedPublishPath(in.PublishInput)
+		if err != nil {
+			return err
+		}
+		t, err := s.lockPublication(ctx, tx, in.PublicationChange)
+		if err != nil {
+			return err
+		}
+		if err := s.publishLocked(ctx, tx, in.PublishInput, path, t, &PublishedItem{}, nil); err != nil {
+			return err
+		}
+	}
+	_, err := tx.ExecContext(ctx, "ROLLBACK TO SAVEPOINT agent_request")
+	return err
 }
 
 // expireConnectionRequests ends the waiting requests of connections being

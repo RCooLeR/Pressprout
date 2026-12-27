@@ -202,6 +202,8 @@ Follow these guardrails:
   rejected, failed, expired). Requests expire after 7 days; a connection may
   hold 50 waiting requests. An administrator can instead allow a connection to
   publish without approval.
+- A `publish` or `schedule` request that cannot work is refused at once with the
+  field and the reason and does not reach the inbox. Correct it, then ask again.
 - Respect locale path fencing: default locale lives at `/...`; secondary locales
   must live under `/<locale>/...` (e.g., `/uk/...`).
 - After publishing structural changes (menus, layouts, homepages, bulk docs),

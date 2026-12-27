@@ -164,8 +164,11 @@ The request becomes `approved` only after successful execution has been recorded
 user who holds the operation's capability approves or rejects it. Approval runs the operation with the
 approver's own desk authority and the request's exact arguments, so review approval of the exact revision,
 version checks and every other native rule apply; if the target changed since the request, the approval fails
-and the agent asks again. An agent may ask to publish or schedule only the current draft revision, and
-revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
+and the agent asks again. An agent may ask to publish or schedule only the current draft revision. A request to
+publish or schedule is tried and taken back before it is queued: what cannot work now is refused at once with the
+field and the reason, for example a taken path, an empty required field or a canonical target that is offline. A
+schedule is tried by the rules of a schedule, so its path and canonical target may still become free before it is
+due. Revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
 `users` and `publish` capabilities site-wide may let one connection run these operations directly
 (**Allow publishing without approval** on Connected agents); the user still needs the relevant capability and
 scope. There is no MCP tool for theme activation, so none reaches the inbox.
