@@ -42,7 +42,7 @@ func TestPromptsNameListedTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	tools := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{PageSize: 250})
-	srv.registerAgentTools(tools, caller{}, operations, true, modules)
+	srv.registerAgentTools(tools, caller{}, operations, true, grant, modules)
 	srv.registerEditorialExtraTools(tools, caller{}, grant, modules)
 	srv.registerRedirectAnd404Tools(tools, caller{}, grant, modules)
 	srv.registerSchemaAndDesignTools(tools, caller{}, grant, true)

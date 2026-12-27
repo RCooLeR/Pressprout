@@ -183,7 +183,7 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
 - **Editorial & Media workflows:** `get_article`, `save_article`, `create_preview_link`, `upload_media` (up to
   2 MiB decoded), `upload_media_chunk` (up to 128 MiB in ordered parts), `read_media_file`
   (original bytes by version), `import_media_from_url` (up to 128 MiB public http(s) that arrive within 20 seconds, private IPs/redirects refused),
-  `create_image_generation` / `get_image_generation` / `cancel_image_generation`, `set_media_editorial`,
+  `create_image_generation` / `get_image_generation` / `cancel_image_generation` (only with media for the whole site), `set_media_editorial`,
   `set_featured_rendition`, `set_inline_rendition`, `set_public_video`, `get_video_companions`, `set_video_companions`
   ([public video](storage.md#public-video)), `list_media_version_usage`, `list_expiring_media_rights`,
   `get_writing_guide`, `set_writing_guide`, `list_quality_queue`, `list_article_quality_findings`,

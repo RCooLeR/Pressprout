@@ -56,7 +56,7 @@ a client may call the site's remote MCP endpoint `/mcp` with `Authorization: Bea
 MCP is configured. Over MCP a key gets only reads and draft-only writes: creating and saving drafts,
 creating translations, restoring a revision as a draft, draft SEO and private focus, review requests
 and comments, drafts from form submissions, private media uploads and imports when the key holds media,
-and image generation when it holds media without a language. It never publishes, unpublishes, schedules, trashes, changes settings,
+and image generation when it holds media for the whole site, without a garden or language limit. It never publishes, unpublishes, schedules, trashes, changes settings,
 menus, taxonomy, discussion or roles, and it cannot ask for publication approval. The key must live at
 most 30 days in total (from creation to expiry); a longer key keeps working over HTTP but is refused
 over MCP. The owner's current grant and the key's capabilities and language still apply on every

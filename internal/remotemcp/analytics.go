@@ -569,7 +569,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 	}
 	s.registerGardenTools(catalog, remote, grant)
 	if profile.includesEditorial() {
-		s.registerAgentTools(catalog, remote, operations, mediaAllowed, modules)
+		s.registerAgentTools(catalog, remote, operations, mediaAllowed, grant, modules)
 		s.registerMediaWorkflowTools(catalog, remote, grant)
 		s.registerEditorialExtraTools(catalog, remote, grant, modules)
 		if modules.On(builtinmodules.Discussion) && grant.Access.Site(storage.CapDiscussion) && grant.CanMutatePublic() {

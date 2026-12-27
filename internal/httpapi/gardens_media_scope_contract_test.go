@@ -21,6 +21,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/imagegen"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -567,7 +568,8 @@ func TestOneLanguageAgentMediaContract(t *testing.T) {
 
 	mods := builtinmodules.Defaults().
 		With(builtinmodules.APIKeys, true).
-		With(builtinmodules.Agents, true)
+		With(builtinmodules.Agents, true).
+		With(builtinmodules.ImageGeneration, true)
 	installed, err := store.InstallSite(ctx, "bug42-owner", "fixture-verifier", mods)
 	must(err)
 	site := installed.SiteID
@@ -665,6 +667,7 @@ func TestOneLanguageAgentMediaContract(t *testing.T) {
 	remote, err := remotemcp.New(store, site, protocol, mcpCfg.Generation, "https://desk.example", mainHost)
 	must(err)
 	remote.PrivateFilesDir = privDir
+	remote.ImageGeneration = &imagegen.Service{} // only its presence matters for the list of tools
 	epoch, err := store.RuntimeEpoch(ctx)
 	must(err)
 	adminAuth := storage.EditorialAuthority{
@@ -731,26 +734,71 @@ func TestOneLanguageAgentMediaContract(t *testing.T) {
 		"jsonrpc": "2.0", "id": 1, "method": "initialize",
 		"params": map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "ko-agent", "version": "1"}},
 	})
-	var listOut struct {
-		Result struct {
-			Tools []struct {
-				Name string `json:"name"`
-			} `json:"tools"`
-		} `json:"result"`
+	listTools := func(bearer string) []string {
+		t.Helper()
+		var out struct {
+			Result struct {
+				Tools []struct {
+					Name string `json:"name"`
+				} `json:"tools"`
+			} `json:"result"`
+		}
+		must(json.Unmarshal(mcpReq(bearer, map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": map[string]any{}}), &out))
+		var names []string
+		for _, tool := range out.Result.Tools {
+			names = append(names, tool.Name)
+		}
+		return names
 	}
-	must(json.Unmarshal(mcpReq(koBearer, map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": map[string]any{}}), &listOut))
-	var toolNames []string
-	for _, tool := range listOut.Result.Tools {
-		toolNames = append(toolNames, tool.Name)
-	}
+	toolNames := listTools(koBearer)
 	for _, want := range []string{"upload_media", "upload_media_chunk", "import_media_from_url", "read_media_file", "set_media_editorial", "listMedia", "setMediaTexts", "setImageDescription"} {
 		if !slices.Contains(toolNames, want) {
 			t.Fatalf("KO agent missing tool %q in %v", want, toolNames)
 		}
 	}
-	for _, forbidden := range []string{"saveMediaRights", "set_featured_rendition", "set_inline_rendition", "set_public_video"} {
+	for _, forbidden := range []string{"saveMediaRights", "set_featured_rendition", "set_inline_rendition", "set_public_video",
+		"create_image_generation", "get_image_generation", "cancel_image_generation"} {
 		if slices.Contains(toolNames, forbidden) {
 			t.Fatalf("KO agent unexpectedly offered %q", forbidden)
+		}
+	}
+	// An account limited to a garden may not start picture jobs either, whatever its languages;
+	// one that holds media for the whole site is still offered them.
+	gardenAuth := func(name string, grant storage.Grant) storage.EditorialAuthority {
+		t.Helper()
+		password := "pass-" + name + "-12345"
+		var user struct {
+			UserID uuid.UUID `json:"user_id"`
+		}
+		must(json.Unmarshal(desk(http.MethodPost, "/api/v1/users", adminSess.Token, "", map[string]any{
+			"username": name, "password": password, "grants": []storage.Grant{grant},
+		}, 201).Body.Bytes(), &user))
+		session, err := identity.SignIn(ctx, site, name, password)
+		must(err)
+		digest, err := sessionDigest(session.Token)
+		must(err)
+		return storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: user.UserID, SessionDigest: digest, ExpectedEpoch: epoch}
+	}
+	for _, account := range []struct {
+		name    string
+		grant   storage.Grant
+		offered bool
+	}{
+		{"patents-every-language", storage.Grant{Role: "custom:ko-agent-editor", Gardens: []uuid.UUID{patents.GardenID}, AllLocales: true, AllTypes: true}, false},
+		{"whole-site-media", storage.Grant{Role: "custom:ko-agent-editor", AllGardens: true, AllLocales: true, AllTypes: true}, true},
+	} {
+		key, err := store.CreatePersonalKey(ctx, gardenAuth(account.name, account.grant), account.name, storage.PersonalKeyPolicy{
+			Capabilities: []string{"content", "media"}, ExpiresAt: time.Now().Add(24 * time.Hour),
+		})
+		must(err)
+		names := listTools(key.Credential)
+		if !slices.Contains(names, "upload_media") {
+			t.Fatalf("%s is not offered upload_media: %v", account.name, names)
+		}
+		for _, tool := range []string{"create_image_generation", "get_image_generation", "cancel_image_generation"} {
+			if slices.Contains(names, tool) != account.offered {
+				t.Fatalf("%s offered %s: %v, want %v", account.name, tool, !account.offered, account.offered)
+			}
 		}
 	}
 

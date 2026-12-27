@@ -391,7 +391,7 @@ const maxUploadBytes = 2 << 20
 
 // registerAgentTools adds the tools that work on any article and the media
 // tools. Each one checks the caller's capabilities at call time.
-func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations machineops.Set, mediaAllowed bool, modules builtinmodules.Set) {
+func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations machineops.Set, mediaAllowed bool, grant callerGrant, modules builtinmodules.Set) {
 	service := s.editorialService()
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
@@ -508,7 +508,8 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			return s.storeMediaInGarden(ctx, c, in.GardenID, in.Garden, name, response.Body)
 		})
 	}
-	if mediaAllowed && s.ImageGeneration != nil && modules.On(builtinmodules.ImageGeneration) {
+	// Storage accepts an image job only from an account that holds media for the whole site.
+	if mediaAllowed && grant.Access.Place(storage.CapMedia, storage.WholeSite) && s.ImageGeneration != nil && modules.On(builtinmodules.ImageGeneration) {
 		createSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"brief"}, "properties": map[string]any{
 			"brief": map[string]any{"type": "string", "maxLength": 4000}, "request_id": map[string]any{"type": "string", "format": "uuid", "description": "Reuse to retry safely."}}}
 		server.AddTool(&mcp.Tool{Name: "create_image_generation", Description: "Start an image-generation job from a brief. The image lands in the media library as a private file; poll get_image_generation for its version_id. Daily site limits apply.", InputSchema: createSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
