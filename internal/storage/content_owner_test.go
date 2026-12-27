@@ -83,4 +83,54 @@ func TestTransferOwnerContract(t *testing.T) {
 	if retained.ID != scheduled.ID || retained.State != "pending" || retained.Generation != scheduled.Generation || !retained.DueAt.Equal(scheduled.DueAt) {
 		t.Fatalf("schedule changed after transfer: %+v", retained)
 	}
+
+	// Bug 33: an Author (own_content) whose grant covers the item's garden, language,
+	// and type can become its owner; foreign garden, language, or type is refused.
+	otherKind := uuid.New()
+	check(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: otherKind, Namespace: "contract", Key: "memo", Label: "Memo"}), nil)
+	patents, err := store.CreateGarden(ctx, CreateGardenInput{
+		SiteID: site, ActorID: operator, Key: "patents", Name: "Patents", Address: "patents",
+		SegmentsBeforeLanguage: 1, AllTypes: true, DefaultLocale: "en", Locales: []string{"en", "uk"},
+	})
+	check(err, nil)
+	grantsGarden, err := store.CreateGarden(ctx, CreateGardenInput{
+		SiteID: site, ActorID: operator, Key: "grants", Name: "Grants", Address: "grants",
+		SegmentsBeforeLanguage: 1, AllTypes: true, DefaultLocale: "en", Locales: []string{"en"},
+	})
+	check(err, nil)
+	gardenDraft, err := store.CreateDraft(ctx, CreateDraftInput{
+		SiteID: site, GardenID: patents.GardenID, TypeID: kind, OwnerID: operator, EditorID: operator,
+		Locale: "en", Title: "Patents Story", Body: []byte("[]"),
+	})
+	check(err, nil)
+	authorUser := func(name string, g Grant) uuid.UUID {
+		t.Helper()
+		uid, err := store.CreateSiteUser(ctx, site, name, "fixture-verifier", UserGrant{Role: "author"}, false)
+		check(err, nil)
+		_, err = store.SetManagedSiteUserGrants(ctx, site, operator, uid, 1, []Grant{g})
+		check(err, nil)
+		return uid
+	}
+	authorInGarden := authorUser("author-patents", Grant{
+		Role: "author", Gardens: []uuid.UUID{patents.GardenID}, Locales: []string{"en"}, Types: []uuid.UUID{kind},
+	})
+	authorOtherGarden := authorUser("author-grants", Grant{
+		Role: "author", Gardens: []uuid.UUID{grantsGarden.GardenID}, Locales: []string{"en"}, AllTypes: true,
+	})
+	authorOtherLocale := authorUser("author-uk", Grant{
+		Role: "author", Gardens: []uuid.UUID{patents.GardenID}, Locales: []string{"uk"}, AllTypes: true,
+	})
+	authorOtherType := authorUser("author-memo", Grant{
+		Role: "author", Gardens: []uuid.UUID{patents.GardenID}, Locales: []string{"en"}, Types: []uuid.UUID{otherKind},
+	})
+	gChange := PublicationChange{SiteID: site, ContentID: gardenDraft.ContentID, ActorID: operator, ExpectedVersion: gardenDraft.Version}
+	check(store.TransferOwner(ctx, TransferOwnerInput{PublicationChange: gChange, OwnerID: authorOtherGarden}), ErrForbidden)
+	check(store.TransferOwner(ctx, TransferOwnerInput{PublicationChange: gChange, OwnerID: authorOtherLocale}), ErrForbidden)
+	check(store.TransferOwner(ctx, TransferOwnerInput{PublicationChange: gChange, OwnerID: authorOtherType}), ErrForbidden)
+	check(store.TransferOwner(ctx, TransferOwnerInput{PublicationChange: gChange, OwnerID: authorInGarden}), nil)
+	transferred, err := store.ContentStatus(ctx, site, gardenDraft.ContentID)
+	check(err, nil)
+	if transferred.OwnerID != authorInGarden {
+		t.Fatalf("transferred owner = %s, want %s", transferred.OwnerID, authorInGarden)
+	}
 }

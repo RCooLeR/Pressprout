@@ -33,7 +33,7 @@ func (s *Store) TransferOwner(ctx context.Context, in TransferOwnerInput) error 
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Item(CapContent, item.target()) {
+		if !grant.Access().WithUser(in.OwnerID).Item(CapContent, TargetFor(item.gardenID, item.locale, item.typeID, in.OwnerID)) {
 			return ErrForbidden
 		}
 		previous, err := s.editorialReviewOwner(ctx, tx, in.SiteID, in.ContentID)
