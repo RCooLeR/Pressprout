@@ -50,6 +50,42 @@ func (a *API) editorialCampaigns(w http.ResponseWriter, r *http.Request, p acces
 	writeJSON(w, http.StatusOK, response)
 }
 
+func campaignFailure(w http.ResponseWriter, err error) {
+	var conflict *storage.CampaignPathConflict
+	if errors.As(err, &conflict) {
+		problem(w, http.StatusConflict, "campaign-path-conflict", conflict.Error())
+		return
+	}
+	var memberErr *storage.CampaignMemberError
+	if errors.As(err, &memberErr) {
+		details := map[string]any{"content_id": memberErr.ContentID}
+		if memberErr.Title != "" {
+			details["member_title"] = memberErr.Title
+		}
+		if memberErr.Reason != "" {
+			details["reason"] = memberErr.Reason
+		}
+		switch {
+		case errors.Is(err, storage.ErrScheduleForbidden) || errors.Is(err, storage.ErrForbidden):
+			problemWithDetails(w, http.StatusForbidden, "campaign-member-forbidden", memberErr.Error(), details)
+		case errors.Is(err, storage.ErrReservedPath):
+			problemWithDetails(w, http.StatusUnprocessableEntity, "reserved-path", memberErr.Error(), details)
+		case errors.Is(err, storage.ErrReviewRequired):
+			problemWithDetails(w, http.StatusConflict, "review_required", memberErr.Error(), details)
+		case errors.Is(err, storage.ErrConflict):
+			problemWithDetails(w, http.StatusConflict, "campaign-member-conflict", memberErr.Error(), details)
+		case errors.Is(err, storage.ErrInvalid):
+			problemWithDetails(w, http.StatusUnprocessableEntity, "invalid", memberErr.Error(), details)
+		case errors.Is(err, storage.ErrNotFound):
+			problemWithDetails(w, http.StatusNotFound, "not-found", memberErr.Error(), details)
+		default:
+			failure(w, err)
+		}
+		return
+	}
+	failure(w, err)
+}
+
 func (a *API) proposeEditorialCampaign(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !campaignAccess(w, p, access.Content) {
 		return
@@ -59,13 +95,8 @@ func (a *API) proposeEditorialCampaign(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	result, err := a.store.ProposeCampaign(r.Context(), p.SiteID, a.hostID, p.UserID, proposal)
-	var conflict *storage.CampaignPathConflict
-	if errors.As(err, &conflict) {
-		problem(w, http.StatusConflict, "campaign-path-conflict", conflict.Error())
-		return
-	}
 	if err != nil {
-		failure(w, err)
+		campaignFailure(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, result)
@@ -101,9 +132,9 @@ func (a *API) authorizeEditorialCampaign(w http.ResponseWriter, r *http.Request,
 	if r.ContentLength != 0 && !decode(w, r, &consent, 4096) {
 		return
 	}
-	result, err := a.store.AuthorizeCampaignReplacing(r.Context(), scope(p, access.Publish), a.hostID, p.UserID, id, consent.Replace)
+	result, err := a.store.AuthorizeCampaignReplacing(r.Context(), scope(p, access.ReadDraft), a.hostID, p.UserID, id, consent.Replace)
 	if err != nil {
-		failure(w, err)
+		campaignFailure(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -117,14 +148,9 @@ func (a *API) launchEditorialCampaign(w http.ResponseWriter, r *http.Request, p 
 	if !ok {
 		return
 	}
-	result, err := a.store.LaunchCampaignNow(r.Context(), scope(p, access.Publish), a.hostID, p.UserID, id)
-	var conflict *storage.CampaignPathConflict
-	if errors.As(err, &conflict) {
-		problem(w, http.StatusConflict, "campaign-path-conflict", conflict.Error())
-		return
-	}
+	result, err := a.store.LaunchCampaignNow(r.Context(), scope(p, access.ReadDraft), a.hostID, p.UserID, id)
 	if err != nil {
-		failure(w, err)
+		campaignFailure(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -138,9 +164,9 @@ func (a *API) withdrawEditorialCampaign(w http.ResponseWriter, r *http.Request, 
 	if !ok {
 		return
 	}
-	result, err := a.store.WithdrawCampaign(r.Context(), scope(p, access.Publish), a.hostID, p.UserID, id)
+	result, err := a.store.WithdrawCampaign(r.Context(), scope(p, access.ReadDraft), a.hostID, p.UserID, id)
 	if err != nil {
-		failure(w, err)
+		campaignFailure(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)

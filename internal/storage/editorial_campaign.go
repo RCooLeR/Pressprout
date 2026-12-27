@@ -73,13 +73,107 @@ func (e *CampaignPathConflict) Error() string {
 
 func (e *CampaignPathConflict) Unwrap() error { return ErrConflict }
 
+// CampaignMemberError identifies a specific readable campaign member that blocked
+// proposing, authorizing, launching, or withdrawing a campaign while unwrapping
+// to the underlying sentinel error.
+type CampaignMemberError struct {
+	ContentID uuid.UUID
+	Title     string
+	Reason    string
+	Err       error
+}
+
+func (e *CampaignMemberError) Error() string {
+	label := strings.TrimSpace(e.Title)
+	if label == "" {
+		label = e.ContentID.String()
+	}
+	if e.Reason != "" {
+		return fmt.Sprintf("“%s”: %s", label, e.Reason)
+	}
+	if e.Err != nil {
+		return fmt.Sprintf("“%s”: %s", label, e.Err.Error())
+	}
+	return fmt.Sprintf("“%s” cannot be included in this campaign.", label)
+}
+
+func (e *CampaignMemberError) Unwrap() error { return e.Err }
+
+func wrapCampaignMemberError(contentID uuid.UUID, title string, err error) error {
+	if err == nil {
+		return nil
+	}
+	var existing *CampaignMemberError
+	if errors.As(err, &existing) {
+		return err
+	}
+	var pathConflict *CampaignPathConflict
+	if errors.As(err, &pathConflict) {
+		return err
+	}
+	reason := ""
+	switch {
+	case errors.Is(err, ErrReservedPath):
+		reason = ReservedPathMessage
+	case errors.Is(err, ErrReviewRequired):
+		reason = "this revision needs an approved editorial review before publication"
+	case errors.Is(err, ErrScheduleForbidden):
+		reason = "this account cannot publish this page in its garden"
+	default:
+		if fv, ok := errors.AsType[*FieldValidationError](err); ok {
+			if fv.FieldKey != "" {
+				reason = "field " + fv.FieldKey + ": " + fv.Reason
+			} else {
+				reason = fv.Reason
+			}
+		} else if errors.Is(err, ErrConflict) {
+			reason = "publication path or article version conflicts with current state"
+		} else if errors.Is(err, ErrInvalid) {
+			reason = "invalid publication settings or required fields"
+		}
+	}
+	return &CampaignMemberError{ContentID: contentID, Title: title, Reason: reason, Err: err}
+}
+
+// campaignMemberHost resolves the publication host for a campaign member.
+// On sites with registered gardens each member publishes in its own garden;
+// bare unit fixtures that pass a synthetic host UUID not present in gardens
+// keep fallbackHost for main-garden items.
+func (s *Store) campaignMemberHost(ctx context.Context, q rowQueryer, site, fallbackHost, memberGardenID uuid.UUID) (uuid.UUID, error) {
+	if memberGardenID == uuid.Nil {
+		return fallbackHost, nil
+	}
+	var mainSlot sql.NullInt64
+	err := q.QueryRowContext(ctx, s.bind(`SELECT main_slot FROM gardens WHERE site_id=? AND garden_id=?`),
+		s.id(site), s.id(memberGardenID)).Scan(&mainSlot)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fallbackHost, nil
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if mainSlot.Valid && mainSlot.Int64 == 1 && fallbackHost != uuid.Nil && fallbackHost != memberGardenID {
+		var exists int
+		err := q.QueryRowContext(ctx, s.bind(`SELECT 1 FROM gardens WHERE site_id=? AND garden_id=?`),
+			s.id(site), s.id(fallbackHost)).Scan(&exists)
+		if errors.Is(err, sql.ErrNoRows) {
+			return fallbackHost, nil
+		}
+		if err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return memberGardenID, nil
+}
+
 func checkCampaignPaths(members []CampaignMember) error {
 	for i, first := range members {
 		if first.Action == "withdraw" || first.Visibility != "public" {
 			continue
 		}
 		for _, second := range members[i+1:] {
-			if second.Action == "withdraw" || second.Visibility != "public" || first.Path != second.Path {
+			if second.Action == "withdraw" || second.Visibility != "public" ||
+				first.gardenID != second.gardenID || first.Path != second.Path {
 				continue
 			}
 			if (first.EndAt == nil || first.EndAt.After(second.DueAt)) && (second.EndAt == nil || second.EndAt.After(first.DueAt)) {
@@ -215,17 +309,36 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 		return member, ErrNotFound
 	}
 	if input.ExpectedVersion != version {
-		return member, ErrConflict
+		return member, &CampaignMemberError{
+			ContentID: action.ContentID, Title: member.Title,
+			Reason: "article changed before the campaign was proposed", Err: ErrConflict,
+		}
+	}
+	memberHost, err := s.campaignMemberHost(ctx, tx, site, host, gardenID)
+	if err != nil {
+		return CampaignMember{}, err
 	}
 	if input.Action != "withdraw" {
-		if err := s.checkReservedPath(ctx, tx, site, host, action.ContentID, input.Path); err != nil {
-			return CampaignMember{}, err
+		if err := s.checkReservedPath(ctx, tx, site, memberHost, action.ContentID, input.Path); err != nil {
+			return CampaignMember{}, wrapCampaignMemberError(action.ContentID, member.Title, err)
 		}
-		if err := s.checkLanguagePath(ctx, tx, site, host, action.ContentID, member.Locale, input.Path); err != nil {
-			return member, err
+		if err := s.checkGardenAddressClaimTx(ctx, tx, site, memberHost, input.Path); err != nil {
+			return CampaignMember{}, &CampaignMemberError{
+				ContentID: action.ContentID, Title: member.Title,
+				Reason: "path conflicts with a garden address", Err: err,
+			}
+		}
+		if err := s.checkLanguagePath(ctx, tx, site, memberHost, action.ContentID, member.Locale, input.Path); err != nil {
+			return member, &CampaignMemberError{
+				ContentID: action.ContentID, Title: member.Title,
+				Reason: fmt.Sprintf("path %s does not match language %s in this garden", input.Path, member.Locale), Err: err,
+			}
 		}
 		if strings.TrimSpace(member.Title) == "" {
-			return CampaignMember{}, fmt.Errorf("%w: title is required", ErrInvalid)
+			return CampaignMember{}, &CampaignMemberError{
+				ContentID: action.ContentID, Title: member.Title,
+				Reason: "title is required before publishing", Err: ErrInvalid,
+			}
 		}
 		activeFields, err := s.retainedSchema(ctx, tx, typeID, activeSchemaVersion)
 		if err != nil {
@@ -244,7 +357,7 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 				return CampaignMember{}, err
 			}
 			if err = validatePublicationValues(fields, values); err != nil {
-				return CampaignMember{}, err
+				return CampaignMember{}, wrapCampaignMemberError(action.ContentID, member.Title, err)
 			}
 		}
 	}
@@ -309,7 +422,10 @@ func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialS
 		}
 		for _, member := range result.Members {
 			if !grant.Access().Item(CapPublish, TargetFor(member.gardenID, member.Locale, member.typeID, member.ownerID)) {
-				return ErrScheduleForbidden
+				return &CampaignMemberError{
+					ContentID: member.ContentID, Title: member.Title,
+					Reason: "this account cannot publish this page in its garden", Err: ErrScheduleForbidden,
+				}
 			}
 		}
 		if result.AuthorizedAt != nil {
@@ -321,15 +437,22 @@ func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialS
 		}
 		for i, member := range result.Members {
 			if prior[i].State == "pending" && replace[member.ContentID] != prior[i].Generation {
-				return ErrConflict
+				return &CampaignMemberError{
+					ContentID: member.ContentID, Title: member.Title,
+					Reason: "existing pending schedule must be confirmed before replacement", Err: ErrConflict,
+				}
 			}
-			in := member.schedule(scope.SiteID, host, actor)
-			if err := s.normalizeSchedule(&in); err != nil {
+			memberHost, err := s.campaignMemberHost(ctx, tx, scope.SiteID, host, member.gardenID)
+			if err != nil {
 				return err
+			}
+			in := member.schedule(scope.SiteID, memberHost, actor)
+			if err := s.normalizeSchedule(&in); err != nil {
+				return wrapCampaignMemberError(member.ContentID, member.Title, err)
 			}
 			pending, err := s.schedulePublication(ctx, tx, in, prior[i], grant.Access())
 			if err != nil {
-				return err
+				return wrapCampaignMemberError(member.ContentID, member.Title, err)
 			}
 			result.Receipt = append(result.Receipt, CampaignSchedule{ContentID: member.ContentID, ScheduleID: pending.ID, Generation: pending.Generation})
 		}
@@ -375,7 +498,10 @@ func (s *Store) LaunchCampaignNow(ctx context.Context, scope EditorialScope, hos
 		}
 		for _, member := range result.Members {
 			if !grant.Access().Item(CapPublish, TargetFor(member.gardenID, member.Locale, member.typeID, member.ownerID)) {
-				return ErrScheduleForbidden
+				return &CampaignMemberError{
+					ContentID: member.ContentID, Title: member.Title,
+					Reason: "this account cannot publish this page in its garden", Err: ErrScheduleForbidden,
+				}
 			}
 		}
 		if result.AuthorizedAt != nil {
@@ -399,7 +525,7 @@ func (s *Store) LaunchCampaignNow(ctx context.Context, scope EditorialScope, hos
 				ExpectedVersion: member.ExpectedVersion,
 			})
 			if err != nil {
-				return err
+				return wrapCampaignMemberError(member.ContentID, member.Title, err)
 			}
 			locked[i] = t
 		}
@@ -412,16 +538,22 @@ func (s *Store) LaunchCampaignNow(ctx context.Context, scope EditorialScope, hos
 			err := tx.QueryRowContext(ctx, s.bind("SELECT revision FROM published_items WHERE site_id=? AND content_id=?"),
 				s.id(scope.SiteID), s.id(member.ContentID)).Scan(&liveRev)
 			if errors.Is(err, sql.ErrNoRows) {
-				return ErrConflict
+				return &CampaignMemberError{
+					ContentID: member.ContentID, Title: member.Title,
+					Reason: "article is not currently published", Err: ErrConflict,
+				}
 			}
 			if err != nil {
 				return err
 			}
 			if member.ExpectedPublicRevision > 0 && liveRev != member.ExpectedPublicRevision {
-				return ErrConflict
+				return &CampaignMemberError{
+					ContentID: member.ContentID, Title: member.Title,
+					Reason: "published revision changed before withdrawal", Err: ErrConflict,
+				}
 			}
 			if _, err := s.unpublishLocked(ctx, tx, locked[i], liveRev); err != nil {
-				return err
+				return wrapCampaignMemberError(member.ContentID, member.Title, err)
 			}
 			receipts[i] = CampaignSchedule{ContentID: member.ContentID, Generation: locked[i].generation}
 		}
@@ -429,20 +561,24 @@ func (s *Store) LaunchCampaignNow(ctx context.Context, scope EditorialScope, hos
 			if member.Action == "withdraw" {
 				continue
 			}
+			memberHost, err := s.campaignMemberHost(ctx, tx, scope.SiteID, host, member.gardenID)
+			if err != nil {
+				return err
+			}
 			in := PublishInput{
 				PublicationChange: locked[i].PublicationChange,
-				HostID:            host,
+				HostID:            memberHost,
 				Revision:          member.Revision,
 				Path:              member.Path,
 				Visibility:        member.Visibility,
 			}
 			path, err := normalizedPublishPath(in)
 			if err != nil {
-				return err
+				return wrapCampaignMemberError(member.ContentID, member.Title, err)
 			}
 			var pub PublishedItem
 			if err := s.publishLocked(ctx, tx, in, path, locked[i], &pub, nil); err != nil {
-				return err
+				return wrapCampaignMemberError(member.ContentID, member.Title, err)
 			}
 			if err := s.notifyPublishedTx(ctx, tx, pub, actor, false); err != nil {
 				return err
@@ -489,7 +625,10 @@ func (s *Store) WithdrawCampaign(ctx context.Context, scope EditorialScope, host
 		}
 		for _, member := range result.Members {
 			if !grant.Access().Item(CapPublish, TargetFor(member.gardenID, member.Locale, member.typeID, member.ownerID)) {
-				return ErrScheduleForbidden
+				return &CampaignMemberError{
+					ContentID: member.ContentID, Title: member.Title,
+					Reason: "this account cannot publish this page in its garden", Err: ErrScheduleForbidden,
+				}
 			}
 		}
 		for _, member := range result.Members {
