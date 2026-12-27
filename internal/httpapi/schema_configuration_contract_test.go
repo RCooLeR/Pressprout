@@ -270,6 +270,9 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = schemaservice.ReadConfiguration(ctx, s, storage.OperationAuthority(authority), "getTypeSettings", schemaservice.ConfigurationTarget{TypeID: typeID})
 	must(err)
+	// The last administrator cannot be demoted.
+	_, err = identity.CreateUser(ctx, site, "second-admin", uuid.NewString(), access.Admin, "", false)
+	must(err)
 	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, ""))
 	if _, err = schemaservice.EncodeConfigurationAndFence(ctx, s, prepared); err == nil {
 		t.Fatal("demoted operator released schema")

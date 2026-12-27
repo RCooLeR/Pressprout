@@ -315,6 +315,9 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = service.TaxonomyInspection(ctx, storage.OperationAuthority(authority), "listTaxonomyAliases", term.ID, "locale=en")
 	must(err)
+	// The last administrator cannot be demoted.
+	_, err = identity.CreateUser(ctx, site, "second-admin", uuid.NewString(), access.Admin, "", false)
+	must(err)
 	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Publisher, ""))
 	if _, err = service.EncodeTaxonomyInspection(ctx, prepared); err == nil {
 		t.Fatal("changed account released aliases")
