@@ -77,6 +77,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(reply.Body.Bytes(), &exchanged))
 	origin, _ := url.Parse("https://desk.example")
+	remote.PublicOrigin = origin
 	api, err := New(Config{SiteID: site, HostID: host, Store: s, AdminOrigin: origin, PublicOrigin: origin})
 	must(err)
 	desk := editorialAIRequest(t, &api, origin)
