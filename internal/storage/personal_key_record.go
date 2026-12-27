@@ -87,7 +87,7 @@ func (r personalKeyRecord) validStored() error {
 	}
 	if r.policy.locale != "" {
 		canonical, err := CanonicalLocale(r.policy.locale)
-		if err != nil || canonical != r.policy.locale || bits&^languageCapabilities != 0 {
+		if err != nil || canonical != r.policy.locale || bits&^(languageCapabilities|capMedia) != 0 {
 			return ErrInvalid
 		}
 	}

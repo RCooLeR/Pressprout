@@ -57,7 +57,9 @@ func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a Opera
 	case EditorialPersonalKey:
 		var grant UserGrant
 		grant, expiry, key, err = s.lockPersonalKeyAuthority(ctx, tx, EditorialAuthority(a))
-		acc = grant.Access()
+		if err == nil {
+			acc = narrowPersonalKeyAccess(grant, key.policy)
+		}
 	case EditorialOAuth:
 		var g agentGrant
 		acc, expiry, g, err = s.lockAgentConnection(ctx, tx, a.OAuth)
@@ -103,7 +105,10 @@ func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAu
 		return acc, expiry, key, oauth, ErrForbidden
 	}
 	if key.id != uuid.Nil && key.policy.locale != "" {
-		return acc, expiry, key, oauth, ErrEditorialCredentials
+		def, ok := machineops.Lookup(operation)
+		if !ok || def.Domain != "media" || operation == "saveMediaRights" || !key.policy.capabilities.holds("media") {
+			return acc, expiry, key, oauth, ErrEditorialCredentials
+		}
 	}
 	return acc, expiry, key, oauth, nil
 }

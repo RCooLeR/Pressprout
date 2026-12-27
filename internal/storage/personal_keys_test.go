@@ -82,7 +82,12 @@ func TestPersonalKeyPolicyHoldsCapabilitiesAndReduces(t *testing.T) {
 			t.Fatal("unsupported or implied capability accepted")
 		}
 	}
-	// A key narrowed to a language carries only capabilities used inside one.
+	// A key narrowed to a language carries language capabilities plus media (scoped by Bug 41), never site-wide settings.
+	langMedia := input
+	langMedia.Capabilities = []string{"content", "media"}
+	if _, err := normalizePersonalKeyPolicy(langMedia, now); err != nil {
+		t.Fatalf("a language key refused media capability: %v", err)
+	}
 	siteWide := input
 	siteWide.Capabilities = []string{"content", "settings"}
 	if _, err := normalizePersonalKeyPolicy(siteWide, now); !errors.Is(err, ErrInvalid) {

@@ -25,9 +25,9 @@ export function editKey(key?: IntegrationKey): KeyForm {
   return {name: key?.name ?? "", capabilities: key?.policy.capabilities ?? [], locale: key?.policy.locale ?? "",
     expires: key ? localDateTime(key.policy.expires_at) : "", original: key};
 }
-/** A capability a key may hold: inside a language only the language capabilities apply. */
+/** A capability a key may hold: inside a language only language capabilities and media apply. */
 export function keyCapabilityAllowed(capability: string, locale: string): boolean {
-  return (customCapabilities as readonly string[]).includes(capability) && (!locale || languageCapabilities.includes(capability));
+  return (customCapabilities as readonly string[]).includes(capability) && (!locale || capability === "media" || languageCapabilities.includes(capability));
 }
 export function keyPolicy(form: KeyForm): KeyPolicy | undefined {
   const locale = form.locale.trim();

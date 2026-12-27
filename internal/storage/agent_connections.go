@@ -83,12 +83,13 @@ func ParseAgentScopes(names []string) (RoleCapabilities, error) {
 	return bits, nil
 }
 
-// agentEligible is what a grant can give an agent: its areas, only the
-// language areas for a grant narrowed to one language.
+// agentEligible is what a grant can give an agent: its areas, and for a grant
+// narrowed to one language its language areas plus media (scoped by garden and
+// language/ownership limits on each media operation).
 func agentEligible(grant UserGrant) RoleCapabilities {
 	held := grant.Held() & areaCapabilities
 	if grant.Locale != "" {
-		held &= languageCapabilities
+		held &= languageCapabilities | capMedia
 	}
 	return held
 }

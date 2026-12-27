@@ -541,3 +541,344 @@ func TestGardensMediaScopeContract(t *testing.T) {
 	mcpCall(fullEdBearer, "set_inline_rendition", map[string]any{"version_id": liveEnImg.ID.String(), "enabled": false}, true)
 	assertLivePageImagesServe("after unrestricted editor MCP attempts")
 }
+
+// TestOneLanguageAgentMediaContract verifies Bug 42 (with Bug 41 limits):
+//   - An account limited to one language (ko) receives "media" in eligible agent
+//     scopes and can connect an OAuth agent and issue personal keys with "media".
+//   - That agent uploads a picture into its sole garden, writes its alt text in
+//     Korean, shares its own upload for editorial use, and attaches it to a
+//     Korean draft — while remaining refused on foreign pictures, other languages,
+//     media rights, and public renditions.
+//   - A language-scoped personal key with "media" works over both HTTP and MCP
+//     within the exact same limits.
+func TestOneLanguageAgentMediaContract(t *testing.T) {
+	ctx := t.Context()
+	engine, dsn := editorialTestDatabase(t)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(storage.Migrate(ctx, engine, dsn))
+	store, err := storage.Open(ctx, engine, dsn)
+	must(err)
+	t.Cleanup(func() { _ = store.Close() })
+
+	mods := builtinmodules.Defaults().
+		With(builtinmodules.APIKeys, true).
+		With(builtinmodules.Agents, true)
+	installed, err := store.InstallSite(ctx, "bug42-owner", "fixture-verifier", mods)
+	must(err)
+	site := installed.SiteID
+	mainHost := installed.HostID
+	postType := installed.PostTypeID
+
+	pubOrigin, _ := url.Parse("https://public.example")
+	deskOrigin, _ := url.Parse("https://desk.example")
+	privDir := t.TempDir()
+
+	identity := access.New(store)
+	adminPwd := "admin-pass-bug42-12345"
+	adminID, err := identity.CreateUser(ctx, site, "bug42-admin", adminPwd, access.Admin, "", false)
+	must(err)
+	adminSess, err := identity.SignIn(ctx, site, "bug42-admin", adminPwd)
+	must(err)
+	adminDigest, err := sessionDigest(adminSess.Token)
+	must(err)
+
+	api, err := New(Config{
+		SiteID: site, HostID: mainHost, Store: store,
+		AdminOrigin: deskOrigin, PublicOrigin: pubOrigin,
+		PrivateFilesDir: privDir,
+	})
+	must(err)
+	desk := editorialAIRequest(t, &api, deskOrigin)
+
+	desk(http.MethodPost, "/api/v1/users/roles", adminSess.Token, "", map[string]any{
+		"id":           "custom:ko-agent-editor",
+		"label":        "Korean Agent Editor",
+		"capabilities": []string{"content", "seo", "media", "agents"},
+	}, 201)
+
+	rec := desk(http.MethodPost, "/api/v1/gardens", adminSess.Token, "", map[string]any{
+		"key": "patents", "name": "Patents", "address": "patents",
+		"segments_before_language": 1, "all_types": true,
+		"default_locale": "en", "locales": []string{"en", "ko"},
+	}, 201)
+	var patents storage.Garden
+	must(json.Unmarshal(rec.Body.Bytes(), &patents))
+
+	koPwd := "pass-ko-agent-bug42-12345"
+	uRec := desk(http.MethodPost, "/api/v1/users", adminSess.Token, "", map[string]any{
+		"username": "patents-ko-agent", "password": koPwd,
+		"grants": []storage.Grant{{
+			Role: "custom:ko-agent-editor", Gardens: []uuid.UUID{patents.GardenID},
+			AllLocales: false, Locales: []string{"ko"}, AllTypes: true,
+		}},
+	}, 201)
+	var u struct {
+		UserID uuid.UUID `json:"user_id"`
+	}
+	must(json.Unmarshal(uRec.Body.Bytes(), &u))
+	koID := u.UserID
+	koSess, err := identity.SignIn(ctx, site, "patents-ko-agent", koPwd)
+	must(err)
+	koDigest, err := sessionDigest(koSess.Token)
+	must(err)
+
+	// Upload a foreign image in patents owned by admin and used on a live English post.
+	reqUp := httptest.NewRequest(http.MethodPost, deskOrigin.String()+"/api/v1/media/files?name=en-live.png&garden=patents", bytes.NewReader(tinyTestPNG(t, color.RGBA{12, 34, 56, 255})))
+	reqUp.Header.Set("Origin", deskOrigin.String())
+	reqUp.Header.Set("Content-Type", "application/octet-stream")
+	reqUp.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: adminSess.Token})
+	recUp := httptest.NewRecorder()
+	api.ServeHTTP(recUp, reqUp)
+	if recUp.Code != http.StatusCreated {
+		t.Fatalf("admin upload = %d: %s", recUp.Code, recUp.Body.String())
+	}
+	var foreignImg storage.PrivateFileVersion
+	must(json.Unmarshal(recUp.Body.Bytes(), &foreignImg))
+	desk(http.MethodPut, "/api/v1/media/versions/"+foreignImg.ID.String()+"/editorial", adminSess.Token, "", map[string]any{"editorial": true}, 200)
+	desk(http.MethodPut, "/api/v1/media/versions/"+foreignImg.ID.String()+"/featured-rendition", adminSess.Token, "", map[string]any{"enabled": true}, 200)
+
+	enLive, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+		SiteID: site, GardenID: patents.GardenID, TypeID: postType, OwnerID: adminID, EditorID: adminID,
+		Locale: "en", Title: "Live EN", Slug: "live-en", Body: []byte(`[]`), FeaturedImageVersionID: &foreignImg.ID, CanSelectPrivateMedia: true,
+	})
+	must(err)
+	_, err = store.Publish(ctx, storage.PublishInput{
+		PublicationChange: storage.PublicationChange{SiteID: site, ContentID: enLive.ContentID, ActorID: adminID, ExpectedVersion: enLive.Version},
+		HostID:            patents.GardenID, Revision: enLive.Revision, Path: "/live-en", Visibility: "public",
+	})
+	must(err)
+
+	// Configure Remote MCP + Agents.
+	protocol, err := oauthserver.New(oauthserver.Config{
+		Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp",
+		Scopes: append(storage.AgentScopeNames(), "article:full-read"), RefreshTokens: true,
+		Clients: []oauthserver.Client{{ID: "client", Name: "Bug42 client", RedirectURIs: []string{"https://client.example/cb"}}},
+	})
+	must(err)
+	mcpCfg, err := store.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
+	must(err)
+	remote, err := remotemcp.New(store, site, protocol, mcpCfg.Generation, "https://desk.example", mainHost)
+	must(err)
+	remote.PrivateFilesDir = privDir
+	epoch, err := store.RuntimeEpoch(ctx)
+	must(err)
+	adminAuth := storage.EditorialAuthority{
+		Kind: storage.EditorialSession, SiteID: site, ActorID: adminID,
+		SessionDigest: adminDigest, ExpectedEpoch: epoch,
+	}
+	must(enableAgents(ctx, store, adminAuth))
+
+	// === 1. Connect OAuth agent for one-language (ko) account requesting "content seo media" ===
+	browser := sha256.Sum256([]byte(uuid.NewString()))
+	verifier := strings.Repeat("C", 43)
+	challenge, err := oauthserver.PKCEChallenge(verifier)
+	must(err)
+	scopes := []string{"content", "seo", "media"}
+	pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{
+		SiteID: site, ID: uuid.New(), Generation: mcpCfg.Generation, Configuration: mcpCfg.Fingerprint,
+		BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb",
+		Resource: "https://desk.example/mcp", Challenge: challenge,
+		RequestedScopes: strings.Join(scopes, " "),
+	})
+	must(err)
+	code, codeDigest, err := oauthserver.NewSecret(nil)
+	must(err)
+	_, err = approveAgentScopes(ctx, store, adminAuth, storage.AgentApproval{
+		SiteID: site, PendingID: pending.ID, ActorID: koID, SessionDigest: koDigest,
+		BrowserDigest: browser, Generation: mcpCfg.Generation, Configuration: mcpCfg.Fingerprint,
+		CodeDigest: codeDigest, ClientName: "KO Agent",
+	}, scopes)
+	must(err)
+	form := url.Values{
+		"grant_type": {"authorization_code"}, "code": {code}, "client_id": {"client"},
+		"redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"},
+		"code_verifier": {verifier},
+	}
+	tokReq := httptest.NewRequest(http.MethodPost, "https://desk.example/oauth/token", strings.NewReader(form.Encode()))
+	tokReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	tokRec := httptest.NewRecorder()
+	remote.TokenHandler().ServeHTTP(tokRec, tokReq)
+	if tokRec.Code != 200 {
+		t.Fatalf("KO agent token exchange = HTTP %d: %s", tokRec.Code, tokRec.Body.String())
+	}
+	var tokOut struct {
+		AccessToken string `json:"access_token"`
+	}
+	must(json.Unmarshal(tokRec.Body.Bytes(), &tokOut))
+	koBearer := tokOut.AccessToken
+
+	mcpReq := func(bearer string, payload map[string]any) []byte {
+		t.Helper()
+		b, _ := json.Marshal(payload)
+		r := httptest.NewRequest(http.MethodPost, "https://desk.example/mcp", bytes.NewReader(b))
+		r.Header.Set("Authorization", "Bearer "+bearer)
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Accept", "application/json, text/event-stream")
+		r.Header.Set("MCP-Protocol-Version", "2025-11-25")
+		w := httptest.NewRecorder()
+		remote.Handler().ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("MCP HTTP %d: %s", w.Code, w.Body.String())
+		}
+		return w.Body.Bytes()
+	}
+	mcpReq(koBearer, map[string]any{
+		"jsonrpc": "2.0", "id": 1, "method": "initialize",
+		"params": map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "ko-agent", "version": "1"}},
+	})
+	var listOut struct {
+		Result struct {
+			Tools []struct {
+				Name string `json:"name"`
+			} `json:"tools"`
+		} `json:"result"`
+	}
+	must(json.Unmarshal(mcpReq(koBearer, map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": map[string]any{}}), &listOut))
+	var toolNames []string
+	for _, tool := range listOut.Result.Tools {
+		toolNames = append(toolNames, tool.Name)
+	}
+	for _, want := range []string{"upload_media", "upload_media_chunk", "import_media_from_url", "read_media_file", "set_media_editorial", "listMedia", "setMediaTexts", "setImageDescription"} {
+		if !slices.Contains(toolNames, want) {
+			t.Fatalf("KO agent missing tool %q in %v", want, toolNames)
+		}
+	}
+	for _, forbidden := range []string{"saveMediaRights", "set_featured_rendition", "set_inline_rendition", "set_public_video"} {
+		if slices.Contains(toolNames, forbidden) {
+			t.Fatalf("KO agent unexpectedly offered %q", forbidden)
+		}
+	}
+
+	callTool := func(bearer, name string, args map[string]any, wantErr bool) string {
+		t.Helper()
+		raw := mcpReq(bearer, map[string]any{
+			"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+			"params": map[string]any{"name": name, "arguments": args},
+		})
+		var out struct {
+			Result struct {
+				IsError bool `json:"isError"`
+				Content []struct {
+					Text string `json:"text"`
+				} `json:"content"`
+			} `json:"result"`
+			Error json.RawMessage `json:"error"`
+		}
+		must(json.Unmarshal(raw, &out))
+		if len(out.Error) != 0 {
+			if wantErr {
+				return string(out.Error)
+			}
+			t.Fatalf("MCP %s protocol error: %s", name, out.Error)
+		}
+		text := ""
+		if len(out.Result.Content) > 0 {
+			text = out.Result.Content[0].Text
+		}
+		if out.Result.IsError != wantErr {
+			t.Fatalf("MCP %s(%v) isError=%v want %v; text=%s", name, args, out.Result.IsError, wantErr, text)
+		}
+		return text
+	}
+
+	// KO agent uploads a picture, writes Korean alt text, marks its own upload editorial, and uses it in a Korean draft!
+	upText := callTool(koBearer, "upload_media", map[string]any{
+		"name": "ko-photo.png", "data_base64": base64.StdEncoding.EncodeToString(tinyTestPNG(t, color.RGBA{77, 88, 99, 255})),
+	}, false)
+	var uploaded storage.PrivateFileVersion
+	must(json.Unmarshal([]byte(upText), &uploaded))
+	if uploaded.GardenID != patents.GardenID {
+		t.Fatalf("KO agent upload landed in garden %s, want %s", uploaded.GardenID, patents.GardenID)
+	}
+	callTool(koBearer, "setMediaTexts", map[string]any{
+		"version_id": uploaded.ID.String(), "locale": "ko", "if_match": `"0"`, "alt": "한국어 대체 텍스트", "caption": "설명",
+	}, false)
+	// English text write MUST be refused.
+	callTool(koBearer, "setMediaTexts", map[string]any{
+		"version_id": uploaded.ID.String(), "locale": "en", "if_match": `"0"`, "alt": "English blocked", "caption": "",
+	}, true)
+	// Mark own upload editorial and use it as cover in a Korean draft.
+	callTool(koBearer, "set_media_editorial", map[string]any{"version_id": uploaded.ID.String(), "editorial": true}, false)
+	callTool(koBearer, "createDraft", map[string]any{
+		"type_id": postType.String(), "locale": "ko", "title": "한국어 보도자료", "slug": "ko-press-release",
+		"featured_image_version_id": uploaded.ID.String(),
+	}, false)
+
+	// Foreign image mutations remain refused under Bug 41 limits.
+	callTool(koBearer, "set_media_editorial", map[string]any{"version_id": foreignImg.ID.String(), "editorial": false}, true)
+	callTool(koBearer, "setImageDescription", map[string]any{"version_id": foreignImg.ID.String(), "if_match": `"0"`, "description": "No"}, true)
+	callTool(koBearer, "setMediaTexts", map[string]any{
+		"version_id": foreignImg.ID.String(), "locale": "en", "if_match": `"0"`, "alt": "No EN", "caption": "",
+	}, true)
+	// Korean alt text on foreign image IS allowed.
+	callTool(koBearer, "setMediaTexts", map[string]any{
+		"version_id": foreignImg.ID.String(), "locale": "ko", "if_match": `"0"`, "alt": "외부 사진 한국어", "caption": "",
+	}, false)
+
+	// Live English page cover still serves HTTP 200.
+	fh := downloads.FeaturedHandler(site, mainHost, store, privDir)
+	fRec := httptest.NewRecorder()
+	fh.ServeHTTP(fRec, httptest.NewRequest(http.MethodGet, content.FeaturedImagePath(enLive.ContentID, foreignImg.ID, content.JPEGRendition), nil))
+	if fRec.Code != http.StatusOK {
+		t.Fatalf("live EN cover after KO agent = HTTP %d, want 200", fRec.Code)
+	}
+
+	// === 2. Personal Key for one-language (ko) account with "media" ===
+	koKeyAuth := storage.EditorialAuthority{
+		Kind: storage.EditorialSession, SiteID: site, ActorID: koID,
+		SessionDigest: koDigest, ExpectedEpoch: epoch,
+	}
+	issuedKey, err := store.CreatePersonalKey(ctx, koKeyAuth, "KO Media Key", storage.PersonalKeyPolicy{
+		Capabilities: []string{"content", "seo", "media"}, Locale: "ko", ExpiresAt: time.Now().Add(24 * time.Hour),
+	})
+	must(err)
+
+	// HTTP API with KO personal key.
+	keyHTTP := func(method, path, ifMatch string, body any, want int) {
+		t.Helper()
+		var reader *bytes.Reader
+		if body != nil {
+			b, err := json.Marshal(body)
+			must(err)
+			reader = bytes.NewReader(b)
+		} else {
+			reader = bytes.NewReader(nil)
+		}
+		r := httptest.NewRequest(method, deskOrigin.String()+path, reader)
+		r.Header.Set("Authorization", "Bearer "+issuedKey.Credential)
+		if body != nil {
+			r.Header.Set("Content-Type", "application/json")
+		}
+		if ifMatch != "" {
+			r.Header.Set("If-Match", ifMatch)
+		}
+		w := httptest.NewRecorder()
+		api.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("KO Key %s %s = HTTP %d, want %d; body=%s", method, path, w.Code, want, w.Body.String())
+		}
+	}
+	keyHTTP(http.MethodGet, "/api/v1/media/files?garden=patents", "", nil, 200)
+	keyHTTP(http.MethodPut, "/api/v1/media/versions/"+uploaded.ID.String()+"/texts?locale=ko", `"1"`, map[string]any{"alt": "키로 수정", "caption": ""}, 200)
+	keyHTTP(http.MethodPut, "/api/v1/media/versions/"+uploaded.ID.String()+"/texts?locale=en", `"0"`, map[string]any{"alt": "No EN", "caption": ""}, 403)
+	keyHTTP(http.MethodPut, "/api/v1/media/versions/"+uploaded.ID.String()+"/description", `"0"`, map[string]any{"description": "Own key desc"}, 200)
+	keyHTTP(http.MethodPut, "/api/v1/media/versions/"+foreignImg.ID.String()+"/description", `"0"`, map[string]any{"description": "No foreign"}, 403)
+	keyHTTP(http.MethodPut, "/api/v1/media/versions/"+uploaded.ID.String()+"/rights", `"0"`, map[string]any{"credit": "No rights"}, 403)
+
+	// Remote MCP with KO personal key: read + upload media tools are available (D5 draft-only policy keeps non-draft mutations closed).
+	mcpReq(issuedKey.Credential, map[string]any{
+		"jsonrpc": "2.0", "id": 10, "method": "initialize",
+		"params": map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "ko-key", "version": "1"}},
+	})
+	callTool(issuedKey.Credential, "listMedia", map[string]any{}, false)
+	callTool(issuedKey.Credential, "getMediaTexts", map[string]any{"version_id": uploaded.ID.String(), "locale": "ko"}, false)
+	callTool(issuedKey.Credential, "upload_media", map[string]any{
+		"name": "ko-key-upload.png", "data_base64": base64.StdEncoding.EncodeToString(tinyTestPNG(t, color.RGBA{55, 66, 77, 255})),
+	}, false)
+	callTool(issuedKey.Credential, "saveMediaRights", map[string]any{"version_id": uploaded.ID.String(), "if_match": `"0"`, "credit": "No"}, true)
+}
