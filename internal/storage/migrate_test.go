@@ -138,6 +138,15 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The gardens change several of these tables, so every retry starts below them.
+	const beforeGardens = 386
+	below := func() {
+		t.Helper()
+		if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, beforeGardens); err != nil {
+			t.Fatal(err)
+		}
+	}
+	below()
 	// Check the 365 CREATE definition before the captions migration extends it.
 	down, err := coreMigrations.ReadFile("migrations/" + string(engine) + "/000376_video_captions.down.sql")
 	if err != nil {
@@ -160,8 +169,14 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	}
 	// Simulate a committed 366 with a stale journal and 367 still pending.
 	exec("ALTER TABLE download_packages DROP COLUMN public_version_id")
-	for version := 365; version < coreSchemaVersion; version++ {
-		exec("UPDATE schema_migrations SET version=?", version)
+	for version := 365; version <= beforeGardens; version++ {
+		retry := version
+		if version == beforeGardens {
+			retry = coreSchemaVersion - 1 // the newest step
+		} else if version > 365 {
+			below()
+		}
+		exec("UPDATE schema_migrations SET version=?", retry)
 		if err := Migrate(ctx, engine, dsn); err != nil {
 			t.Fatal(err)
 		}
@@ -176,6 +191,7 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 			t.Fatalf("retry from %d retained %d rows: %v", version, retained, err)
 		}
 	}
+	below()
 	exec("ALTER TABLE deleted_form_versions DROP PRIMARY KEY")
 	exec("UPDATE schema_migrations SET version=372")
 	if err := Migrate(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "unexpected definition of deleted_form_versions") {
