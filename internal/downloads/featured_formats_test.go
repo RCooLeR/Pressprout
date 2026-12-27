@@ -13,8 +13,10 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"math"
 	"testing"
 
+	"github.com/HugoSmits86/nativewebp"
 	"github.com/RCooLeR/kit/imagevariant"
 	"github.com/RCooLeR/Pressprout/internal/content"
 )
@@ -158,5 +160,191 @@ func TestTransparentPNGProducesAlphaPreservingWebPRendition(t *testing.T) {
 	}
 	if mediaType != content.JPEGRendition || w != 1600 || h != 800 {
 		t.Fatalf("opaque PNG rendition = %q %dx%d, want %q 1600x800", mediaType, w, h, content.JPEGRendition)
+	}
+}
+
+// syntheticPhotoPNG generates a deterministic photographic-complexity image
+// (continuous color gradients + fine pseudo-random grain) optionally masked
+// with transparent rounded corners of radius cornerR (or a transparent edge
+// border of borderPx).
+func syntheticPhotoPNG(t *testing.T, width, height, cornerR, borderPx int) []byte {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, width, height))
+	var seed uint32 = 0x9e3779b9
+	nextRand := func() uint32 {
+		seed ^= seed << 13
+		seed ^= seed >> 17
+		seed ^= seed << 5
+		return seed
+	}
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			r := uint8(120 + 60*math.Sin(float64(x)/37.0+float64(y)/53.0) + float64(int(nextRand()%31)-15))
+			g := uint8(115 + 55*math.Cos(float64(x)/41.0-float64(y)/29.0) + float64(int(nextRand()%31)-15))
+			b := uint8(125 + 50*math.Sin(float64(x+y)/47.0) + float64(int(nextRand()%31)-15))
+			a := uint8(255)
+			if borderPx > 0 && (x < borderPx || y < borderPx || x >= width-borderPx || y >= height-borderPx) {
+				a = 0
+			}
+			if cornerR > 0 {
+				var dx, dy int
+				if x < cornerR {
+					dx = cornerR - 1 - x
+				} else if x >= width-cornerR {
+					dx = x - (width - cornerR)
+				}
+				if y < cornerR {
+					dy = cornerR - 1 - y
+				} else if y >= height-cornerR {
+					dy = y - (height - cornerR)
+				}
+				if dx > 0 && dy > 0 && dx*dx+dy*dy > cornerR*cornerR {
+					a = 0
+				}
+			}
+			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// syntheticLogoPNG generates a transparent graphic logo with either flat colors
+// or a smooth anti-aliased gradient emblem over a transparent background.
+func syntheticLogoPNG(t *testing.T, width, height int, gradient bool) []byte {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, width, height))
+	cx, cy := float64(width)/2, float64(height)/2
+	rx, ry := float64(width)*0.35, float64(height)*0.35
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			nx := (float64(x) - cx) / rx
+			ny := (float64(y) - cy) / ry
+			d := nx*nx + ny*ny
+			if d <= 1.0 {
+				if gradient {
+					r := uint8(30 + 180*float64(x)/float64(width))
+					g := uint8(100 + 100*float64(y)/float64(height))
+					b := uint8(220 - 100*float64(x)/float64(width))
+					a := uint8(255)
+					if d > 0.92 {
+						a = uint8(255 * (1.0 - (d-0.92)/0.08))
+					}
+					img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
+				} else {
+					img.SetNRGBA(x, y, color.NRGBA{R: 25, G: 110, B: 215, A: 255})
+				}
+			}
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func TestTransparentCornerPhotoFallsBackToCompactJPEG(t *testing.T) {
+	photo := syntheticPhotoPNG(t, 640, 660, 32, 0)
+	jpgOnly, _, _, err := boundedImageJPEG(t.Context(), bytes.NewReader(photo), featuredMaxEdge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Confirm raw lossless WebP would indeed bloat far beyond 1.5x JPEG.
+	decodedSrc, err := png.Decode(bytes.NewReader(photo))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rawWebP bytes.Buffer
+	if err := nativewebp.Encode(&rawWebP, decodedSrc, nil); err != nil {
+		t.Fatal(err)
+	}
+	if rawWebP.Len() <= len(jpgOnly)*2 {
+		t.Fatalf("test fixture did not reproduce lossless WebP bloat: webp=%d jpeg=%d", rawWebP.Len(), len(jpgOnly))
+	}
+
+	got, w, h, mediaType, err := boundedImageRendition(t.Context(), bytes.NewReader(photo), featuredMaxEdge, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w != 640 || h != 660 {
+		t.Fatalf("dimensions = %dx%d, want 640x660", w, h)
+	}
+	if mediaType != content.JPEGRendition {
+		t.Fatalf("transparent-corner photo mediaType = %q (size=%d vs jpeg=%d), want %q", mediaType, len(got), len(jpgOnly), content.JPEGRendition)
+	}
+	if len(got)*2 > len(jpgOnly)*3 {
+		t.Fatalf("transparent-corner photo size %d exceeds 1.5x JPEG baseline %d", len(got), len(jpgOnly))
+	}
+}
+
+func TestTransparentLogoStaysTransparentWebP(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		w, h     int
+		gradient bool
+	}{
+		{"flat logo", 640, 240, false},
+		{"small gradient logo", 280, 120, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			logo := syntheticLogoPNG(t, tc.w, tc.h, tc.gradient)
+			data, w, h, mediaType, err := boundedImageRendition(t.Context(), bytes.NewReader(logo), featuredMaxEdge, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mediaType != content.WebPRendition || w != tc.w || h != tc.h {
+				t.Fatalf("%s rendition = %q %dx%d, want %q %dx%d", tc.name, mediaType, w, h, content.WebPRendition, tc.w, tc.h)
+			}
+			decoded, format, err := image.Decode(bytes.NewReader(data))
+			if err != nil || format != "webp" {
+				t.Fatalf("%s decode failed: format=%q err=%v", tc.name, format, err)
+			}
+			if _, _, _, bgAlpha := decoded.At(2, 2).RGBA(); bgAlpha != 0 {
+				t.Fatalf("%s lost background transparency: alpha=%d", tc.name, bgAlpha)
+			}
+			if _, _, _, fgAlpha := decoded.At(tc.w/2, tc.h/2).RGBA(); fgAlpha != 0xffff {
+				t.Fatalf("%s lost center opacity: alpha=%d", tc.name, fgAlpha)
+			}
+		})
+	}
+}
+
+func TestFixedImageSetSizeBudget(t *testing.T) {
+	// Fixed deterministic set mixing transparent-corner/edge photos, opaque photos,
+	// and transparent logos to catch accidental image size regressions.
+	fixtures := []struct {
+		name     string
+		data     []byte
+		wantType string
+	}{
+		{"photo-640x660-corners", syntheticPhotoPNG(t, 640, 660, 36, 0), content.JPEGRendition},
+		{"photo-960x640-corners", syntheticPhotoPNG(t, 960, 640, 24, 0), content.JPEGRendition},
+		{"photo-800x600-edge", syntheticPhotoPNG(t, 800, 600, 0, 2), content.JPEGRendition},
+		{"photo-800x600-opaque", syntheticPhotoPNG(t, 800, 600, 0, 0), content.JPEGRendition},
+		{"logo-flat-600x200", syntheticLogoPNG(t, 600, 200, false), content.WebPRendition},
+		{"logo-gradient-240x90", syntheticLogoPNG(t, 240, 90, true), content.WebPRendition},
+	}
+	var totalGot, totalJPEG int64
+	for _, f := range fixtures {
+		jpg, _, _, err := boundedImageJPEG(t.Context(), bytes.NewReader(f.data), featuredMaxEdge)
+		if err != nil {
+			t.Fatalf("%s jpeg baseline: %v", f.name, err)
+		}
+		got, _, _, mediaType, err := boundedImageRendition(t.Context(), bytes.NewReader(f.data), featuredMaxEdge, true)
+		if err != nil {
+			t.Fatalf("%s rendition: %v", f.name, err)
+		}
+		if mediaType != f.wantType {
+			t.Fatalf("%s mediaType = %q (bytes=%d, jpeg=%d), want %q", f.name, mediaType, len(got), len(jpg), f.wantType)
+		}
+		totalGot += int64(len(got))
+		totalJPEG += int64(len(jpg))
+	}
+	if totalGot*100 > totalJPEG*115 {
+		t.Fatalf("fixed image set total bytes = %d, exceeds 1.15x JPEG baseline %d", totalGot, totalJPEG)
 	}
 }

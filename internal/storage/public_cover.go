@@ -204,3 +204,76 @@ func (s *Store) revisionCoverPrepared(ctx context.Context, tx *sql.Tx, site, con
 	}
 	return !missing, err
 }
+
+// ApprovedRenditionRecord identifies one currently approved public image
+// rendition (featured or inline) for maintenance or regeneration.
+type ApprovedRenditionRecord struct {
+	SiteID    uuid.UUID
+	VersionID uuid.UUID
+	Placement string
+	Rendition FeaturedRendition
+}
+
+// RenditionSiteIDs returns all distinct site IDs that have approved featured
+// or inline renditions, sorted ascending.
+func (s *Store) RenditionSiteIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT site_id FROM public_featured_media
+		UNION SELECT site_id FROM public_inline_media ORDER BY site_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var sites []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		sites = append(sites, id)
+	}
+	return sites, rows.Err()
+}
+
+// ApprovedRenditionsPage enumerates approved public renditions for one site
+// and placement ("featured" or "inline"), optionally filtered by mediaType
+// (for example "image/webp"). Keyset pagination orders by version_id.
+func (s *Store) ApprovedRenditionsPage(ctx context.Context, siteID uuid.UUID, placement, mediaType string, after uuid.UUID, limit int) ([]ApprovedRenditionRecord, error) {
+	if siteID == uuid.Nil || limit < 1 || limit > 256 {
+		return nil, ErrInvalid
+	}
+	var table string
+	switch placement {
+	case "featured":
+		table = "public_featured_media"
+	case "inline":
+		table = "public_inline_media"
+	default:
+		return nil, ErrInvalid
+	}
+	query := `SELECT version_id,checksum,byte_length,width,height,media_type FROM ` + table + ` WHERE site_id=?`
+	args := []any{s.id(siteID)}
+	if mediaType != "" {
+		query += ` AND media_type=?`
+		args = append(args, mediaType)
+	}
+	if after != uuid.Nil {
+		query += ` AND version_id>?`
+		args = append(args, s.id(after))
+	}
+	query += ` ORDER BY version_id LIMIT ?`
+	args = append(args, limit)
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]ApprovedRenditionRecord, 0, limit)
+	for rows.Next() {
+		rec := ApprovedRenditionRecord{SiteID: siteID, Placement: placement}
+		if err := rows.Scan(&rec.VersionID, &rec.Rendition.Checksum, &rec.Rendition.Size, &rec.Rendition.Width, &rec.Rendition.Height, &rec.Rendition.MediaType); err != nil {
+			return nil, err
+		}
+		out = append(out, rec)
+	}
+	return out, rows.Err()
+}

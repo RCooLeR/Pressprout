@@ -119,7 +119,8 @@ func acquireDecode(ctx context.Context, wait bool) error {
 }
 
 // privateImageRendition verifies and renders through the caller's already-open
-// root, choosing lossless WebP when the source has transparency and JPEG otherwise.
+// root, choosing lossless WebP for transparent graphics when compact and JPEG
+// on white otherwise.
 func privateImageRendition(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge int) ([]byte, int, int, string, error) {
 	original, err := openBlob(root, source.Checksum, source.Size)
 	if err != nil {
@@ -189,6 +190,46 @@ func imageHasTransparency(img image.Image) bool {
 	return false
 }
 
+const (
+	// keepWebPMaxRatioNum / keepWebPMaxRatioDen bounds lossless WebP size to at
+	// most 1.5x the equivalent quality-82 JPEG on white so photos with
+	// transparent corners or edges never bloat into huge lossless WebP files.
+	keepWebPMaxRatioNum = 3
+	keepWebPMaxRatioDen = 2
+	// Small logos and badges with genuine transparency (>= 15% transparent pixels)
+	// stay transparent even if slightly above 1.5x JPEG, provided the WebP stays
+	// compact (<= 64 KiB).
+	keepWebPSmallLogoBytes = 64 << 10
+	keepWebPRealAlphaPct   = 15
+)
+
+func shouldKeepLosslessWebP(webpBytes, jpegBytes, transparentPixels, totalPixels int) bool {
+	if transparentPixels <= 0 || webpBytes <= 0 || jpegBytes <= 0 {
+		return false
+	}
+	if int64(webpBytes)*keepWebPMaxRatioDen <= int64(jpegBytes)*keepWebPMaxRatioNum {
+		return true
+	}
+	return webpBytes <= keepWebPSmallLogoBytes && totalPixels > 0 && int64(transparentPixels)*100 >= int64(totalPixels)*keepWebPRealAlphaPct
+}
+
+// cleanTransparentRGB zeroes hidden RGB values under fully transparent pixels
+// (A == 0) so lossless WebP does not spend bytes encoding invisible color noise.
+func cleanTransparentRGB(img *image.NRGBA) int {
+	transparent := 0
+	pix := img.Pix
+	for i := 0; i < len(pix); i += 4 {
+		a := pix[i+3]
+		if a < 255 {
+			transparent++
+			if a == 0 {
+				pix[i], pix[i+1], pix[i+2] = 0, 0, 0
+			}
+		}
+	}
+	return transparent
+}
+
 func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, preserveAlphaWebP bool) ([]byte, int, int, string, error) {
 	stream := checkedReader{ctx, src}
 	cfg, format, err := image.DecodeConfig(stream)
@@ -236,19 +277,37 @@ func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, 
 		h = max(1, int(int64(h)*int64(maxEdge)/int64(edge)))
 	}
 	if preserveAlphaWebP && format != "jpeg" && imageHasTransparency(pixels) {
-		dst := image.NewNRGBA(image.Rect(0, 0, w, h))
-		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), pixels, pixels.Bounds(), draw.Src, nil)
+		alphaDst := image.NewNRGBA(image.Rect(0, 0, w, h))
+		xdraw.ApproxBiLinear.Scale(alphaDst, alphaDst.Bounds(), pixels, pixels.Bounds(), draw.Src, nil)
 		if err := ctx.Err(); err != nil {
 			return nil, 0, 0, "", err
 		}
-		var out bytes.Buffer
-		if err := nativewebp.Encode(&out, dst, nil); err != nil {
+		transparent := cleanTransparentRGB(alphaDst)
+		// Always encode a quality-82 JPEG on white to compare sizes; keep
+		// lossless WebP only when compact (or a small transparent logo).
+		rgbDst := image.NewRGBA(image.Rect(0, 0, w, h))
+		draw.Draw(rgbDst, rgbDst.Bounds(), image.White, image.Point{}, draw.Src)
+		draw.Draw(rgbDst, rgbDst.Bounds(), alphaDst, image.Point{}, draw.Over)
+		var jpgOut bytes.Buffer
+		if err := jpeg.Encode(&jpgOut, rgbDst, &jpeg.Options{Quality: 82}); err != nil {
 			return nil, 0, 0, "", err
 		}
 		if err := ctx.Err(); err != nil {
 			return nil, 0, 0, "", err
 		}
-		return out.Bytes(), dst.Bounds().Dx(), dst.Bounds().Dy(), content.WebPRendition, nil
+		if transparent > 0 {
+			var webpOut bytes.Buffer
+			if err := nativewebp.Encode(&webpOut, alphaDst, nil); err != nil {
+				return nil, 0, 0, "", err
+			}
+			if err := ctx.Err(); err != nil {
+				return nil, 0, 0, "", err
+			}
+			if shouldKeepLosslessWebP(webpOut.Len(), jpgOut.Len(), transparent, w*h) {
+				return webpOut.Bytes(), alphaDst.Bounds().Dx(), alphaDst.Bounds().Dy(), content.WebPRendition, nil
+			}
+		}
+		return jpgOut.Bytes(), rgbDst.Bounds().Dx(), rgbDst.Bounds().Dy(), content.JPEGRendition, nil
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src)
