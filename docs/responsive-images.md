@@ -28,7 +28,7 @@ Article placement URLs append the preset below the immutable version:
 /_media/site/{version-id}/small.jpg
 ~~~
 
-The existing version.jpg URL is unchanged. Only these named presets exist. Queries, arbitrary dimensions, source URLs and other formats are rejected. GET and HEAD are supported; one byte range is supported, while multipart ranges return 416.
+The existing version.jpg URL is unchanged. Only these named presets exist. Queries, arbitrary dimensions, source URLs and other formats are rejected. When a rebuild turned a picture from WebP into JPEG or back, its former address, with or without a preset, answers 302 to the present one, as long as the picture is public; a withdrawn picture returns 404 at every address. GET and HEAD are supported; one byte range is supported, while multipart ranges return 416.
 
 Every request, including a warm hit, HEAD, range and If-None-Match, runs the native placement lookup. Article images require the current public publication, matching site/host/version and the applicable retained/current field policy. A site image must still be selected by current SEO settings. Removing approval or selection takes effect on the next request. Private previews and password-protected placements do not gain public candidates.
 

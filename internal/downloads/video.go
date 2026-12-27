@@ -127,6 +127,9 @@ func videoHandler(site, host uuid.UUID, dir string, videos publicVideos, origins
 		default:
 			var poster storage.FeaturedRendition
 			poster, err = videos.PublishedVideoPoster(r.Context(), site, host, article, video, companion)
+			if err == nil && redirectToRasterFormat(w, r, suffix, poster.MediaType) {
+				return
+			}
 			// Each address has one representation: the suffix must name the approved format.
 			if err == nil && suffix != content.RenditionSuffix(poster.MediaType) {
 				err = storage.ErrNotFound

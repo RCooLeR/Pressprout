@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/HugoSmits86/nativewebp"
@@ -224,6 +225,18 @@ func TestRebuildRenditionsCLIContract(t *testing.T) {
 	if recPhoto.Code != http.StatusOK || recPhoto.Header().Get("Content-Type") != content.JPEGRendition {
 		t.Fatalf("rebuilt photo HTTP = %d (%q)", recPhoto.Code, recPhoto.Header().Get("Content-Type"))
 	}
+	// Pages and search engines that still hold the old address are led to the new one.
+	address := strings.TrimSuffix(content.FeaturedImagePath(photoPost.ContentID, photoVer.ID, content.WebPRendition), ".webp")
+	oldAddress := func(suffix string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		fHandler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, address+suffix, nil))
+		return rec
+	}
+	for old, now := range map[string]string{".webp": ".jpg", "/small.webp": "/small.jpg"} {
+		if rec := oldAddress(old); rec.Code != http.StatusFound || rec.Header().Get("Location") != address+now {
+			t.Fatalf("old address %s = %d to %q", old, rec.Code, rec.Header().Get("Location"))
+		}
+	}
 	recLogo := httptest.NewRecorder()
 	fHandler.ServeHTTP(recLogo, httptest.NewRequest(http.MethodGet, content.FeaturedImagePath(logoPost.ContentID, logoVer.ID, content.WebPRendition), nil))
 	if recLogo.Code != http.StatusOK || recLogo.Header().Get("Content-Type") != content.WebPRendition {
@@ -267,5 +280,10 @@ func TestRebuildRenditionsCLIContract(t *testing.T) {
 	}
 	if _, err := store.PublishedFeaturedRendition(ctx, site, host, photoPost.ContentID, photoVer.ID); !errors.Is(err, storage.ErrNotFound) {
 		t.Fatalf("a withdrawn cover is public: %v", err)
+	}
+	for _, suffix := range []string{".webp", "/small.webp", ".jpg"} {
+		if rec := oldAddress(suffix); rec.Code != http.StatusNotFound {
+			t.Fatalf("address %s of a withdrawn cover = %d", suffix, rec.Code)
+		}
 	}
 }
