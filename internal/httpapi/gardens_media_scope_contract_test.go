@@ -802,12 +802,33 @@ func TestOneLanguageAgentMediaContract(t *testing.T) {
 	callTool(koBearer, "setMediaTexts", map[string]any{
 		"version_id": uploaded.ID.String(), "locale": "en", "if_match": `"0"`, "alt": "English blocked", "caption": "",
 	}, true)
-	// Mark own upload editorial and use it as cover in a Korean draft.
-	callTool(koBearer, "set_media_editorial", map[string]any{"version_id": uploaded.ID.String(), "editorial": true}, false)
-	callTool(koBearer, "createDraft", map[string]any{
+	// Until it is shared, the upload's answer and each refused draft name the missing step.
+	coverDraft := map[string]any{
 		"type_id": postType.String(), "locale": "ko", "title": "한국어 보도자료", "slug": "ko-press-release",
 		"featured_image_version_id": uploaded.ID.String(),
-	}, false)
+	}
+	var plain struct {
+		ContentID uuid.UUID `json:"content_id"`
+	}
+	plainDraft := map[string]any{"type_id": postType.String(), "locale": "ko", "title": "초안", "slug": "ko-plain"}
+	must(json.Unmarshal([]byte(callTool(koBearer, "createDraft", plainDraft, false)), &plain))
+	saveCover := map[string]any{
+		"content_id": plain.ContentID.String(), "if_match": `"1"`,
+		"changes": map[string]any{"featured_image_version_id": uploaded.ID.String()},
+	}
+	for name, text := range map[string]string{
+		"upload_media": upText,
+		"createDraft":  callTool(koBearer, "createDraft", coverDraft, true),
+		"save_article": callTool(koBearer, "save_article", saveCover, true),
+	} {
+		if !strings.Contains(text, "set_media_editorial") {
+			t.Fatalf("%s does not name the next step: %s", name, text)
+		}
+	}
+	// Mark own upload editorial and use it as cover in a Korean draft.
+	callTool(koBearer, "set_media_editorial", map[string]any{"version_id": uploaded.ID.String(), "editorial": true}, false)
+	callTool(koBearer, "createDraft", coverDraft, false)
+	callTool(koBearer, "save_article", saveCover, false)
 
 	// Foreign image mutations remain refused under Bug 41 limits.
 	callTool(koBearer, "set_media_editorial", map[string]any{"version_id": foreignImg.ID.String(), "editorial": false}, true)
@@ -877,8 +898,11 @@ func TestOneLanguageAgentMediaContract(t *testing.T) {
 	})
 	callTool(issuedKey.Credential, "listMedia", map[string]any{}, false)
 	callTool(issuedKey.Credential, "getMediaTexts", map[string]any{"version_id": uploaded.ID.String(), "locale": "ko"}, false)
-	callTool(issuedKey.Credential, "upload_media", map[string]any{
+	keyUpload := callTool(issuedKey.Credential, "upload_media", map[string]any{
 		"name": "ko-key-upload.png", "data_base64": base64.StdEncoding.EncodeToString(tinyTestPNG(t, color.RGBA{55, 66, 77, 255})),
 	}, false)
+	if !strings.Contains(keyUpload, "Ask a person to share it") || strings.Contains(keyUpload, "set_media_editorial") {
+		t.Fatalf("a personal key is sent to a tool it does not have: %s", keyUpload)
+	}
 	callTool(issuedKey.Credential, "saveMediaRights", map[string]any{"version_id": uploaded.ID.String(), "if_match": `"0"`, "credit": "No"}, true)
 }

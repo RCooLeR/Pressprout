@@ -74,6 +74,9 @@ func (s *Server) createTranslationTool(ctx context.Context, remote caller, req *
 		if detail := editorialservice.FormatFieldValidationError(err, "/values"); detail != nil {
 			return inputProblem(detail.Pointer, detail.Error()).result(), nil
 		}
+		if errors.Is(err, storage.ErrMediaReferenceUnavailable) {
+			return toolFailure(unavailableMedia), nil
+		}
 		return toolFailure("Translation creation is unavailable or its current-source arguments are invalid."), nil
 	}
 	body, err := service.EncodeTranslationAndFence(ctx, result)

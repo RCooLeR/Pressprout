@@ -117,8 +117,8 @@ the editor picker. Always complete all four steps:
    up to 128 MiB, use `upload_media_chunk` as described below. For public HTTP(S)
    files up to 128 MiB that arrive within 20 seconds, use `import_media_from_url`.
    The Desk endpoint is `POST /api/v1/media/files?name=<file>`.
-2. Mark it available for editors if editors will pick it
-   (`set_media_editorial` with `{version_id, editorial: true}`, or
+2. Share it with editors. Until then the file is private and a draft that uses
+   it is refused (`set_media_editorial` with `{version_id, editorial: true}`, or
    `PUT .../editorial`).
 3. Approve the rendition(s) it will be used in, with `{version_id, enabled:
    true}` (`false` withdraws):

@@ -142,7 +142,7 @@ func draftCreationErrorMessage(err error) string {
 	case errors.Is(err, storage.ErrArticleReferenceUnavailable):
 		return "A referenced article is unavailable to you; check the article references in values and body."
 	case errors.Is(err, storage.ErrMediaReferenceUnavailable):
-		return "A referenced image is unavailable to you; check featured_image_version_id and the images in values and body (listMedia)."
+		return "A referenced image is unavailable to you; check featured_image_version_id and the images in values and body (listMedia)." + privateMediaHint
 	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrNotFound):
 		return "You cannot create drafts of this type in this language and garden: check garden_id (list_gardens), type_id (listTypes), and locale against your role."
 	case errors.Is(err, storage.ErrInvalid):

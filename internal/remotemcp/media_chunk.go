@@ -90,10 +90,10 @@ func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 			return toolFailure("Could not confirm file import. Check the full SHA-256 and listMedia before restarting."), nil
 		}
 		return jsonResult(struct {
-			storage.PrivateFileVersion
+			storedMedia
 			Complete bool  `json:"complete"`
 			Next     int64 `json:"next_offset"`
-		}{version, true, next})
+		}{storedMedia{version, mediaNextStep(c)}, true, next})
 	})
 }
 

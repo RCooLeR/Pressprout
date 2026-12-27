@@ -448,7 +448,7 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			"garden_id":   map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
 			"garden":      map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
 		}}
-		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to a garden's media library as a new private file. Use upload_media_chunk for larger files. When your account covers one garden it is selected automatically; pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id for use as a cover or inline image in a draft.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to a garden's media library as a new private file. Use upload_media_chunk for larger files. When your account covers one garden it is selected automatically; pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id. Share it with set_media_editorial before a draft uses it.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				Name     string    `json:"name"`
 				Data     string    `json:"data_base64"`
@@ -473,7 +473,7 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			"garden_id": map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
 			"garden":    map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
 		}}
-		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into a garden's media library as a new private file. The whole file must arrive within 20 seconds; use upload_media_chunk for a slow file already available locally. Private network addresses and redirects are refused. Pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into a garden's media library as a new private file. The whole file must arrive within 20 seconds; use upload_media_chunk for a slow file already available locally. Private network addresses and redirects are refused. Pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id. Share it with set_media_editorial before a draft uses it.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				URL      string    `json:"url"`
 				Name     string    `json:"name"`
@@ -647,5 +647,26 @@ func (s *Server) storeMediaInGarden(ctx context.Context, c caller, gardenID uuid
 	if err != nil {
 		return toolFailure("The file could not be stored. It may be larger than 128 MiB or too slow to arrive."), nil
 	}
-	return jsonResult(version)
+	return jsonResult(storedMedia{PrivateFileVersion: version, NextStep: mediaNextStep(c)})
 }
+
+// storedMedia answers an upload with the step that is still missing.
+type storedMedia struct {
+	storage.PrivateFileVersion
+	NextStep string `json:"next_step"`
+}
+
+// mediaNextStep names what a new file needs before a draft can use it. A
+// personal key has no tool for it.
+func mediaNextStep(c caller) string {
+	if c.personalKey() {
+		return "The file is private. Ask a person to share it with editors in the media library before a draft uses it."
+	}
+	return "The file is private. Call set_media_editorial with this version_id and editorial=true before a draft uses it."
+}
+
+// privateMediaHint ends the refusal of a draft whose picture is unavailable.
+const privateMediaHint = " A new upload is private until set_media_editorial (editorial=true) or a person in the desk shares it with editors."
+
+// unavailableMedia refuses a draft that names a file it cannot use.
+const unavailableMedia = "The draft is invalid: a referenced image or file is unavailable to you or of the wrong kind. Check the cover, the values and the body (listMedia)." + privateMediaHint

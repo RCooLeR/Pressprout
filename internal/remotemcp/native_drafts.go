@@ -210,6 +210,8 @@ func (s *Server) saveArticle(ctx context.Context, service editorialservice.Servi
 			field = "/changes/layout_key"
 		}
 		return inputProblem(field, "The selected layout is unavailable.").result(), nil
+	case errors.Is(err, storage.ErrMediaReferenceUnavailable):
+		return inputProblem("", unavailableMedia).result(), nil
 	case errors.Is(err, storage.ErrInvalid):
 		if patchResult != nil {
 			if detail := patchResult.MapFieldValidationError(err); detail != nil {
