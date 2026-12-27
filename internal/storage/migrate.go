@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 482
+const coreSchemaVersion = 483
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -425,7 +425,7 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationTableApplied(ctx, db, "garden_former_addresses", migration.sql)
 	case 396:
 		return migrationTableApplied(ctx, db, "garden_types", migration.sql)
-	case 401, 404, 405, 408, 409, 421, 424, 434, 436, 454, 455, 456, 464, 470, 474, 477, 480:
+	case 401, 404, 405, 408, 409, 421, 424, 434, 436, 454, 455, 456, 464, 470, 474, 477, 480, 483:
 		return migrationAlterApplied(ctx, db, migration.sql)
 	case 432, 433:
 		return migrationGrantsApplied(ctx, db, version)

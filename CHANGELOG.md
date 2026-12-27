@@ -56,8 +56,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - Fixed 24 defects across editorial heading anchor IDs (`ValidDesignAnchor`), bulk status reporting with opt-in `"Publish unpublished changes"`, schema validation, media renditions, navigation, localization, search, caching, and documentation accuracy.
 - On MySQL and MariaDB, `pressprout migrate` can be repeated after a process stopped between a finished migration step and its journal entry.
+- On MySQL 9.7, articles with an address of more than 35 bytes can be taken offline and put in the trash.
 
 ### Schema & Upgrade Notes
-- Core database schema upgraded through version **482** (`000386`–`000482`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
+- Core database schema upgraded through version **483** (`000386`–`000483`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
 - **Trailing slash enabled on upgrades from schema `< 393` (`000393_permalink_trailing_slash`)**: Migration `000393` adds `site_permalink_settings.trailing_slash` with `DEFAULT TRUE`, which enables canonical trailing slashes for existing sites as well as new installs. After upgrading an existing site from before schema `393`, non-slash public page and archive URLs will return `308 Permanent Redirect` to the trailing-slash form until switched off in **Desk › Settings › Permalinks** (*Trailing slash*) or via `PUT /api/v1/site/permalinks` with `"trailing_slash": false`. `pressprout upgrade plan` and `pressprout migrate` emit a notice when upgrading a database with published articles from `< 393`. For future behavior-changing settings, migrations should apply the new default to new sites while writing the prior behavior explicitly for existing sites.
 - Run `pressprout migrate` during planned maintenance after taking a verified native backup with matching database client tools.
