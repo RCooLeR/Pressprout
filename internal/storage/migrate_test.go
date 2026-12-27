@@ -119,6 +119,53 @@ func TestMigrationTableCollation(t *testing.T) {
 	}
 }
 
+func TestAlteredObjects(t *testing.T) {
+	const step = `-- why
+ALTER TABLE pages
+    MODIFY COLUMN garden_id BINARY(16) NOT NULL,
+    DROP PRIMARY KEY,
+    DROP KEY pages_menu,
+    DROP INDEX pages_old,
+    DROP CHECK pages_state,
+    DROP FOREIGN KEY pages_role_fk,
+    DROP COLUMN locale,
+    ADD PRIMARY KEY (site_id, garden_id),
+    ADD UNIQUE KEY pages_menu (site_id, menu),
+    ADD CONSTRAINT pages_scoped CHECK (role IS NULL OR role <> 'main, (a)' OR NOT all_gardens),
+    ADD CONSTRAINT pages_garden_fk FOREIGN KEY (site_id, garden_id) REFERENCES gardens(site_id, garden_id) ON DELETE CASCADE;
+`
+	table, want, replaced, err := alteredObjects(step)
+	if err != nil || table != "pages" {
+		t.Fatalf("table %q: %v", table, err)
+	}
+	if !replaced["primary key"] || !replaced["key pages_menu"] || !replaced["column garden_id"] || replaced["check pages_scoped"] {
+		t.Fatalf("replaced objects: %v", replaced)
+	}
+	for _, server := range []string{
+		"CREATE TABLE `pages` (\n  `site_id` binary(16) NOT NULL,\n  `garden_id` binary(16) NOT NULL,\n  PRIMARY KEY (`site_id`,`garden_id`),\n" +
+			"  UNIQUE KEY `pages_menu` (`site_id`,`menu`),\n  CONSTRAINT `pages_garden_fk` FOREIGN KEY (`site_id`, `garden_id`) REFERENCES `gardens` (`site_id`, `garden_id`) ON DELETE CASCADE,\n" +
+			"  CONSTRAINT `pages_scoped` CHECK (((`role` is null) or (`role` <> _latin1'main, (a)') or (0 = `all_gardens`)))\n) ENGINE=InnoDB",
+		"CREATE TABLE `pages` (\n  `site_id` binary(16) NOT NULL,\n  `garden_id` binary(16) NOT NULL,\n  PRIMARY KEY (`site_id`,`garden_id`),\n" +
+			"  UNIQUE KEY `pages_menu` (`site_id`,`menu`),\n  CONSTRAINT `pages_garden_fk` FOREIGN KEY (`site_id`, `garden_id`) REFERENCES `gardens` (`site_id`, `garden_id`) ON DELETE CASCADE,\n" +
+			"  CONSTRAINT `pages_scoped` CHECK (`role` is null or `role` <> 'main, (a)' or `all_gardens` = 0)\n) ENGINE=InnoDB",
+	} {
+		have := tableObjects(server)
+		for object, definition := range want {
+			if have[object] != definition {
+				t.Errorf("%s: have %q, want %q", object, have[object], definition)
+			}
+		}
+	}
+	for _, gone := range []string{"key pages_old", "check pages_state", "foreign key pages_role_fk", "column locale"} {
+		if definition, ok := want[gone]; !ok || definition != "" {
+			t.Errorf("%s is not dropped: %q", gone, definition)
+		}
+	}
+	if _, _, _, err := alteredObjects("RENAME TABLE pages TO articles;"); err == nil {
+		t.Error("read a statement that changes no table definition")
+	}
+}
+
 func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	ctx, store, engine, dsn := contractStore(t, false)
 	if engine == PostgreSQL {

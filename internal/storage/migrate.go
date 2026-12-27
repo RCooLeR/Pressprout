@@ -299,18 +299,25 @@ func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statemen
 				return fmt.Errorf("mark initial schema in progress: %s", sanitizeMigrationError(err))
 			}
 		}
-		applied, err := migrationAlreadyApplied(ctx, db, m)
-		if err != nil {
+		if err := runMySQLMigration(ctx, db, driver, m); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func runMySQLMigration(ctx context.Context, db *sql.DB, driver database.Driver, m coreUpMigration) error {
+	applied, err := migrationAlreadyApplied(ctx, db, m)
+	if err != nil {
+		return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
+	}
+	if !applied {
+		if err := driver.Run(strings.NewReader(m.sql)); err != nil {
 			return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
 		}
-		if !applied {
-			if err := driver.Run(strings.NewReader(m.sql)); err != nil {
-				return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
-			}
-		}
-		if err := driver.SetVersion(int(m.version), false); err != nil {
-			return fmt.Errorf("core migration %d journal update failed: %s", m.version, sanitizeMigrationError(err))
-		}
+	}
+	if err := driver.SetVersion(int(m.version), false); err != nil {
+		return fmt.Errorf("core migration %d journal update failed: %s", m.version, sanitizeMigrationError(err))
 	}
 	return nil
 }
@@ -418,6 +425,18 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationTableApplied(ctx, db, "garden_former_addresses", migration.sql)
 	case 396:
 		return migrationTableApplied(ctx, db, "garden_types", migration.sql)
+	case 401, 404, 405, 408, 409, 421, 424, 434, 436, 454, 455, 456, 464, 470, 474, 477, 480:
+		return migrationAlterApplied(ctx, db, migration.sql)
+	case 432, 433:
+		return migrationGrantsApplied(ctx, db, version)
+	case 450:
+		return migrationReferenceDropped(ctx, db, "navigation_locations", "navigation_menus")
+	case 451:
+		return migrationReferenceDropped(ctx, db, "navigation_menu_targets", "navigation_menus")
+	case 452:
+		return migrationReferenceDropped(ctx, db, "navigation_menu_term_targets", "navigation_menus")
+	case 462:
+		return migrationReferenceDropped(ctx, db, "site_section_types", "site_sections")
 	case 399:
 		table, column, expected = "translation_groups", "garden_id", "binary(16)"
 	case 402:
@@ -472,6 +491,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "public_forms", "garden_id", "binary(16)"
 	case 478:
 		table, column, expected = "section_public_approvals", "garden_id", "binary(16)"
+	case 481:
+		table, column, expected = "navigation_menus", "public_api", "tinyint(1)"
 	case 482:
 		table, column, expected = "private_file_versions", "uploaded_by", "binary(16)"
 	default:
@@ -494,7 +515,7 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		}
 		return true, nil
 	}
-	if version == 370 || version == 374 || version == 381 {
+	if version == 370 || version == 374 || version == 381 || version == 481 {
 		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || def.String != "0" {
 			return false, fmt.Errorf("unexpected definition of %s.%s; expected BOOLEAN NOT NULL DEFAULT FALSE", table, column)
 		}

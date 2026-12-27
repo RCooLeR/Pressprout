@@ -1018,6 +1018,7 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleMigrationContract -Required
                 if ($BuiltinModulesPart -ne 'announcements' -and -not $isPostgres) {
                     Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestMySQLMigrationStepRetryContract -Required
                 }
                 Invoke-ManagedDatabaseContract httpapi.test TestBuiltinModuleHTTPContract -Required
                 if ($BuiltinModulesPart -eq 'analytics') {
@@ -1338,6 +1339,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestTaxonomyDeletePartialAndRevocation -Required
                     if (-not $isPostgres) {
                         Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
+                        Invoke-ManagedDatabaseContract storage.test TestMySQLMigrationStepRetryContract -Required
                     }
                     Invoke-ManagedDatabaseContract app.test TestBuiltinModuleCLIContract -Required
                     Invoke-ManagedDatabaseContract app.test TestCustomBlockHTTPIntegration -Required

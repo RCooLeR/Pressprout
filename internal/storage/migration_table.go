@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -31,6 +32,8 @@ func migrationTableApplied(ctx context.Context, db *sql.DB, table, source string
 	}
 	return true, nil
 }
+
+var quotedDefault = regexp.MustCompile(`default '(\d+)'`)
 
 func mysqlTableShape(ddl string) string {
 	_, body, ok := strings.Cut(ddl, "(")
@@ -67,7 +70,7 @@ func mysqlTableShape(ddl string) string {
 			continue
 		}
 		switch {
-		case strings.HasPrefix(line, "primary key "), strings.HasPrefix(line, "foreign key "), strings.HasPrefix(line, "key "):
+		case strings.HasPrefix(line, "primary key "), strings.HasPrefix(line, "foreign key "), strings.HasPrefix(line, "key "), strings.HasPrefix(line, "unique key "):
 			// InnoDB adds the supporting index for the page-tree foreign key.
 			if normalizedSQL(line) != "keytranslation_group_idtranslation_group_id" {
 				constraints = append(constraints, strings.NewReplacer(", ", ",", " (", "(").Replace(strings.Join(strings.Fields(line), " ")))
@@ -76,7 +79,12 @@ func mysqlTableShape(ddl string) string {
 			if binaryText {
 				line = strings.Replace(line, " collate utf8mb4_bin ", " ", 1)
 			}
-			line = strings.NewReplacer("bigint(20)", "bigint", "int(11)", "int", " default null", "").Replace(line)
+			line = strings.NewReplacer("bigint(20)", "bigint", "int(11)", "int", "smallint(6)", "smallint", " default null", "").Replace(line)
+			// MySQL quotes a default number, and neither server prints the NULL of a nullable column.
+			line = quotedDefault.ReplaceAllString(line, "default $1")
+			if !strings.HasSuffix(line, " not null") {
+				line = strings.TrimSuffix(line, " null")
+			}
 			columns = append(columns, strings.Join(strings.Fields(line), " "))
 		}
 	}
