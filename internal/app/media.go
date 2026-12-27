@@ -124,10 +124,10 @@ func mediaCommand(output io.Writer) *cli.Command {
 				Format: c.String("format"),
 				Apply:  c.Bool("apply"),
 			})
-			if err != nil {
-				return err
-			}
-			return json.NewEncoder(output).Encode(report)
+			return errors.Join(err, json.NewEncoder(output).Encode(struct {
+				downloads.RebuildRenditionsReport
+				Complete bool `json:"complete"`
+			}{report, err == nil}))
 		},
 	}}}
 }

@@ -49,6 +49,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout navigation ...` | Inspect and manage navigation menus and locations. |
 | `pressprout taxonomy ...` | Manage taxonomies, terms, and localized term labels. |
 | `pressprout media prune [--apply]` | Preview unreferenced private files eligible for deletion. Only `--apply` deletes eligible files. A failed run returns a nonzero exit code and partial counts with `complete: false`. Mirror bytes are logical object sizes. In versioned S3 buckets a delete marker can hide a key while previous payloads remain billable. The bucket owner controls noncurrent version expiration. Even a dry run restores files set aside by an interrupted prune and removes their temporary names. |
+| `pressprout media rebuild-renditions [--format webp\|all] [--apply]` | [Make approved public pictures anew](../responsive-images.md) from their originals under the current size rule. Without `--apply` it only reports. |
 | `pressprout media retire-version` | [Preview the retirement of one media version](../storage.md). The operation refuses current or referenced versions. |
 | `pressprout content prune-revisions --file cleanup.json` | [Preview obsolete revisions](../storage.md#draft-revision-cleanup) for one article. Applying a plan requires the matching article version and exact eligible revision IDs. |
 | `pressprout download ...` | Upload private file versions, assemble download packages, set passwords/terms/quotas, and issue signed grants (`downloads` module). |

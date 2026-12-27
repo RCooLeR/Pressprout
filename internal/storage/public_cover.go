@@ -48,15 +48,28 @@ func (s *Store) PrivateFileBlob(ctx context.Context, site, version uuid.UUID) (P
 // source row. The public gate and the binary route both consult the same row
 // in public_featured_media, so a withdrawal is visible at the next request.
 func (s *Store) SetFeaturedRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition) error {
-	return s.setImageRendition(ctx, site, version, rendition, "public_featured_media")
+	return s.setImageRendition(ctx, site, version, rendition, "public_featured_media", "")
+}
+
+// ReplaceFeaturedRendition remakes an approved cover rendition. It returns
+// ErrConflict unless checksum still names the approved one, so a picture that
+// was withdrawn meanwhile stays withdrawn.
+func (s *Store) ReplaceFeaturedRendition(ctx context.Context, site, version uuid.UUID, checksum string, rendition FeaturedRendition) error {
+	return s.setImageRendition(ctx, site, version, &rendition, "public_featured_media", checksum)
+}
+
+// ReplaceInlineRendition is ReplaceFeaturedRendition for inline delivery.
+func (s *Store) ReplaceInlineRendition(ctx context.Context, site, version uuid.UUID, checksum string, rendition FeaturedRendition) error {
+	return s.setImageRendition(ctx, site, version, &rendition, "public_inline_media", checksum)
 }
 
 // SetInlineRendition controls consent for inline delivery independently of cover consent.
 func (s *Store) SetInlineRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition) error {
-	return s.setImageRendition(ctx, site, version, rendition, "public_inline_media")
+	return s.setImageRendition(ctx, site, version, rendition, "public_inline_media", "")
 }
 
-func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition, table string) error {
+// setImageRendition replaces only the rendition named by expected, unless that is empty.
+func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition, table, expected string) error {
 	if rendition != nil && rendition.MediaType == "" {
 		// The zero value is the historic format.
 		jpeg := *rendition
@@ -86,6 +99,9 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 			return err
 		}
 		previous = strings.TrimSpace(previous)
+		if expected != "" && previous != expected {
+			return ErrConflict
+		}
 		rows, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND version_id=?`), s.id(site), s.id(version))
 		if err != nil {
 			return err

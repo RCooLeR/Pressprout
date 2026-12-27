@@ -6,13 +6,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
-	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
 // RebuildRenditionsOptions controls regenerating approved public image
@@ -43,12 +43,18 @@ type RebuildRenditionsReport struct {
 	BytesBefore     int64     `json:"bytes_before"`
 	BytesAfter      int64     `json:"bytes_after"`
 	SavedBytes      int64     `json:"saved_bytes"`
+	// Skipped counts renditions that were withdrawn or approved anew during the run.
+	Skipped int `json:"skipped"`
+	// Failed lists the versions whose original could not be read or decoded.
+	// Their renditions stay as they were.
+	Failed []uuid.UUID `json:"failed,omitempty"`
 }
 
 // RebuildRenditions re-renders approved featured and inline raster renditions
-// under the current encoding policy. When Apply is true, changed renditions
-// atomically replace their public_featured_media / public_inline_media rows
-// and release the old rendition bytes for media prune.
+// under the current encoding policy. With Apply, each changed rendition replaces
+// its approved row in a transaction of its own and releases the old bytes for
+// media prune, so a stopped run continues where it ended. An original that
+// cannot be read does not stop the others; the run then ends with an error.
 func RebuildRenditions(ctx context.Context, dir string, store *storage.Store, opts RebuildRenditionsOptions) (RebuildRenditionsReport, error) {
 	format := opts.Format
 	if format == "" {
@@ -59,44 +65,33 @@ func RebuildRenditions(ctx context.Context, dir string, store *storage.Store, op
 	case "webp":
 		filterMediaType = content.WebPRendition
 	case "all":
-		filterMediaType = ""
 	default:
 		return RebuildRenditionsReport{}, storage.ErrInvalid
 	}
-	report := RebuildRenditionsReport{
-		SiteID:  opts.SiteID,
-		Format:  format,
-		Applied: opts.Apply,
-	}
+	report := RebuildRenditionsReport{SiteID: opts.SiteID, Format: format, Applied: opts.Apply}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return report, err
 	}
 	defer root.Close()
 
-	var sites []uuid.UUID
-	if opts.SiteID != uuid.Nil {
-		sites = []uuid.UUID{opts.SiteID}
-	} else {
-		sites, err = store.RenditionSiteIDs(ctx)
-		if err != nil {
+	sites := []uuid.UUID{opts.SiteID}
+	if opts.SiteID == uuid.Nil {
+		if sites, err = store.RenditionSiteIDs(ctx); err != nil {
 			return report, err
 		}
 	}
-
-	type renderedAsset struct {
-		rendition storage.FeaturedRendition
-		data      []byte
-		staged    bool
-	}
 	for _, siteID := range sites {
-		// Cache decoded/rendered output per version within this site so versions
-		// approved for both featured and inline placements are rendered once.
-		cache := map[uuid.UUID]*renderedAsset{}
-		for _, placement := range []string{"featured", "inline"} {
+		// A version approved for both placements is rendered once. Only its
+		// description stays in memory, never its bytes; nil marks a failure.
+		made := map[uuid.UUID]*storage.FeaturedRendition{}
+		for _, placement := range []struct {
+			name    string
+			replace func(context.Context, uuid.UUID, uuid.UUID, string, storage.FeaturedRendition) error
+		}{{"featured", store.ReplaceFeaturedRendition}, {"inline", store.ReplaceInlineRendition}} {
 			var after uuid.UUID
 			for {
-				page, err := store.ApprovedRenditionsPage(ctx, siteID, placement, filterMediaType, after, 100)
+				page, err := store.ApprovedRenditionsPage(ctx, siteID, placement.name, filterMediaType, after, 100)
 				if err != nil {
 					return report, err
 				}
@@ -108,83 +103,80 @@ func RebuildRenditions(ctx context.Context, dir string, store *storage.Store, op
 					if rec.Rendition.MediaType == content.SVGRendition {
 						continue
 					}
-					rendered, ok := cache[rec.VersionID]
-					if !ok {
-						source, err := store.FeaturedImageSource(ctx, siteID, rec.VersionID)
+					rendition, known := made[rec.VersionID]
+					if !known {
+						rendition, err = remakeRendition(ctx, root, store, siteID, rec, opts.Apply)
 						if errors.Is(err, storage.ErrNotFound) {
+							report.Skipped++
 							continue
+						}
+						if ctx.Err() != nil {
+							return report, ctx.Err()
 						}
 						if err != nil {
-							return report, err
+							report.Failed = append(report.Failed, rec.VersionID)
 						}
-						if source.ContentType == svgsanitize.MediaType {
-							continue
-						}
-						if err := admitImageDecode(ctx, source, true); err != nil {
-							return report, err
-						}
-						data, width, height, mediaType, renderErr := privateImageRendition(ctx, root, source, featuredMaxEdge)
-						<-featuredDecodes
-						if renderErr != nil {
-							return report, renderErr
-						}
-						sum := sha256.Sum256(data)
-						rendered = &renderedAsset{
-							rendition: storage.FeaturedRendition{
-								Checksum:  hex.EncodeToString(sum[:]),
-								Size:      int64(len(data)),
-								Width:     width,
-								Height:    height,
-								MediaType: mediaType,
-							},
-							data: data,
-						}
-						cache[rec.VersionID] = rendered
+						made[rec.VersionID] = rendition
 					}
 					report.Checked++
+					if rendition == nil {
+						continue
+					}
 					report.BytesBefore += rec.Rendition.Size
-					report.BytesAfter += rendered.rendition.Size
-					if rendered.rendition.MediaType == content.WebPRendition {
+					report.BytesAfter += rendition.Size
+					if rendition.MediaType == content.WebPRendition {
 						report.KeptWebP++
 					}
-					changed := rendered.rendition.Checksum != rec.Rendition.Checksum ||
-						rendered.rendition.MediaType != rec.Rendition.MediaType ||
-						rendered.rendition.Size != rec.Rendition.Size ||
-						rendered.rendition.Width != rec.Rendition.Width ||
-						rendered.rendition.Height != rec.Rendition.Height
-					if !changed {
+					if *rendition == rec.Rendition {
 						report.Unchanged++
 						continue
 					}
-					report.Updated++
-					if rec.Rendition.MediaType == content.WebPRendition && rendered.rendition.MediaType == content.JPEGRendition {
-						report.ConvertedToJPEG++
-					}
-					if !opts.Apply {
-						continue
-					}
-					if !rendered.staged {
-						blob, err := stageBlob(ctx, root, rendered.rendition.Checksum, bytes.NewReader(rendered.data))
+					if opts.Apply {
+						err := placement.replace(ctx, siteID, rec.VersionID, rec.Rendition.Checksum, *rendition)
+						if errors.Is(err, storage.ErrConflict) || errors.Is(err, storage.ErrNotFound) {
+							report.Skipped++
+							continue
+						}
 						if err != nil {
 							return report, err
 						}
-						rendered.rendition.Checksum = blob.Checksum
-						rendered.rendition.Size = blob.Size
-						rendered.staged = true
 					}
-					r := rendered.rendition
-					if placement == "featured" {
-						err = store.SetFeaturedRendition(ctx, siteID, rec.VersionID, &r)
-					} else {
-						err = store.SetInlineRendition(ctx, siteID, rec.VersionID, &r)
-					}
-					if err != nil {
-						return report, err
+					report.Updated++
+					if rec.Rendition.MediaType == content.WebPRendition && rendition.MediaType == content.JPEGRendition {
+						report.ConvertedToJPEG++
 					}
 				}
 			}
 		}
 	}
 	report.SavedBytes = report.BytesBefore - report.BytesAfter
+	if len(report.Failed) > 0 {
+		return report, fmt.Errorf("%d originals could not be read or decoded; their renditions are unchanged", len(report.Failed))
+	}
 	return report, nil
+}
+
+// remakeRendition renders the original of rec anew. With stage it also stores
+// the bytes, unless they are the approved ones.
+func remakeRendition(ctx context.Context, root *os.Root, store *storage.Store, siteID uuid.UUID, rec storage.ApprovedRenditionRecord, stage bool) (*storage.FeaturedRendition, error) {
+	source, err := store.FeaturedImageSource(ctx, siteID, rec.VersionID)
+	if err != nil {
+		return nil, err
+	}
+	if err := admitImageDecode(ctx, source, true); err != nil {
+		return nil, err
+	}
+	data, width, height, mediaType, err := privateImageRendition(ctx, root, source, featuredMaxEdge)
+	<-featuredDecodes
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(data)
+	rendition := &storage.FeaturedRendition{Checksum: hex.EncodeToString(sum[:]), Size: int64(len(data)), Width: width, Height: height, MediaType: mediaType}
+	if stage && rendition.Checksum != rec.Rendition.Checksum {
+		if _, err := stageBlob(ctx, root, rendition.Checksum, bytes.NewReader(data)); err != nil {
+			return nil, err
+		}
+	}
+	return rendition, nil
 }

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -147,7 +148,7 @@ func TestRebuildRenditionsCLIContract(t *testing.T) {
 	dsnFile := filepath.Join(t.TempDir(), "db.dsn")
 	must(os.WriteFile(dsnFile, []byte(dsn), 0o600))
 
-	runCLI := func(extra ...string) downloads.RebuildRenditionsReport {
+	runCLIResult := func(extra ...string) (downloads.RebuildRenditionsReport, error) {
 		t.Helper()
 		var out bytes.Buffer
 		args := append([]string{
@@ -158,11 +159,21 @@ func TestRebuildRenditionsCLIContract(t *testing.T) {
 			"--private-files-dir", dir,
 			"--site-id", site.String(),
 		}, extra...)
-		if err := Run(ctx, args, &out); err != nil {
-			t.Fatalf("CLI %v failed: %v (output=%s)", args, err, out.String())
+		runErr := Run(ctx, args, &out)
+		var rep struct {
+			downloads.RebuildRenditionsReport
+			Complete bool `json:"complete"`
 		}
-		var rep downloads.RebuildRenditionsReport
 		must(json.Unmarshal(out.Bytes(), &rep))
+		if rep.Complete != (runErr == nil) {
+			t.Fatalf("CLI %v reports complete=%v with error %v", args, rep.Complete, runErr)
+		}
+		return rep.RebuildRenditionsReport, runErr
+	}
+	runCLI := func(extra ...string) downloads.RebuildRenditionsReport {
+		t.Helper()
+		rep, err := runCLIResult(extra...)
+		must(err)
 		return rep
 	}
 
@@ -223,5 +234,38 @@ func TestRebuildRenditionsCLIContract(t *testing.T) {
 	again := runCLI("--apply")
 	if again.Checked != 1 || again.Updated != 0 || again.Unchanged != 1 || again.KeptWebP != 1 {
 		t.Fatalf("second run not idempotent: %+v", again)
+	}
+
+	// 6. An unreadable original does not stop the others, and the next run finishes the rest.
+	originals := []storage.PrivateFileVersion{photoVer}
+	for _, name := range []string{"second-photo.png", "third-photo.png"} {
+		photoImg.SetNRGBA(300, 300+len(originals), color.NRGBA{R: uint8(len(originals)), A: 255})
+		var raw bytes.Buffer
+		must(png.Encode(&raw, photoImg))
+		version, err := downloads.Import(ctx, dir, store, site, uuid.Nil, name, "", bytes.NewReader(raw.Bytes()))
+		must(err)
+		originals = append(originals, version)
+	}
+	for _, version := range originals {
+		must(store.SetFeaturedRendition(ctx, site, version.ID, &bloatedRend))
+	}
+	broken := filepath.Join(dir, originals[1].Checksum)
+	must(os.Rename(broken, broken+".away"))
+	partial, err := runCLIResult("--apply")
+	if err == nil || len(partial.Failed) != 1 || partial.Failed[0] != originals[1].ID || partial.ConvertedToJPEG != 2 {
+		t.Fatalf("run with an unreadable original: %+v %v", partial, err)
+	}
+	must(os.Rename(broken+".away", broken))
+	if rest := runCLI("--apply"); rest.ConvertedToJPEG != 1 || rest.Updated != 1 || len(rest.Failed) != 0 {
+		t.Fatalf("the next run did not finish the rest: %+v", rest)
+	}
+
+	// 7. A picture withdrawn while it was remade stays withdrawn.
+	must(store.SetFeaturedRendition(ctx, site, photoVer.ID, nil))
+	if err := store.ReplaceFeaturedRendition(ctx, site, photoVer.ID, rebuiltCover.Checksum, rebuiltCover); !errors.Is(err, storage.ErrConflict) {
+		t.Fatalf("a withdrawn cover was approved again: %v", err)
+	}
+	if _, err := store.PublishedFeaturedRendition(ctx, site, host, photoPost.ContentID, photoVer.ID); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("a withdrawn cover is public: %v", err)
 	}
 }
