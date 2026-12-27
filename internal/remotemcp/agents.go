@@ -606,11 +606,11 @@ func (s *Server) storeMedia(ctx context.Context, c caller, name string, data io.
 }
 
 func (s *Server) storeMediaInGarden(ctx context.Context, c caller, gardenID uuid.UUID, rawGarden, name string, data io.Reader) (*mcp.CallToolResult, error) {
-	_, targetGarden, msg := s.resolveMediaUploadTarget(ctx, c, gardenID, rawGarden)
+	actorID, targetGarden, msg := s.resolveMediaUploadTarget(ctx, c, gardenID, rawGarden)
 	if msg != "" {
 		return toolFailure(msg), nil
 	}
-	version, err := downloads.ImportToGarden(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, name, "", data)
+	version, err := downloads.ImportToGardenAs(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, actorID, name, "", data)
 	if errors.Is(err, downloads.ErrEmptyFile) {
 		return toolFailure("The file is empty."), nil
 	}

@@ -85,7 +85,7 @@ func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 			return toolFailure("The completed staging file is unavailable."), nil
 		}
 		defer file.Close()
-		version, err := downloads.ImportToGarden(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, in.Name, in.Digest, file)
+		version, err := downloads.ImportToGardenAs(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, actor, in.Name, in.Digest, file)
 		if err != nil {
 			return toolFailure("Could not confirm file import. Check the full SHA-256 and listMedia before restarting."), nil
 		}

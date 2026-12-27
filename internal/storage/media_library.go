@@ -109,7 +109,7 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	if q.FileID != uuid.Nil {
 		usageColumns = strings.ReplaceAll(mediaRevisionUsed+","+mediaPackageUsed+","+mediaVideoUsed, "%[1]s", "v")
 	}
-	query := `SELECT v.version_id,v.file_id,v.checksum,v.byte_length,v.detected_type,v.display_name,v.garden_id,v.all_gardens,v.created_at,v.editorial,
+	query := `SELECT v.version_id,v.file_id,v.checksum,v.byte_length,v.detected_type,v.display_name,v.garden_id,v.all_gardens,v.uploaded_by,v.created_at,v.editorial,
 		EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id),
@@ -166,7 +166,8 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	items := make([]MediaLibraryItem, 0, q.Limit)
 	for rows.Next() {
 		var item MediaLibraryItem
-		columns := []any{&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.GardenID, &item.AllGardens, &item.CreatedAt,
+		var uploadedBy uuid.NullUUID
+		columns := []any{&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.GardenID, &item.AllGardens, &uploadedBy, &item.CreatedAt,
 			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo}
 		if q.FileID != uuid.Nil {
 			columns = append(columns, &item.UsedByRevision, &item.UsedByPackage, &item.UsedByVideo)
@@ -178,6 +179,7 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 		if err != nil {
 			return nil, err
 		}
+		item.UploadedBy = uploadedBy.UUID
 		item.CreatedAt = item.CreatedAt.UTC()
 		items = append(items, item)
 	}

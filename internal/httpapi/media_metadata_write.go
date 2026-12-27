@@ -12,7 +12,11 @@ import (
 )
 
 func (a *API) nativeMediaMetadataWrite(w http.ResponseWriter, r *http.Request, p access.Principal, operation string) {
-	if !operatorMediaAny(w, p) {
+	if operation == "saveMediaRights" {
+		if !operatorMediaManageAny(w, p) {
+			return
+		}
+	} else if !operatorMediaAny(w, p) {
 		return
 	}
 	authority, ok := a.draftAuthority(w, r, p)

@@ -19,14 +19,11 @@ func (a *API) setInlineRendition(w http.ResponseWriter, r *http.Request, p acces
 }
 
 func (a *API) setImageRendition(w http.ResponseWriter, r *http.Request, p access.Principal, inline bool) {
-	if !operatorMediaAny(w, p) {
+	if !operatorMediaManageAny(w, p) {
 		return
 	}
 	id, ok := pathID(w, r)
 	if !ok {
-		return
-	}
-	if !a.operatorMediaVersion(w, r, p, id, false) {
 		return
 	}
 	var body struct {
@@ -38,6 +35,24 @@ func (a *API) setImageRendition(w http.ResponseWriter, r *http.Request, p access
 	if body.Enabled == nil {
 		failure(w, storage.ErrInvalid)
 		return
+	}
+	kind := "featured"
+	if inline {
+		kind = "inline"
+	}
+	if a.store != nil {
+		if err := a.store.AuthorizeMediaPublicRendition(r.Context(), a.siteID, id, p.Access, kind, *body.Enabled); err != nil {
+			if errors.Is(err, storage.ErrForbidden) {
+				if !*body.Enabled {
+					problem(w, http.StatusForbidden, "forbidden", "Withdrawing a public image rendition requires an unrestricted media grant for its garden, and publishing rights when a live page shows it.")
+				} else {
+					problem(w, http.StatusForbidden, "forbidden", "Approving a public image rendition requires an unrestricted media grant covering all languages and content types of its garden.")
+				}
+				return
+			}
+			failure(w, err)
+			return
+		}
 	}
 	var err error
 	prepare, set := downloads.PrepareFeaturedImage, a.store.SetFeaturedRendition

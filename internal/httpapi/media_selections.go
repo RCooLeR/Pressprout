@@ -25,7 +25,7 @@ func (a *API) setMediaEditorial(w http.ResponseWriter, r *http.Request, p access
 	if !ok {
 		return
 	}
-	if !a.operatorMediaVersion(w, r, p, id, false) {
+	if !a.operatorMediaVersionChange(w, r, p, id) {
 		return
 	}
 	var body struct {

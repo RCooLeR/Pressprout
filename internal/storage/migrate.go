@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 481
+const coreSchemaVersion = 482
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -472,6 +472,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "public_forms", "garden_id", "binary(16)"
 	case 478:
 		table, column, expected = "section_public_approvals", "garden_id", "binary(16)"
+	case 482:
+		table, column, expected = "private_file_versions", "uploaded_by", "binary(16)"
 	default:
 		return false, nil
 	}

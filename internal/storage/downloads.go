@@ -36,6 +36,7 @@ type PrivateFileVersion struct {
 	Name        string    `json:"name"`
 	GardenID    uuid.UUID `json:"garden_id,omitzero"`
 	AllGardens  bool      `json:"all_gardens,omitempty"`
+	UploadedBy  uuid.UUID `json:"uploaded_by,omitzero"`
 }
 
 // DownloadPackageInput configures an entitlement for one or more file versions.
@@ -161,8 +162,8 @@ func (s *Store) insertFileVersion(ctx context.Context, tx *sql.Tx, siteID uuid.U
 		return uuid.Nil, err
 	}
 	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions
-		(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,?,?,?,?)`),
-		s.id(siteID), s.id(file.ID), s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, s.now().UTC(), s.id(gardenID), file.AllGardens)
+		(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,garden_id,all_gardens,uploaded_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
+		s.id(siteID), s.id(file.ID), s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, s.now().UTC(), s.id(gardenID), file.AllGardens, s.nullableID(file.UploadedBy))
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -429,20 +430,21 @@ func (s *Store) AuthorizeDownloadWithPassword(ctx context.Context, siteID, grant
 		}
 		var packageID uuid.UUID
 		var accepted bool
-		var version, file uuid.NullUUID
+		var version, file, garden, uploadedBy uuid.NullUUID
+		var allGardens sql.NullBool
 		var checksum, detected, name sql.NullString
 		var size sql.NullInt64
 		var policy downloadPasswordState
 		// The eligibility read and receipt check use the same snapshot. Only
 		// an eligible grant with the current terms accepted joins its file.
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT f.version_id,f.file_id,f.checksum,f.byte_length,f.detected_type,f.display_name,
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT f.version_id,f.file_id,f.checksum,f.byte_length,f.detected_type,f.display_name,f.garden_id,f.all_gardens,f.uploaded_by,
 			eligible.package_id,eligible.accepted,eligible.limited,`+downloadPasswordColumns+` FROM (
 			SELECT g.site_id,g.package_id,g.version_id,(g.download_limit>0 OR p.account_download_limit>0) AS limited,
 				`+downloadTermsAccepted+` AS accepted`+downloadGrantJoin+downloadGrantEligible+`
 			) eligible LEFT JOIN private_file_versions f ON eligible.accepted AND f.site_id=eligible.site_id AND f.version_id=eligible.version_id
 			LEFT JOIN download_package_passwords pw ON pw.site_id=eligible.site_id AND pw.package_id=eligible.package_id`),
 			s.id(siteID), s.id(grantID), tokenDigest, now, now).
-			Scan(&version, &file, &checksum, &size, &detected, &name, &packageID, &accepted, &result.Limited,
+			Scan(&version, &file, &checksum, &size, &detected, &name, &garden, &allGardens, &uploadedBy, &packageID, &accepted, &result.Limited,
 				&policy.version, &policy.enabled, &policy.key)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -460,7 +462,7 @@ func (s *Store) AuthorizeDownloadWithPassword(ctx context.Context, siteID, grant
 			return ErrNotFound
 		}
 		result.PrivateFileVersion = PrivateFileVersion{ID: version.UUID, FileID: file.UUID, Checksum: checksum.String,
-			Size: size.Int64, ContentType: detected.String, Name: name.String}
+			Size: size.Int64, ContentType: detected.String, Name: name.String, GardenID: garden.UUID, AllGardens: allGardens.Bool, UploadedBy: uploadedBy.UUID}
 		result.PasswordProtected = policy.enabled
 		result.AuditID, err = s.insertDownloadAudit(ctx, tx, siteID, packageID, grantID, strings.ToLower(method), ranged)
 		return err

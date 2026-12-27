@@ -424,6 +424,38 @@ func (a Access) AnyMedia() bool {
 	return all || len(gardens) > 0
 }
 
+// MediaCoversArticle reports whether at least one non-empty grant in a holding
+// CapMedia covers the article's garden, language, and content type.
+func (a Access) MediaCoversArticle(gardenID uuid.UUID, locale string, typeID uuid.UUID) bool {
+	for _, g := range a.grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		if !a.grantEffectiveHeld(g).holds(string(CapMedia)) {
+			continue
+		}
+		if g.coversGarden(gardenID) && g.coversLocale(locale) && g.coversType(typeID) {
+			return true
+		}
+	}
+	return false
+}
+
+// MediaTextsIn reports whether a may write localized alt text and caption for
+// a media version owned by gardenID in locale. Full garden media managers
+// (AllLocales && AllTypes) and language/type-limited media grants covering
+// (gardenID, locale) are allowed; other languages and foreign gardens are refused.
+func (a Access) MediaTextsIn(gardenID uuid.UUID, locale string) bool {
+	if gardenID == uuid.Nil {
+		return false
+	}
+	canon, err := CanonicalLocale(locale)
+	if err != nil {
+		return false
+	}
+	return a.Place(CapMedia, PlaceIn(gardenID)) || a.CoversLocaleInGarden(CapMedia, gardenID, canon)
+}
+
 // CoversLocale reports whether at least one non-empty grant in a authorizes
 // need in locale for at least one garden (and any content type). Use for
 // shared-across-gardens locale-keyed resources such as taxonomy term lists,

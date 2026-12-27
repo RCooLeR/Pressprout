@@ -31,15 +31,10 @@ func (a *API) deleteMediaFile(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	fileGarden, _, err := a.store.MediaFileGarden(r.Context(), a.siteID, id)
-	if err != nil {
-		failure(w, err)
+	if !a.operatorMediaFileChange(w, r, p, id) {
 		return
 	}
-	if !operatorMediaInGarden(w, p, fileGarden) {
-		return
-	}
-	err = a.store.DeleteMediaFile(r.Context(), a.siteID, id)
+	err := a.store.DeleteMediaFile(r.Context(), a.siteID, id)
 	if errors.Is(err, storage.ErrMediaInUse) {
 		problem(w, http.StatusConflict, "media-in-use",
 			"An article revision, a download package or a video uses a version of this file. Remove those references before deleting it.")

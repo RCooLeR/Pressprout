@@ -15,14 +15,11 @@ import (
 // setPublicVideo allows or withdraws public playback of one original MP4. It
 // is a separate decision from sharing the version with editors.
 func (a *API) setPublicVideo(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMediaAny(w, p) {
+	if !operatorMediaManageAny(w, p) {
 		return
 	}
 	id, ok := pathID(w, r)
 	if !ok {
-		return
-	}
-	if !a.operatorMediaVersion(w, r, p, id, false) {
 		return
 	}
 	var body struct {
@@ -34,6 +31,20 @@ func (a *API) setPublicVideo(w http.ResponseWriter, r *http.Request, p access.Pr
 	if body.Enabled == nil {
 		failure(w, storage.ErrInvalid)
 		return
+	}
+	if a.store != nil {
+		if err := a.store.AuthorizeMediaPublicRendition(r.Context(), a.siteID, id, p.Access, "video", *body.Enabled); err != nil {
+			if errors.Is(err, storage.ErrForbidden) {
+				if !*body.Enabled {
+					problem(w, http.StatusForbidden, "forbidden", "Withdrawing public video playback requires an unrestricted media grant for its garden, and publishing rights when a live page shows it.")
+				} else {
+					problem(w, http.StatusForbidden, "forbidden", "Approving public video playback requires an unrestricted media grant covering all languages and content types of its garden.")
+				}
+				return
+			}
+			failure(w, err)
+			return
+		}
 	}
 	if !*body.Enabled {
 		if err := a.store.SetPublicVideo(r.Context(), a.siteID, id, nil); err != nil {
@@ -65,7 +76,11 @@ func (a *API) videoCompanions(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !a.operatorMediaVersion(w, r, p, id, r.Method != http.MethodPut) {
+	if r.Method == http.MethodPut {
+		if !a.operatorMediaVersionChange(w, r, p, id) {
+			return
+		}
+	} else if !a.operatorMediaVersion(w, r, p, id, true) {
 		return
 	}
 	var companions storage.VideoCompanions

@@ -162,7 +162,7 @@ func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Princi
 			failure(w, err)
 			return
 		}
-		if !operatorMediaInGarden(w, p, fileGarden) {
+		if !a.operatorMediaFileChange(w, r, p, fileID) {
 			return
 		}
 		targetGarden = fileGarden
@@ -236,7 +236,7 @@ func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID
 	body := uploadReader{Reader: capped, controller: controller}
 	var version storage.PrivateFileVersion
 	if fileID == uuid.Nil {
-		version, err = downloads.ImportToGarden(r.Context(), a.privateFilesDir, a.store, a.siteID, gardenID, fileID, name, "", body)
+		version, err = downloads.ImportToGardenAs(r.Context(), a.privateFilesDir, a.store, a.siteID, gardenID, fileID, actorID, name, "", body)
 	} else {
 		// A new version of a library file starts with the previous version's texts and rights.
 		version, err = downloads.ImportReplacement(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, actorID, name, body)
