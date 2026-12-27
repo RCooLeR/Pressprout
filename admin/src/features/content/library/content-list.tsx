@@ -292,6 +292,7 @@ export function ContentList(props: ContentListProps) {
   };
 
   const gardenState = resolveActiveGarden(session, location.query);
+  const canPurge = Boolean(session.can_purge || can(session, "settings"));
   const showGardenColumn = gardenState.multiGarden && !gardenState.activeGarden;
   const columns = libraryColumns({t, locale, types, typeName: type => typeLabels(type).singular,
     gardens: session.gardens, gardenHeader: tg("Garden"), showGardenColumn,
@@ -302,7 +303,7 @@ export function ContentList(props: ContentListProps) {
     if (trash) {
       const restore: TableRowAction[] = can(session, "publish") ? [{key: "restore", label: t("Restore as draft"), ariaLabel: t("Restore {title} as draft", {title}),
         onSelect: () => void run("restore", () => restoreArticles([item])), disabled: busy}] : [];
-      return can(session, "settings") ? [...restore, {key: "purge", label: tt("Delete permanently"), ariaLabel: tt("Delete “{title}” permanently", {title}),
+      return canPurge ? [...restore, {key: "purge", label: tt("Delete permanently"), ariaLabel: tt("Delete “{title}” permanently", {title}),
         tone: "danger", disabled: busy, onSelect: () => { setOutcome(undefined); setPurging([item]); }}] : restore;
     }
     const actions: TableRowAction[] = [{key: "edit", label: t(can(session, "content") ? "Edit" : "View draft"), href: props.articleHref(item.content_id),
@@ -365,7 +366,7 @@ export function ContentList(props: ContentListProps) {
 
   const bulkActions = trash ?
     [...(can(session, "publish") ? [{value: "restore", label: t("Restore as drafts")}] : []),
-      ...(can(session, "settings") ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
+      ...(canPurge ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
     [...(can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : []),
       ...(can(session, "users") ? [{value: "transfer", label: t("Transfer ownership")}] : []),
       ...(gardenState.multiGarden && can(session, "content") ? [{value: "move-garden", label: tg("Move to garden")}] : []),

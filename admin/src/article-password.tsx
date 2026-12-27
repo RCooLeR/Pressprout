@@ -67,8 +67,12 @@ export function ArticlePassword({article, publicOrigin, disabled, refresh, chang
     event.preventDefault();
     if (input.current?.value) update(input.current.value);
   };
-  const readerLink = enabled && article.path?.startsWith("/") && !article.path.startsWith("//")
-    ? new URL(article.path.split("/").map(encodeURIComponent).join("/"), publicOrigin).href : "";
+  const readerLink = enabled
+    ? (article.public_url && /^https?:\/\//i.test(article.public_url)
+      ? article.public_url
+      : article.path?.startsWith("/") && !article.path.startsWith("//")
+        ? new URL(article.path.split("/").map(encodeURIComponent).join("/"), publicOrigin).href : "")
+    : "";
   return <section aria-labelledby="publication-password-title">
     <h3 id="publication-password-title">{t("Publication password")}</h3>
     <p>{t("Setting or changing the password requires readers to unlock this private edition with the new password. After republishing, set a password again to allow readers into the new edition.")}</p>

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
 
 	"github.com/google/uuid"
@@ -110,8 +111,47 @@ func View(status storage.ContentStatus, snap storage.Snapshot) Article {
 var ErrInvalidLayout = errors.New("invalid article layout")
 
 type Service struct {
-	Store   *storage.Store
-	Layouts func(context.Context) ([]rendering.Layout, error)
+	Store        *storage.Store
+	Layouts      func(context.Context) ([]rendering.Layout, error)
+	SiteID       uuid.UUID
+	HostID       uuid.UUID
+	PublicOrigin *url.URL
+}
+
+// ResolvePublicURL computes the canonical visitor URL for a published article
+// using its garden's AddressPolicy (garden prefix, language code, and site-wide
+// trailing-slash switch). Unpublished articles, missing origins, or articles in
+// a separate-host garden served by another host process return "".
+func ResolvePublicURL(ctx context.Context, store *storage.Store, siteID, defaultHostID uuid.UUID, origin *url.URL, status storage.ContentStatus) string {
+	if store == nil || origin == nil || siteID == uuid.Nil || status.Path == nil || *status.Path == "" {
+		return ""
+	}
+	gardenID := status.GardenID
+	if gardenID == uuid.Nil {
+		gardenID = defaultHostID
+	}
+	if gardenID == uuid.Nil {
+		return ""
+	}
+	if defaultHostID != uuid.Nil && gardenID != defaultHostID {
+		if g, err := store.Garden(ctx, siteID, gardenID); err == nil && g.State == storage.GardenStateSeparate {
+			return ""
+		}
+	}
+	policy, err := store.AddressPolicy(ctx, siteID, gardenID)
+	if err != nil {
+		return ""
+	}
+	u, ok := policy.PublicURL(*origin, *status.Path)
+	if !ok {
+		return ""
+	}
+	return u.String()
+}
+
+// PublicURL resolves the canonical public URL for status under s's site and public origin.
+func (s Service) PublicURL(ctx context.Context, status storage.ContentStatus) string {
+	return ResolvePublicURL(ctx, s.Store, s.SiteID, s.HostID, s.PublicOrigin, status)
 }
 
 func (s Service) Read(ctx context.Context, a storage.EditorialAuthority, id uuid.UUID) (storage.EditorialDraftResult, error) {
@@ -160,6 +200,7 @@ type PatchReceipt struct {
 	Version       int64              `json:"version"`
 	DraftRevision int64              `json:"draft_revision"`
 	ETag          string             `json:"etag"`
+	PublicURL     string             `json:"public_url,omitempty"`
 	UpdatedValues []ValueChangeEntry `json:"updated_values,omitempty"`
 	AddedValues   []ValueChangeEntry `json:"added_values,omitempty"`
 	RemovedCount  *int               `json:"removed_count,omitempty"`
@@ -169,6 +210,7 @@ type PatchReceipt struct {
 // authority check, so a revoked or changed credential releases no private data.
 func (s Service) EncodeAndFence(ctx context.Context, result storage.EditorialDraftResult) ([]byte, error) {
 	article := View(result.Status, result.Snapshot)
+	article.PublicURL = s.PublicURL(ctx, result.Status)
 	article.HiddenRichTextFields = HiddenRichTextFields(result.RetainedFields, result.ActiveFields, result.Snapshot.Values)
 	return s.EncodePayloadAndFence(ctx, result.Release, article)
 }

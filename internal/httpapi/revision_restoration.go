@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -42,7 +41,7 @@ func (a *API) authorityRestoreRevision(w http.ResponseWriter, r *http.Request, a
 	}
 	// Native restoration consumes only the route and strong current item CAS;
 	// body and query do not become an override channel for any credential.
-	service := editorialservice.Service{Store: a.store}
+	service := a.editorialService()
 	result, err := service.RestoreRevision(r.Context(), authority, current, id, revision, current.Status.Version)
 	if err != nil {
 		if errors.Is(err, storage.ErrWriteOutcomeUnknown) {

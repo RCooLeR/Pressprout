@@ -12,6 +12,7 @@ import (
 // EncodePublicationAndFence checks authority after encoding, including failures.
 func (s Service) EncodePublicationAndFence(ctx context.Context, result storage.PublicationOperationResult) ([]byte, error) {
 	article := View(result.Access.Status, result.Snapshot)
+	article.PublicURL = s.PublicURL(ctx, result.Access.Status)
 	article.PublicationEventID = result.EventID
 	article.HiddenRichTextFields = HiddenRichTextFields(result.RetainedFields, result.ActiveFields, result.Snapshot.Values)
 	var body bytes.Buffer

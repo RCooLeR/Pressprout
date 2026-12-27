@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
-	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -57,7 +56,7 @@ func (a *API) authorityLifecycle(w http.ResponseWriter, r *http.Request, authori
 	a.releaseLifecycle(w, r.WithContext(ctx), result, op, capture)
 }
 func (a *API) releaseLifecycle(w http.ResponseWriter, r *http.Request, result storage.LifecycleOperationResult, op string, capture *diagnostics.Capture) {
-	body, err := (editorialservice.Service{Store: a.store}).EncodeLifecycleAndFence(r.Context(), result)
+	body, err := a.editorialService().EncodeLifecycleAndFence(r.Context(), result)
 	if err != nil {
 		lifecycleUnknown(w)
 		return

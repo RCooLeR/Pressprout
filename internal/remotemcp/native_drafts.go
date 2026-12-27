@@ -59,6 +59,16 @@ func (a articleReadArgs) validate() *toolProblem {
 	return nil
 }
 
+func (s *Server) editorialService() editorialservice.Service {
+	return editorialservice.Service{
+		Store:        s.Store,
+		Layouts:      s.Layouts,
+		SiteID:       s.Site,
+		HostID:       s.HostID,
+		PublicOrigin: s.PublicOrigin,
+	}
+}
+
 func (s *Server) renderArticleRead(ctx context.Context, service editorialservice.Service, current storage.EditorialDraftResult, args articleReadArgs, includeCanEdit bool, unavailable string) (*mcp.CallToolResult, error) {
 	tag := strongDraftTag(current.Status.Version)
 	var canEditPtr *bool
@@ -114,6 +124,7 @@ func (s *Server) renderArticleRead(ctx context.Context, service editorialservice
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: strings.TrimSpace(string(body))}}}, nil
 	}
 	if args.View == "content" {
+		current.Status.PublicURL = service.PublicURL(ctx, current.Status)
 		payload := editorialservice.BuildContentView(tag, canEditPtr, current)
 		body, err := service.EncodePayloadAndFence(ctx, current.Release, payload)
 		if err != nil {
@@ -142,9 +153,13 @@ func (s *Server) articleSummary(ctx context.Context, current storage.EditorialDr
 }
 
 func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.EditorialDraftResult, saved bool, changes *editorialservice.ValuePatchSummary) (*mcp.CallToolResult, error) {
+	summary := map[string]any{"content_id": current.Status.ContentID, "title": current.Snapshot.Title, "slug": current.Snapshot.Slug, "version": current.Status.Version, "draft_revision": current.Snapshot.Revision}
+	if pubURL := s.editorialService().PublicURL(ctx, current.Status); pubURL != "" {
+		summary["public_url"] = pubURL
+	}
 	data := map[string]any{
 		"etag": strongDraftTag(current.Status.Version), "can_edit": current.CanEdit,
-		"summary": map[string]any{"content_id": current.Status.ContentID, "title": current.Snapshot.Title, "slug": current.Snapshot.Slug, "version": current.Status.Version, "draft_revision": current.Snapshot.Revision},
+		"summary": summary,
 	}
 	if changes != nil {
 		if len(changes.UpdatedValues) > 0 {
@@ -239,7 +254,7 @@ func (s *Server) saveArticle(ctx context.Context, service editorialservice.Servi
 // in structuredContent as well would duplicate it in the SDK response.
 func (s *Server) registerNativeTools(server *mcp.Server, scope storage.EditorialMCPScope, remote caller) {
 	s.registerHistoryTools(server, scope, remote)
-	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
+	service := s.editorialService()
 	schema := articleReadSchema(false)
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	if scope.ShareFullRead {

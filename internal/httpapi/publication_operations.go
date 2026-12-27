@@ -50,7 +50,7 @@ func (a *API) authorityPublication(w http.ResponseWriter, r *http.Request, autho
 		}
 	}
 	ctx, capture := a.beginPublicationTrace(r)
-	service := editorialservice.Service{Store: a.store}
+	service := a.editorialService()
 	result, err := service.WritePublication(ctx, authority, op, current, input)
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 		publicationUnknown(w)

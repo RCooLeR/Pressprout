@@ -22,6 +22,7 @@ type ContentStatus struct {
 	PublishedRevision *int64    `json:"published_revision,omitempty"`
 	Visibility        *string   `json:"visibility,omitempty"`
 	Path              *string   `json:"path,omitempty"`
+	PublicURL         string    `json:"public_url,omitempty"`
 	LastPath          string    `json:"last_path,omitempty"`
 	LastPathTaken     bool      `json:"last_path_taken,omitempty"`
 }

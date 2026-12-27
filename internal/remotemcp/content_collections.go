@@ -82,7 +82,7 @@ func (s *Server) contentCollectionTool(ctx context.Context, remote caller, op st
 		fields, required := contentCollectionFields(op)
 		return invalidArguments(req.Params.Arguments, fields, required, "Invalid content collection arguments. Check filter names and pagination."), nil
 	}
-	service := contentservice.Service{Store: s.Store, HostID: s.HostID}
+	service := contentservice.Service{Store: s.Store, SiteID: s.Site, HostID: s.HostID, OriginHostID: s.HostID, PublicOrigin: s.PublicOrigin}
 	var body []byte
 	if op == "listArticles" {
 		result, e := service.List(ctx, authority, raw)

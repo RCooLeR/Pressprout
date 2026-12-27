@@ -26,8 +26,10 @@ func (s Service) RestoreRevision(ctx context.Context, a storage.OperationAuthori
 }
 
 func (s Service) EncodeRestorationAndFence(ctx context.Context, result storage.RevisionRestorationResult) ([]byte, error) {
+	article := View(result.Status, result.Snapshot)
+	article.PublicURL = s.PublicURL(ctx, result.Status)
 	var body bytes.Buffer
-	err := json.NewEncoder(&body).Encode(View(result.Status, result.Snapshot))
+	err := json.NewEncoder(&body).Encode(article)
 	if fence := s.Store.FenceRevisionRestoration(ctx, result.Release); fence != nil {
 		return nil, fence
 	}

@@ -5,10 +5,12 @@ package contentservice
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"strings"
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -17,9 +19,12 @@ const ResponseLimit = storage.ContentCollectionResponseLimit
 var ErrResponseTooLarge = storage.ErrContentCollectionTooLarge
 
 type Service struct {
-	Store    *storage.Store
-	HostID   uuid.UUID
-	GardenID uuid.UUID
+	Store        *storage.Store
+	SiteID       uuid.UUID
+	HostID       uuid.UUID
+	OriginHostID uuid.UUID
+	GardenID     uuid.UUID
+	PublicOrigin *url.URL
 }
 type KeysetPage struct {
 	Items []storage.EditorialItem `json:"items"`
@@ -105,7 +110,65 @@ func (s Service) List(ctx context.Context, a storage.OperationAuthority, raw str
 		}
 		return ListResult{}, err
 	}
+	s.populatePublicURLs(ctx, &result)
 	return result, nil
+}
+
+func (s Service) populatePublicURLs(ctx context.Context, result *ListResult) {
+	if s.Store == nil || s.PublicOrigin == nil || s.SiteID == uuid.Nil {
+		return
+	}
+	type cachedPolicy struct {
+		policy address.Policy
+		ok     bool
+	}
+	policies := make(map[uuid.UUID]cachedPolicy)
+	originHost := s.OriginHostID
+	if originHost == uuid.Nil {
+		originHost = s.HostID
+	}
+	resolve := func(status *storage.ContentStatus) {
+		if status.Path == nil || *status.Path == "" {
+			return
+		}
+		gardenID := status.GardenID
+		if gardenID == uuid.Nil {
+			gardenID = s.HostID
+		}
+		if gardenID == uuid.Nil {
+			return
+		}
+		entry, seen := policies[gardenID]
+		if !seen {
+			if originHost != uuid.Nil && gardenID != originHost {
+				if g, err := s.Store.Garden(ctx, s.SiteID, gardenID); err == nil && g.State == storage.GardenStateSeparate {
+					policies[gardenID] = cachedPolicy{}
+					return
+				}
+			}
+			p, err := s.Store.AddressPolicy(ctx, s.SiteID, gardenID)
+			if err == nil {
+				entry = cachedPolicy{policy: p, ok: true}
+			}
+			policies[gardenID] = entry
+		}
+		if !entry.ok {
+			return
+		}
+		if u, ok := entry.policy.PublicURL(*s.PublicOrigin, *status.Path); ok {
+			status.PublicURL = u.String()
+		}
+	}
+	if result.Numbered != nil {
+		for i := range result.Numbered.Items {
+			resolve(&result.Numbered.Items[i].ContentStatus)
+		}
+	}
+	if result.Keyset != nil {
+		for i := range result.Keyset.Items {
+			resolve(&result.Keyset.Items[i].ContentStatus)
+		}
+	}
 }
 func (s Service) Filters(ctx context.Context, a storage.OperationAuthority, raw string) (FilterResult, error) {
 	authority, err := s.Prepare(ctx, a, "listArticleFilters")

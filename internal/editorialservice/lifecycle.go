@@ -10,6 +10,7 @@ import (
 
 func (s Service) EncodeLifecycleAndFence(ctx context.Context, result storage.LifecycleOperationResult) ([]byte, error) {
 	article := View(result.Access.Status, result.Snapshot)
+	article.PublicURL = s.PublicURL(ctx, result.Access.Status)
 	article.PublicationEventID = result.EventID
 	var body bytes.Buffer
 	encodeErr := json.NewEncoder(&body).Encode(article)

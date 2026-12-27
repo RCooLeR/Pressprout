@@ -29,8 +29,10 @@ func (s Service) CreateTranslation(ctx context.Context, a storage.OperationAutho
 }
 
 func (s Service) EncodeTranslationAndFence(ctx context.Context, result storage.TranslationCreationResult) ([]byte, error) {
+	article := View(result.Status, result.Snapshot)
+	article.PublicURL = s.PublicURL(ctx, result.Status)
 	var body bytes.Buffer
-	err := json.NewEncoder(&body).Encode(View(result.Status, result.Snapshot))
+	err := json.NewEncoder(&body).Encode(article)
 	// A lost credential always wins over encoding or size errors.
 	if fence := s.Store.FenceTranslationCreation(ctx, result.Release); fence != nil {
 		return nil, fence

@@ -36,7 +36,7 @@ type BlockLookup struct {
 
 var reservedContentKeys = map[string]bool{
 	"etag": true, "can_edit": true, "content_id": true, "type_id": true,
-	"locale": true, "title": true, "slug": true, "body": true, "fields": true,
+	"locale": true, "title": true, "slug": true, "body": true, "fields": true, "public_url": true,
 }
 
 type contentTree struct {
@@ -283,6 +283,9 @@ func BuildContentView(etag string, canEdit *bool, result storage.EditorialDraftR
 	}
 	if canEdit != nil {
 		out["can_edit"] = *canEdit
+	}
+	if result.Status.PublicURL != "" {
+		out["public_url"] = result.Status.PublicURL
 	}
 	if hasNonEmptyBody(result.Snapshot.Body) {
 		out["body"] = result.Snapshot.Body

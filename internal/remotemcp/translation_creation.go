@@ -65,7 +65,7 @@ func (s *Server) createTranslationTool(ctx context.Context, remote caller, req *
 	if err != nil {
 		return toolFailure("Translation creation is unavailable."), nil
 	}
-	service := editorialservice.Service{Store: s.Store}
+	service := s.editorialService()
 	result, err := service.CreateTranslation(ctx, authority, prepared, source, in.ExpectedVersion, in.TranslationCreation)
 	if err != nil {
 		if errors.Is(err, storage.ErrWriteOutcomeUnknown) {

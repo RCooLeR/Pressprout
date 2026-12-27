@@ -41,7 +41,7 @@ func (a *API) authorityContentCollection(w http.ResponseWriter, r *http.Request,
 	if gardenID != uuid.Nil {
 		hostID = gardenID
 	}
-	service := contentservice.Service{Store: a.store, HostID: hostID, GardenID: gardenID}
+	service := contentservice.Service{Store: a.store, SiteID: a.siteID, HostID: hostID, OriginHostID: a.hostID, GardenID: gardenID, PublicOrigin: a.publicOrigin}
 	var body []byte
 	var err error
 	var release storage.OperationRelease

@@ -79,10 +79,11 @@ export function hasUnpublishedChanges(item: Pick<LibraryItem, "published_revisio
   return !!item.published_revision && item.draft_revision > item.published_revision;
 }
 
-/** The public address of a live article, when its path is local and the site origin is known. */
-export function publicArticleURL(item: Pick<LibraryItem, "visibility" | "published_revision" | "path">, origin: string | undefined, languages?: SiteLanguages): string | undefined {
-  if (!origin || !/^https?:\/\//i.test(origin) || item.visibility !== "public" || !item.published_revision ||
-    !item.path?.startsWith("/") || item.path.startsWith("//")) return undefined;
+/** The public address of a live article, preferring the server-computed public_url. */
+export function publicArticleURL(item: Pick<LibraryItem, "visibility" | "published_revision" | "path" | "public_url">, origin: string | undefined, languages?: SiteLanguages): string | undefined {
+  if (item.visibility !== "public" || !item.published_revision) return undefined;
+  if (item.public_url && /^https?:\/\//i.test(item.public_url)) return item.public_url;
+  if (!origin || !/^https?:\/\//i.test(origin) || !item.path?.startsWith("/") || item.path.startsWith("//")) return undefined;
   return languages ? publicURLDisplay(origin, item.path, languages) : (() => {
     try { return new URL(item.path.split("/").map(encodeURIComponent).join("/"), origin).href; }
     catch { return undefined; }

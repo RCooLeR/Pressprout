@@ -166,6 +166,7 @@ func articleSaveSchema(shared bool) map[string]any {
 	changes, _ := draftCreationInputFields()
 	delete(changes, "type_id")
 	delete(changes, "locale")
+	delete(changes, "garden_id")
 	changes["body"] = map[string]any{"description": "Replace the entire native block document. Omit to keep the current body."}
 	changes["values"] = map[string]any{"type": "array", "items": map[string]any{"type": "object"}, "description": "Replace all custom field values. Omit value_id (and row_id/ordinal) on newly added entries to allocate them automatically; preserve existing value_ids to retain them. Send [] to clear all values. Do not combine with set_values, add_values or remove_values."}
 	changes["set_values"] = map[string]any{"type": "array", "items": setValueItemSchema(), "description": "Update specific existing custom field values in place by value_id without resending untouched values. Pass null for the matching typed key or clear:true to clear an optional field. Cannot be combined with values."}
@@ -189,8 +190,9 @@ func articleSaveSchema(shared bool) map[string]any {
 
 func articleInputSchema() map[string]any {
 	fields, _ := draftCreationInputFields()
-	for _, key := range []string{"content_id", "type_id", "locale", "version", "draft_revision", "generation", "trashed",
-		"published_revision", "visibility", "path", "translation_group_id", "publication_event_id", "wordpress_attribution",
+	for _, key := range []string{"content_id", "type_id", "garden_id", "locale", "version", "draft_revision", "generation", "trashed",
+		"published_revision", "visibility", "path", "public_url", "last_path", "last_path_taken",
+		"translation_group_id", "publication_event_id", "wordpress_attribution",
 		"schema_version", "shared_edition_id", "dropped_term_ids", "hidden_rich_text_fields"} {
 		fields[key] = map[string]any{"readOnly": true}
 	}

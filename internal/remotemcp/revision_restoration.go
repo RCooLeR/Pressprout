@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -52,7 +51,7 @@ func (s *Server) restoreRevisionTool(ctx context.Context, remote caller, req *mc
 	if err != nil {
 		return toolFailure("Revision restoration is unavailable."), nil
 	}
-	service := editorialservice.Service{Store: s.Store}
+	service := s.editorialService()
 	result, err := service.RestoreRevision(ctx, a, current, id, in.Revision, in.ExpectedVersion)
 	if err != nil {
 		if errors.Is(err, storage.ErrWriteOutcomeUnknown) {

@@ -93,7 +93,7 @@ func (s *Server) runPublication(ctx context.Context, authority storage.Operation
 	if hostID == uuid.Nil {
 		hostID = s.HostID
 	}
-	service := editorialservice.Service{Store: s.Store}
+	service := s.editorialService()
 	result, err := service.WritePublication(ctx, authority, op, current, storage.PublicationOperationInput{ContentID: in.ContentID, ExpectedVersion: expected, HostID: hostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility})
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 		return nil, storage.ErrWriteOutcomeUnknown

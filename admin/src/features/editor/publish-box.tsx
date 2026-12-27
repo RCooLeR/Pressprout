@@ -62,7 +62,9 @@ export interface PublishBoxProps {
 }
 
 function liveURL(article: Article, origin: string) {
-  if (article.visibility !== "public" || !article.path?.startsWith("/") || article.path.startsWith("//")) return "";
+  if (article.visibility !== "public") return "";
+  if (article.public_url && /^https?:\/\//i.test(article.public_url)) return article.public_url;
+  if (!article.path?.startsWith("/") || article.path.startsWith("//")) return "";
   return new URL(article.path.split("/").map(encodeURIComponent).join("/"), origin).href;
 }
 

@@ -146,6 +146,7 @@ export interface Session {
   live_editing?: boolean;
   can_list_theme_releases?: boolean;
   can_preview?: boolean;
+  can_purge?: boolean;
   can_manage_network?: boolean;
   site_id?: string; user_id?: string;
   environment?: string;
@@ -206,6 +207,7 @@ export interface ArticleSummary extends ArticleLinkSummary {
   translation_group_id?: string;
   type_key?: string;
   version: number; draft_revision: number; published_revision?: number; generation?: number; visibility?: string; path?: string;
+  public_url?: string;
   last_path?: string; last_path_taken?: boolean;
   trashed?: boolean;
 }

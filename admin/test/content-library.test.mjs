@@ -149,6 +149,10 @@ test("row states, live links and first publication paths follow the server's fie
   assert.equal(hasUnpublishedChanges({draft_revision:3}), false);
   const live = {published_revision:1, visibility:"public", path:"/uk/насіння"};
   assert.equal(publicArticleURL(live, "https://public.example"), "https://public.example/uk/%D0%BD%D0%B0%D1%81%D1%96%D0%BD%D0%BD%D1%8F");
+  assert.equal(publicArticleURL({...live, path:"/", public_url:"https://public.example/patents/"}, "https://public.example"), "https://public.example/patents/");
+  assert.equal(publicArticleURL({...live, path:"/winners", public_url:"https://public.example/patents/awards/winners"}, "https://public.example"), "https://public.example/patents/awards/winners");
+  assert.equal(publicArticleURL({...live, public_url:"javascript:alert(1)"}, "https://public.example"), "https://public.example/uk/%D0%BD%D0%B0%D1%81%D1%96%D0%BD%D0%BD%D1%8F");
+  assert.equal(publicArticleURL({...live, visibility:"private", public_url:"https://public.example/patents/secret/"}, "https://public.example"), undefined);
   assert.equal(publicArticleURL({...live, path:"//outside.example/x"}, "https://public.example"), undefined);
   assert.equal(publicArticleURL({...live, visibility:"private"}, "https://public.example"), undefined);
   assert.equal(publicArticleURL(live, "javascript:alert(1)"), undefined);

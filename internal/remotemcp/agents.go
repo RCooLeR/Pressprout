@@ -22,7 +22,6 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
-	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
 	"github.com/RCooLeR/Pressprout/internal/outboundhttp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -363,7 +362,7 @@ const maxUploadBytes = 2 << 20
 // registerAgentTools adds the tools that work on any article and the media
 // tools. Each one checks the caller's capabilities at call time.
 func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations machineops.Set, mediaAllowed bool, modules builtinmodules.Set) {
-	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
+	service := s.editorialService()
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	if operations.Has("listArticles") {

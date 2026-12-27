@@ -112,7 +112,7 @@ func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.Ca
 			}
 		}
 	}
-	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
+	service := s.editorialService()
 	result, err := service.Create(ctx, authority, in)
 	if err != nil {
 		if !errors.Is(err, storage.ErrWriteOutcomeUnknown) {

@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -92,7 +91,7 @@ func (s *Server) runLifecycle(ctx context.Context, a storage.OperationAuthority,
 		}
 		return toolFailure("Article lifecycle operation is unavailable or invalid."), nil
 	}
-	body, err := (editorialservice.Service{Store: s.Store}).EncodeLifecycleAndFence(ctx, result)
+	body, err := s.editorialService().EncodeLifecycleAndFence(ctx, result)
 	if err != nil {
 		return toolFailure(`{"outcome":"unknown"}`), nil
 	}

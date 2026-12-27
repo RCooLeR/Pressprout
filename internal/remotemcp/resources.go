@@ -10,7 +10,6 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
-	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -212,7 +211,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			if err != nil {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
-			service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
+			service := s.editorialService()
 			current, err := service.Read(ctx, authority, contentID)
 			if err != nil {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)

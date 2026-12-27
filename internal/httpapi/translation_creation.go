@@ -59,7 +59,7 @@ func (a *API) authorityCreateTranslation(w http.ResponseWriter, r *http.Request,
 		releaseValidation()
 		return
 	}
-	service := editorialservice.Service{Store: a.store}
+	service := a.editorialService()
 	result, err := service.CreateTranslation(r.Context(), authority, prepared, source, expected, in)
 	if err != nil {
 		if errors.Is(err, storage.ErrWriteOutcomeUnknown) {

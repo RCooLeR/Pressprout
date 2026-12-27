@@ -20,7 +20,7 @@ func (a *API) authorityCreateDraft(w http.ResponseWriter, r *http.Request, autho
 	if !decode(w, r, &in, editorialservice.CreateBodyLimit) {
 		return
 	}
-	service := editorialservice.Service{Store: a.store, Layouts: a.themeLayouts}
+	service := a.editorialService()
 	result, err := service.Create(r.Context(), authority, in)
 	if errors.Is(err, editorialservice.ErrInvalidLayout) {
 		problem(w, 422, "invalid-layout", "Choose an article layout offered by the active theme.")

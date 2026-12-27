@@ -75,11 +75,21 @@ func (a *API) draftAuthority(w http.ResponseWriter, r *http.Request, p access.Pr
 	return storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: a.siteID, ActorID: p.UserID, SessionDigest: digest, ExpectedEpoch: epoch}, true
 }
 
+func (a *API) editorialService() editorialservice.Service {
+	return editorialservice.Service{
+		Store:        a.store,
+		Layouts:      a.themeLayouts,
+		SiteID:       a.siteID,
+		HostID:       a.hostID,
+		PublicOrigin: a.publicOrigin,
+	}
+}
+
 func (a *API) releaseDraft(w http.ResponseWriter, r *http.Request, result storage.EditorialDraftResult) {
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}
 	}
-	body, err := (editorialservice.Service{Store: a.store}).EncodeAndFence(r.Context(), result)
+	body, err := a.editorialService().EncodeAndFence(r.Context(), result)
 	if err != nil {
 		editorialAuthorityFailure(w, err)
 		return
@@ -98,6 +108,7 @@ func (a *API) releasePatchReceipt(w http.ResponseWriter, r *http.Request, saved 
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}
 	}
+	service := a.editorialService()
 	receipt := editorialservice.PatchReceipt{
 		ContentID:     saved.Status.ContentID,
 		TypeID:        saved.Status.TypeID,
@@ -105,6 +116,7 @@ func (a *API) releasePatchReceipt(w http.ResponseWriter, r *http.Request, saved 
 		Version:       saved.Status.Version,
 		DraftRevision: saved.Snapshot.Revision,
 		ETag:          versionTag(saved.Status.Version),
+		PublicURL:     service.PublicURL(r.Context(), saved.Status),
 		UpdatedValues: summary.UpdatedValues,
 		AddedValues:   summary.AddedValues,
 	}
@@ -112,7 +124,7 @@ func (a *API) releasePatchReceipt(w http.ResponseWriter, r *http.Request, saved 
 		n := summary.RemovedCount
 		receipt.RemovedCount = &n
 	}
-	body, err := (editorialservice.Service{Store: a.store}).EncodePayloadAndFence(r.Context(), saved.Release, receipt)
+	body, err := service.EncodePayloadAndFence(r.Context(), saved.Release, receipt)
 	if err != nil {
 		editorialAuthorityFailure(w, err)
 		return
@@ -148,7 +160,7 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 		w = editorialHeadWriter{w}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	service := editorialservice.Service{Store: a.store, Layouts: a.themeLayouts}
+	service := a.editorialService()
 	current, err := service.Read(r.Context(), authority, id)
 	if err != nil {
 		editorialAuthorityFailure(w, err)

@@ -447,7 +447,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const activeGarden = resolveActiveGarden(session, location.query).activeGarden;
   const articleLanguages = siteLanguagesForGarden(session, article?.garden_id ?? activeGarden?.garden_id);
   const publishBlocked = saveBlocked || dirty;
-  const publicURL = publicURLDisplay(session.public_origin, article?.path, articleLanguages);
+  const serverPublicURL = article?.public_url && /^https?:\/\//i.test(article.public_url) ? article.public_url : undefined;
+  const publicURL = serverPublicURL || publicURLDisplay(session.public_origin, article?.path, articleLanguages);
   const rowDesign: DesignControl | undefined = designCatalog ? {
     catalog: designCatalog,
     of: id => readDesign(draft.body)[id.toLowerCase()],
@@ -1212,7 +1213,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         <div className="ps-article-permalink">
           <span className="ps-permalink-label">{t("Permalink")}</span>
           {article?.visibility === "public" && publicURL
-            ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{session.public_origin}{publicPathDisplay(article.path ?? "", articleLanguages)}</a>
+            ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{serverPublicURL ? (() => { try { return decodeURI(serverPublicURL); } catch { return serverPublicURL; } })() : `${session.public_origin}${publicPathDisplay(article.path ?? "", articleLanguages)}`}</a>
             : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
           <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
           {can(session, "content") && !locked && draft.title.trim() && <button type="button" className="ps-link-button" onClick={() => {
