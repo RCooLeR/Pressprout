@@ -57,7 +57,11 @@ func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a Opera
 	case EditorialPersonalKey:
 		var grant UserGrant
 		grant, expiry, key, err = s.lockPersonalKeyAuthority(ctx, tx, EditorialAuthority(a))
-		if err == nil {
+		acc = grant.Access()
+		// Each picture operation checks the languages of the account, so a key
+		// narrowed to one language brings its own limit. Other operations check
+		// the key's policy themselves and may need more than its capability.
+		if definition, _ := machineops.Lookup(operation); err == nil && key.policy.locale != "" && definition.Domain == "media" {
 			acc = narrowPersonalKeyAccess(grant, key.policy)
 		}
 	case EditorialOAuth:
