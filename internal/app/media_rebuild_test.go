@@ -286,4 +286,44 @@ func TestRebuildRenditionsCLIContract(t *testing.T) {
 			t.Fatalf("address %s of a withdrawn cover = %d", suffix, rec.Code)
 		}
 	}
+
+	// 8. A round portrait that an earlier version turned into a JPEG gets its transparency back.
+	portrait := image.NewNRGBA(photoImg.Rect)
+	for y := range 660 {
+		for x := range 640 {
+			if dx, dy := 2*x-639, 2*y-659; dx*dx+dy*dy <= 640*640 {
+				portrait.SetNRGBA(x, y, photoImg.NRGBAAt(x, y))
+			}
+		}
+	}
+	var portraitPNG, portraitJPG bytes.Buffer
+	must(png.Encode(&portraitPNG, portrait))
+	must(jpeg.Encode(&portraitJPG, portrait, &jpeg.Options{Quality: 82}))
+	portraitVer, err := downloads.Import(ctx, dir, store, site, uuid.Nil, "portrait.png", "", bytes.NewReader(portraitPNG.Bytes()))
+	must(err)
+	flatSum := sha256.Sum256(portraitJPG.Bytes())
+	flat := storage.FeaturedRendition{Checksum: hex.EncodeToString(flatSum[:]), Size: int64(portraitJPG.Len()), Width: 640, Height: 660, MediaType: content.JPEGRendition}
+	must(os.WriteFile(filepath.Join(dir, flat.Checksum), portraitJPG.Bytes(), 0o600))
+	must(store.SetFeaturedRendition(ctx, site, portraitVer.ID, &flat))
+	portraitPost, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+		SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: "en",
+		Title: "Portrait Post", Slug: "portrait-post", Body: []byte(`[]`), FeaturedImageVersionID: &portraitVer.ID, CanSelectPrivateMedia: true,
+	})
+	must(err)
+	_, err = store.Publish(ctx, storage.PublishInput{
+		PublicationChange: storage.PublicationChange{SiteID: site, ContentID: portraitPost.ContentID, ActorID: actor, ExpectedVersion: portraitPost.Version},
+		HostID:            host, Revision: portraitPost.Revision, Path: "/en/portrait-post", Visibility: "public",
+	})
+	must(err)
+	runCLI("--format", "all", "--apply")
+	round, err := store.PublishedFeaturedRendition(ctx, site, host, portraitPost.ContentID, portraitVer.ID)
+	must(err)
+	if round.MediaType != content.WebPRendition || round.Size <= 64<<10 {
+		t.Fatalf("portrait after the rebuild: %+v", round)
+	}
+	rec := httptest.NewRecorder()
+	fHandler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, content.FeaturedImagePath(portraitPost.ContentID, portraitVer.ID, content.JPEGRendition), nil))
+	if want := content.FeaturedImagePath(portraitPost.ContentID, portraitVer.ID, content.WebPRendition); rec.Code != http.StatusFound || rec.Header().Get("Location") != want {
+		t.Fatalf("former address of the portrait = %d to %q", rec.Code, rec.Header().Get("Location"))
+	}
 }
