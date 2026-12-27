@@ -77,9 +77,9 @@ func (s *Store) ReadPersonalKeyMCPSession(ctx context.Context, a EditorialAuthor
 			}
 			entries = append(entries, machineops.Entry{ID: definition.ID, SemanticVersion: definition.SemanticVersion})
 		}
-		set, err := machineops.FromEntries(entries)
+		set, err := operationSet(entries)
 		if err != nil {
-			return ErrInvalid
+			return err
 		}
 		locale := grant.Locale
 		if record.policy.locale != "" {
