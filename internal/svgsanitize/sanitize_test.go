@@ -208,6 +208,12 @@ func TestSanitizeRejectsUnsafeDocuments(t *testing.T) {
 			if !errors.Is(err, ErrRejected) {
 				t.Fatalf("got %v, want a rejection", err)
 			}
+			if name == "huge attribute" {
+				wantLimit := fmt.Sprintf("%d KiB", maxAttributeBytes>>10)
+				if !strings.Contains(err.Error(), wantLimit) {
+					t.Fatalf("huge attribute error %q does not name active limit %q", err.Error(), wantLimit)
+				}
+			}
 		})
 	}
 }

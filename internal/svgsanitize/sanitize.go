@@ -196,17 +196,17 @@ func (p *parser) token(token xml.Token) error {
 func (p *parser) start(t xml.StartElement) error {
 	p.elements++
 	if p.elements > maxElements {
-		return reject("the file has more than 20000 elements")
+		return reject(fmt.Sprintf("the file has more than %d elements", maxElements))
 	}
 	if len(p.stack) >= maxDepth {
-		return reject("the elements are nested more than 64 levels deep")
+		return reject(fmt.Sprintf("the elements are nested more than %d levels deep", maxDepth))
 	}
 	if len(t.Attr) > maxAttributes {
-		return reject("an element has more than 64 attributes")
+		return reject(fmt.Sprintf("an element has more than %d attributes", maxAttributes))
 	}
 	for _, a := range t.Attr {
 		if len(a.Value) > maxAttributeBytes {
-			return reject("an attribute value is longer than 64 KiB")
+			return reject(fmt.Sprintf("an attribute value is longer than %d KiB", maxAttributeBytes>>10))
 		}
 	}
 	if p.root == nil {
