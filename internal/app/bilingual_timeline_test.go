@@ -74,6 +74,7 @@ func testBilingualPublicationTimeline(t *testing.T, cli string) {
 		}
 	}
 	site, kind, host := uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	typeKey := "guide"
 	var restart *publicationWorkerRestart
 	if cli != "" {
@@ -98,6 +99,9 @@ func testBilingualPublicationTimeline(t *testing.T, cli string) {
 	admin := createUser("timeline-admin", access.Admin, "", true)
 	publisher := createUser("timeline-publisher", access.Publisher, "", false)
 	_ = createUser("timeline-translator", access.Translator, "en", false)
+	// The shared fields of an article need every language it has.
+	check(store.ChangeSiteUserGrant(ctx, site, "timeline-translator", storage.UserGrant{Role: "translator",
+		Grants: []storage.Grant{{Role: "translator", AllGardens: true, Locales: []string{"en", "uk"}, AllTypes: true}}}))
 	session := func(username string) string {
 		t.Helper()
 		auth, err := identity.SignIn(ctx, site, username, password)
@@ -222,7 +226,7 @@ func testBilingualPublicationTimeline(t *testing.T, cli string) {
 		raw, err := io.ReadAll(response.Body)
 		check(err)
 		if response.StatusCode != want {
-			t.Fatalf("%s %s returned %d, want %d", method, hostname, response.StatusCode, want)
+			t.Fatalf("%s %s%s returned %d, want %d: %.300s", method, hostname, path, response.StatusCode, want, raw)
 		}
 		return response.Header, string(raw)
 	}

@@ -153,7 +153,7 @@ func verifyPublishedDiscussion(t *testing.T, ctx context.Context, writer *storag
 	must(err)
 	t.Cleanup(func() { _ = other.Close() })
 	const origin, path = "https://discussion-reading.example", "/en/discussion-note"
-	host := uuid.New()
+	host := plainSite(t, writer, site)
 	handler, err := siteHandler(ctx, site, host, other, siteConfig{public: origin, themesDir: t.TempDir()})
 	must(err)
 	url := "/_pressprout/discussion/" + id.String()

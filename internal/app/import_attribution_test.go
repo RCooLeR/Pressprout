@@ -30,6 +30,7 @@ func TestWordPressAttributionCLIContract(t *testing.T) {
 		}
 	}
 	site, foreignSite, host, kind := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	account := func(siteID uuid.UUID, name, role string, bootstrap bool) uuid.UUID {
 		t.Helper()
 		id, err := store.CreateSiteUser(ctx, siteID, name, "test-verifier", storage.UserGrant{Role: role}, bootstrap)

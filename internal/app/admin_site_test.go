@@ -35,6 +35,7 @@ func TestAdminSite(t *testing.T) {
 	}
 	defer store.Close()
 	site, typ, host := uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	if err := store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "desk", Key: "report", Label: "Report"}); err != nil {
 		t.Fatal(err)
 	}

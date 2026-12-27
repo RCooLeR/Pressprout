@@ -50,6 +50,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 		}
 	}
 	site, host, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, first, site)
 	const origin, route = "https://covers.example.test", "/en/cover-contract"
 	dir := t.TempDir()
 	config := siteConfig{public: origin, privateFiles: dir, themesDir: t.TempDir(), cacheEpoch: uuid.NewString()}

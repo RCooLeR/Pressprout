@@ -84,6 +84,12 @@ func TestPublicSite(t *testing.T) {
 	mustRun("migrate", "--type-file", file("type", storage.TypeDefinition{
 		SiteID: site, TypeID: typ, Namespace: "editorial", Key: "news", Label: "News",
 	}))
+	settings, err := storage.Open(ctx, storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer settings.Close()
+	host = plainSite(t, settings, site)
 	if err := os.Mkdir(filepath.Join(dir, "templates"), 0700); err != nil {
 		t.Fatal(err)
 	}

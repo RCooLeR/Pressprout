@@ -30,6 +30,7 @@ func TestInlineImagePublicationContract(t *testing.T) {
 	check(err)
 	defer second.Close()
 	site, host, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, first, site)
 	dir := t.TempDir()
 	const origin, route = "https://inline.example.test", "/en/illustrated"
 	config := siteConfig{public: origin, privateFiles: dir, themesDir: t.TempDir(), cacheEpoch: "inline-test"}

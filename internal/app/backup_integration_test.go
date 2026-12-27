@@ -117,6 +117,7 @@ func TestBackupCLIContract(t *testing.T) {
 	installation, err := store.InstalledSite(ctx)
 	check(err)
 	site, kind, host, actor := installation.SiteID, uuid.New(), installation.HostID, uuid.New()
+	withoutClosingSlash(t, store, site)
 	registry, err := modules.Compile()
 	check(err)
 	check(store.UseModuleRegistry(registry))
@@ -853,7 +854,7 @@ func TestBackupCLIContract(t *testing.T) {
 		{"lost original publication time", "UPDATE published_items SET published_at=updated_at WHERE canonical_path='/en/restore-guide'", "UPDATE published_items SET published_at=(SELECT source_published_at FROM wordpress_revision_attribution w WHERE w.content_id=published_items.content_id AND w.revision=published_items.revision) WHERE canonical_path='/en/restore-guide'", "invalid original publication date"},
 		{"missing canonical route", "UPDATE routes SET kind='redirect' WHERE normalized_path='/en/restore-guide'", "UPDATE routes SET kind='canonical' WHERE normalized_path='/en/restore-guide'", "invalid publication selection"},
 		{"extra canonical route", "INSERT INTO routes (site_id,host_id,normalized_path,content_id,kind) SELECT site_id,host_id,'/orphan',content_id,kind FROM routes WHERE kind='canonical' AND normalized_path='/en/restore-guide'", "DELETE FROM routes WHERE normalized_path='/orphan'", "orphaned canonical route"},
-		{"missing canonical taxonomy claim", "DELETE FROM taxonomy_slug_claims WHERE normalized_slug='restore-field-notes'", "INSERT INTO taxonomy_slug_claims(site_id,locale,kind,normalized_slug,term_id) SELECT site_id,locale,kind,normalized_slug,term_id FROM taxonomy_localizations WHERE normalized_slug='restore-field-notes'", "missing canonical taxonomy claim"},
+		{"missing canonical taxonomy claim", "DELETE FROM taxonomy_slug_claims WHERE normalized_slug='restore-field-notes'", "INSERT INTO taxonomy_slug_claims(site_id,garden_id,locale,kind,normalized_slug,term_id) SELECT site_id,garden_id,locale,kind,normalized_slug,term_id FROM taxonomy_localizations WHERE normalized_slug='restore-field-notes'", "missing canonical taxonomy claim"},
 		{"orphaned taxonomy alias", "UPDATE taxonomy_slug_claims SET locale='fr' WHERE normalized_slug='original-field-notes'", "UPDATE taxonomy_slug_claims SET locale='en' WHERE normalized_slug='original-field-notes'", "orphaned taxonomy claim"},
 		{"invalid module override", `UPDATE article_revisions SET module_overrides='{"library.reading-time":1.5}' WHERE module_overrides IS NOT NULL`, fmt.Sprintf(`UPDATE article_revisions SET module_overrides='{"library.reading-time":%d}' WHERE module_overrides IS NOT NULL`, overrideMinutes), "invalid revision module overrides"},
 	} {

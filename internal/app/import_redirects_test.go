@@ -28,6 +28,7 @@ func TestWordPressRedirectCSVContract(t *testing.T) {
 	const legacyOrigin = "https://legacy.example"
 	const source, route, moved = "redirect-csv-fixture", "/en/current", "/en/moved"
 	site, host, otherHost, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	item := storage.WordPressContentID(site, source, 101)
 	check(store.ProvisionType(ctx, storage.TypeDefinition{
 		SiteID: site, TypeID: kind, Namespace: "offline", Key: "guide", Label: "Guide",

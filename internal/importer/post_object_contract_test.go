@@ -57,6 +57,7 @@ func TestACFPostTaxonomyDatabaseContract(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := Options{SiteID: uuid.New(), ActorID: uuid.New(), HostID: uuid.New()}
+			hostGarden(t, db, opts)
 			acf := `{"key":"group_related","fields":[{"key":"field_related","name":"related",` + tc.field +
 				`,"taxonomy":["category:gardens","topic:roses"]}]}`
 			dest := storage.TypeDefinition{SiteID: opts.SiteID, TypeID: uuid.New(), Namespace: "taxonomy-reference", Key: "post", Label: "Post"}
@@ -111,6 +112,7 @@ func TestACFPostObjectDatabaseContract(t *testing.T) {
 	}
 	defer db.Close()
 	opts := Options{SiteID: uuid.New(), ActorID: uuid.New(), HostID: uuid.New()}
+	hostGarden(t, db, opts)
 	const acf = `{"key":"group_post_objects","fields":[{"key":"field_related","name":"related","type":"post_object",
 		"post_type":["post"],"post_status":["publish","draft"]}]}`
 	kind := uuid.New()
@@ -247,6 +249,7 @@ func TestACFReferenceListDatabaseContract(t *testing.T) {
 	}
 	defer db.Close()
 	opts := Options{SiteID: uuid.New(), ActorID: uuid.New(), HostID: uuid.New()}
+	hostGarden(t, db, opts)
 	const acf = `{"key":"group_related","fields":[
 		{"key":"field_related","name":"related","type":"relationship","max":"2"},
 		{"key":"field_show","name":"show","type":"true_false"},
@@ -309,5 +312,18 @@ func TestACFReferenceListDatabaseContract(t *testing.T) {
 	}
 	if visible, err := conditional(5, "1"); !errors.Is(err, ErrUnreconciled) || visible.Outcomes["created"] != 0 {
 		t.Fatalf("visible list accepted a selection count below its minimum: %+v, %v", visible.Outcomes, err)
+	}
+}
+
+// hostGarden makes the host of opts the main garden of its site, as an
+// installation does. Imported items belong to that garden.
+func hostGarden(t *testing.T, db *storage.Store, opts Options) {
+	t.Helper()
+	settings, err := db.ReadingSettings(t.Context(), opts.SiteID, opts.HostID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.SetReadingSettings(t.Context(), opts.SiteID, opts.HostID, 0, settings); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -39,7 +39,16 @@ func TestMediaContract(t *testing.T) {
 	}
 	adminOrigin, _ := url.Parse("https://media-desk.example")
 	publicOrigin, _ := url.Parse("https://media-site.example")
-	handler, err := httpapi.New(httpapi.Config{SiteID: site, HostID: uuid.New(), Store: store,
+	host := uuid.New()
+	settings, err := store.ReadingSettings(ctx, site, host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Saving them makes host the main garden, which uploads need.
+	if _, err := store.SetReadingSettings(ctx, site, host, 0, settings); err != nil {
+		t.Fatal(err)
+	}
+	handler, err := httpapi.New(httpapi.Config{SiteID: site, HostID: host, Store: store,
 		AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, PrivateFilesDir: dir})
 	if err != nil {
 		t.Fatal(err)
