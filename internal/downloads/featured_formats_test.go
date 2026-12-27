@@ -336,8 +336,18 @@ func maskPNG(t *testing.T, data []byte, alpha func(x, y, width, height int) uint
 	return buf.Bytes()
 }
 
-// Only the share of fully transparent pixels tells a cut-out picture from a photo.
+// The share of clear pixels tells a cut-out picture from a photo.
 func TestCutOutPictureStaysTransparent(t *testing.T) {
+	// A round portrait whose shadow fades out towards the corners: only a few pixels
+	// are fully transparent, about four in ten belong to the shadow.
+	softShadow := func(x, y, width, _ int) uint8 {
+		dx, dy := float64(2*x-width+1)/float64(width), float64(2*y-width+1)/float64(width)
+		distance := math.Sqrt(dx*dx + dy*dy)
+		if distance <= 0.85 {
+			return 255
+		}
+		return uint8(max(0, 90*(1.3-distance)/0.45))
+	}
 	photo, small := syntheticPhotoPNG(t, 480, 480, 0, 0), syntheticPhotoPNG(t, 120, 120, 0, 0)
 	strip := func(percent int) func(x, y, width, height int) uint8 {
 		return func(x, _, width, _ int) uint8 {
@@ -364,7 +374,8 @@ func TestCutOutPictureStaysTransparent(t *testing.T) {
 		{"not enough cut away", photo, strip(14), content.JPEGRendition},
 		{"translucent all over", photo, func(int, int, int, int) uint8 { return 230 }, content.JPEGRendition},
 		{"small and translucent all over", small, func(int, int, int, int) uint8 { return 230 }, content.JPEGRendition},
-		{"small with faded edges", small, func(x, _, width, _ int) uint8 {
+		{"portrait with a soft shadow", photo, softShadow, content.WebPRendition},
+		{"small with a half transparent edge", small, func(x, _, width, _ int) uint8 {
 			switch {
 			case x*100 < width*10:
 				return 0
@@ -386,6 +397,21 @@ func TestCutOutPictureStaysTransparent(t *testing.T) {
 				t.Fatalf("%d bytes do not show that a large picture stays transparent", len(data))
 			}
 		})
+	}
+	zero, clearPixels := 0, 0
+	for y := range 480 {
+		for x := range 480 {
+			alpha := softShadow(x, y, 480, 480)
+			if alpha == 0 {
+				zero++
+			}
+			if alpha < clearAlpha {
+				clearPixels++
+			}
+		}
+	}
+	if total := 480 * 480; zero*100 >= total*keepWebPClearPct || clearPixels*100 < total*40 {
+		t.Fatalf("the shadow fixture has %d fully transparent and %d clear pixels of %d", zero, clearPixels, total)
 	}
 	// Smaller sizes are made from the rendition, so it may not outgrow their source limit.
 	if shouldKeepLosslessWebP(variantSourceBytes+1, 1000, 50, 100) {

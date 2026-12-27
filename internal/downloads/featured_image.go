@@ -196,14 +196,17 @@ const (
 	// transparent corners or edges never bloat into huge lossless WebP files.
 	keepWebPMaxRatioNum = 3
 	keepWebPMaxRatioDen = 2
-	// A picture with at least this share of fully transparent pixels is cut out,
-	// such as a round portrait, a logo or a chart. White would show around it on a
-	// colored page, so it stays transparent at any size its variants can be made from.
+	// A picture is cut out when at least this share of its pixels is clear, such as
+	// a round portrait, a logo or a chart. White would show around it on a colored
+	// page, so it stays transparent at any size its variants can be made from.
 	keepWebPClearPct = 15
+	// Pixels below this alpha are clear: more background than picture. That includes
+	// the soft shadow around a cut-out, and leaves out a slight veil over a photo.
+	clearAlpha = 128
 )
 
-// shouldKeepLosslessWebP counts only fully transparent pixels as clear. A photo
-// that is slightly translucent all over, or faded at its edges, is not cut out.
+// shouldKeepLosslessWebP decides by the share of clear pixels, not by any
+// transparency: a photo that is slightly translucent all over is not cut out.
 func shouldKeepLosslessWebP(webpBytes, jpegBytes, clearPixels, totalPixels int) bool {
 	if webpBytes <= 0 || jpegBytes <= 0 || totalPixels <= 0 || webpBytes > variantSourceBytes {
 		return false
@@ -216,19 +219,18 @@ func shouldKeepLosslessWebP(webpBytes, jpegBytes, clearPixels, totalPixels int) 
 
 // cleanTransparentRGB zeroes hidden RGB values under fully transparent pixels
 // (A == 0) so lossless WebP does not spend bytes encoding invisible color noise.
-// It returns the number of these pixels and whether any pixel is not opaque.
+// It returns the number of clear pixels and whether any pixel is not opaque.
 func cleanTransparentRGB(img *image.NRGBA) (clearPixels int, transparent bool) {
 	pix := img.Pix
 	for i := 0; i < len(pix); i += 4 {
-		switch pix[i+3] {
-		case 255:
-		case 0:
-			clearPixels++
+		alpha := pix[i+3]
+		if alpha == 0 {
 			pix[i], pix[i+1], pix[i+2] = 0, 0, 0
-			transparent = true
-		default:
-			transparent = true
 		}
+		if alpha < clearAlpha {
+			clearPixels++
+		}
+		transparent = transparent || alpha < 255
 	}
 	return clearPixels, transparent
 }
