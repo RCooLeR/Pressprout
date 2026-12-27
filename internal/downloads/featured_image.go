@@ -196,38 +196,41 @@ const (
 	// transparent corners or edges never bloat into huge lossless WebP files.
 	keepWebPMaxRatioNum = 3
 	keepWebPMaxRatioDen = 2
-	// Small logos and badges with genuine transparency (>= 15% transparent pixels)
-	// stay transparent even if slightly above 1.5x JPEG, provided the WebP stays
-	// compact (<= 64 KiB).
-	keepWebPSmallLogoBytes = 64 << 10
-	keepWebPRealAlphaPct   = 15
+	// A picture with at least this share of fully transparent pixels is cut out,
+	// such as a round portrait, a logo or a chart. White would show around it on a
+	// colored page, so it stays transparent at any size its variants can be made from.
+	keepWebPClearPct = 15
 )
 
-func shouldKeepLosslessWebP(webpBytes, jpegBytes, transparentPixels, totalPixels int) bool {
-	if transparentPixels <= 0 || webpBytes <= 0 || jpegBytes <= 0 {
+// shouldKeepLosslessWebP counts only fully transparent pixels as clear. A photo
+// that is slightly translucent all over, or faded at its edges, is not cut out.
+func shouldKeepLosslessWebP(webpBytes, jpegBytes, clearPixels, totalPixels int) bool {
+	if webpBytes <= 0 || jpegBytes <= 0 || totalPixels <= 0 || webpBytes > variantSourceBytes {
 		return false
 	}
 	if int64(webpBytes)*keepWebPMaxRatioDen <= int64(jpegBytes)*keepWebPMaxRatioNum {
 		return true
 	}
-	return webpBytes <= keepWebPSmallLogoBytes && totalPixels > 0 && int64(transparentPixels)*100 >= int64(totalPixels)*keepWebPRealAlphaPct
+	return int64(clearPixels)*100 >= int64(totalPixels)*keepWebPClearPct
 }
 
 // cleanTransparentRGB zeroes hidden RGB values under fully transparent pixels
 // (A == 0) so lossless WebP does not spend bytes encoding invisible color noise.
-func cleanTransparentRGB(img *image.NRGBA) int {
-	transparent := 0
+// It returns the number of these pixels and whether any pixel is not opaque.
+func cleanTransparentRGB(img *image.NRGBA) (clearPixels int, transparent bool) {
 	pix := img.Pix
 	for i := 0; i < len(pix); i += 4 {
-		a := pix[i+3]
-		if a < 255 {
-			transparent++
-			if a == 0 {
-				pix[i], pix[i+1], pix[i+2] = 0, 0, 0
-			}
+		switch pix[i+3] {
+		case 255:
+		case 0:
+			clearPixels++
+			pix[i], pix[i+1], pix[i+2] = 0, 0, 0
+			transparent = true
+		default:
+			transparent = true
 		}
 	}
-	return transparent
+	return clearPixels, transparent
 }
 
 func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, preserveAlphaWebP bool) ([]byte, int, int, string, error) {
@@ -282,9 +285,9 @@ func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, 
 		if err := ctx.Err(); err != nil {
 			return nil, 0, 0, "", err
 		}
-		transparent := cleanTransparentRGB(alphaDst)
+		clearPixels, transparent := cleanTransparentRGB(alphaDst)
 		// Always encode a quality-82 JPEG on white to compare sizes; keep
-		// lossless WebP only when compact (or a small transparent logo).
+		// lossless WebP only when it is compact or the picture is cut out.
 		rgbDst := image.NewRGBA(image.Rect(0, 0, w, h))
 		draw.Draw(rgbDst, rgbDst.Bounds(), image.White, image.Point{}, draw.Src)
 		draw.Draw(rgbDst, rgbDst.Bounds(), alphaDst, image.Point{}, draw.Over)
@@ -295,7 +298,7 @@ func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, 
 		if err := ctx.Err(); err != nil {
 			return nil, 0, 0, "", err
 		}
-		if transparent > 0 {
+		if transparent {
 			var webpOut bytes.Buffer
 			if err := nativewebp.Encode(&webpOut, alphaDst, nil); err != nil {
 				return nil, 0, 0, "", err
@@ -303,7 +306,7 @@ func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, 
 			if err := ctx.Err(); err != nil {
 				return nil, 0, 0, "", err
 			}
-			if shouldKeepLosslessWebP(webpOut.Len(), jpgOut.Len(), transparent, w*h) {
+			if shouldKeepLosslessWebP(webpOut.Len(), jpgOut.Len(), clearPixels, w*h) {
 				return webpOut.Bytes(), alphaDst.Bounds().Dx(), alphaDst.Bounds().Dy(), content.WebPRendition, nil
 			}
 		}

@@ -313,6 +313,86 @@ func TestTransparentLogoStaysTransparentWebP(t *testing.T) {
 	}
 }
 
+// maskPNG replaces the transparency of a picture.
+func maskPNG(t *testing.T, data []byte, alpha func(x, y, width, height int) uint8) []byte {
+	t.Helper()
+	src, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	width, height := src.Bounds().Dx(), src.Bounds().Dy()
+	img := image.NewNRGBA(image.Rect(0, 0, width, height))
+	for y := range height {
+		for x := range width {
+			c := color.NRGBAModel.Convert(src.At(x, y)).(color.NRGBA)
+			c.A = alpha(x, y, width, height)
+			img.SetNRGBA(x, y, c)
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// Only the share of fully transparent pixels tells a cut-out picture from a photo.
+func TestCutOutPictureStaysTransparent(t *testing.T) {
+	photo, small := syntheticPhotoPNG(t, 480, 480, 0, 0), syntheticPhotoPNG(t, 120, 120, 0, 0)
+	strip := func(percent int) func(x, y, width, height int) uint8 {
+		return func(x, _, width, _ int) uint8 {
+			if x*100 < width*percent {
+				return 0
+			}
+			return 255
+		}
+	}
+	for _, tc := range []struct {
+		name     string
+		photo    []byte
+		alpha    func(x, y, width, height int) uint8
+		wantType string
+	}{
+		{"round portrait", photo, func(x, y, width, height int) uint8 {
+			dx, dy := 2*x-width+1, 2*y-height+1
+			if dx*dx+dy*dy > width*width {
+				return 0
+			}
+			return 255
+		}, content.WebPRendition},
+		{"just enough cut away", photo, strip(16), content.WebPRendition},
+		{"not enough cut away", photo, strip(14), content.JPEGRendition},
+		{"translucent all over", photo, func(int, int, int, int) uint8 { return 230 }, content.JPEGRendition},
+		{"small and translucent all over", small, func(int, int, int, int) uint8 { return 230 }, content.JPEGRendition},
+		{"small with faded edges", small, func(x, _, width, _ int) uint8 {
+			switch {
+			case x*100 < width*10:
+				return 0
+			case x*100 < width*40:
+				return 128
+			}
+			return 255
+		}, content.JPEGRendition},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data, _, _, mediaType, err := boundedImageRendition(t.Context(), bytes.NewReader(maskPNG(t, tc.photo, tc.alpha)), featuredMaxEdge, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mediaType != tc.wantType {
+				t.Fatalf("rendition = %q with %d bytes, want %q", mediaType, len(data), tc.wantType)
+			}
+			if mediaType == content.WebPRendition && len(data) <= 64<<10 {
+				t.Fatalf("%d bytes do not show that a large picture stays transparent", len(data))
+			}
+		})
+	}
+	// Smaller sizes are made from the rendition, so it may not outgrow their source limit.
+	if shouldKeepLosslessWebP(variantSourceBytes+1, 1000, 50, 100) {
+		t.Fatal("kept a WebP that is too large for its variants")
+	}
+}
+
 func TestFixedImageSetSizeBudget(t *testing.T) {
 	// Fixed deterministic set mixing transparent-corner/edge photos, opaque photos,
 	// and transparent logos to catch accidental image size regressions.
