@@ -272,12 +272,14 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 	// robots.txt belongs to the site: its SEO settings own the rules even
 	// when no sitemap is served.
 	settingsReader, _ := lookup.(seo.SiteSEOReader)
+	gardenReader, _ := lookup.(seo.GardenDiscoveryReader)
 	if reader != nil || imageReader != nil || newsReader != nil || settingsReader != nil {
 		var newsNameFunc func() string
 		if options.LiveOptions != nil {
 			newsNameFunc = func() string { return options.LiveOptions.Snapshot().NewsPublicationName }
 		}
 		h.discovery = &seo.Discovery{SiteID: siteID, HostID: hostID, Origin: parsed, Reader: reader, ImageReader: imageReader,
+			Gardens:             gardenReader,
 			SitemapLastModified: options.Metadata.SitemapLastModified,
 			NewsReader:          newsReader, NewsName: options.NewsPublicationName, NewsNameFunc: newsNameFunc, Settings: settingsReader,
 			AddressPolicy: h.addressPolicy}

@@ -77,16 +77,18 @@ func (d Discovery) newsEnabled() bool {
 }
 
 func (d Discovery) newsIndex(ctx context.Context, w http.ResponseWriter, r *http.Request) {
-	anchors, err := d.NewsReader.NewsSitemapAnchors(ctx, d.SiteID, d.HostID)
-	if err != nil || len(anchors) > storage.MaxSitemapShards {
+	entries, err := d.collectShardEntries(ctx, newsShardPrefix, func(hostID uuid.UUID) ([]uuid.UUID, error) {
+		return d.NewsReader.NewsSitemapAnchors(ctx, d.SiteID, hostID)
+	})
+	if err != nil {
 		sitemapUnavailable(w, r)
 		return
 	}
-	if len(anchors) == 0 {
+	if len(entries) == 0 {
 		writeXML(w, r, newsURLs{XMLNS: xmlns, NewsNS: newsXMLNS})
 		return
 	}
-	d.writeIndex(ctx, w, r, anchors, newsShardPrefix)
+	writeXML(w, r, sitemapIndex{XMLNS: xmlns, Entries: entries})
 }
 
 func (d Discovery) newsShard(ctx context.Context, w http.ResponseWriter, r *http.Request, start, end uuid.UUID) {

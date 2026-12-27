@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -38,12 +39,19 @@ type SiteSEOReader interface {
 	SiteSEOSettings(context.Context, uuid.UUID) (storage.SiteSEOSettings, error)
 }
 
+// GardenDiscoveryReader lists the site's gardens so the main host's robots.txt
+// and root sitemap indexes include every open same-host sub-garden.
+type GardenDiscoveryReader interface {
+	ListGardens(context.Context, uuid.UUID) ([]storage.Garden, error)
+}
+
 type Discovery struct {
 	SiteID, HostID uuid.UUID
 	Origin         url.URL
 	Reader         SitemapReader
 	ImageReader    ImageSitemapReader
 	NewsReader     NewsSitemapReader
+	Gardens        GardenDiscoveryReader
 	NewsName       string
 	NewsNameFunc   func() string
 	// SitemapLastModified applies only to ordinary indexable page entries.
@@ -54,6 +62,43 @@ type Discovery struct {
 	// AddressPolicy formats inside page paths into public URLs (trailing slash,
 	// language address codes, garden prefix). When nil, AbsoluteURL is used directly.
 	AddressPolicy func(context.Context) (address.Policy, error)
+}
+
+// openSubGardens returns the open, path-prefixed sub-gardens hosted on the
+// main origin when d serves the main garden. Sub-gardens and separate-host
+// gardens return nil so each names only itself.
+func (d Discovery) openSubGardens(ctx context.Context) ([]storage.Garden, error) {
+	if d.Gardens == nil || d.SiteID == uuid.Nil || d.HostID == uuid.Nil {
+		return nil, nil
+	}
+	gardens, err := d.Gardens.ListGardens(ctx, d.SiteID)
+	if err != nil {
+		return nil, err
+	}
+	isMain := false
+	for _, g := range gardens {
+		if g.GardenID == d.HostID {
+			isMain = g.Main
+			break
+		}
+	}
+	if !isMain {
+		return nil, nil
+	}
+	var open []storage.Garden
+	for _, g := range gardens {
+		if g.Main || g.EffectiveState != storage.GardenStateOpen || len(g.Segments) == 0 {
+			continue
+		}
+		open = append(open, g)
+	}
+	slices.SortFunc(open, func(a, b storage.Garden) int {
+		if c := strings.Compare(a.FullAddress, b.FullAddress); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Key, b.Key)
+	})
+	return open, nil
 }
 
 func (d Discovery) pageURL(ctx context.Context, policy *address.Policy, loaded *bool, insidePath string) (url.URL, bool, error) {
@@ -90,13 +135,24 @@ func (d Discovery) robots(ctx context.Context) ([]byte, error) {
 		}
 	}
 	var sitemaps []string
-	for _, index := range []struct {
+	indexes := []struct {
 		enabled bool
 		path    string
-	}{{d.Reader != nil, indexPath}, {d.ImageReader != nil, imageIndexPath}, {d.newsEnabled(), newsIndexPath}} {
-		if link, ok := AbsoluteURL(d.Origin, index.path); index.enabled && ok {
-			sitemaps = append(sitemaps, "Sitemap: "+link.String()+"\n")
+	}{{d.Reader != nil, indexPath}, {d.ImageReader != nil, imageIndexPath}, {d.newsEnabled(), newsIndexPath}}
+	appendIndexes := func(prefix string) {
+		for _, index := range indexes {
+			if link, ok := AbsoluteURL(d.Origin, prefix+index.path); index.enabled && ok {
+				sitemaps = append(sitemaps, "Sitemap: "+link.String()+"\n")
+			}
 		}
+	}
+	appendIndexes("")
+	subs, err := d.openSubGardens(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, g := range subs {
+		appendIndexes("/" + strings.Join(g.Segments, "/"))
 	}
 	if len(sitemaps) != 0 {
 		body += "\n" + strings.Join(sitemaps, "")
@@ -192,16 +248,71 @@ func discoveryNotFound(w http.ResponseWriter, r *http.Request) {
 }
 
 func (d Discovery) index(ctx context.Context, w http.ResponseWriter, r *http.Request) {
-	anchors, err := d.Reader.SitemapAnchors(ctx, d.SiteID, d.HostID, nominalRows)
-	if err != nil || len(anchors) > storage.MaxSitemapShards {
+	entries, err := d.collectShardEntries(ctx, shardPrefix, func(hostID uuid.UUID) ([]uuid.UUID, error) {
+		return d.Reader.SitemapAnchors(ctx, d.SiteID, hostID, nominalRows)
+	})
+	if err != nil {
 		sitemapUnavailable(w, r)
 		return
 	}
-	if len(anchors) == 0 {
+	if len(entries) == 0 {
 		writeXML(w, r, sitemapURLs{XMLNS: xmlns})
 		return
 	}
-	d.writeIndex(ctx, w, r, anchors, shardPrefix)
+	writeXML(w, r, sitemapIndex{XMLNS: xmlns, Entries: entries})
+}
+
+func (d Discovery) collectShardEntries(ctx context.Context, prefix string, anchorsFor func(hostID uuid.UUID) ([]uuid.UUID, error)) ([]sitemapLoc, error) {
+	gardenPrefix, err := d.gardenPrefix(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var entries []sitemapLoc
+	appendHost := func(hostPrefix string, anchors []uuid.UUID) error {
+		if len(entries)+len(anchors) > storage.MaxSitemapShards {
+			return storage.ErrInvalid
+		}
+		for i, start := range anchors {
+			if i == 0 {
+				start = uuid.Nil
+			}
+			var end uuid.UUID
+			if i+1 < len(anchors) {
+				// Adjacent half-open ranges remain disjoint as rows are removed.
+				end = anchors[i+1]
+			}
+			link, ok := AbsoluteURL(d.Origin, hostPrefix+prefix+start.String()+"."+end.String()+".xml")
+			if !ok {
+				return storage.ErrInvalid
+			}
+			entries = append(entries, sitemapLoc{Location: link.String()})
+		}
+		return nil
+	}
+	anchors, err := anchorsFor(d.HostID)
+	if err != nil {
+		return nil, err
+	}
+	if err := appendHost(gardenPrefix, anchors); err != nil {
+		return nil, err
+	}
+	subs, err := d.openSubGardens(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, g := range subs {
+		subAnchors, err := anchorsFor(g.GardenID)
+		if err != nil {
+			return nil, err
+		}
+		if len(subAnchors) == 0 {
+			continue
+		}
+		if err := appendHost("/"+strings.Join(g.Segments, "/"), subAnchors); err != nil {
+			return nil, err
+		}
+	}
+	return entries, nil
 }
 
 func (d Discovery) gardenPrefix(ctx context.Context) (string, error) {
@@ -216,32 +327,6 @@ func (d Discovery) gardenPrefix(ctx context.Context) (string, error) {
 		return "", nil
 	}
 	return "/" + strings.Join(policy.Garden.Segments, "/"), nil
-}
-
-func (d Discovery) writeIndex(ctx context.Context, w http.ResponseWriter, r *http.Request, anchors []uuid.UUID, prefix string) {
-	gardenPrefix, err := d.gardenPrefix(ctx)
-	if err != nil {
-		sitemapUnavailable(w, r)
-		return
-	}
-	entries := make([]sitemapLoc, 0, len(anchors))
-	for i, start := range anchors {
-		if i == 0 {
-			start = uuid.Nil
-		}
-		var end uuid.UUID
-		if i+1 < len(anchors) {
-			// Adjacent half-open ranges remain disjoint as rows are removed.
-			end = anchors[i+1]
-		}
-		link, ok := AbsoluteURL(d.Origin, gardenPrefix+prefix+start.String()+"."+end.String()+".xml")
-		if !ok {
-			sitemapUnavailable(w, r)
-			return
-		}
-		entries = append(entries, sitemapLoc{Location: link.String()})
-	}
-	writeXML(w, r, sitemapIndex{XMLNS: xmlns, Entries: entries})
 }
 
 func (d Discovery) shard(ctx context.Context, w http.ResponseWriter, r *http.Request, start, end uuid.UUID) {

@@ -39,16 +39,18 @@ type imageSitemapLocation struct {
 }
 
 func (d Discovery) imageIndex(ctx context.Context, w http.ResponseWriter, r *http.Request) {
-	anchors, err := d.ImageReader.ImageSitemapAnchors(ctx, d.SiteID, d.HostID)
-	if err != nil || len(anchors) > storage.MaxSitemapShards {
+	entries, err := d.collectShardEntries(ctx, imageShardPrefix, func(hostID uuid.UUID) ([]uuid.UUID, error) {
+		return d.ImageReader.ImageSitemapAnchors(ctx, d.SiteID, hostID)
+	})
+	if err != nil {
 		sitemapUnavailable(w, r)
 		return
 	}
-	if len(anchors) == 0 {
+	if len(entries) == 0 {
 		d.writeImageSitemap(ctx, w, r, nil)
 		return
 	}
-	d.writeIndex(ctx, w, r, anchors, imageShardPrefix)
+	writeXML(w, r, sitemapIndex{XMLNS: xmlns, Entries: entries})
 }
 
 func (d Discovery) imageShard(ctx context.Context, w http.ResponseWriter, r *http.Request, start, end uuid.UUID) {
