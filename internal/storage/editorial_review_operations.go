@@ -136,6 +136,10 @@ func (s *Store) ReadReviewOperation(ctx context.Context, a OperationAuthority, o
 		result = ReviewOperationResult{Access: access}
 		if op == "listArticleEditorialReviews" {
 			err = s.editorialReviewsTx(ctx, tx, EditorialReviewQuery{SiteID: a.SiteID, ActorID: access.actor, ContentID: id, After: after, Limit: limit}, &result.Reviews)
+			// The query knows the account only; a key or an agent may hold less.
+			for i := range result.Reviews {
+				result.Reviews[i].setAbilities(access.actor, access.Release.access)
+			}
 			result.Access.reviews = slices.Clone(result.Reviews)
 		} else {
 			err = s.editorialReviewersTx(ctx, tx, a.SiteID, access.actor, id, after, limit, &result.Reviewers)
@@ -174,8 +178,7 @@ func (s *Store) CurrentReviewDecision(ctx context.Context, a OperationAuthority,
 		if !review.canReview(access.actor, access.Release.access) {
 			return ErrReviewForbidden
 		}
-		review.CanDecide = review.canDecide(access.actor, access.Release.access)
-		review.CanComment = review.canComment(access.actor, access.Release.access)
+		review.setAbilities(access.actor, access.Release.access)
 		access.reviews = []EditorialReview{review}
 		result = ReviewOperationResult{Access: access, Review: review}
 		if !s.now().Before(expiry) {
@@ -231,6 +234,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
+		result.Review.setAbilities(actor, grant)
 		current, err := s.contentStatus(ctx, tx, a.SiteID, id)
 		if err != nil {
 			return err
@@ -297,8 +301,7 @@ func (s *Store) FenceReviewRelease(ctx context.Context, old ReviewAccess) error 
 			if err != nil {
 				return err
 			}
-			review.CanDecide = review.canDecide(current.actor, current.Release.access)
-			review.CanComment = review.canComment(current.actor, current.Release.access)
+			review.setAbilities(current.actor, current.Release.access)
 			if !sameEditorialReviewProof(prior, review) {
 				return ErrConflict
 			}
