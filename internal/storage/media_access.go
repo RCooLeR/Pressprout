@@ -252,17 +252,86 @@ func (s *Store) AuthorizeMediaPublicRendition(ctx context.Context, siteID, versi
 	return s.checkLiveMediaWithdrawal(ctx, siteID, versionID, acc, kind)
 }
 
+// AuthorizeMediaFileDeletion adds to AuthorizeMediaFileChange what a deletion
+// can take off a live page. DeleteMediaFile keeps every file that an article
+// uses, but a picture named only by SEO settings is no such use.
+func (s *Store) AuthorizeMediaFileDeletion(ctx context.Context, siteID, fileID, actorID uuid.UUID, acc Access) error {
+	if err := s.AuthorizeMediaFileChange(ctx, siteID, fileID, actorID, acc); err != nil {
+		return err
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT version_id FROM private_file_versions WHERE site_id=? AND file_id=?`), s.id(siteID), s.id(fileID))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var versions []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return err
+		}
+		versions = append(versions, id)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range versions {
+		if err := s.checkLiveSEOImage(ctx, siteID, id, acc); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// AuthorizeVideoPosterChange lets an account remove or replace the poster of a
+// video only when it may publish every live page that plays the video.
+func (s *Store) AuthorizeVideoPosterChange(ctx context.Context, siteID, videoID uuid.UUID, poster *uuid.UUID, acc Access) error {
+	current, err := s.VideoCompanions(ctx, siteID, videoID)
+	if err != nil {
+		return err
+	}
+	if current.PosterVersionID == nil || poster != nil && *poster == *current.PosterVersionID {
+		return nil
+	}
+	return s.checkLiveMediaWithdrawal(ctx, siteID, videoID, acc, "video")
+}
+
+// checkLiveSEOImage refuses an account that may not publish every live page
+// whose SEO settings, or the site's, name versionID.
+func (s *Store) checkLiveSEOImage(ctx context.Context, siteID, versionID uuid.UUID, acc Access) error {
+	seo, err := scanSiteSEO(s.db.QueryRowContext(ctx, s.bind(`SELECT version,definition FROM site_seo_settings WHERE site_id=?`), s.id(siteID)))
+	if err != nil {
+		return err
+	}
+	if slices.Contains(seo.Settings.Images(), versionID.String()) && !acc.Site(CapPublish) {
+		return ErrForbidden
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT i.garden_id,i.locale,i.type_id,i.owner_id,a.body FROM published_items p
+		JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
+		JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision
+		WHERE p.site_id=? AND a.body LIKE ?`), s.id(siteID), "%"+versionID.String()+"%")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var gid, tid, oid uuid.UUID
+		var locale string
+		var body []byte
+		if err := rows.Scan(&gid, &locale, &tid, &oid, &body); err != nil {
+			return err
+		}
+		if content.ReadSEO(body).ImageVersionID == versionID && !acc.Item(CapPublish, TargetFor(gid, locale, tid, oid)) {
+			return ErrForbidden
+		}
+	}
+	return rows.Err()
+}
+
 func (s *Store) checkLiveMediaWithdrawal(ctx context.Context, siteID, versionID uuid.UUID, acc Access, kind string) error {
 	sid, vid := s.id(siteID), s.id(versionID)
 	switch kind {
 	case "featured":
-		seo, err := scanSiteSEO(s.db.QueryRowContext(ctx, s.bind(`SELECT version,definition FROM site_seo_settings WHERE site_id=?`), sid))
-		if err != nil {
-			return err
-		}
-		if slices.Contains(seo.Settings.Images(), versionID.String()) && !acc.Site(CapPublish) {
-			return ErrForbidden
-		}
 		rows, err := s.db.QueryContext(ctx, s.bind(`SELECT i.garden_id,i.locale,i.type_id,i.owner_id FROM published_items p
 			JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
 			JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision
@@ -273,27 +342,7 @@ func (s *Store) checkLiveMediaWithdrawal(ctx context.Context, siteID, versionID 
 		if err := requirePublishOnLiveRows(rows, acc); err != nil {
 			return err
 		}
-		like := "%" + versionID.String() + "%"
-		seoRows, err := s.db.QueryContext(ctx, s.bind(`SELECT i.garden_id,i.locale,i.type_id,i.owner_id,a.body FROM published_items p
-			JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
-			JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision
-			WHERE p.site_id=? AND a.body LIKE ?`), sid, like)
-		if err != nil {
-			return err
-		}
-		defer seoRows.Close()
-		for seoRows.Next() {
-			var gid, tid, oid uuid.UUID
-			var locale string
-			var body []byte
-			if err := seoRows.Scan(&gid, &locale, &tid, &oid, &body); err != nil {
-				return err
-			}
-			if content.ReadSEO(body).ImageVersionID == versionID && !acc.Item(CapPublish, TargetFor(gid, locale, tid, oid)) {
-				return ErrForbidden
-			}
-		}
-		return seoRows.Err()
+		return s.checkLiveSEOImage(ctx, siteID, versionID, acc)
 
 	case "inline":
 		rows, err := s.db.QueryContext(ctx, s.bind(`SELECT DISTINCT i.garden_id,i.locale,i.type_id,i.owner_id FROM published_items p

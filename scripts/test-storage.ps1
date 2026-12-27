@@ -1204,6 +1204,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensCanonicalTargetContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensCampaignContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensMediaScopeContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestLivePagePicturesContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestOneLanguageAgentMediaContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestAgentPublishRequestValidationContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRebuildRenditionsCLIContract -Required

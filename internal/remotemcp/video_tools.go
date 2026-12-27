@@ -129,6 +129,11 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller, grant caller
 			}
 			return toolFailure("Updating video companions requires an unrestricted media grant for this file's garden, or it must be your own upload unused outside your access limits."), nil
 		}
+		if err := s.Store.AuthorizeVideoPosterChange(ctx, s.Site, in.VersionID, in.PosterVersionID, live.Access); errors.Is(err, storage.ErrForbidden) {
+			return toolFailure("A live page shows this video. Removing or replacing its poster requires publishing rights there."), nil
+		} else if err != nil {
+			return videoToolFailure(err), nil
+		}
 		companions, err := downloads.SaveVideoCompanions(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID,
 			storage.VideoCompanions{Revision: in.Revision, PosterVersionID: in.PosterVersionID, Subtitles: *in.Subtitles})
 		if err != nil {

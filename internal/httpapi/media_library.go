@@ -34,7 +34,16 @@ func (a *API) deleteMediaFile(w http.ResponseWriter, r *http.Request, p access.P
 	if !a.operatorMediaFileChange(w, r, p, id) {
 		return
 	}
-	err := a.store.DeleteMediaFile(r.Context(), a.siteID, id)
+	err := a.store.AuthorizeMediaFileDeletion(r.Context(), a.siteID, id, p.UserID, p.Access)
+	if errors.Is(err, storage.ErrForbidden) {
+		problem(w, http.StatusForbidden, "forbidden", "The SEO settings of a live page or of the site use this picture. Deleting it requires publishing rights there.")
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	err = a.store.DeleteMediaFile(r.Context(), a.siteID, id)
 	if errors.Is(err, storage.ErrMediaInUse) {
 		problem(w, http.StatusConflict, "media-in-use",
 			"An article revision, a download package or a video uses a version of this file. Remove those references before deleting it.")

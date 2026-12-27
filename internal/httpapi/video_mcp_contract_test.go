@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/mp4/mp4test"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -41,10 +42,12 @@ func TestVideoMCPContract(t *testing.T) {
 	t.Cleanup(func() { store.Close() })
 
 	const origin, callback = "https://desk.example", "https://client.example/cb"
-	site, host := uuid.New(), uuid.New()
+	installed, err := store.InstallSite(ctx, "video-site-owner", "fixture-verifier", builtinmodules.Defaults().With(builtinmodules.APIKeys, true).With(builtinmodules.Agents, true))
+	must(err)
+	site, host := installed.SiteID, installed.HostID
 	identity := access.New(store)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "video-agent-owner", password, access.Admin, "", true)
+	actor, err := identity.CreateUser(ctx, site, "video-agent-owner", password, access.Admin, "", false)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "video-agent-owner", password)
 	must(err)
@@ -223,6 +226,18 @@ func TestVideoMCPContract(t *testing.T) {
 	if len(saved) != 1 || saved[0].(map[string]any)["reference_value"] != film {
 		t.Fatalf("draft values %v", saved)
 	}
+
+	// This agent may not publish, so it cannot take the poster or the film off a live page.
+	status, err := store.ContentStatus(ctx, site, draft.ContentID)
+	must(err)
+	change := storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: status.Version}
+	_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: change, HostID: status.GardenID, Revision: status.DraftRevision, Path: "/film", Visibility: "public"})
+	must(err)
+	call("set_video_companions", map[string]any{"version_id": film, "subtitles": []any{}}, "requires publishing rights")
+	call("set_public_video", map[string]any{"version_id": film, "enabled": false}, "publishing rights")
+	change.ExpectedVersion++
+	must(store.Unpublish(ctx, change))
+	call("set_video_companions", map[string]any{"version_id": film, "subtitles": []any{}}, "")
 
 	call("set_public_video", map[string]any{"version_id": film, "enabled": false}, "")
 	if items := call("listMediaSelections", map[string]any{"kind": "video"}, "")["items"].([]any); len(items) != 0 {
