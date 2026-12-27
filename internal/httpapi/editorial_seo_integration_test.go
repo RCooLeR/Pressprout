@@ -66,7 +66,9 @@ func TestEditorialSEODraftHTTPContract(t *testing.T) {
 	var page uuidPage[storage.EditorialSEODraft]
 	request("GET", draftsURL, "", "", nil, 401)
 	request("GET", draftsURL, publisher, "", nil, 403)
-	request("GET", draftsURL+"?locale=uk", cookie, "", nil, 403)
+	if reply := request("GET", draftsURL+"?locale=uk", cookie, "", nil, 200); strings.TrimSpace(reply.Body.String()) != `{"items":[]}` {
+		t.Fatalf("drafts outside the account's language: %s", reply.Body)
+	}
 	request("GET", draftsURL+"?after=invalid", cookie, "", nil, 400)
 	request("GET", draftsURL+"?type=article&type=page", cookie, "", nil, 400)
 	pageReply := request("GET", filtered, admin, "", nil, 200)

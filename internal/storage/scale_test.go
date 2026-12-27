@@ -508,6 +508,10 @@ func scaleLoadChunk(t *testing.T, ctx context.Context, s *Store, definition Type
 		t.Fatal(err)
 	}
 	defer tx.Rollback()
+	garden, err := s.ensureMainGardenTx(ctx, tx, definition.SiteID, host)
+	if err != nil {
+		t.Fatal(err)
+	}
 	groups, identities, articles, facts, anchors, published := [][]any{}, [][]any{}, [][]any{}, [][]any{}, [][]any{}, [][]any{}
 	var routes [][]any
 	var searchDocuments, searchTerms [][]any
@@ -535,7 +539,7 @@ func scaleLoadChunk(t *testing.T, ctx context.Context, s *Store, definition Type
 	for i := start; i < end; i++ {
 		if i%2 == 0 {
 			group = scaleID(t)
-			groups = append(groups, []any{s.id(group), s.id(definition.SiteID), s.id(definition.TypeID)})
+			groups = append(groups, []any{s.id(group), s.id(definition.SiteID), s.id(definition.TypeID), s.id(garden)})
 		}
 		id := scaleID(t)
 		if i == start {
@@ -546,7 +550,7 @@ func scaleLoadChunk(t *testing.T, ctx context.Context, s *Store, definition Type
 			locale = "uk"
 		}
 		revisions := 1 + i%3
-		identities = append(identities, []any{s.id(id), s.id(definition.SiteID), s.id(definition.TypeID), locale, s.id(group), s.id(actor), revisions, revisions, 1})
+		identities = append(identities, []any{s.id(id), s.id(definition.SiteID), s.id(definition.TypeID), locale, s.id(group), s.id(actor), revisions, revisions, 1, s.id(garden)})
 		visibility := "public"
 		if i%10 == 9 {
 			visibility = "private"
@@ -655,8 +659,8 @@ func scaleLoadChunk(t *testing.T, ctx context.Context, s *Store, definition Type
 		published = append(published, publication)
 		routes = append(routes, []any{s.id(definition.SiteID), s.id(host), path, s.id(id), "canonical"})
 	}
-	scaleInsert(t, ctx, s, tx, "translation_groups", []string{"translation_group_id", "site_id", "type_id"}, groups)
-	scaleInsert(t, ctx, s, tx, "content_items", []string{"content_id", "site_id", "type_id", "locale", "translation_group_id", "owner_id", "draft_revision", "concurrency_version", "publication_generation"}, identities)
+	scaleInsert(t, ctx, s, tx, "translation_groups", []string{"translation_group_id", "site_id", "type_id", "garden_id"}, groups)
+	scaleInsert(t, ctx, s, tx, "content_items", []string{"content_id", "site_id", "type_id", "locale", "translation_group_id", "owner_id", "draft_revision", "concurrency_version", "publication_generation", "garden_id"}, identities)
 	scaleInsert(t, ctx, s, tx, "article_revisions", []string{"content_id", "revision", "type_id", "schema_version", "title", "slug", "body", "fields", "editor_id", "created_at"}, articles)
 	if projectSearch {
 		scaleInsert(t, ctx, s, tx, "content_search_documents", searchColumns, searchDocuments)

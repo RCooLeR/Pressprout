@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -44,15 +45,17 @@ func TestEditorFieldsRequestsCheckAccessFirst(t *testing.T) {
 func TestEditorFieldsHTTPContract(t *testing.T) {
 	store := editorialAITestStore(t)
 	ctx := t.Context()
-	site, host := uuid.New(), uuid.New()
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
+	installed, err := store.InstallSite(ctx, "fields-owner", "fixture-verifier", builtinmodules.Defaults())
+	must(err)
+	site, host := installed.SiteID, installed.HostID
 	identity, password := access.New(store), uuid.NewString()
-	_, err := identity.CreateUser(ctx, site, "fields-operator", password, access.Admin, "", true)
+	_, err = identity.CreateUser(ctx, site, "fields-operator", password, access.Admin, "", false)
 	must(err)
 	_, err = identity.CreateUser(ctx, site, "fields-editor", password, access.Editor, "", false)
 	must(err)

@@ -40,6 +40,7 @@ func TestPublicSiteSEOContract(t *testing.T) {
 	check(err)
 	t.Cleanup(func() { store.Close() })
 	site, host, guide, note := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	check(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: guide, Namespace: "library", Key: "guide", Label: "Guides"}))
 	check(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: note, Namespace: "library", Key: "note", Label: "Notes"}))
 	actor, err := access.New(store).CreateUser(ctx, site, "seo-section-admin", uuid.NewString(), access.Admin, "", true)

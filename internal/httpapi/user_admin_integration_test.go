@@ -207,7 +207,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	content := "/api/v1/content/"
 	request("GET", content+english.String(), editorToken, "", nil, 200)
 	changed := request("PUT", grantPath, operatorToken, versionTag(1), target, 200)
-	allowedKeys(changed, "user_id", "username", "role", "locale", "version")
+	allowedKeys(changed, "user_id", "username", "role", "locale", "grants", "version")
 	var account managedUserResponse
 	must(json.Unmarshal(changed.Body.Bytes(), &account))
 	if account.UserID != editor || account.Role != access.Translator || account.Locale != "uk" ||
@@ -224,8 +224,8 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		ContentID    *uuid.UUID  `json:"content_id"`
 	}
 	must(json.Unmarshal(currentSession.Body.Bytes(), &session))
-	if !slices.Equal(session.Capabilities, []string{"content", "seo", "admin_bar"}) || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != nil {
-		t.Fatal("the new login did not have the updated editorial capabilities")
+	if !slices.Equal(session.Capabilities, []string{"content", "seo", "admin_bar", "view", "own_content"}) || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != nil {
+		t.Fatalf("the new login did not have the updated editorial capabilities: %+v", session)
 	}
 	translatorToken := sessionToken(currentSession)
 	request("GET", content+ukrainian.String(), translatorToken, "", nil, 200)
@@ -233,7 +233,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	request("GET", users, translatorToken, "", nil, 403)
 
 	changed = request("PUT", grantPath, operatorToken, versionTag(2), userGrantFields{Role: "custom:draft-reader"}, 200)
-	allowedKeys(changed, "user_id", "username", "role", "version")
+	allowedKeys(changed, "user_id", "username", "role", "grants", "version")
 	request("GET", "/api/v1/session", translatorToken, "", nil, 401)
 	readerToken := sessionToken(signIn("grant_editor"))
 	englishView := request("GET", content+english.String(), readerToken, "", nil, 200)

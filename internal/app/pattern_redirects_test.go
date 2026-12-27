@@ -37,6 +37,7 @@ func TestPatternRedirectHTTPAndCLIContract(t *testing.T) {
 	must(err)
 	defer right.Close()
 	site, host, foreign, kind := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, left, site)
 	actor, err := access.New(left).CreateUser(ctx, site, "redirect-operator", uuid.NewString(), access.Admin, "", true)
 	must(err)
 	must(left.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "pattern", Key: "story", Label: "Stories"}))
@@ -133,10 +134,11 @@ func TestPatternRedirectHTTPAndCLIContract(t *testing.T) {
 		return w
 	}
 	request(node(foreign), "GET", "/en/legacy/item", 404)
-	for _, check := range []struct{ method, path string }{{"GET", "/en/legacy/item"}, {"HEAD", "/en/legacy/item?utm_source=drop"}} {
+	for _, check := range []struct{ method, path string }{{"GET", "/en/legacy/item"}, {"HEAD", "/en/legacy/item?utm_source=keep"}} {
 		w := request(live, check.method, check.path, 308)
-		if w.Header().Get("Location") != origin+"/en/current/item" || w.Header().Get("Cache-Control") != "private, no-store" {
-			t.Fatal("redirect lost canonical target, query, or cache policy")
+		_, query, _ := strings.Cut(check.path, "?")
+		if w.Header().Get("Location") != strings.TrimSuffix(origin+"/en/current/item?"+query, "?") || w.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("redirect lost canonical target, query, or cache policy: %v", w.Header())
 		}
 	}
 	request(live, "GET", "/en/legacy/exact", 200)

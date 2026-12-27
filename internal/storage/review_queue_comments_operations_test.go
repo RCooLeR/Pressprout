@@ -122,7 +122,7 @@ func TestReviewQueueCommentsAuthorityContract(t *testing.T) {
 		t.Fatal("comment advanced article version")
 	}
 	// Comment input equality never bypasses current role or assigned identity.
-	must(s.ChangeSiteUserGrant(ctx, contractSite, "queue-reviewer", UserGrant{Role: "translator"}))
+	must(s.ChangeSiteUserGrant(ctx, contractSite, "queue-reviewer", UserGrant{Role: "translator", Locale: "en"}))
 	_, err = s.WriteReviewCommentOperation(ctx, key, first.ContentID, 1, request, "Historical context")
 	want(err, ErrEditorialCredentials)
 	must(s.ChangeSiteUserGrant(ctx, contractSite, "queue-reviewer", UserGrant{Role: "publisher"}))

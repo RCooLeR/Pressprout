@@ -12,7 +12,7 @@ func TestMediaSelectionReleaseContract(t *testing.T) {
 	ctx, s, _, _ := contractStore(t, false)
 	site := uuid.New()
 	admin := analyticsOperationSession(t, s, site, "selection-admin", UserGrant{Role: "admin"}, true)
-	reader := analyticsOperationSession(t, s, site, "selection-reader", UserGrant{Role: "editor", Locale: "en"}, false)
+	reader := analyticsOperationSession(t, s, site, "selection-reader", UserGrant{Role: "translator", Locale: "en"}, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {

@@ -54,6 +54,7 @@ func TestPublicContentAPIContract(t *testing.T) {
 	must(err)
 	defer writer.Close()
 	site, host, kind, actor, publicField, privateField := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	integerField := uuid.New()
 	maximum := int64(math.MaxInt64)
 	definition := storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "Library", Key: "Guide", Label: "Guide", Fields: []storage.FieldDefinition{{ID: publicField, Key: "subtitle", Kind: "text", Public: true}, {ID: privateField, Key: "secret", Kind: "text"}, {ID: integerField, Key: "exact_integer", Kind: "integer", Public: true}}}

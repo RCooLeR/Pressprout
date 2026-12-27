@@ -32,7 +32,8 @@ func TestRoutingHTTPContract(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	site, host, kind, other := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	site, kind, other := uuid.New(), uuid.New(), uuid.New()
+	host := site // the main garden of a site that was not installed
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "core", Key: "post", Label: "Post"}))
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: other, Namespace: "library", Key: "book", Label: "Book"}))
 	identity := access.New(store)
@@ -110,11 +111,11 @@ func TestRoutingHTTPContract(t *testing.T) {
 			Locale: "en", Slug: "books", Title: "Reading list", Body: json.RawMessage(`[]`)})
 		must(err)
 		_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: draft.ContentID,
-			ActorID: actor, ExpectedVersion: draft.Version}, HostID: host, Revision: draft.Revision, Path: "/en/books", Visibility: "public"})
+			ActorID: actor, ExpectedVersion: draft.Version}, HostID: host, Revision: draft.Revision, Path: "/books", Visibility: "public"})
 		must(err)
 		settingsPath := "/api/v1/types/" + other.String() + "/settings"
 		collision := request("PUT", settingsPath, operator, versionTag(0), map[string]any{"archive_slug": "books"}, 422)
-		if !strings.Contains(collision.Body.String(), "/en/books") {
+		if !strings.Contains(collision.Body.String(), "/books") {
 			t.Fatalf("collision detail: %s", collision.Body)
 		}
 		request("PUT", settingsPath, operator, versionTag(0), map[string]any{"archive_slug": "/books"}, 422)
@@ -135,7 +136,7 @@ func TestRoutingHTTPContract(t *testing.T) {
 		reply := request("GET", export+"?status=publish&types=post", operator, "", nil, 200)
 		document := reply.Body.String()
 		if !strings.HasPrefix(reply.Header().Get("Content-Type"), "application/xml") || !strings.Contains(reply.Header().Get("Content-Disposition"), "attachment") ||
-			!strings.Contains(document, "<wp:wxr_version>1.2</wp:wxr_version>") || !strings.Contains(document, "<link>https://public.example/en/books</link>") ||
+			!strings.Contains(document, "<wp:wxr_version>1.2</wp:wxr_version>") || !strings.Contains(document, "<link>https://public.example/books</link>") ||
 			!strings.Contains(document, "<wp:author_login><![CDATA[routing-admin]]></wp:author_login>") || !strings.HasSuffix(document, "</rss>\n") {
 			t.Fatalf("export: %s", document)
 		}

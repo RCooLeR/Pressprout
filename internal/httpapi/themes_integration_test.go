@@ -54,7 +54,12 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	designer := login("theme-designer", designerRole, "", false)
 	scopedDesigner := login("theme-designer-uk", designerRole, "uk", false)
 	origin := &url.URL{Scheme: "https", Host: "desk.example"}
-	config := Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: origin}
+	host := uuid.New()
+	settings, err := store.ReadingSettings(ctx, site, host)
+	check(err)
+	_, err = store.SetReadingSettings(ctx, site, host, 0, settings) // makes host the main garden
+	check(err)
+	config := Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin}
 	api, err := New(config)
 	check(err)
 	request := editorialAIRequest(t, &api, origin)

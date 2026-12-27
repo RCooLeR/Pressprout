@@ -23,6 +23,7 @@ func TestArticleLanguageFallbackHTTPContract(t *testing.T) {
 		}
 	}
 	site, host, typ := uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, writer, site)
 	actor, err := writer.CreateSiteUser(ctx, site, "publisher", "fixture-verifier", storage.UserGrant{Role: "admin"}, true)
 	must(err)
 	must(writer.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "editorial", Key: "note", Label: "Note"}))

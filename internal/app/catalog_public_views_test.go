@@ -159,6 +159,7 @@ func TestCatalogPublicViewsHTTPContract(t *testing.T) {
 	oldBinding, _ := historical.Aggregate(catalog.Products)
 	must(store.SetModulePackageEnabled(ctx, oldBinding.Package, true, []string{"core.content"}, nil))
 	site, host, kind, productID, legacyID := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	actor, err := store.CreateSiteUser(ctx, site, "catalog-native-publisher", "fixture-verifier", storage.UserGrant{Role: "admin"}, true)
 	must(err)
 	authority := storage.ModuleManagementAuthority{SiteID: site, ActorID: actor}

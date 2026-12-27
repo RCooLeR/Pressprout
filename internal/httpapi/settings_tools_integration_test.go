@@ -32,7 +32,8 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	site, kind := uuid.New(), uuid.New()
+	host := site // the main garden of a site that was not installed
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "desk", Key: "post", Label: "Posts"}))
 	identity := access.New(store)
 	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {

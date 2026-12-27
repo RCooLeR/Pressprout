@@ -71,6 +71,7 @@ func TestArticlePasswordPublicContract(t *testing.T) {
 	check(err)
 	defer right.Close()
 	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, left, site)
 	dir := t.TempDir()
 	cfg := siteConfig{public: readerFixtureOrigin, themesDir: t.TempDir(), privateFiles: dir, cacheEpoch: uuid.NewString()}
 	node := func(store *storage.Store, hostID uuid.UUID) http.Handler {

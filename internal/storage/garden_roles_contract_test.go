@@ -503,14 +503,14 @@ func TestGardenRolesAndSharedFieldsStorageContract(t *testing.T) {
 	}
 
 	// Downgrade 470 -> 467 must refuse while new built-in roles exist!
-	if err := runDownRange(ctx, engine, dsn, 470, 467); err == nil {
+	if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, 467); err == nil {
 		t.Fatalf("[%s] downgrade 470->467 succeeded while new built-in roles exist", engine)
 	}
 	// Remove all new built-in role grants; keep custom:trasher (capabilities > 65535).
 	_, err = store.db.ExecContext(ctx, store.bind(`DELETE FROM site_user_grants WHERE role IN ('viewer','author','reviewer','garden_admin')`))
 	must(err)
 	// Downgrade 468 must still refuse while custom:trasher holds capTrash (> 65535)!
-	if err := runDownRange(ctx, engine, dsn, 470, 467); err == nil {
+	if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, 467); err == nil {
 		t.Fatalf("[%s] downgrade 470->467 succeeded while custom role holds extended capabilities", engine)
 	}
 	// Remove custom:trasher grants + role, then clean 470 -> 467 -> 470 round trip!
@@ -520,7 +520,7 @@ func TestGardenRolesAndSharedFieldsStorageContract(t *testing.T) {
 	must(err)
 	// Ensure journal is at 470 before running clean down+up round trip.
 	must(Migrate(ctx, engine, dsn))
-	must(runDownRange(ctx, engine, dsn, 470, 467))
+	must(runDownRange(ctx, engine, dsn, coreSchemaVersion, 467))
 	must(Migrate(ctx, engine, dsn))
 }
 

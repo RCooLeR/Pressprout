@@ -38,6 +38,7 @@ func TestACFBodyReviewContract(t *testing.T) {
 	must(err)
 	t.Cleanup(func() { _ = store.Close() })
 	site, foreign, kind, foreignKind, host := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	identity := access.New(store)
 	password, publisherPassword := uuid.NewString(), uuid.NewString()
 	admin, err := identity.CreateUser(ctx, site, "acf-body-admin", password, access.Admin, "", true)

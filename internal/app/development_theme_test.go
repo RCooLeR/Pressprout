@@ -155,6 +155,7 @@ func TestPreparedThemeDevelopmentContract(t *testing.T) {
 	must(err)
 	defer store.Close()
 	site, host, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "core", Key: "article", Label: "Article"}))
 	body := json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"` + uuid.NewString() + `","type":"core.paragraph","version":1,"attrs":{"text":"Published body"}}]}`)
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Public guide", Slug: "guide", Body: body})

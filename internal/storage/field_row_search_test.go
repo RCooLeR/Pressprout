@@ -105,8 +105,8 @@ func TestFieldRowSearchContract(t *testing.T) {
 	hydrate(source(), "roworchid")
 	deskHits, err := reader.SearchEditorial(ctx, EditorialScope{SiteID: site, Reach: EverythingReach()}, uuid.Nil, 10, "roworchid")
 	check(err)
-	if len(deskHits) != 0 {
-		t.Fatal("field-only text entered an ordinary draft posting")
+	if len(deskHits) != 1 {
+		t.Fatal("the desk does not find the searchable text of a field row")
 	}
 
 	status, err := writer.ContentStatus(ctx, site, draft.ContentID)

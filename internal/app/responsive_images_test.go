@@ -33,6 +33,7 @@ func TestResponsiveImagesHTTPContract(t *testing.T) {
 	defer store.Close()
 	site, host, kind, actor, field := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "responsive", Key: "article", Label: "Responsive", Fields: []storage.FieldDefinition{{ID: field, Key: "photos", Kind: "reference", ReferenceEditor: "image", ReferenceList: true, Public: true}}}))
+	withoutClosingSlash(t, store, site)
 	dir := t.TempDir()
 	original := importTestCover(t, ctx, store, dir, site, uuid.Nil, 1600, 800)
 	must(downloads.PrepareFeaturedImage(ctx, dir, store, site, original.ID))

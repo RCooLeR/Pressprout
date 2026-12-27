@@ -368,7 +368,7 @@ func TestGardenMenusSectionsLookStorageContract(t *testing.T) {
 	_, err = store.db.ExecContext(ctx, `UPDATE gardens SET layout_key='',token_set='',navigation_mode='',menu_key=''`)
 	must(err)
 
-	for v := uint(467); v >= 439; v-- {
+	for v := uint(coreSchemaVersion); v >= 439; v-- {
 		if err := runMig(v, source.ReadDown); err != nil {
 			t.Fatalf("[%s] down migration %06d failed: %v", engine, v, err)
 		}

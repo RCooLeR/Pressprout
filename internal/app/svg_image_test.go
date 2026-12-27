@@ -37,6 +37,7 @@ func TestSVGImagePublicationContract(t *testing.T) {
 	check(err)
 	t.Cleanup(func() { store.Close() })
 	site, host, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	dir := t.TempDir()
 	const origin, route = "https://svg.example.test", "/en/grid-backup"
 	handler, err := siteHandler(ctx, site, host, store, siteConfig{public: origin, privateFiles: dir, themesDir: t.TempDir(), cacheEpoch: uuid.NewString()})

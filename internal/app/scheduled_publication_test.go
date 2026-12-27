@@ -38,7 +38,9 @@ func TestScheduledPublicationHTTPContract(t *testing.T) {
 	store, err := storage.Open(ctx, engine, dsn, storage.WithClock(func() time.Time { return time.UnixMicro(timestamp.Load()).UTC() }))
 	must(err)
 	defer store.Close()
-	site, kind, host := uuid.New(), uuid.New(), uuid.New()
+	site, kind := uuid.New(), uuid.New()
+	host := site // the main garden of a site that was not installed
+	withoutClosingSlash(t, store, site)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "schedule", Key: "article", Label: "Article"}))
 	identity := access.New(store)
 	password := uuid.NewString()

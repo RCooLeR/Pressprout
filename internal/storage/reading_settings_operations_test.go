@@ -176,6 +176,7 @@ func TestReadingSettingsConcurrentFirstSaveContract(t *testing.T) {
 	defer cancel()
 	admin := analyticsOperationSession(t, s, contractSite, "reading-first-save-admin", UserGrant{Role: "admin"}, true)
 	host := uuid.New()
+	mainGarden(t, s, contractSite, host)
 	nativeReady, delegatedReady := make(chan struct{}), make(chan struct{})
 	nativeGo, delegatedGo := make(chan struct{}), make(chan struct{})
 	var arrivals atomic.Int32

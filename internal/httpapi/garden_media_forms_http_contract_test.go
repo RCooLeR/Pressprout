@@ -221,7 +221,8 @@ func TestGardenMediaFormsImportHTTPContract(t *testing.T) {
 	if len(formsPage.Items) != 0 {
 		t.Fatalf("grants forms before sharing = %d, want 0", len(formsPage.Items))
 	}
-	deskCall(http.MethodPut, "/api/v1/forms/patents-contact", patAdminSess.Token, "", map[string]any{
+	// Sharing a form with all gardens needs a grant for all of them.
+	deskCall(http.MethodPut, "/api/v1/forms/patents-contact", adminSess.Token, "", map[string]any{
 		"expected_version": 1, "title": "Patents Contact", "locale": "en", "type_id": formTypeID,
 		"field_ids": []uuid.UUID{fieldID}, "enabled": true, "garden_id": patents.GardenID, "all_gardens": true,
 	}, 200)

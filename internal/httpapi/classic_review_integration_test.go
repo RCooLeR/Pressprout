@@ -56,7 +56,7 @@ func TestClassicImageReviewHTTPContract(t *testing.T) {
 	other, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind,
 		OwnerID: owner, EditorID: owner, Title: "Other draft", Slug: "other", Locale: "en", Body: heldSource})
 	must(err)
-	_, editor := createUser("classic-image-editor", access.Editor, "en")
+	_, editor := createUser("classic-image-editor", access.Translator, "en")
 	_, otherLocale := createUser("classic-image-other-locale", access.Editor, "uk")
 	_, readOnly := createUser("classic-image-read-only", access.Publisher, "")
 
