@@ -14,7 +14,7 @@ import (
 
 func TestMediaSelectionRequests(t *testing.T) {
 	a := &API{siteID: uuid.New()}
-	editor := testPrincipal(a.siteID, uuid.New(), access.Editor, "uk")
+	translator := testPrincipal(a.siteID, uuid.New(), access.Translator, "uk")
 	admin := testPrincipal(a.siteID, uuid.New(), access.Admin, "")
 	for _, tc := range []struct {
 		query string
@@ -24,11 +24,11 @@ func TestMediaSelectionRequests(t *testing.T) {
 	}{
 		{"?kind=image", a.mediaSelections, access.Principal{}, 403},
 		{"?ids=bad", a.mediaSelectionSummaries, access.Principal{}, 403},
-		{"?kind=file&kind=image", a.mediaSelections, editor, 422},
-		{"?prefix=old&prefix=new", a.mediaSelections, editor, 422},
-		{"?prefix=%zz", a.mediaSelections, editor, 422},
-		{"?before=bad", a.mediaSelections, editor, 422},
-		{"?ids=bad", a.mediaSelectionSummaries, editor, 400},
+		{"?kind=file&kind=image", a.mediaSelections, translator, 422},
+		{"?prefix=old&prefix=new", a.mediaSelections, translator, 422},
+		{"?prefix=%zz", a.mediaSelections, translator, 422},
+		{"?before=bad", a.mediaSelections, translator, 422},
+		{"?ids=bad", a.mediaSelectionSummaries, translator, 400},
 	} {
 		w := httptest.NewRecorder()
 		tc.call(w, httptest.NewRequest("GET", "/"+tc.query, nil), tc.role)
@@ -40,7 +40,7 @@ func TestMediaSelectionRequests(t *testing.T) {
 		role access.Principal
 		body string
 		want int
-	}{{editor, `{"editorial":true}`, 403}, {admin, `{}`, 422}, {admin, `{"editorial":null}`, 422}} {
+	}{{translator, `{"editorial":true}`, 403}, {admin, `{}`, 422}, {admin, `{"editorial":null}`, 422}} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("PUT", "/", strings.NewReader(tc.body))
 		r.SetPathValue("id", uuid.NewString())

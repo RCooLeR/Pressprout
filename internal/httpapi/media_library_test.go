@@ -38,7 +38,7 @@ func TestMediaLibraryQuery(t *testing.T) {
 
 func TestMediaLibraryRequestsCheckAccessFirst(t *testing.T) {
 	a := &API{siteID: uuid.New()}
-	editor := testPrincipal(a.siteID, uuid.New(), access.Editor, "uk")
+	translator := testPrincipal(a.siteID, uuid.New(), access.Translator, "uk")
 	path := "/api/v1/media/versions/" + uuid.NewString() + "/texts"
 	for _, tc := range []struct {
 		name, method, target string
@@ -46,12 +46,12 @@ func TestMediaLibraryRequestsCheckAccessFirst(t *testing.T) {
 		role                 access.Principal
 		want                 int
 	}{
-		{"months need an operator", "GET", "/", a.mediaFileMonths, editor, 403},
-		{"delete needs an operator", "DELETE", "/", a.deleteMediaFile, editor, 403},
-		{"saving texts needs an operator", "PUT", path + "?locale=uk", a.mediaTexts, editor, 403},
+		{"months need media access", "GET", "/", a.mediaFileMonths, translator, 403},
+		{"delete needs media access", "DELETE", "/", a.deleteMediaFile, translator, 403},
+		{"saving texts needs media access", "PUT", path + "?locale=uk", a.mediaTexts, translator, 403},
 		{"reading texts needs draft access", "GET", path + "?locale=uk", a.mediaTexts, access.Principal{}, 403},
-		{"reading texts needs one locale", "GET", path, a.mediaTexts, editor, 422},
-		{"reading texts rejects two locales", "GET", path + "?locale=uk&locale=en", a.mediaTexts, editor, 422},
+		{"reading texts needs one locale", "GET", path, a.mediaTexts, translator, 422},
+		{"reading texts rejects two locales", "GET", path + "?locale=uk&locale=en", a.mediaTexts, translator, 422},
 	} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(tc.method, tc.target, nil)
