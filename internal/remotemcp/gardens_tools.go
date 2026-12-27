@@ -167,12 +167,14 @@ func (s *Server) resolvePlaceGarden(ctx context.Context, acc storage.Access, nee
 }
 
 // resolveDraftGarden selects the target garden for createDraft when garden_id
-// is omitted: all-gardens defaults to the main garden, a single eligible garden
-// is auto-selected, and 2+ eligible gardens return an actionable message naming them.
+// is omitted: a single eligible garden is auto-selected, and 2+ eligible gardens
+// return an actionable message naming them. For all gardens it names none, and
+// storage takes the main garden, as for the desk and for keys. That is not the
+// garden of this host when the process serves a garden with a host of its own.
 func (s *Server) resolveDraftGarden(ctx context.Context, acc storage.Access, locale string, typeID uuid.UUID) (uuid.UUID, string) {
 	allGardens, allowed := acc.Reach(storage.CapContent).Narrow(locale).GardenFilter()
 	if allGardens {
-		return s.HostID, ""
+		return uuid.Nil, ""
 	}
 	eligible := make([]uuid.UUID, 0, len(allowed))
 	for _, gid := range allowed {
