@@ -1,0 +1,13 @@
+app TestAnalyticsOperationDeskContract needs a browser
+app TestBilingualPublicationTimeline is the same timeline as TestBilingualPublicationWorkerRestart, without the worker process
+app TestHeadlessReaderNative needs a browser and a built reader
+app TestHeadlessVisitorWorkflowsNative needs a browser and a built reader
+app TestLocalEmbeddingPublicSearch needs an installed local model
+app TestPersonalKeyDeskContract needs a browser
+app TestWordPressRealMediaRecoveryContract needs the media of a WordPress export
+mail TestSMTPAuthenticatedTLS runs without a database in go test
+semantic TestMariaDBSearchLanguagesIndex needs a separate vector database
+semantic TestMariaDBSemanticIndex runs in the semantic-index job of storage.yml
+semantic TestMariaDBSemanticUnsupportedServer needs a server without vectors
+semantic TestPostgresSearchLanguagesIndex needs a separate vector database
+semantic TestPostgresSemanticIndex runs in the semantic-index job of storage.yml

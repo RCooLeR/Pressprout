@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -347,75 +346,37 @@ func TestLoadCoreUpMigrationsSequential(t *testing.T) {
 }
 
 func TestMigratePostgresRecoversDirty(t *testing.T) {
-	dsn := os.Getenv("PRESSPROUT_TEST_POSTGRES_DSN")
-	if dsn == "" {
-		t.Skip("PRESSPROUT_TEST_POSTGRES_DSN not set")
+	ctx, store, engine, dsn := contractStore(t, false)
+	if engine != PostgreSQL {
+		t.Skip("MySQL and MariaDB steps are covered by the step retry contract")
 	}
-	ctx := context.Background()
-	if err := Migrate(ctx, PostgreSQL, dsn); err != nil {
-		t.Fatalf("initial Migrate: %v", err)
-	}
-	db, err := openPool(PostgreSQL, dsn, true)
-	if err != nil {
-		t.Fatalf("openPool: %v", err)
-	}
-	defer db.Close()
-
-	source, err := newCoreMigrationSource(PostgreSQL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	downBody, _, err := source.ReadDown(343)
-	if err != nil {
-		t.Fatal(err)
-	}
-	downSQL, err := io.ReadAll(downBody)
-	downBody.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Scenario A: dirty at 340 after a rolled-back migration 340 (table absent).
-	for _, stmt := range []string{
-		string(downSQL),
-		"DROP TABLE IF EXISTS site_operational_settings",
-		"DROP TABLE IF EXISTS site_geoip_settings",
-		"DROP TABLE IF EXISTS site_permalink_settings",
-		"UPDATE schema_migrations SET version = 340, dirty = TRUE",
-	} {
-		if _, err := db.ExecContext(ctx, stmt); err != nil {
-			t.Fatalf("setup scenario A: %v", err)
+	recovered := func(scenario string) {
+		t.Helper()
+		if err := Migrate(ctx, engine, dsn); err != nil {
+			t.Fatalf("%s: Migrate: %v", scenario, err)
+		}
+		if version, dirty, count, err := readCoreJournal(ctx, store.db); err != nil || count != 1 || version != coreSchemaVersion || dirty {
+			t.Fatalf("%s: journal = (%d, %v, %d, %v), want (%d, false, 1, nil)", scenario, version, dirty, count, err, coreSchemaVersion)
+		}
+		if err := store.CheckSchema(ctx); err != nil {
+			t.Fatalf("%s: CheckSchema: %v", scenario, err)
 		}
 	}
-	if err := Migrate(ctx, PostgreSQL, dsn); err != nil {
-		t.Fatalf("Migrate scenario A (dirty 340, table absent) failed: %v", err)
-	}
-	ver, dirty, count, err := readCoreJournal(ctx, db)
-	if err != nil || count != 1 || ver != coreSchemaVersion || dirty {
-		t.Fatalf("scenario A journal = (%d, %v, %d, %v), want (%d, false, 1, nil)", ver, dirty, count, err, coreSchemaVersion)
+	dirtyAt340 := func(scenario string, below int) {
+		t.Helper()
+		if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, below); err != nil {
+			t.Fatalf("%s: %v", scenario, err)
+		}
+		if _, err := store.db.ExecContext(ctx, "UPDATE schema_migrations SET version = 340, dirty = TRUE"); err != nil {
+			t.Fatalf("%s: %v", scenario, err)
+		}
 	}
 
-	// Scenario B: dirty at 340 when 340..342 tables already exist (crash after COMMIT before dirty=false).
-	if _, err := db.ExecContext(ctx, string(downSQL)); err != nil {
-		t.Fatalf("downgrade 343 for scenario B: %v", err)
-	}
-	if _, err := db.ExecContext(ctx, "UPDATE schema_migrations SET version = 340, dirty = TRUE"); err != nil {
-		t.Fatalf("setup scenario B: %v", err)
-	}
-	if err := Migrate(ctx, PostgreSQL, dsn); err != nil {
-		t.Fatalf("Migrate scenario B (dirty 340, table present) failed: %v", err)
-	}
-	ver, dirty, count, err = readCoreJournal(ctx, db)
-	if err != nil || count != 1 || ver != coreSchemaVersion || dirty {
-		t.Fatalf("scenario B journal = (%d, %v, %d, %v), want (%d, false, 1, nil)", ver, dirty, count, err, coreSchemaVersion)
-	}
-	store, err := Open(ctx, PostgreSQL, dsn)
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	defer store.Close()
-	if err := store.CheckSchema(ctx); err != nil {
-		t.Fatalf("CheckSchema after dirty recovery: %v", err)
-	}
+	// Step 340 was rolled back, so its table is absent.
+	dirtyAt340("rolled back", 339)
+	recovered("rolled back")
+
+	// Steps 340 to 342 are there: the process stopped after the commit and before dirty=false.
+	dirtyAt340("committed", 342)
+	recovered("committed")
 }

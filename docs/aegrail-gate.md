@@ -92,8 +92,10 @@ handler runs. Foreign-site sessions cannot access it.
 ## Disposable HTTP and browser fixture
 
 `TestAegrailGateHTTPStack` requires a new, dedicated loopback PostgreSQL database
-named `ps_gate_http`. It rejects other database names or hosts. Never point the
-fixture at an existing installation. Set `PRESSPROUT_TEST_DISPOSABLE=1`,
+named `ps_gate_http`, or a database of `scripts/test-storage.ps1`, which runs it on
+PostgreSQL. It rejects other database names or hosts. Never point the fixture at an
+existing installation. To run it by hand, let `desk.localhost` and `public.localhost`
+resolve to 127.0.0.1, set `PRESSPROUT_TEST_DISPOSABLE=1`,
 `PRESSPROUT_TEST_DATABASE=ps_gate_http`, and `PRESSPROUT_TEST_DSN` to that disposable
 connection, then run:
 
