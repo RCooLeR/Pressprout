@@ -37,7 +37,7 @@ A key's capabilities are the same 13 area capabilities as roles (see [Manage a t
 
 - Reading and previewing drafts come with content, SEO or publishing, as they do for roles. A key with only `seo` reads drafts and saves SEO fields, but cannot save article content. A key without `seo` saves article content only with the body's SEO fields as saved.
 - Choosing images while writing (`getMediaTexts`, `listMediaSelections`, `mediaSelectionSummaries`) needs `media` or draft reading.
-- A key narrowed to a language holds only the capabilities used inside one: content, seo, publish, discussion and forms. Its language must match the owner's when the owner has one, and site-wide operations refuse it.
+- A key narrowed to a language holds only the capabilities used inside one: content, seo, publish, discussion and forms, and media with the [limits for pictures](guides/security-and-access.md#scoped-user-grants) of an account with one language. Its language must match the owner's when the owner has one, and other site-wide operations refuse it.
 - Creating a translation reads one language and writes another, so it needs an owner and a key without a language.
 - Converting an HTML fragment (`convertHTMLFragment`, [contract](publishing.md#html-fragment-conversion)) reads no article and saves nothing, so a key's language does not limit it; the draft creation that stores the result does. A key maps only editor-shared images.
 - Keys cannot select a new private-media version merely because the owner is a site operator. Retained unchanged references preserve the existing native draft rules.
@@ -55,8 +55,8 @@ Some agents cannot do OAuth and send only fixed headers, such as the GitHub Copi
 a client may call the site's remote MCP endpoint `/mcp` with `Authorization: Bearer <key>` when remote
 MCP is configured. Over MCP a key gets only reads and draft-only writes: creating and saving drafts,
 creating translations, restoring a revision as a draft, draft SEO and private focus, review requests
-and comments, drafts from form submissions, and private media uploads, imports and image generation
-when the key holds media without a language. It never publishes, unpublishes, schedules, trashes, changes settings,
+and comments, drafts from form submissions, private media uploads and imports when the key holds media,
+and image generation when it holds media without a language. It never publishes, unpublishes, schedules, trashes, changes settings,
 menus, taxonomy, discussion or roles, and it cannot ask for publication approval. The key must live at
 most 30 days in total (from creation to expiry); a longer key keeps working over HTTP but is refused
 over MCP. The owner's current grant and the key's capabilities and language still apply on every
