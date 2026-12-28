@@ -74,10 +74,10 @@ import {PublishBox, type PublishPreview} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
 import {languageChoices, publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
-import {resolveActiveGarden} from "./desk/garden-switcher";
+import {GardenSelect, useNewItemGarden} from "./desk/garden-switcher";
+import {gardensMessages} from "./features/settings/gardens-messages";
 import {ItemGardenProvider} from "./hooks/use-item-garden";
 import {SiteLocalesProvider} from "./hooks/use-site-locales";
-import {useDeskLocation} from "./desk/router";
 import {presenceMessages} from "./features/editor/presence/presence-messages";
 import {PresenceAvatars, PresenceContext, PresenceScope, TakeOverButton} from "./features/editor/presence/presence-ui";
 import {articlePath, useEditingPresence} from "./features/editor/presence/use-editing-presence";
@@ -258,7 +258,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
 }) {
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(articleMessages);
-  const preferredLocale = session.locale || (translationSource ? translationLocale ?? "" : "en");
+  const newItem = useNewItemGarden(session);
+  const newLocales = languageChoices(session, newItem.garden?.garden_id);
+  const preferredLocale = session.locale || (translationSource ? translationLocale ?? ""
+    : newLocales.length && !newLocales.includes("en") ? newLocales[0] : "en");
   const [article, setArticle] = useState(initial);
   const [newFormID] = useState(newID);
   const [draft, setDraft] = useState(() => startingDraft(initial, preferredLocale, translationSource));
@@ -457,17 +460,18 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     onTaken: (path, by) => liveTakenRef.current(path, by)});
   const locked = busy || termsBusy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = translationBlocked || locked || stagingProposal || pendingBodySource;
-  const location = useDeskLocation();
-  const activeGarden = resolveActiveGarden(session, location.query).activeGarden;
-  // An item stays in its garden, a translation joins its source, and a new item goes into the chosen garden, else the main one.
-  const gardenID = article?.garden_id ?? source?.garden_id ?? (activeGarden ?? session.gardens?.find(garden => garden.main))?.garden_id;
+  // An item stays in its garden, a translation joins its source, and a new item goes into the garden chosen for it.
+  const gardenID = article?.garden_id ?? source?.garden_id ?? newItem.garden?.garden_id;
+  const choosesGarden = !article && !source && newItem.gardens.length > 1;
+  const awaitsGarden = choosesGarden && !gardenID;
   const articleLanguages = siteLanguagesForGarden(session, gardenID);
-  // Another garden has other terms: a new item that changes gardens starts without those of the first.
+  // Another garden has other terms and languages: a new item that changes gardens starts without those of the first.
   const termGarden = useRef(gardenID);
   useEffect(() => {
     if (termGarden.current === gardenID) return;
     termGarden.current = gardenID;
-    if (!article && !source) setDraft(previous => ({...previous, termIDs: ""}));
+    if (!article && !source) setDraft(previous => ({...previous, termIDs: "",
+      locale: newLocales.includes(previous.locale) ? previous.locale : preferredLocale}));
   }, [gardenID, article, source]);
   const publishBlocked = saveBlocked || dirty;
   const serverPublicURL = article?.public_url && /^https?:\/\//i.test(article.public_url) ? article.public_url : undefined;
@@ -808,7 +812,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {...changes, locale:draft.locale, source_revision:source.draft_revision}, source.version),
         "Translation draft created.", true);
     } else {
-      void perform(() => api("/content", "POST", {...changes, ...(activeGarden && !activeGarden.main ? {garden_id: activeGarden.garden_id} : {}), type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
+      void perform(() => api("/content", "POST", {...changes, ...(newItem.garden && !newItem.garden.main ? {garden_id: newItem.garden.garden_id} : {}), type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
     }
   };
   /** Field groups in the sidebar sit outside the draft form: check their controls before saving. */
@@ -938,7 +942,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const type = types.find(item => item.type_id === (article?.type_id ?? selectedTypeID));
   const reusableSection = isReusableSectionType(type);
   const bodyTools = !(type?.settings?.supports && !type.settings.supports.includes("editor"));
-  const compose = !article && !source && !reusableSection && bodyTools && can(session, "content") && session.ai_composition && selectedTypeID;
+  const compose = !article && !source && !awaitsGarden && !reusableSection && bodyTools && can(session, "content") && session.ai_composition && selectedTypeID;
   const suggestText = article && bodyTools && can(session, "content") && session.ai_assistance;
   const insertText = article && !reusableSection && bodyTools && can(session, "content") && session.ai_insertions;
   const findImage = article && !reusableSection && bodyTools && can(session, "content") && session.ai_media_suggestions;
@@ -968,6 +972,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const labels = useAdminPatternLabels();
   const e = useMessages(editorMessages);
   const tx = useMessages(taxonomyMessages);
+  const tg = useMessages(gardensMessages);
   // Whoever edits SEO edits all SEO fields; an author without seo sees them read-only, and the
   // server refuses a save that changes them.
   const editsSEO = can(session, "content") && can(session, "seo");
@@ -986,6 +991,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   </div>;
   const editableAcrossLocales = can(session, "content") && !session.locale;
   const documentBox: ColumnBox = {id:"document", title:t("Document settings"), className:"ps-document-settings", render:() => <>
+    {choosesGarden && <div className="ps-form-row">
+      <label>{tg("Garden")}<GardenSelect item={newItem} form="article-draft-form" disabled={!can(session, "content") || locked}/></label>
+    </div>}
     {!article && <div className="ps-form-row">
       <label>{t("Content type")}<select form="article-draft-form" aria-label={t("Content type")} required value={selectedTypeID} onChange={event => {
         moduleFields.retry();
@@ -1062,11 +1070,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       approval={article && reusableSection ? <SectionApproval key={`section-approval:${article.content_id}:${article.draft_revision}`}
         article={article} allowed={can(session, "publish")} blocked={saveBlocked || dirty} multiGarden={(session.gardens?.length ?? 0) > 1}/> : undefined}/>},
     ...(!article ? [documentBox, languageBox] : []),
-    ...(supported("categories") ? [{id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
+    ...(!awaitsGarden && supported("categories") ? [{id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
       <CategoryBox {...termProps}/>}] : []),
-    ...(supported("tags") ? [{id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
+    ...(!awaitsGarden && supported("tags") ? [{id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
       <TagBox {...termProps}/>}] : []),
-    ...(!reusableSection && supported("featured_image") ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
+    ...(!awaitsGarden && !reusableSection && supported("featured_image") ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
       value={draft.featuredImage} media={typeof featuredSummary === "object" ? featuredSummary.media : undefined}
       loading={!!featuredID && featuredSummary === undefined} failed={featured.failed || featuredSummary === "failed"} onRetry={featured.retry}
       locale={draft.locale} disabled={!can(session, "content") || locked} onChange={next => set("featuredImage", next)}/>}] : []),

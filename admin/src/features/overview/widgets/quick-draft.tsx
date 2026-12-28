@@ -7,6 +7,8 @@ import {newID} from "../../../blocks";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref} from "../../../desk/router";
+import {GardenSelect, useNewItemGarden} from "../../../desk/garden-switcher";
+import {gardensMessages} from "../../settings/gardens-messages";
 import {languageChoices} from "../../settings/permalinks";
 import {typeDisambiguatedLabel, typeQueryValue} from "../../types/type-ref";
 import {articleHref} from "../overview-api";
@@ -24,36 +26,38 @@ export function quickDraftBody(text: string) {
 type Result = {tone: "success"; article: {id: string; title: string; locale: string}} | {tone: "error"; detail: string};
 
 // The overview owns the form so moving or hiding its box cannot discard unsaved work.
-export function useQuickDraft(types: ContentType[], onDirty: (dirty: boolean) => void) {
+export function useQuickDraft(session: Session, types: ContentType[], onDirty: (dirty: boolean) => void) {
   const [typeID, setTypeID] = useState(types[0]?.type_id ?? "");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [chosenLocale, setChosenLocale] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>();
+  const garden = useNewItemGarden(session);
   const type = types.find(item => item.type_id === typeID) ?? types[0];
   // A type whose saved settings leave out the editor has no body: its drafts save an empty one.
   const bodyless = type?.settings?.supports !== undefined && !type.settings.supports.includes("editor");
   const dirty = title.trim() !== "" || text.trim() !== "";
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
-  return {type, setTypeID, bodyless, title, setTitle, text, setText, chosenLocale, setChosenLocale, busy, setBusy, result, setResult};
+  return {type, setTypeID, garden, bodyless, title, setTitle, text, setText, chosenLocale, setChosenLocale, busy, setBusy, result, setResult};
 }
 
 export function QuickDraft({session, types, paths, draft, onBusy}: {
   session: Session; types: ContentType[]; paths: OverviewPaths; draft: ReturnType<typeof useQuickDraft>; onBusy: (busy: boolean) => void;
 }) {
-  const {type, setTypeID, bodyless, title, setTitle, text, setText, chosenLocale, setChosenLocale, busy, setBusy, result, setResult} = draft;
+  const {type, setTypeID, garden, bodyless, title, setTitle, text, setText, chosenLocale, setChosenLocale, busy, setBusy, result, setResult} = draft;
   const t = useMessages(overviewMessages);
+  const tg = useMessages(gardensMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const store = useSummaries();
   const id = useId();
   const drafts = useSummary<LibraryPage>(paths.drafts);
-  const locales = session.locale ? [] : languageChoices(session);
+  const locales = session.locale ? [] : languageChoices(session, garden.garden?.garden_id);
   const manual = !session.locale && !locales.length;
   const counts = useSummary<ContentCounts>(manual ? paths.counts : null);
-  const locale = session.locale || chosenLocale.trim() || locales[0] || "";
+  const locale = session.locale || (locales.length ? locales.find(tag => tag === chosenLocale) ?? locales[0] : chosenLocale.trim());
   const dates = useMemo(() => new Intl.DateTimeFormat(deskLocale, {day: "numeric", month: "short"}), [deskLocale]);
 
   const save = async (event: FormEvent) => {
@@ -64,7 +68,7 @@ export function QuickDraft({session, types, paths, draft, onBusy}: {
     setResult(undefined);
     try {
       const created = await api<Article>("/content", "POST", {type_id: type.type_id, locale, title: title.trim(), slug: "",
-        body: quickDraftBody(bodyless ? "" : text), values: []});
+        body: quickDraftBody(bodyless ? "" : text), values: [], ...(garden.garden && !garden.garden.main ? {garden_id: garden.garden.garden_id} : {})});
       setResult({tone: "success", article: {id: created.content_id, title: created.title, locale: created.locale}});
       setTitle("");
       setText("");
@@ -85,10 +89,13 @@ export function QuickDraft({session, types, paths, draft, onBusy}: {
     </Notice>}
     {result?.tone === "error" && <Notice tone="error" inline onDismiss={() => setResult(undefined)} dismissLabel={labels.dismiss}>
       <p>{t("The draft was not saved.")} <span lang="en">{result.detail}</span></p>
-      <p><a href={deskHref("articles/new", {type: typeQueryValue(type, types)})}>{t("Open the full editor")}</a></p>
+      <p><a href={deskHref("articles/new", {type: typeQueryValue(type, types), garden: garden.garden?.key})}>{t("Open the full editor")}</a></p>
     </Notice>}
     <form className="ps-quick-draft-form" onSubmit={event => void save(event)} aria-busy={busy || undefined}>
       <div className="ps-quick-draft-choices">
+        {garden.gardens.length > 1 && <div className="ps-quick-draft-field"><label htmlFor={`${id}-garden`}>{tg("Garden")}</label>
+          <GardenSelect item={garden} id={`${id}-garden`} className="rc-input" disabled={busy}/>
+        </div>}
         {types.length > 1 && <div className="ps-quick-draft-field"><label htmlFor={`${id}-type`}>{t("Type")}</label>
           <select id={`${id}-type`} className="rc-input" value={type.type_id} onChange={event => setTypeID(event.target.value)} disabled={busy}>
             {types.map(item => <option key={item.type_id} value={item.type_id}>{typeDisambiguatedLabel(item.label, item, types)}</option>)}

@@ -70,7 +70,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     const body = method === "PUT" ? request.postDataJSON() : undefined;
-    if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
+    if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"], ...(url.searchParams.has("garden") ? {garden:url.searchParams.get("garden")} : {})});
     if (path === "/api/v1/session") return reply({...(gardens ? {gardens} : {}), site_languages:{default:"en", locales:["uk", "en"]}, username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example", ...account});
     if (path === "/api/v1/types") return reply({items:types});
     // The reading settings belong to accounts with the settings right; the session has the languages.
@@ -161,8 +161,9 @@ const gardens = [garden(31, "main", "Main garden", ["en", "uk"]), garden(32, "or
 test("menus: the administrator of a garden edits its menus in its languages", {timeout:60_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const {page, writes, errors} = await openDesk(browser, {gardens, account:{username:"gardener", role:"garden-admin", capabilities:["content", "publish", "menus", "media"]}});
-    await page.goto(origin + "/admin/menus?garden=orchard&menu=main");
+    const {page, writes, errors} = await openDesk(browser, {gardens, account:{username:"gardener", role:"garden-admin", capabilities:["content", "publish", "menus", "media"],
+      grants:[{role:"garden-admin", all_gardens:false, gardens:[id(32)], all_locales:true, all_types:true}]}});
+    await page.goto(origin + "/admin/menus?menu=main");
     await bar(page, "Contact").waitFor();
     assert.equal(await page.getByText("This account cannot perform this action.").count(), 0);
     const languages = page.getByRole("navigation", {name:"Menu language", exact:true});
@@ -171,6 +172,7 @@ test("menus: the administrator of a garden edits its menus in its languages", {t
     await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
     await saved(page, /saved/i);
     assert.equal(writes.find(write => write.method === "PUT").body.name, "Orchard menu");
+    assert.equal(writes.find(write => write.method === "PUT").garden, "orchard");
     await page.getByRole("link", {name:"Manage locations", exact:true}).click();
     await page.getByText("Footer links", {exact:true}).first().waitFor();
     assert.deepEqual(errors, []);

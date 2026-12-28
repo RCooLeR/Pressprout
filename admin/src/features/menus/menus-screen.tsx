@@ -2,6 +2,7 @@ import {NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {useMessages} from "../../desk-language";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref} from "../../desk/router";
+import {usableGardens} from "../../desk/garden-switcher";
 import {languageChoices} from "../settings/permalinks";
 import {MenuEditScreen} from "./menu-edit-screen";
 import {MenuLocationsScreen} from "./menu-locations";
@@ -13,7 +14,10 @@ import {menusMessages} from "./menus-messages";
 
 export function MenusScreen({context}: {context: DeskScreenContext}) {
   const t = useMessages(menusMessages);
-  const {location, rest, types, session, activeGarden, setDirty, setBusy} = context;
+  const {location, rest, types, session, setDirty, setBusy} = context;
+  // Menus belong to one garden: without a choice the main one, or the first that the account may use.
+  const gardens = usableGardens(session);
+  const activeGarden = context.activeGarden ?? (gardens.some(item => item.main) ? undefined : gardens[0]);
   const garden = activeGarden && !activeGarden.main ? activeGarden.key : "";
   const siteLocales = languageChoices(session, activeGarden?.garden_id);
   const tab = rest === "" ? "edit" : rest === "locations" ? "locations" : "";

@@ -23,18 +23,19 @@ async function desk() {
   return bundle;
 }
 
-const main = id(901), orchard = id(902);
-const languages = {[main]:["en", "uk"], [orchard]:["en", "fr"]};
+const main = id(901), orchard = id(902), greenhouse = id(903);
+const languages = {[main]:["en", "uk"], [orchard]:["en", "fr"], [greenhouse]:["ko", "ja"]};
 const garden = (garden_id, key, name) => ({garden_id, key, name, main:garden_id === main, address:key, full_address:garden_id === main ? "/" : `/${key}`,
   segments_before_language:garden_id === main ? 0 : 1, state:"active", effective_state:"active", all_types:true,
-  languages:{default:"en", locales:languages[garden_id]}});
-const gardens = [garden(main, "main", "Main garden"), garden(orchard, "orchard", "Orchard")];
+  languages:{default:languages[garden_id][0], locales:languages[garden_id]}});
+const gardens = [garden(main, "main", "Main garden"), garden(orchard, "orchard", "Orchard"), garden(greenhouse, "greenhouse", "Greenhouse")];
 const types = [{type_id:id(1), key:"page", label:"Page", namespace:"core"}, {type_id:id(2), key:"reusable-section", label:"Reusable section", namespace:"core"}];
 
 const term = (number, garden_id, kind, label, extra) => ({term_id:id(number), garden_id, kind, label, slug:label.toLowerCase(), locales:["en", "fr"], ...extra});
 const fixtureTerms = () => [
   term(11, main, "category", "News"), term(12, main, "category", "Events"), term(13, main, "tag", "Volunteers"),
   term(21, orchard, "category", "Apples"), term(22, orchard, "category", "Pears"), term(23, orchard, "category", "Cider", {parent_id:id(21)}),
+  term(31, greenhouse, "category", "Orchids", {locales:["ko"]}),
   term(24, orchard, "tag", "Harvest"), term(25, orchard, "tag", "Pruning"), term(26, orchard, "tag", "Winter", {locales:["en"]}),
 ];
 const sections = [
@@ -46,10 +47,13 @@ const file = (number, garden_id, name, extra) => ({file_id:id(number), version_i
 const fixtureFiles = () => [file(41, main, "main-gate.png"), file(42, orchard, "apple-tree.png"), file(43, main, "logo.png", {all_gardens:true})];
 
 const accounts = {
-  administrator:{role:"admin", reads:[main, orchard], capabilities:["content","publish","seo","media","menus","taxonomy","users","settings"]},
+  administrator:{user:8, role:"admin", reads:[main, orchard, greenhouse], grants:[{role:"admin", all_gardens:true, all_locales:true}], capabilities:["content","publish","seo","media","menus","taxonomy","users","settings"]},
   // An account of the orchard only, as the session of a garden's editor reads.
-  gardener:{role:"editor", reads:[orchard], capabilities:["content","publish","seo","media"],
+  gardener:{user:7, role:"editor", reads:[orchard], capabilities:["content","publish","seo","media"],
     grants:[{role:"editor", all_gardens:false, gardens:[orchard], all_locales:true}]},
+  // Two grants for two gardens, neither of them the main one.
+  neighbor:{user:6, role:"editor", reads:[orchard, greenhouse], capabilities:["content","publish","seo","media"],
+    grants:[{role:"editor", all_gardens:false, gardens:[orchard], all_locales:true}, {role:"editor", all_gardens:false, gardens:[greenhouse], all_locales:true}]},
 };
 
 function serve(context, state) {
@@ -63,7 +67,7 @@ function serve(context, state) {
     // ?garden=<key> or ?garden_id=<uuid>, as the server reads them.
     const asked = query.get("garden_id") ?? gardens.find(item => item.key === query.get("garden"))?.garden_id;
     const {account} = state;
-    if (path === "/api/v1/session") return reply({username:"ruslana", site_id:id(9), user_id:id(8), public_origin:"https://garden.example",
+    if (path === "/api/v1/session") return reply({username:"ruslana", site_id:id(9), user_id:id(account.user), public_origin:"https://garden.example",
       site_languages:{default:"en", locales:languages[main]}, gardens, role:account.role, capabilities:account.capabilities, grants:account.grants ?? [],
       ai_composition:true});
     if (path === "/api/v1/session/preferences/editor") return reply({version:1, preferences:{editors:[{content_id:state.article.content_id, editor:"block"}]}});
@@ -109,6 +113,7 @@ function serve(context, state) {
       changes.featured_image_version_id && !usable(state.files.find(known => known.version_id === changes.featured_image_version_id), where);
     if ((path === "/api/v1/content" || path === item + "/translations") && method === "POST") {
       const changes = request.postDataJSON(), where = path === item + "/translations" ? state.article.garden_id : changes.garden_id ?? main;
+      if (!account.reads.includes(where)) return reply({title:"This account cannot perform this action."}, 403);
       if (refused(changes, where)) return reply({title:"The submitted content is invalid."}, 422);
       state.saved = {...state.article, ...changes, content_id:id(5), garden_id:where, path:undefined, version:1, draft_revision:1};
       state.writes.push({path, changes});
@@ -222,6 +227,90 @@ test("a new page takes the terms and languages of the chosen garden, and drops t
     assert.deepEqual(state.composed, [orchard]);
     await save("Create draft", "Draft created.");
     assert.deepEqual(state.writes.map(({changes}) => [changes.garden_id, changes.term_ids]), [[orchard, [id(22)]]]);
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+});
+
+test("an account of one garden works in it without choosing one", {timeout:120_000}, async () => {
+  const {browser, page, state, errors, categories, title, offered, save} = await open("gardener", {address:"/admin/articles/new"});
+  try {
+    await categories.getByRole("checkbox", {name:"Pears", exact:true}).check();
+    assert.deepEqual(await offered(), ["Apples", "Cider", "Pears"]);
+    assert.equal(await page.getByLabel("Switch garden", {exact:true}).count(), 0, "one garden leaves nothing to switch");
+    assert.equal(await page.getByRole("combobox", {name:"Garden", exact:true}).count(), 0);
+    await title.fill("Pear varieties");
+    await save("Create draft", "Draft created.");
+    assert.deepEqual(state.writes.map(({changes}) => [changes.garden_id, changes.term_ids]), [[orchard, [id(22)]]]);
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+});
+
+test("a new page asks for its garden when none is chosen and the main one is not the account's", {timeout:120_000}, async () => {
+  const {browser, page, state, errors, button, categories, title, offered, save} = await open("neighbor", {address:"/admin/articles/new"});
+  try {
+    const field = page.getByRole("combobox", {name:"Garden", exact:true});
+    const switcher = page.getByRole("combobox", {name:"Switch garden", exact:true});
+    assert.deepEqual(await switcher.locator("option").allTextContents(), ["All gardens", "Orchard", "Greenhouse"]);
+    assert.deepEqual(await field.locator("option").allTextContents(), ["Choose a garden", "Orchard", "Greenhouse"]);
+    assert.equal(await field.inputValue(), "");
+    assert.equal(await categories.count(), 0, "no terms before the garden is known");
+    await title.fill("Seedlings");
+    await button("Create draft").click();
+    assert.equal(await field.evaluate(element => element.validity.valueMissing && element === document.activeElement), true);
+    assert.deepEqual(state.writes, []);
+    // The languages and terms follow the garden.
+    await field.selectOption({label:"Greenhouse"});
+    const language = page.locator(".ps-language-box select");
+    assert.deepEqual(await language.locator("option").evaluateAll(options => options.map(option => option.value)), ["ko", "ja"]);
+    assert.equal(await language.inputValue(), "ko");
+    await categories.getByRole("checkbox", {name:"Orchids", exact:true}).check();
+    await field.selectOption({label:"Orchard"});
+    await categories.getByRole("checkbox", {name:"Pears", exact:true}).check();
+    assert.deepEqual(await offered(), ["Apples", "Cider", "Pears"]);
+    assert.equal(await language.inputValue(), "en");
+    assert.equal(await title.inputValue(), "Seedlings");
+    await save("Create draft", "Draft created.");
+    assert.deepEqual(state.writes.map(({changes}) => [changes.garden_id, changes.locale, changes.term_ids]), [[orchard, "en", [id(22)]]]);
+    assert.equal(state.termReads.includes(main), false);
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+});
+
+test("a new page of an administrator shows the main garden and takes another one", {timeout:120_000}, async () => {
+  const {browser, page, state, errors, title, save} = await open("administrator", {address:"/admin/articles/new"});
+  try {
+    const field = page.getByRole("combobox", {name:"Garden", exact:true});
+    assert.equal(await field.inputValue(), main);
+    assert.equal(await field.locator("option").count(), 3);
+    await title.fill("Opening day");
+    await save("Create draft", "Draft created.");
+    await page.goto(origin + "/admin/articles/new");
+    await title.fill("Harvest day");
+    await field.selectOption(orchard);
+    await save("Create draft", "Draft created.");
+    assert.deepEqual(state.writes.map(({changes}) => [changes.title, changes.garden_id]), [["Opening day", undefined], ["Harvest day", orchard]]);
+    assert.equal(await field.count(), 0, "a saved page stays in its garden");
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+});
+
+test("each account keeps its own choice of garden in a shared browser", {timeout:120_000}, async () => {
+  const {browser, page, state, errors} = await open("administrator");
+  try {
+    const switcher = page.getByRole("combobox", {name:"Switch garden", exact:true});
+    const choice = async (account, address = "/admin/media") => {
+      state.account = accounts[account];
+      await page.goto(origin + address);
+      return switcher.inputValue();
+    };
+    assert.equal(await choice("administrator"), "all");
+    await switcher.selectOption("greenhouse");
+    assert.equal(await choice("neighbor"), "all", "the next person starts with their own choice");
+    await switcher.selectOption("orchard");
+    assert.equal(await choice("administrator"), "greenhouse");
+    assert.equal(await choice("neighbor"), "orchard");
+    // An address with a garden of somebody else opens the account's own view.
+    assert.equal(await choice("neighbor", "/admin/media?garden=main"), "all");
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

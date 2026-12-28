@@ -30,7 +30,7 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
   const store = useSummaryStore();
   const siteZone = session.site_dates?.time_zone;
   const paths = useMemo(() => overviewPaths(session.user_id), [session.user_id, siteZone]);
-  const draft = useQuickDraft(types, onDirty);
+  const draft = useQuickDraft(session, types, onDirty);
   const layout = usePostBoxLayout({storageKey: overviewLayoutKey});
   const today = useMemo(() => new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long", timeZone: paths.timezone}).format(new Date()), [locale, paths.timezone]);
 

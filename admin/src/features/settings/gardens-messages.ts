@@ -5,6 +5,7 @@ export const gardensMessages = defineMessages("features/settings/gardens", [
   "Garden",
   "All gardens",
   "Switch garden",
+  "Choose a garden",
   "Main",
   "Open",
   "Closed",
