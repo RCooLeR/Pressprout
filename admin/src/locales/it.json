@@ -8312,7 +8312,9 @@
     "Copy from {name}": "Copy from {name}",
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
-    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus).",
+    "Leave out this start of the address": "Ometti questo inizio dell’indirizzo",
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Per una sezione di cui il giardino prenderà poi l’indirizzo: con {prefix}, la pagina {before} diventa {after} nel giardino."
   },
   "features/editor/unprepared-pictures-messages": {
     "Some pictures are not ready for visitors": "Alcune immagini non sono pronte per i visitatori",

@@ -63,6 +63,8 @@ export const gardensMessages = defineMessages("features/settings/gardens", [
   "Leave outside page tree",
   "Top level of target tree",
   "Under: {title}",
+  "Leave out this start of the address",
+  "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.",
   "Checking move…",
   "Could not preview the move.",
   "Cannot move yet",

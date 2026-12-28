@@ -24,6 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Delegated module admin access**: Modules may declare an optional `admin_capability` in `module.json` (defaulting to `settings`) so non-admin roles with that capability can access that module's admin catalog, aggregates, and management commands.
 
 ### Added
+- **Turn a section into a garden**: A garden can take over the address of the section whose pages moved into it, and their old addresses go with it. Before, the redirects that the move leaves behind blocked that address. **Move to garden** can leave out the start of the address. A refused address now lists everything in its way, including redirect rules to other sites, which a new garden silently hid before.
+- **Redirects into another garden**: A redirect rule can name the garden of its target (`target_garden_id`) and follows that garden to a new address.
 - **Pictures that visitors would miss**: Desk asks before an article goes live with pictures whose public copies are not prepared, and prepares them on request. Publications, schedules and agents' requests name every such picture in the text, in galleries and as cover (`unprepared_pictures`, `content-pictures-not-prepared`); before, only a schedule warned, and only about the cover.
 - **Gardens (multi-section & multi-host architecture)**:
   - Unified public address policy with site-wide trailing slash (default ON, 308 redirects) and language-prefix rules.
@@ -74,7 +76,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The answer to a new translation names its garden, for `POST /api/v1/content/{id}/translations` and the MCP tool `createTranslation`. It was empty before, so terms and uploads failed in Desk until the page was opened again.
 
 ### Schema & Upgrade Notes
-- Core database schema upgraded through version **483** (`000386`–`000483`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
+- Core database schema upgraded through version **485** (`000386`–`000485`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
 - **Trailing slash enabled on upgrades from schema `< 393` (`000393_permalink_trailing_slash`)**: Migration `000393` adds `site_permalink_settings.trailing_slash` with `DEFAULT TRUE`, which enables canonical trailing slashes for existing sites as well as new installs. After upgrading an existing site from before schema `393`, non-slash public page and archive URLs will return `308 Permanent Redirect` to the trailing-slash form until switched off in **Desk › Settings › Permalinks** (*Trailing slash*) or via `PUT /api/v1/site/permalinks` with `"trailing_slash": false`. `pressprout upgrade plan` and `pressprout migrate` emit a notice when upgrading a database with published articles from `< 393`. For future behavior-changing settings, migrations should apply the new default to new sites while writing the prior behavior explicitly for existing sites.
 - **Personal keys may need more capabilities**: Look through your keys before the update and give a key the second capability if it makes one of these calls. Without it, these are refused with the name of the missing capability:
   - `GET /api/v1/content` with `state=trash`, `status=trash` or `state=redirect-destinations`: `publish`.

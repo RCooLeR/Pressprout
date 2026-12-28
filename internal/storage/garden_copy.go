@@ -126,7 +126,7 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 		if in.SegmentsBeforeLanguage > maxSegs {
 			return fmt.Errorf("%w: segments_before_language exceeds address depth", ErrInvalid)
 		}
-		if err := s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, uuid.Nil, parentHostID, in.Address, fullAddr, existing); err != nil {
+		if _, err := s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, uuid.Nil, parentHostID, in.Address, fullAddr, existing); err != nil {
 			return err
 		}
 

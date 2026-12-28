@@ -29,6 +29,10 @@ type GardenMoveInput struct {
 	BranchRootGroupID   uuid.UUID
 	TargetParentGroupID *uuid.UUID
 	PathOverrides       map[uuid.UUID]string
+	// RemovePathPrefix leaves this start of an address out in the target garden,
+	// so that /products/pump becomes /pump in a garden that will answer at
+	// /products. A page at the prefix itself, and one outside it, keep their paths.
+	RemovePathPrefix    string
 	ExpectedTreeVersion *int64
 	ExpectedVersions    map[uuid.UUID]int64
 	Origin              *url.URL
@@ -363,7 +367,7 @@ func (s *Store) MoveContentToGarden(ctx context.Context, in GardenMoveInput) (Ga
 			// Update pending publication schedules to target the new garden.
 			if item.hasSchedule {
 				updatedScheds, err := s.retargetPendingSchedulesTx(ctx, tx, in.SiteID, item.contentID, item.locale,
-					plan.sourceLayouts[item.sourceGardenID], plan.targetLayout, in.TargetGardenID, in.PathOverrides[item.contentID])
+					plan.sourceLayouts[item.sourceGardenID], plan.targetLayout, in.TargetGardenID, in.PathOverrides[item.contentID], in.RemovePathPrefix)
 				if err != nil {
 					return err
 				}
@@ -923,6 +927,7 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 				proposed, pathErr = normalizePath(rawTarget)
 			} else {
 				_, rest := srcLayout.LocaleOf(rec.pubPath)
+				rest = withoutPathPrefix(rest, in.RemovePathPrefix)
 				proposed, pathErr = normalizePath(plan.targetLayout.Path(rec.locale, rest))
 			}
 			if pathErr != nil {
@@ -1031,8 +1036,15 @@ func (s *Store) checkTargetGardenPathConflictTx(ctx context.Context, tx *sql.Tx,
 	return "", nil
 }
 
+func withoutPathPrefix(path, prefix string) string {
+	if rest, ok := strings.CutPrefix(path, prefix+"/"); ok && prefix != "" && rest != "" {
+		return "/" + rest
+	}
+	return path
+}
+
 func (s *Store) retargetPendingSchedulesTx(ctx context.Context, tx *sql.Tx, siteID, contentID uuid.UUID, locale string,
-	sourceLayout, targetLayout LanguageLayout, targetGardenID uuid.UUID, overridePath string) (int, error) {
+	sourceLayout, targetLayout LanguageLayout, targetGardenID uuid.UUID, overridePath, removePrefix string) (int, error) {
 	rows, err := tx.QueryContext(ctx, s.bind(`SELECT schedule_id,normalized_path FROM publication_schedules
 		WHERE site_id=? AND content_id=? AND state='pending'`), s.id(siteID), s.id(contentID))
 	if err != nil {
@@ -1067,6 +1079,7 @@ func (s *Store) retargetPendingSchedulesTx(ctx context.Context, tx *sql.Tx, site
 			}
 		} else {
 			_, rest := sourceLayout.LocaleOf(sc.path)
+			rest = withoutPathPrefix(rest, removePrefix)
 			if norm, err := normalizePath(targetLayout.Path(locale, rest)); err == nil && targetLayout.Fits(norm, locale) {
 				newPath = norm
 			}

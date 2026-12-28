@@ -116,6 +116,8 @@ export interface GardenMoveRequest {
   attach_to_tree?: boolean;
   target_parent_group_id?: string;
   path_overrides?: Record<string, string>;
+  /** The start of an address that the pages lose in the garden. */
+  remove_path_prefix?: string;
   expected_tree_version?: number;
   expected_versions?: Record<string, number>;
 }

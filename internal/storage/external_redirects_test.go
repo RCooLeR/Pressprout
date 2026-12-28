@@ -102,9 +102,9 @@ func testExternalRedirectsContract(t *testing.T, store *Store, site, host uuid.U
 		{"/legacy-docs/getting-started/install", "https://docs.example.com/v2/getting-started/install#content", 308},
 		{"/legacy-docs/api/v1/users", "/en/reference#api", 302},
 	} {
-		gotTarget, gotStatus, err := store.ResolveExternalRedirect(ctx, site, host, tc.path)
-		if err != nil || gotTarget != tc.target || gotStatus != tc.status {
-			t.Fatalf("ResolveExternalRedirect(%q) = (%q, %d, %v), want (%q, %d, nil)", tc.path, gotTarget, gotStatus, err, tc.target, tc.status)
+		got, err := store.ResolveExternalRedirect(ctx, site, host, tc.path)
+		if err != nil || got != (ResolvedExternalRedirect{Target: tc.target, Status: tc.status}) {
+			t.Fatalf("ResolveExternalRedirect(%q) = (%+v, %v), want (%q, %d, nil)", tc.path, got, err, tc.target, tc.status)
 		}
 	}
 
@@ -123,7 +123,7 @@ func testExternalRedirectsContract(t *testing.T, store *Store, site, host uuid.U
 	if err := store.RemoveExternalRedirect(ctx, site, host, actor, "/legacy-ext", r1v2.Version); err != nil {
 		t.Fatalf("remove failed: %v", err)
 	}
-	if _, _, err := store.ResolveExternalRedirect(ctx, site, host, "/legacy-ext"); !errors.Is(err, ErrNotFound) {
+	if _, err := store.ResolveExternalRedirect(ctx, site, host, "/legacy-ext"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("removed rule still resolved: %v", err)
 	}
 

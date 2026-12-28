@@ -23,25 +23,31 @@ const maxExternalRedirectTargetBytes = 2048
 // https:// URL or a site-relative path (optionally with query, #fragment, or
 // trailing /* rest-of-path forwarding).
 type ExternalRedirect struct {
-	Source    string     `json:"source"`
-	Target    string     `json:"target"`
-	Status    int        `json:"status"`
-	Version   int64      `json:"version"`
-	IsPrefix  bool       `json:"is_prefix"`
-	UpdatedAt time.Time  `json:"updated_at,omitzero"`
-	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
+	Source string `json:"source"`
+	Target string `json:"target"`
+	// TargetGardenID is the garden in which a site-relative Target starts. Nil
+	// is the garden of the rule. The public address follows that garden when it
+	// gets another address.
+	TargetGardenID *uuid.UUID `json:"target_garden_id,omitempty"`
+	Status         int        `json:"status"`
+	Version        int64      `json:"version"`
+	IsPrefix       bool       `json:"is_prefix"`
+	UpdatedAt      time.Time  `json:"updated_at,omitzero"`
+	UpdatedBy      *uuid.UUID `json:"updated_by,omitempty"`
 }
 
 // ExternalRedirectAudit records one immutable operator change to an external,
 // prefix-rest, or fragment redirect rule.
 type ExternalRedirectAudit struct {
-	Source     string     `json:"source"`
-	Version    int64      `json:"version"`
-	Action     string     `json:"action"`
-	Target     string     `json:"target"`
-	Status     int        `json:"status"`
-	ActorID    *uuid.UUID `json:"actor_id,omitempty"`
-	OccurredAt time.Time  `json:"occurred_at"`
+	Source  string `json:"source"`
+	Version int64  `json:"version"`
+	Action  string `json:"action"`
+	Target  string `json:"target"`
+	// TargetGardenID is the garden of the target, when it was not the rule's own.
+	TargetGardenID *uuid.UUID `json:"target_garden_id,omitempty"`
+	Status         int        `json:"status"`
+	ActorID        *uuid.UUID `json:"actor_id,omitempty"`
+	OccurredAt     time.Time  `json:"occurred_at"`
 }
 
 // NormalizeExternalRedirectSource validates an exact redirect path or a prefix
@@ -124,11 +130,15 @@ func NormalizeExternalRedirectTargetForHost(raw string, isPrefix, hostRoot bool)
 		if !isPrefix {
 			return "", fmt.Errorf("%w: target /* requires a prefix source ending in /*", ErrInvalid)
 		}
-		prefix, err := patternRedirectPrefixForHost(pathPart, hostRoot)
-		if err != nil {
-			return "", err
+		// A lone /* keeps the whole rest, for a section that became a garden.
+		if pathPart != "/*" {
+			prefix, err := patternRedirectPrefixForHost(pathPart, hostRoot)
+			if err != nil {
+				return "", err
+			}
+			pathPart = prefix + "/*"
 		}
-		normalizedPath = prefix + "/*"
+		normalizedPath = pathPart
 	} else {
 		if strings.ContainsRune(pathPart, '*') {
 			return "", fmt.Errorf("%w: invalid wildcard in redirect target", ErrInvalid)
@@ -171,11 +181,26 @@ func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.
 	if err != nil {
 		return ExternalRedirect{}, err
 	}
-	target, err := NormalizeExternalRedirectTargetForHost(rule.Target, isPrefix, hostRoot)
+	targetGarden, targetRoot := rule.TargetGardenID, hostRoot
+	if targetGarden != nil && *targetGarden == host {
+		targetGarden = nil
+	}
+	if targetGarden != nil {
+		if strings.HasPrefix(rule.Target, "https://") {
+			return ExternalRedirect{}, fmt.Errorf("%w: a target in a garden starts with /", ErrInvalid)
+		}
+		if err := s.checkRedirectGarden(ctx, site, *targetGarden); err != nil {
+			return ExternalRedirect{}, err
+		}
+		if targetRoot, err = s.HostIsRoot(ctx, site, *targetGarden); err != nil {
+			return ExternalRedirect{}, err
+		}
+	}
+	target, err := NormalizeExternalRedirectTargetForHost(rule.Target, isPrefix, targetRoot)
 	if err != nil {
 		return ExternalRedirect{}, err
 	}
-	if target == source {
+	if targetGarden == nil && target == source {
 		return ExternalRedirect{}, fmt.Errorf("%w: redirect target cannot match source", ErrInvalid)
 	}
 	now := s.now().UTC().Truncate(time.Microsecond)
@@ -187,30 +212,32 @@ func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.
 		actorPtr = &a
 	}
 	saved := ExternalRedirect{
-		Source:    source,
-		Target:    target,
-		Status:    rule.Status,
-		IsPrefix:  isPrefix,
-		UpdatedAt: now,
-		UpdatedBy: actorPtr,
+		Source:         source,
+		Target:         target,
+		TargetGardenID: targetGarden,
+		Status:         rule.Status,
+		IsPrefix:       isPrefix,
+		UpdatedAt:      now,
+		UpdatedBy:      actorPtr,
 	}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		var oldTarget string
+		var oldGarden uuid.NullUUID
 		var oldStatus int
 		var oldVersion int64
 		var active bool
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT target_url,status,version,active FROM external_redirects
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT target_url,target_garden_id,status,version,active FROM external_redirects
 			WHERE site_id=? AND host_id=? AND source_path=? FOR UPDATE`), s.id(site), s.id(host), source).
-			Scan(&oldTarget, &oldStatus, &oldVersion, &active)
+			Scan(&oldTarget, &oldGarden, &oldStatus, &oldVersion, &active)
 		if errors.Is(err, sql.ErrNoRows) {
 			if expected != 0 {
 				return ErrConflict
 			}
 			saved.Version = 1
 			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO external_redirects
-				(site_id,host_id,source_path,is_prefix,target_url,status,version,active,updated_at,updated_by)
-				VALUES (?,?,?,?,?,?,1,TRUE,?,?)`),
-				s.id(site), s.id(host), source, isPrefix, target, saved.Status, now, actorArg)
+				(site_id,host_id,source_path,is_prefix,target_url,target_garden_id,status,version,active,updated_at,updated_by)
+				VALUES (?,?,?,?,?,?,?,1,TRUE,?,?)`),
+				s.id(site), s.id(host), source, isPrefix, target, s.nullID(targetGarden), saved.Status, now, actorArg)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -223,7 +250,7 @@ func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.
 			if (active && expected != oldVersion) || (!active && expected != 0) {
 				return ErrConflict
 			}
-			if active && oldTarget == target && oldStatus == saved.Status {
+			if active && oldTarget == target && oldStatus == saved.Status && sameGarden(oldGarden, targetGarden) {
 				saved.Version = oldVersion
 				return nil
 			}
@@ -232,17 +259,17 @@ func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.
 			}
 			saved.Version = oldVersion + 1
 			_, err = tx.ExecContext(ctx, s.bind(`UPDATE external_redirects
-				SET is_prefix=?,target_url=?,status=?,version=?,active=TRUE,updated_at=?,updated_by=?
+				SET is_prefix=?,target_url=?,target_garden_id=?,status=?,version=?,active=TRUE,updated_at=?,updated_by=?
 				WHERE site_id=? AND host_id=? AND source_path=?`),
-				isPrefix, target, saved.Status, saved.Version, now, actorArg, s.id(site), s.id(host), source)
+				isPrefix, target, s.nullID(targetGarden), saved.Status, saved.Version, now, actorArg, s.id(site), s.id(host), source)
 			if err != nil {
 				return err
 			}
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO external_redirect_audit
-			(site_id,host_id,source_path,version,action,target_url,status,actor_id,occurred_at)
-			VALUES (?,?,?,?,'set',?,?,?,?)`),
-			s.id(site), s.id(host), source, saved.Version, target, saved.Status, actorArg, now)
+			(site_id,host_id,source_path,version,action,target_url,target_garden_id,status,actor_id,occurred_at)
+			VALUES (?,?,?,?,'set',?,?,?,?,?)`),
+			s.id(site), s.id(host), source, saved.Version, target, s.nullID(targetGarden), saved.Status, actorArg, now)
 		return err
 	})
 	if err != nil {
@@ -272,12 +299,13 @@ func (s *Store) RemoveExternalRedirect(ctx context.Context, site, host, actor uu
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		var oldTarget string
+		var oldGarden uuid.NullUUID
 		var oldStatus int
 		var oldVersion int64
 		var active bool
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT target_url,status,version,active FROM external_redirects
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT target_url,target_garden_id,status,version,active FROM external_redirects
 			WHERE site_id=? AND host_id=? AND source_path=? FOR UPDATE`), s.id(site), s.id(host), source).
-			Scan(&oldTarget, &oldStatus, &oldVersion, &active)
+			Scan(&oldTarget, &oldGarden, &oldStatus, &oldVersion, &active)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && (!active || oldVersion != expected || oldVersion == math.MaxInt64)) {
 			return ErrConflict
 		}
@@ -292,9 +320,9 @@ func (s *Store) RemoveExternalRedirect(ctx context.Context, site, host, actor uu
 			return err
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO external_redirect_audit
-			(site_id,host_id,source_path,version,action,target_url,status,actor_id,occurred_at)
-			VALUES (?,?,?,?,'remove',?,?,?,?)`),
-			s.id(site), s.id(host), source, nextVersion, oldTarget, oldStatus, actorArg, now)
+			(site_id,host_id,source_path,version,action,target_url,target_garden_id,status,actor_id,occurred_at)
+			VALUES (?,?,?,?,'remove',?,?,?,?,?)`),
+			s.id(site), s.id(host), source, nextVersion, oldTarget, s.nullID(gardenPointer(oldGarden)), oldStatus, actorArg, now)
 		return err
 	})
 }
@@ -315,7 +343,7 @@ func (s *Store) ListExternalRedirects(ctx context.Context, site, host uuid.UUID,
 			return nil, err
 		}
 	}
-	const query = `SELECT source_path,is_prefix,target_url,status,version,updated_at,updated_by
+	const query = `SELECT source_path,is_prefix,target_url,target_garden_id,status,version,updated_at,updated_by
 		FROM external_redirects
 		WHERE site_id=? AND host_id=? AND source_path>? AND active=TRUE
 		ORDER BY source_path LIMIT ?`
@@ -327,10 +355,11 @@ func (s *Store) ListExternalRedirects(ctx context.Context, site, host uuid.UUID,
 	out := make([]ExternalRedirect, 0, limit)
 	for rows.Next() {
 		var item ExternalRedirect
-		var actor uuid.NullUUID
-		if err := rows.Scan(&item.Source, &item.IsPrefix, &item.Target, &item.Status, &item.Version, &item.UpdatedAt, &actor); err != nil {
+		var actor, garden uuid.NullUUID
+		if err := rows.Scan(&item.Source, &item.IsPrefix, &item.Target, &garden, &item.Status, &item.Version, &item.UpdatedAt, &actor); err != nil {
 			return nil, err
 		}
+		item.TargetGardenID = gardenPointer(garden)
 		item.UpdatedAt = item.UpdatedAt.UTC()
 		if actor.Valid {
 			a := actor.UUID
@@ -358,13 +387,13 @@ func (s *Store) ListExternalRedirectHistory(ctx context.Context, site, host uuid
 		if err != nil {
 			return nil, err
 		}
-		query = `SELECT source_path,version,action,target_url,status,actor_id,occurred_at
+		query = `SELECT source_path,version,action,target_url,target_garden_id,status,actor_id,occurred_at
 			FROM external_redirect_audit
 			WHERE site_id=? AND host_id=? AND source_path=?
 			ORDER BY version DESC LIMIT ?`
 		args = []any{s.id(site), s.id(host), source, limit}
 	} else {
-		query = `SELECT source_path,version,action,target_url,status,actor_id,occurred_at
+		query = `SELECT source_path,version,action,target_url,target_garden_id,status,actor_id,occurred_at
 			FROM external_redirect_audit
 			WHERE site_id=? AND host_id=?
 			ORDER BY occurred_at DESC, source_path ASC, version DESC LIMIT ?`
@@ -378,10 +407,11 @@ func (s *Store) ListExternalRedirectHistory(ctx context.Context, site, host uuid
 	out := make([]ExternalRedirectAudit, 0, limit)
 	for rows.Next() {
 		var entry ExternalRedirectAudit
-		var actor uuid.NullUUID
-		if err := rows.Scan(&entry.Source, &entry.Version, &entry.Action, &entry.Target, &entry.Status, &actor, &entry.OccurredAt); err != nil {
+		var actor, garden uuid.NullUUID
+		if err := rows.Scan(&entry.Source, &entry.Version, &entry.Action, &entry.Target, &garden, &entry.Status, &actor, &entry.OccurredAt); err != nil {
 			return nil, err
 		}
+		entry.TargetGardenID = gardenPointer(garden)
 		entry.OccurredAt = entry.OccurredAt.UTC()
 		if actor.Valid {
 			a := actor.UUID
@@ -392,23 +422,57 @@ func (s *Store) ListExternalRedirectHistory(ctx context.Context, site, host uuid
 	return out, rows.Err()
 }
 
+func gardenPointer(garden uuid.NullUUID) *uuid.UUID {
+	if !garden.Valid {
+		return nil
+	}
+	return &garden.UUID
+}
+
+func sameGarden(old uuid.NullUUID, garden *uuid.UUID) bool {
+	return old.Valid == (garden != nil) && (garden == nil || old.UUID == *garden)
+}
+
+// checkRedirectGarden refuses a garden whose public address this site does not
+// know: one that does not exist, or one that runs on a host of its own.
+func (s *Store) checkRedirectGarden(ctx context.Context, site, garden uuid.UUID) error {
+	var state string
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT state FROM gardens WHERE site_id=? AND garden_id=?`), s.id(site), s.id(garden)).Scan(&state)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("%w: the garden of the redirect target does not exist", ErrInvalid)
+	}
+	if err == nil && state == GardenStateSeparate {
+		return fmt.Errorf("%w: use the complete https:// address for a garden on its own host", ErrInvalid)
+	}
+	return err
+}
+
+// ResolvedExternalRedirect is the target of a rule for one request.
+type ResolvedExternalRedirect struct {
+	Target string
+	Status int
+	// GardenID is the garden in which a site-relative Target starts, or uuid.Nil
+	// for the garden of the request.
+	GardenID uuid.UUID
+}
+
 // ResolveExternalRedirect resolves an exact rule or longest matching prefix
 // rule for escapedPath on (site, host), never shadowing a live route row.
-func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUID, escapedPath string) (string, int, error) {
+func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUID, escapedPath string) (ResolvedExternalRedirect, error) {
 	if site == uuid.Nil || host == uuid.Nil {
-		return "", 0, ErrInvalid
+		return ResolvedExternalRedirect{}, ErrInvalid
 	}
 	hostRoot, err := s.HostIsRoot(ctx, site, host)
 	if err != nil {
-		return "", 0, err
+		return ResolvedExternalRedirect{}, err
 	}
 	path, err := NormalizeArticleRedirectPathForHost(escapedPath, hostRoot)
 	if err != nil {
-		return "", 0, ErrNotFound
+		return ResolvedExternalRedirect{}, ErrNotFound
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
-		return "", 0, err
+		return ResolvedExternalRedirect{}, err
 	}
 	defer tx.Rollback()
 
@@ -416,28 +480,29 @@ func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUI
 	var routeExists bool
 	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM routes WHERE site_id=? AND host_id=? AND normalized_path=?)`),
 		s.id(site), s.id(host), path).Scan(&routeExists); err != nil {
-		return "", 0, err
+		return ResolvedExternalRedirect{}, err
 	}
 	if routeExists {
-		return "", 0, ErrNotFound
+		return ResolvedExternalRedirect{}, ErrNotFound
 	}
 
 	// 1. Exact source path match takes precedence over any prefix rule.
 	var target string
 	var status int
+	var garden uuid.NullUUID
 	started := time.Now()
-	const exactSQL = `SELECT target_url,status FROM external_redirects
+	const exactSQL = `SELECT target_url,target_garden_id,status FROM external_redirects
 		WHERE site_id=? AND host_id=? AND source_path=? AND is_prefix=FALSE AND active=TRUE`
-	err = tx.QueryRowContext(ctx, s.bind(exactSQL), s.id(site), s.id(host), path).Scan(&target, &status)
+	err = tx.QueryRowContext(ctx, s.bind(exactSQL), s.id(site), s.id(host), path).Scan(&target, &garden, &status)
 	diagnostics.SQL(ctx, "public_external_redirect_exact", exactSQL, started)
 	if err == nil {
 		if err := tx.Commit(); err != nil {
-			return "", 0, err
+			return ResolvedExternalRedirect{}, err
 		}
-		return target, status, nil
+		return ResolvedExternalRedirect{target, status, garden.UUID}, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
-		return "", 0, err
+		return ResolvedExternalRedirect{}, err
 	}
 
 	// 2. Longest matching prefix rule ending in /*.
@@ -448,35 +513,35 @@ func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUI
 		}
 	}
 	if len(prefixes) == 0 {
-		return "", 0, ErrNotFound
+		return ResolvedExternalRedirect{}, ErrNotFound
 	}
 	prefixArgs := append([]any{s.id(site), s.id(host)}, prefixes...)
-	prefixSQL := `SELECT source_path,target_url,status FROM external_redirects
+	prefixSQL := `SELECT source_path,target_url,target_garden_id,status FROM external_redirects
 		WHERE site_id=? AND host_id=? AND is_prefix=TRUE AND active=TRUE AND source_path IN (` +
 		strings.Repeat("?,", len(prefixes)-1) + `?) ORDER BY OCTET_LENGTH(source_path) DESC LIMIT 1`
 	var source string
 	started = time.Now()
-	err = tx.QueryRowContext(ctx, s.bind(prefixSQL), prefixArgs...).Scan(&source, &target, &status)
+	err = tx.QueryRowContext(ctx, s.bind(prefixSQL), prefixArgs...).Scan(&source, &target, &garden, &status)
 	diagnostics.SQL(ctx, "public_external_redirect_prefix", prefixSQL, started)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", 0, ErrNotFound
+		return ResolvedExternalRedirect{}, ErrNotFound
 	}
 	if err != nil {
-		return "", 0, err
+		return ResolvedExternalRedirect{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return "", 0, err
+		return ResolvedExternalRedirect{}, err
 	}
 	sourcePrefix := strings.TrimSuffix(source, "/*")
 	suffix, found := strings.CutPrefix(path, sourcePrefix+"/")
 	if !found || suffix == "" {
-		return "", 0, ErrNotFound
+		return ResolvedExternalRedirect{}, ErrNotFound
 	}
 	resolved, ok := expandExternalRedirectTarget(target, suffix)
 	if !ok {
-		return "", 0, ErrNotFound
+		return ResolvedExternalRedirect{}, ErrNotFound
 	}
-	return resolved, status, nil
+	return ResolvedExternalRedirect{resolved, status, garden.UUID}, nil
 }
 
 func expandExternalRedirectTarget(target, suffix string) (string, bool) {

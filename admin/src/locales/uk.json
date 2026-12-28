@@ -8328,7 +8328,9 @@
     "Copy from {name}": "Копіювати з «{name}»",
     "Publish copied articles that were published in the source garden": "Опублікувати скопійовані статті, які були опубліковані в початковому саду",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Неопубліковані копії створюються як чернетки. Внутрішні посилання, меню, дерево сторінок, таксономії та медіа цього саду клонуються до нового саду.",
-    "Garden copied ({articles} articles, {menus} menus).": "Сад скопійовано (статей: {articles}, меню: {menus})."
+    "Garden copied ({articles} articles, {menus} menus).": "Сад скопійовано (статей: {articles}, меню: {menus}).",
+    "Leave out this start of the address": "Пропустити цей початок адреси",
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Для розділу, адресу якого сад згодом перебере: з {prefix} сторінка {before} стане в саду {after}."
   },
   "features/editor/unprepared-pictures-messages": {
     "Some pictures are not ready for visitors": "Деякі зображення ще не готові для відвідувачів",

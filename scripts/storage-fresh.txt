@@ -60,3 +60,4 @@ TestWordPressExportVisibilityContract
 TestWordPressImportItemTypesContract
 TestScheduleGardenAddressContract
 TestUnpreparedPicturesContract
+TestGardenRedirectDowngradeContract

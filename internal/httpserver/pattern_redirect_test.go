@@ -97,10 +97,10 @@ func TestPublicPatternRedirectFallback(t *testing.T) {
 
 type testExternalRedirectReader struct {
 	*cachedReaderFixture
-	resolve func(context.Context, uuid.UUID, uuid.UUID, string) (string, int, error)
+	resolve func(context.Context, uuid.UUID, uuid.UUID, string) (storage.ResolvedExternalRedirect, error)
 }
 
-func (f testExternalRedirectReader) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUID, path string) (string, int, error) {
+func (f testExternalRedirectReader) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUID, path string) (storage.ResolvedExternalRedirect, error) {
 	return f.resolve(ctx, site, host, path)
 }
 
@@ -113,16 +113,16 @@ func TestPublicExternalRedirectFallback(t *testing.T) {
 	}
 	reader := testExternalRedirectReader{
 		cachedReaderFixture: &cachedReaderFixture{lookupErr: storage.ErrNotFound},
-		resolve: func(_ context.Context, _, _ uuid.UUID, path string) (string, int, error) {
+		resolve: func(_ context.Context, _, _ uuid.UUID, path string) (storage.ResolvedExternalRedirect, error) {
 			switch path {
 			case "/old-docs/a/b":
-				return "https://docs.other.example/v2/a/b#intro", 308, nil
+				return storage.ResolvedExternalRedirect{Target: "https://docs.other.example/v2/a/b#intro", Status: 308}, nil
 			case "/old-section":
-				return "/en/guide#pricing", 301, nil
+				return storage.ResolvedExternalRedirect{Target: "/en/guide#pricing", Status: 301}, nil
 			case "/loop":
-				return "/loop", 301, nil
+				return storage.ResolvedExternalRedirect{Target: "/loop", Status: 301}, nil
 			default:
-				return "", 0, storage.ErrNotFound
+				return storage.ResolvedExternalRedirect{}, storage.ErrNotFound
 			}
 		},
 	}

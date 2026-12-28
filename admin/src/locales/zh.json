@@ -8280,7 +8280,9 @@
     "Copy from {name}": "Copy from {name}",
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
-    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus).",
+    "Leave out this start of the address": "省略地址的这段开头",
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "适用于花园稍后将接管其地址的栏目：填写 {prefix} 后，页面 {before} 在花园中变为 {after}。"
   },
   "features/editor/unprepared-pictures-messages": {
     "Some pictures are not ready for visitors": "部分图片尚未准备好供访客查看",

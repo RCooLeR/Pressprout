@@ -482,6 +482,7 @@ type gardenMoveRequest struct {
 	AttachToTree        bool                 `json:"attach_to_tree,omitempty"`
 	TargetParentGroupID *uuid.UUID           `json:"target_parent_group_id,omitempty"`
 	PathOverrides       map[uuid.UUID]string `json:"path_overrides,omitempty"`
+	RemovePathPrefix    string               `json:"remove_path_prefix,omitempty"`
 	ExpectedTreeVersion *int64               `json:"expected_tree_version,omitempty"`
 	ExpectedVersions    map[uuid.UUID]int64  `json:"expected_versions,omitempty"`
 }
@@ -508,6 +509,7 @@ func (a *API) decodeGardenMoveInput(w http.ResponseWriter, r *http.Request, p ac
 		BranchRootGroupID:   body.BranchRootGroupID,
 		TargetParentGroupID: targetParent,
 		PathOverrides:       body.PathOverrides,
+		RemovePathPrefix:    strings.TrimRight(body.RemovePathPrefix, "/"),
 		ExpectedTreeVersion: body.ExpectedTreeVersion,
 		ExpectedVersions:    body.ExpectedVersions,
 		Origin:              a.publicOrigin,
@@ -612,7 +614,10 @@ func (a *API) copyGarden(w http.ResponseWriter, r *http.Request, p access.Princi
 }
 
 func gardenMutationFailure(w http.ResponseWriter, err error) {
+	inUse, addressInUse := errors.AsType[*storage.AddressInUseError](err)
 	switch {
+	case addressInUse:
+		problemWithDetails(w, http.StatusConflict, "conflict", err.Error(), map[string]any{"field_key": "address", "conflicts": inUse.Conflicts, "conflicts_total": inUse.Total})
 	case errors.Is(err, storage.ErrForbidden):
 		problem(w, http.StatusForbidden, "forbidden", err.Error())
 	case errors.Is(err, storage.ErrNotFound):

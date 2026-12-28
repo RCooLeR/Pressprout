@@ -255,6 +255,47 @@ test("bulk tags update selected drafts and report stale rows", {timeout:90_000},
   } finally { await browser.close(); }
 });
 
+test("a move into a garden can leave out the start of the address", {timeout:90_000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://move.localhost";
+  const garden = (number, key, main) => ({garden_id:id(number), key, name:main ? "Main garden" : "Products", main, address:key, full_address:main ? "/" : `/${key}`, segments_before_language:0,
+    state:"open", effective_state:"open", all_types:true, manages_terms:true, languages:{default:"en", locales:["en"]}});
+  const pump = {...article(1, "Pump", {state:"published"}), garden_id:id(91), translation_group_id:id(95)};
+  const state = {requests:[], session:{...librarySession(), gardens:[garden(91, "", true), garden(92, "products-move", false)]}, articles:[pump]};
+  const previews = [], moves = [];
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US"});
+    page.setDefaultTimeout(5000);
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+    await page.route(origin + `/api/v1/gardens/${id(92)}/move**`, route => {
+      const body = route.request().postDataJSON();
+      if (!route.request().url().endsWith("/preview")) {
+        moves.push(body);
+        return route.fulfill({json:{target_garden_id:id(92), moved_groups:1, moved_items:1}});
+      }
+      previews.push(body.remove_path_prefix ?? "");
+      return route.fulfill({json:{can_move:true, moved_groups:1, published_count:1, detached_from_tree:0, attached_to_tree:0, blockers:[],
+        items:[{content_id:pump.content_id, locale:"en", title:"Pump", published:true, current_path:"/products/pump", target_path:body.remove_path_prefix ? "/pump" : "/products/pump"}]}});
+    });
+    await page.goto(origin + "/admin/");
+    const library = page.locator(".ps-article-library");
+    await library.getByRole("row").filter({hasText:"Pump"}).getByRole("checkbox").check();
+    await library.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("move-garden");
+    await library.getByRole("button", {name:"Apply", exact:true}).first().click();
+    const prefix = page.getByLabel("Leave out this start of the address", {exact:true});
+    await page.getByText("New address").waitFor();
+    await prefix.fill(" products/ ");
+    assert.deepEqual([...new Set(previews)], [""]);
+    await prefix.blur();
+    await page.getByText("/pump", {exact:true}).waitFor();
+    assert.equal(previews.at(-1), "/products");
+    await page.getByRole("button", {name:"Move now", exact:true}).click();
+    await page.getByText(/^Moved 1 article group/).waitFor();
+    assert.deepEqual(moves.map(body => [body.translation_group_ids, body.remove_path_prefix]), [[[id(95)], "/products"]]);
+  } finally { await browser.close(); }
+});
+
 test("bulk Draft checks the listed schedules and mixed restore keeps failures after dismissal", {timeout:90_000}, async () => {
   const desk = await buildDesk();
   const origin = "http://draft.localhost";

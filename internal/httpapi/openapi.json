@@ -23255,7 +23255,28 @@
         "summary": "List external, prefix-rest, and fragment redirects",
         "responses": {
           "200": {
-            "description": "One page of active rules"
+            "description": "One page of active rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RedirectRule"
+                      }
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/Problem"
@@ -23287,9 +23308,66 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Create or update an external, prefix-rest, or fragment redirect",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "source",
+                  "target",
+                  "status",
+                  "expected_version"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "An exact path such as /old, or /old/* for everything below it."
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "An https:// URL, or a path with an optional query and fragment. A trailing /* passes the rest of the address on."
+                  },
+                  "target_garden_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "Garden in which a path begins. The redirect follows this garden when its address changes."
+                  },
+                  "status": {
+                    "type": "integer",
+                    "enum": [
+                      301,
+                      302,
+                      307,
+                      308
+                    ]
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0,
+                    "description": "0 for a new rule."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "The saved rule"
+            "description": "The saved rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectRule"
+                }
+              }
+            }
           },
           "409": {
             "$ref": "#/components/responses/Problem"
@@ -24346,7 +24424,8 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "description": "A new address is refused while pages, redirects or redirect rules of the parent garden stand at or below it. The answer lists them in conflicts, at most 100 of conflicts_total. Redirects to pages of this garden do not count; the garden takes them over."
       },
       "delete": {
         "operationId": "deleteGarden",
@@ -24590,7 +24669,8 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "description": "remove_path_prefix leaves the start of an address out in the target garden: with /products, the page /products/pump becomes /pump. path_overrides wins over it."
       }
     },
     "/gardens/{id}/move": {
@@ -24645,7 +24725,8 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "description": "remove_path_prefix leaves the start of an address out in the target garden: with /products, the page /products/pump becomes /pump. path_overrides wins over it."
       }
     },
     "/site/general": {
@@ -52947,6 +53028,53 @@
           "name": {
             "type": "string",
             "description": "Name of the file. Left out when the media library hides the file from this account."
+          }
+        }
+      },
+      "RedirectRule": {
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "status",
+          "version",
+          "is_prefix"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "target_garden_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Garden in which a target that starts with / begins. Left out for the garden of the rule."
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              301,
+              302,
+              307,
+              308
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "is_prefix": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_by": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       }

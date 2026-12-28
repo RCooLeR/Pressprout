@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -110,10 +112,11 @@ func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access
 	switch r.Method {
 	case http.MethodPut:
 		var input struct {
-			Source          string `json:"source"`
-			Target          string `json:"target"`
-			Status          int    `json:"status"`
-			ExpectedVersion int64  `json:"expected_version"`
+			Source          string     `json:"source"`
+			Target          string     `json:"target"`
+			TargetGardenID  *uuid.UUID `json:"target_garden_id"`
+			Status          int        `json:"status"`
+			ExpectedVersion int64      `json:"expected_version"`
 		}
 		if !decode(w, r, &input, 8<<10) {
 			return
@@ -127,7 +130,7 @@ func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access
 			return
 		}
 		rule, err := a.store.SetExternalRedirect(ctx, a.siteID, hostID, p.UserID, input.ExpectedVersion,
-			storage.ExternalRedirect{Source: input.Source, Target: input.Target, Status: input.Status})
+			storage.ExternalRedirect{Source: input.Source, Target: input.Target, TargetGardenID: input.TargetGardenID, Status: input.Status})
 		if !externalRedirectFailure(w, err) {
 			writeJSON(w, http.StatusOK, rule)
 		}
