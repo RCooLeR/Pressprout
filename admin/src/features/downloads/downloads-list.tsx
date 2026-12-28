@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {ListTable, Notice, ScreenHeader, ScreenOptions, useListSelection} from "@rcooler/react-admin";
 import type {ListColumn, ListView} from "@rcooler/react-admin";
 import {errorText} from "../../api";
+import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskPlural} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
@@ -35,7 +36,7 @@ interface RevokeResult {revoked: number; failed: string}
 // All downloads: state views with counts, a title search, the bulk Revoke and row actions, in the
 // WordPress list layout. The API pages packages newest first by cursor, so the list keeps the
 // cursor of every page it has seen.
-export function DownloadsList({location, onBusy, close}: {location: DeskLocation; onBusy: (busy: boolean) => void; close: (message?: string) => void}) {
+export function DownloadsList({session, gardenID, location, onBusy, close}: {session: Session; gardenID?: string; location: DeskLocation; onBusy: (busy: boolean) => void; close: (message?: string) => void}) {
   const t = useMessages(downloadsMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -56,6 +57,9 @@ export function DownloadsList({location, onBusy, close}: {location: DeskLocation
   const [revoking, setRevoking] = useState(false);
   const [revision, setRevision] = useState(0);
   const read = useRef<AbortController | null>(null);
+  // Which garden a download belongs to matters only while the list shows several.
+  const gardenName = (item: DownloadSummary) => !gardenID && (session.gardens?.length ?? 0) > 1
+    ? session.gardens?.find(garden => garden.garden_id === item.garden_id)?.name : undefined;
   const deny = (error: unknown) => {
     if (!accessLost(error)) return false;
     close(t("Your access to downloads changed. Sign in again."));
@@ -70,7 +74,7 @@ export function DownloadsList({location, onBusy, close}: {location: DeskLocation
     setPending(true);
     setProblem("");
     try {
-      const found = await listDownloads({status, s: search, after: known[target - 1] ?? "", limit: perPage}, request.signal);
+      const found = await listDownloads({status, s: search, after: known[target - 1] ?? "", limit: perPage, garden_id: gardenID}, request.signal);
       if (request.signal.aborted) return;
       setItems(found.items);
       setNext(found.next ?? "");
@@ -88,13 +92,13 @@ export function DownloadsList({location, onBusy, close}: {location: DeskLocation
     selection.clear();
     void load(1, [""]);
     return () => read.current?.abort();
-  }, [status, search, perPage, revision]);
+  }, [status, search, perPage, revision, gardenID]);
   useEffect(() => {
     const request = new AbortController();
-    countDownloads(request.signal).then(found => { if (!request.signal.aborted) setCounts(found); })
+    countDownloads(gardenID, request.signal).then(found => { if (!request.signal.aborted) setCounts(found); })
       .catch(error => { if (!request.signal.aborted) deny(error); });
     return () => request.abort();
-  }, [revision]);
+  }, [revision, gardenID]);
   useEffect(() => { onBusy(revoking); return () => onBusy(false); }, [revoking, onBusy]);
 
   const revoke = async (chosen: DownloadSummary[]) => {
@@ -128,6 +132,7 @@ export function DownloadsList({location, onBusy, close}: {location: DeskLocation
       return <>
         <a className="ps-dl-title" href={deskHref("downloads/" + item.package_id)}><strong><bdi>{item.label}</bdi></strong></a>
         {state !== "active" && <span className="ps-dl-state"> — {stateLabel(state)}</span>}
+        {gardenName(item) && <><br/><bdi className="ps-muted">{gardenName(item)}</bdi></>}
       </>;
     }},
     {key: "versions", header: t("Versions"), className: "ps-dl-number", render: item => formatCount(item.version_count, locale)},

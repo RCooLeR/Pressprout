@@ -53,3 +53,4 @@ httpapi TestRequiredToPublishContract
 httpapi TestDeletedFieldsContract
 httpapi TestAgentCampaignContract
 httpapi TestStartToolsContract
+httpapi TestDownloadsByGardenContract

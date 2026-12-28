@@ -23,6 +23,7 @@ func ValidDownloadStatisticsWindow(from, until time.Time) bool {
 // DownloadPackageSummary contains the package label and current quota state.
 type DownloadPackageSummary struct {
 	PackageID            uuid.UUID  `json:"package_id"`
+	GardenID             uuid.UUID  `json:"garden_id"`
 	Label                string     `json:"label"`
 	GrantQuota           int64      `json:"grant_quota"`
 	DownloadLimit        int64      `json:"download_limit,omitempty"`

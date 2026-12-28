@@ -86,6 +86,7 @@ func TestGardenRedirectDowngradeContract(t *testing.T) {
 			t.Fatalf("downgrade %d to %d: %v", from, to, err)
 		}
 	}
+	must(runDownRange(ctx, engine, dsn, coreSchemaVersion, 485))
 	refused(485, 484, "history of redirect rules into other gardens")
 	_, err = store.db.ExecContext(ctx, "UPDATE external_redirect_audit SET target_garden_id=NULL")
 	must(err)

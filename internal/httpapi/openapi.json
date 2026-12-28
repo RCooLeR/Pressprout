@@ -15769,6 +15769,15 @@
               ],
               "default": "oldest"
             }
+          },
+          {
+            "name": "garden_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only downloads of this garden. Without it, those of every garden whose downloads the account manages."
           }
         ],
         "responses": {
@@ -15888,6 +15897,11 @@
                   "content_id": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "garden_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Garden of the new download. Defaults to that of the article or of the files, else the main garden. Files have to belong to it or be shared with all gardens."
                   }
                 }
               }
@@ -15974,7 +15988,18 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "garden_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only downloads of this garden. Without it, those of every garden whose downloads the account manages."
+          }
+        ]
       }
     },
     "/downloads/packages/{id}": {
@@ -40282,6 +40307,11 @@
           "package_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "garden_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Garden of the download, its grants and its log."
           },
           "label": {
             "type": "string"

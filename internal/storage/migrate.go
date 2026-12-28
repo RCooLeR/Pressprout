@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 485
+const coreSchemaVersion = 489
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -425,7 +425,7 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationTableApplied(ctx, db, "garden_former_addresses", migration.sql)
 	case 396:
 		return migrationTableApplied(ctx, db, "garden_types", migration.sql)
-	case 401, 404, 405, 408, 409, 421, 424, 434, 436, 454, 455, 456, 464, 470, 474, 477, 480, 483:
+	case 401, 404, 405, 408, 409, 421, 424, 434, 436, 454, 455, 456, 464, 470, 474, 477, 480, 483, 489:
 		return migrationAlterApplied(ctx, db, migration.sql)
 	case 432, 433:
 		return migrationGrantsApplied(ctx, db, version)
@@ -499,6 +499,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "external_redirects", "target_garden_id", "binary(16)"
 	case 485:
 		table, column, expected = "external_redirect_audit", "target_garden_id", "binary(16)"
+	case 486:
+		table, column, expected = "download_packages", "garden_id", "binary(16)"
 	default:
 		return false, nil
 	}
@@ -590,6 +592,7 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
+	"-- require_main_garden_downloads":     {"download_packages WRITE, gardens READ, content_items READ", "download_packages JOIN gardens ON gardens.site_id = download_packages.site_id AND gardens.garden_id = download_packages.garden_id WHERE gardens.main_slot IS NULL AND NOT EXISTS (SELECT 1 FROM content_items WHERE content_items.site_id = download_packages.site_id AND content_items.content_id = download_packages.content_id AND content_items.garden_id = download_packages.garden_id)", "revoke and recreate non-main garden downloads in the main garden before downgrading"},
 	"-- require_no_garden_redirects":        {"external_redirects WRITE", "external_redirects WHERE target_garden_id IS NOT NULL", "replace redirect rules into other gardens before downgrading"},
 	"-- require_no_garden_redirect_history": {"external_redirect_audit WRITE", "external_redirect_audit WHERE target_garden_id IS NOT NULL", "the history of redirect rules into other gardens requires a verified pre-update backup"},
 	"-- require_no_announcement_days":       {"analytics_announcement_days WRITE", "analytics_announcement_days", "remove announcements with daily statistics before downgrading"},

@@ -28,6 +28,14 @@ func (s *Server) downloadDetail(ctx context.Context, id uuid.UUID) (*mcp.CallToo
 	return jsonResult(out)
 }
 
+const downloadsForbidden = "There is no such download, or your account does not manage the downloads of its garden."
+
+// managesDownload tells whether the caller manages downloads in the garden of a package.
+func (s *Server) managesDownload(ctx context.Context, live callerGrant, pack uuid.UUID) bool {
+	garden, err := s.Store.DownloadPackageGarden(ctx, s.Site, pack)
+	return err == nil && live.Access.Place(storage.CapDownloads, storage.PlaceIn(garden))
+}
+
 func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant callerGrant) {
 	if !grant.CanMutatePublic() {
 		return
@@ -38,9 +46,14 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 		return map[string]any{"type": "array", "minItems": minimum, "maxItems": storage.MaxDownloadPackageFiles, "uniqueItems": true, "items": id}
 	}
 	count := map[string]any{"type": "integer", "minimum": 0}
-	allowed := func(ctx context.Context, media bool) bool {
+	// The live rights of the caller, when it may still change downloads somewhere.
+	writer := func(ctx context.Context) (callerGrant, bool) {
 		live, err := s.readCallerGrant(ctx, c)
-		return err == nil && live.Access.Site(storage.CapDownloads) && live.CanMutatePublic() && (!media || live.Access.Place(storage.CapMedia, storage.WholeSite)) && s.Store.ModuleOn(ctx, builtinmodules.Downloads)
+		return live, err == nil && live.Access.AnyPlace(storage.CapDownloads) && live.CanMutatePublic() && s.Store.ModuleOn(ctx, builtinmodules.Downloads)
+	}
+	allowed := func(ctx context.Context, pack uuid.UUID) bool {
+		live, ok := writer(ctx)
+		return ok && s.managesDownload(ctx, live, pack)
 	}
 	if grant.Access.Place(storage.CapMedia, storage.WholeSite) && s.PrivateFilesDir != "" {
 		server.AddTool(&mcp.Tool{
@@ -54,7 +67,7 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 			if !ok || !validFileName(in.Name) {
 				return toolFailure("Provide a .zip name and a list of version_ids."), nil
 			}
-			if !allowed(ctx, true) {
+			if live, ok := writer(ctx); !ok || !live.Access.Place(storage.CapMedia, storage.WholeSite) {
 				return toolFailure("Creating a bundle requires downloads and media access."), nil
 			}
 			file, err := downloads.CreateBundle(ctx, s.PrivateFilesDir, s.Store, s.Site, in.Name, in.Versions, s.DownloadMirror)
@@ -69,6 +82,7 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 		InputSchema: objectSchema(map[string]any{
 			"label": map[string]any{"type": "string", "maxLength": 255}, "version_ids": ids(1), "terms": map[string]any{"type": "string"},
 			"quota": count, "download_limit": count, "account_download_limit": count, "expires_at": map[string]any{"type": "string", "format": "date-time"}, "content_id": id,
+			"garden_id": map[string]any{"type": "string", "format": "uuid", "description": "Garden of the package. Defaults to that of the page or the files."},
 		}, "label", "version_ids"), Annotations: write,
 	}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		in, ok := decodeTool[struct {
@@ -80,17 +94,27 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 			AccountLimit int64       `json:"account_download_limit"`
 			ExpiresAt    *time.Time  `json:"expires_at"`
 			ContentID    uuid.UUID   `json:"content_id"`
+			GardenID     uuid.UUID   `json:"garden_id"`
 		}](req.Params.Arguments, 6*storage.MaxDownloadTermsBytes+(16<<10))
 		if !ok || len(in.Versions) == 0 || in.Label == "" || (in.ExpiresAt != nil && in.ExpiresAt.IsZero()) {
 			return toolFailure("Provide label and version_ids. Omit expires_at or use a future RFC 3339 time."), nil
 		}
-		if !allowed(ctx, false) {
-			return toolFailure("Creating packages requires a site-wide downloads OAuth grant."), nil
+		live, ok := writer(ctx)
+		if !ok {
+			return toolFailure(downloadsForbidden), nil
 		}
-		input := storage.DownloadPackageInput{SiteID: s.Site, Label: in.Label, Versions: in.Versions, Terms: in.Terms, Quota: in.Quota, DownloadLimit: in.Limit, AccountDownloadLimit: in.AccountLimit, ContentID: in.ContentID}
+		input := storage.DownloadPackageInput{SiteID: s.Site, Label: in.Label, Versions: in.Versions, Terms: in.Terms, Quota: in.Quota, DownloadLimit: in.Limit, AccountDownloadLimit: in.AccountLimit, ContentID: in.ContentID, GardenID: in.GardenID}
 		if in.ExpiresAt != nil {
 			input.ExpiresAt = *in.ExpiresAt
 		}
+		garden, err := s.Store.DownloadGardenFor(ctx, input)
+		if reason := storage.RefusalReason(err); reason != "" {
+			return toolFailure(reason), nil
+		}
+		if err != nil || !live.Access.Place(storage.CapDownloads, storage.PlaceIn(garden)) {
+			return toolFailure("The files or the page are unavailable, or belong to a garden whose downloads your account does not manage."), nil
+		}
+		input.GardenID = garden
 		pack, err := s.Store.CreateDownloadPackage(ctx, input)
 		if err != nil {
 			return toolFailure("Could not create package. Check distinct file versions, terms, limits, expiry and any bound publication. Check list_download_packages before retrying."), nil
@@ -108,10 +132,13 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 		if !ok || in.PackageID == uuid.Nil || in.VersionID == uuid.Nil {
 			return toolFailure("Provide package_id and version_id."), nil
 		}
-		if !allowed(ctx, false) {
-			return toolFailure("Adding versions requires a site-wide downloads OAuth grant."), nil
+		if !allowed(ctx, in.PackageID) {
+			return toolFailure(downloadsForbidden), nil
 		}
 		if err := s.Store.AddDownloadPackageFile(ctx, s.Site, in.PackageID, in.VersionID); err != nil {
+			if reason := storage.RefusalReason(err); reason != "" {
+				return toolFailure(reason), nil
+			}
 			return toolFailure("Could not attach this version. Check the active package, file and package size with get_download_package."), nil
 		}
 		return s.downloadDetail(ctx, in.PackageID)
@@ -131,8 +158,8 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 		if !ok || in.PackageID == uuid.Nil || in.Revision < 1 || in.Withdraw != (in.VersionID == uuid.Nil) {
 			return toolFailure("Provide package_id, expected_revision and either version_id or withdraw=true."), nil
 		}
-		if !allowed(ctx, false) {
-			return toolFailure("Changing a public download requires a site-wide downloads OAuth grant."), nil
+		if !allowed(ctx, in.PackageID) {
+			return toolFailure(downloadsForbidden), nil
 		}
 		if !in.Withdraw && s.PrivateFilesDir == "" {
 			return toolFailure("Configure private file storage before publishing."), nil

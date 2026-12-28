@@ -47,8 +47,10 @@ func TestDownloadStatisticsContract(t *testing.T) {
 		if !expires.IsZero() {
 			expiry = expires
 		}
-		exec(`INSERT INTO download_packages(site_id,package_id,label,expires_at,generation,grant_quota,grants_issued,revoked)
-			VALUES (?,?,?,?,1,7,0,FALSE)`, store.id(site), store.id(packageID), label, expiry)
+		garden, err := store.DownloadGardenFor(ctx, DownloadPackageInput{SiteID: site, Versions: []uuid.UUID{file.ID}})
+		check(err)
+		exec(`INSERT INTO download_packages(site_id,package_id,garden_id,label,expires_at,generation,grant_quota,grants_issued,revoked)
+			VALUES (?,?,?,?,?,1,7,0,FALSE)`, store.id(site), store.id(packageID), store.id(garden), label, expiry)
 		exec("INSERT INTO download_package_files(site_id,package_id,version_id) VALUES (?,?,?)",
 			store.id(site), store.id(packageID), store.id(file.ID))
 		return packageID, file.ID

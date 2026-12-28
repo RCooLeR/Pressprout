@@ -38,11 +38,12 @@ const MaxDownloadLogPage = 100
 
 // DownloadPackageQuery filters and orders the operator's package list.
 type DownloadPackageQuery struct {
-	Status string    // "", active, expired or revoked
-	Search string    // literal, case-insensitive substring of the label
-	After  uuid.UUID // the last package of the previous page, in the chosen order
-	Limit  int
-	Newest bool // descending package IDs; packages created by the store have time-ordered IDs
+	Status  string    // "", active, expired or revoked
+	Search  string    // literal, case-insensitive substring of the label
+	After   uuid.UUID // the last package of the previous page, in the chosen order
+	Limit   int
+	Newest  bool        // descending package IDs; packages created by the store have time-ordered IDs
+	Gardens []uuid.UUID // see Store.DownloadGardens
 }
 
 // DownloadPackageCounts holds the totals behind the list's status views.
@@ -108,6 +109,7 @@ type DownloadLogQuery struct {
 	From, Until time.Time
 	Before      DownloadLogCursor
 	Limit       int
+	Gardens     []uuid.UUID // see Store.DownloadGardens
 }
 
 // DownloadLogCursor continues the log after the last entry of a page.
@@ -160,7 +162,7 @@ const downloadAdmissionEvent = `a.event_name='get' AND a.status_code IN (200,206
 // response writer recorded its bytes, the full and partial responses of the report.
 const downloadTransferEvent = downloadAdmissionEvent + ` AND a.bytes_written IS NOT NULL`
 
-const downloadPackageColumns = `p.package_id,p.label,p.grant_quota,p.download_limit,p.account_download_limit,p.grants_issued,p.revoked,p.expires_at,
+const downloadPackageColumns = `p.package_id,p.garden_id,p.label,p.grant_quota,p.download_limit,p.account_download_limit,p.grants_issued,p.revoked,p.expires_at,
 	p.content_id,p.terms_required,pw.verifier IS NOT NULL,p.public_version_id,NOT ` + downloadPublicationCurrent + `,
 	(SELECT COUNT(*) FROM download_package_files f WHERE NOT f.archived AND f.site_id=p.site_id AND f.package_id=p.package_id),
 	(SELECT COUNT(*) FROM download_audit a WHERE a.site_id=p.site_id AND a.package_id=p.package_id AND ` + downloadTransferEvent + `)`
@@ -182,7 +184,7 @@ func validDownloadSearch(text string) bool {
 func (s *Store) scanDownloadPackage(row interface{ Scan(...any) error }, extra ...any) (DownloadPackageSummary, error) {
 	var item DownloadPackageSummary
 	var content uuid.NullUUID
-	err := row.Scan(append([]any{&item.PackageID, &item.Label, &item.GrantQuota, &item.DownloadLimit, &item.AccountDownloadLimit,
+	err := row.Scan(append([]any{&item.PackageID, &item.GardenID, &item.Label, &item.GrantQuota, &item.DownloadLimit, &item.AccountDownloadLimit,
 		&item.GrantsIssued, &item.Revoked, &item.ExpiresAt, &content, &item.TermsRequired, &item.PasswordProtected, &item.PublicVersionID, &item.PublicationUnavailable,
 		&item.VersionCount, &item.Transfers}, extra...)...)
 	if err != nil {
@@ -208,6 +210,9 @@ func (s *Store) QueryDownloadPackages(ctx context.Context, site uuid.UUID, q Dow
 	}
 	query := `SELECT ` + downloadPackageColumns + ` FROM download_packages p` + downloadPasswordJoin + ` WHERE p.site_id=?`
 	args := []any{s.id(site)}
+	where, gardens := s.downloadGardens(q.Gardens)
+	query += where
+	args = append(args, gardens...)
 	now := s.now().UTC()
 	switch q.Status {
 	case DownloadStatusActive:
@@ -260,18 +265,20 @@ func (s *Store) QueryDownloadPackages(ctx context.Context, site uuid.UUID, q Dow
 	return page, nil
 }
 
-// CountDownloadPackages returns the totals for the list's status views.
-func (s *Store) CountDownloadPackages(ctx context.Context, site uuid.UUID) (DownloadPackageCounts, error) {
+// CountDownloadPackages returns the totals for the list's status views in the
+// given gardens; see DownloadGardens.
+func (s *Store) CountDownloadPackages(ctx context.Context, site uuid.UUID, gardens []uuid.UUID) (DownloadPackageCounts, error) {
 	if site == uuid.Nil {
 		return DownloadPackageCounts{}, ErrInvalid
 	}
 	var counts DownloadPackageCounts
 	now := s.now().UTC()
+	where, args := s.downloadGardens(gardens)
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*),
 		COUNT(CASE WHEN NOT revoked AND (expires_at IS NULL OR expires_at>?) THEN 1 END),
 		COUNT(CASE WHEN NOT revoked AND expires_at<=? THEN 1 END),
 		COUNT(CASE WHEN revoked THEN 1 END)
-		FROM download_packages WHERE site_id=?`), now, now, s.id(site)).Scan(&counts.All, &counts.Active, &counts.Expired, &counts.Revoked)
+		FROM download_packages p WHERE p.site_id=?`+where), append([]any{now, now, s.id(site)}, args...)...).Scan(&counts.All, &counts.Active, &counts.Expired, &counts.Revoked)
 	return counts, err
 }
 
@@ -369,8 +376,11 @@ func (s *Store) AddDownloadPackageFile(ctx context.Context, site, packageID, ver
 		if s.engine != PostgreSQL {
 			share = " LOCK IN SHARE MODE"
 		}
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM private_file_versions WHERE site_id=? AND version_id=?`+share),
-			s.id(site), s.id(versionID)).Scan(new(int))
+		var garden uuid.UUID
+		var everywhere bool
+		var name string
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,all_gardens,display_name FROM private_file_versions WHERE site_id=? AND version_id=?`+share),
+			s.id(site), s.id(versionID)).Scan(&garden, &everywhere, &name)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -384,6 +394,9 @@ func (s *Store) AddDownloadPackageFile(ctx context.Context, site, packageID, ver
 		}
 		if bound > 0 {
 			return nil
+		}
+		if garden != policy.gardenID && !everywhere {
+			return foreignDownloadFile(name)
 		}
 		if files >= MaxDownloadPackageFiles {
 			return ErrDownloadPackageFull
@@ -480,6 +493,9 @@ func (s *Store) downloadLogQuery(site uuid.UUID, q DownloadLogQuery) (string, []
 		LEFT JOIN private_file_versions v ON v.site_id=a.site_id AND v.version_id=COALESCE(a.public_version_id,g.version_id)
 		WHERE a.site_id=? AND a.occurred_at>=? AND a.occurred_at<?`
 	args := []any{s.id(site), downloadAuditBoundary(q.From.UTC()), downloadAuditBoundary(q.Until.UTC())}
+	where, gardens := s.downloadGardens(q.Gardens)
+	query += where
+	args = append(args, gardens...)
 	if q.PackageID != uuid.Nil {
 		query += " AND a.package_id=?"
 		args = append(args, s.id(q.PackageID))
