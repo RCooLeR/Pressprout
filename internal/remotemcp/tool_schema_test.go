@@ -58,8 +58,8 @@ func TestConsentInputSchemaIsStrict(t *testing.T) {
 
 func TestArticleToolSchemasAreStrict(t *testing.T) {
 	for name, rawSchema := range map[string]map[string]any{
-		"get_article":       articleReadSchema(true),
-		"get_saved_article": articleReadSchema(false),
+		"get_article":       articleReadSchema(true, false),
+		"get_saved_article": articleReadSchema(false, false),
 		"save_article":      articleSaveSchema(false),
 		"save_draft":        articleSaveSchema(true),
 	} {

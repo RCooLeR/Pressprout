@@ -187,7 +187,7 @@ func TestVideoMCPContract(t *testing.T) {
 		Fields: []storage.FieldDefinition{{ID: field, Key: "film", Kind: "reference", ReferenceEditor: "video", Public: true}}}))
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Film", Slug: "film", Body: []byte("[]")})
 	must(err)
-	read := call("get_article", map[string]any{"content_id": draft.ContentID.String()}, "")
+	read := call("get_article", map[string]any{"content_id": draft.ContentID.String(), "view": "full"}, "")
 	article := read["article"].(map[string]any)
 	article["title"] = "Film lesson"
 	roundTrip := map[string]any{"content_id": draft.ContentID.String(), "if_match": read["etag"], "draft": article}
@@ -196,7 +196,7 @@ func TestVideoMCPContract(t *testing.T) {
 	delete(article, "titel")
 	updated := call("save_article", roundTrip, "")
 	call("save_article", roundTrip, "conflict")
-	read = call("get_article", map[string]any{"content_id": draft.ContentID.String()}, "")
+	read = call("get_article", map[string]any{"content_id": draft.ContentID.String(), "view": "full"}, "")
 	article = read["article"].(map[string]any)
 	if article["title"] != "Film lesson" || article["slug"] != "film" || article["published_revision"] != nil || read["etag"] != updated["etag"] {
 		t.Fatal("saving the read article did not preserve the draft")
@@ -208,7 +208,7 @@ func TestVideoMCPContract(t *testing.T) {
 	partial := map[string]any{"content_id": draft.ContentID, "if_match": brief["etag"], "changes": map[string]any{"title": "Short edit"}}
 	receipt := call("save_article", partial, "")
 	call("save_article", partial, "conflict")
-	read = call("get_article", map[string]any{"content_id": draft.ContentID}, "")
+	read = call("get_article", map[string]any{"content_id": draft.ContentID, "view": "full"}, "")
 	article = read["article"].(map[string]any)
 	if receipt["article"] != nil || receipt["etag"] != read["etag"] || article["title"] != "Short edit" || article["slug"] != "film" || article["published_revision"] != nil {
 		t.Fatal("partial edit changed the wrong fields")

@@ -185,7 +185,7 @@ func TestRedirectDiscoveryHTTPMCPContract(t *testing.T) {
 		path := paths[op] + "?" + q
 		native := desk("GET", path, session.Token, "", nil, 200)
 		machine := key("GET", path, "", nil, 200)
-		raw := call(op, args, false)
+		raw := completeList(t, call(op, args, false))
 		var a, b, c any
 		must(json.Unmarshal(native.Body.Bytes(), &a))
 		must(json.Unmarshal(machine.Body.Bytes(), &b))

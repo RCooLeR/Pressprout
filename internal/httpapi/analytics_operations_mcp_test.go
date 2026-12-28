@@ -240,7 +240,7 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 				var native, keyData, mcpData any
 				must(t, json.Unmarshal(sessionReply.Body.Bytes(), &native))
 				must(t, json.Unmarshal(keyReply.Body.Bytes(), &keyData))
-				must(t, json.Unmarshal(mcpBody, &mcpData))
+				must(t, json.Unmarshal(completeList(t, mcpBody), &mcpData))
 				if route.ID == "getAnalyticsSettings" {
 					mcpData = mcpData.(map[string]any)["setting"]
 				}

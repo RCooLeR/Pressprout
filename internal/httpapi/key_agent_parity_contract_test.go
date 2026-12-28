@@ -263,7 +263,7 @@ func TestKeyAndAgentReadParityContract(t *testing.T) {
 			}
 			status, keyBody := ask(api, route.Method, example.query, issued.Credential, body)
 			_, reply := ask(remote.Handler(), http.MethodPost, "/mcp", token, map[string]any{"jsonrpc": "2.0", "id": i + 1, "method": "tools/call",
-				"params": map[string]any{"name": route.Tool, "arguments": example.arguments}})
+				"params": map[string]any{"name": route.Tool, "arguments": completeView(example.operation, example.arguments)}})
 			var tool struct {
 				Result struct {
 					IsError bool                    `json:"isError"`
@@ -293,7 +293,7 @@ func TestKeyAndAgentReadParityContract(t *testing.T) {
 			}
 			var fromKey, fromAgent any
 			must(json.Unmarshal(keyBody, &fromKey))
-			must(json.Unmarshal([]byte(agentBody), &fromAgent))
+			must(json.Unmarshal(completeList(t, []byte(agentBody)), &fromAgent))
 			// What HTTP says in the ETag header stands beside the data here.
 			if envelope, ok := fromAgent.(map[string]any); ok && len(envelope) == 2 && envelope["etag"] != nil {
 				delete(envelope, "etag")

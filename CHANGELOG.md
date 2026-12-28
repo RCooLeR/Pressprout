@@ -52,6 +52,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - Preserved WordPress `modified_at` (`wp:post_modified_gmt`) timestamps on published imports.
   - Raised SVG sanitizer per-attribute cap from 64 KiB to 256 KiB for complex vector paths while preserving the 2 MiB file cap and strict allowlist sanitization.
   - Actionable PostgreSQL `pg_dump` / `pg_restore` major-version mismatch diagnostics with credential redaction.
+- **Short answers for AI agents**: `listArticles`, `get_article`, `save_article`, `typeSchema` and `get_page_tree` answer agent connections in compact forms, with short IDs for values, blocks and fields, and lists state what all rows share only once (`every_item`). Personal keys keep the complete forms; `view: "full"` returns them to agents. See [Agents get short answers](docs/remote-mcp.md).
 - **AI media, schema & validation improvements**: Structured AI schema summaries, media metadata helpers, and input validation hardening.
 
 ### Fixed

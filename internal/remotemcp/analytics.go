@@ -616,7 +616,11 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		}
 	})
 	for _, item := range catalog.items {
-		server.AddTool(item.tool, item.handle)
+		handle := item.handle
+		if !remote.personalKey() {
+			handle = forAgents(handle)
+		}
+		server.AddTool(item.tool, handle)
 	}
 	s.registerResources(server, remote, grant, modules)
 	s.registerPrompts(server, grant, catalog.names)

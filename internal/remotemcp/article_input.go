@@ -147,16 +147,16 @@ func scalarPatchProperties() map[string]any {
 
 func setValueItemSchema() map[string]any {
 	props := scalarPatchProperties()
-	props["value_id"] = map[string]any{"type": "string", "format": "uuid", "description": "Existing value_id from get_article (view=content, find, or full)."}
+	props["value_id"] = map[string]any{"type": "string", "description": "ID of a value from get_article, short or complete."}
 	return objectSchema(props, "value_id")
 }
 
 func addValueItemSchema() map[string]any {
 	props := scalarPatchProperties()
-	props["field_id"] = map[string]any{"type": "string", "format": "uuid", "description": "Field UUID from typeSchema. For a flexible block list (one_layout), you may pass either the list field_id or a layout child field_id directly."}
-	props["parent_value_id"] = map[string]any{"type": []string{"string", "null"}, "format": "uuid", "description": "Enclosing container value_id, or omit for top-level fields."}
-	props["after"] = map[string]any{"type": "string", "format": "uuid", "description": "Insert immediately after this sibling value_id (or block id)."}
-	props["before"] = map[string]any{"type": "string", "format": "uuid", "description": "Insert immediately before this sibling value_id (or block id)."}
+	props["field_id"] = map[string]any{"type": "string", "description": "Field ID from typeSchema, short or complete. For a flexible block list (one_layout), you may pass either the list field_id or a layout child field_id directly."}
+	props["parent_value_id"] = map[string]any{"type": []string{"string", "null"}, "description": "Enclosing container value_id, or omit for top-level fields."}
+	props["after"] = map[string]any{"type": "string", "description": "Insert immediately after this sibling value_id (or block id)."}
+	props["before"] = map[string]any{"type": "string", "description": "Insert immediately before this sibling value_id (or block id)."}
 	props["position"] = map[string]any{"type": "string", "enum": []string{"start", "end"}, "description": "Insert at the start or end of the sibling list (default end)."}
 	props["children"] = map[string]any{"type": "array", "items": map[string]any{"type": "object"}, "description": "Nested child values for a container (same shape as add_values entries without parent_value_id/after/before/position)."}
 	return objectSchema(props, "field_id")
@@ -171,7 +171,7 @@ func articleSaveSchema(shared bool) map[string]any {
 	changes["values"] = map[string]any{"type": "array", "items": map[string]any{"type": "object"}, "description": "Replace all custom field values. Omit value_id (and row_id/ordinal) on newly added entries to allocate them automatically; preserve existing value_ids to retain them. Send [] to clear all values. Do not combine with set_values, add_values or remove_values."}
 	changes["set_values"] = map[string]any{"type": "array", "items": setValueItemSchema(), "description": "Update specific existing custom field values in place by value_id without resending untouched values. Pass null for the matching typed key or clear:true to clear an optional field. Cannot be combined with values."}
 	changes["add_values"] = map[string]any{"type": "array", "items": addValueItemSchema(), "description": "Insert new custom field values or nested blocks. The server derives kind, state and layout and allocates value_id, row_id and ordinal. Cannot be combined with values."}
-	changes["remove_values"] = map[string]any{"type": "array", "items": map[string]any{"type": "string", "format": "uuid"}, "description": "Remove custom field values or blocks (and all descendants) by value_id. Cannot be combined with values."}
+	changes["remove_values"] = map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Remove custom field values or blocks (and all descendants) by value_id. Cannot be combined with values."}
 	changes["term_ids"] = map[string]any{"type": "array", "items": map[string]any{"type": "string", "format": "uuid"}, "description": "Replace all terms. Send [] to clear them."}
 	changes["featured_image_version_id"].(map[string]any)["description"] = "Set the cover by version UUID or clear it with null."
 	patch := objectSchema(changes)

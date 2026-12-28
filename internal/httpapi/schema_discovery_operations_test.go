@@ -167,7 +167,7 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 		Data any
 		ETag string
 	}
-	must(json.Unmarshal(call("typeSchema", map[string]any{"type_id": typeA.String()}, false), &envelope))
+	must(json.Unmarshal(call("typeSchema", map[string]any{"type_id": typeA.String(), "view": "full"}, false), &envelope))
 	if !reflect.DeepEqual(n, envelope.Data) || envelope.ETag != native.Header().Get("ETag") {
 		t.Fatal("MCP schema differs")
 	}

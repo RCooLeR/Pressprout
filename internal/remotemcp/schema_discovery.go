@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/schemaservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -19,6 +21,7 @@ type schemaInput struct {
 	After  *string `json:"after"`
 	Limit  *int    `json:"limit"`
 	View   *string `json:"view"`
+	Under  *string `json:"under"`
 }
 
 func schemaInputFields(op string) (map[string]any, []string) {
@@ -29,9 +32,12 @@ func schemaInputFields(op string) (map[string]any, []string) {
 	if op == "typeSchema" {
 		fields["view"] = map[string]any{
 			"type":        "string",
-			"enum":        []string{"full", "summary"},
-			"default":     "full",
-			"description": "Use summary for compact field IDs, parent_id hierarchy, kinds, choices and validation limits without Desk presentation metadata, or full (default) for the complete schema.",
+			"enum":        []string{"outline", "summary", "full"},
+			"description": "outline (default for AI agents) is one short line per field, summary a JSON list of fields without Desk presentation, full the complete schema (default for personal keys).",
+		}
+		fields["under"] = map[string]any{
+			"type":        "string",
+			"description": "With view=outline: only the fields below this field ID or top-level key. Large types show nested blocks closed until you name one.",
 		}
 	}
 	return fields, []string{"type_id"}
@@ -55,18 +61,19 @@ func parseSchemaInput(op string, raw []byte) (schemaInput, error) {
 	}
 	switch op {
 	case "listTypes":
-		if in.TypeID != nil || in.View != nil {
+		if in.TypeID != nil || in.View != nil || in.Under != nil {
 			return schemaInput{}, storage.ErrInvalid
 		}
 	case "typeSchema":
 		if in.TypeID == nil || in.After != nil || in.Limit != nil {
 			return schemaInput{}, storage.ErrInvalid
 		}
-		if in.View != nil && *in.View != "full" && *in.View != "summary" {
+		if in.View != nil && *in.View != "full" && *in.View != "summary" && *in.View != "outline" ||
+			in.Under != nil && (*in.Under == "" || in.View != nil && *in.View != "outline") {
 			return schemaInput{}, storage.ErrInvalid
 		}
 	case "listEditorialModuleFields":
-		if in.TypeID == nil || in.After != nil || in.Limit != nil || in.View != nil {
+		if in.TypeID == nil || in.After != nil || in.Limit != nil || in.View != nil || in.Under != nil {
 			return schemaInput{}, storage.ErrInvalid
 		}
 	default:
@@ -111,8 +118,33 @@ func (s *Server) schemaTool(ctx context.Context, remote caller, op string, req *
 			err = e
 			if err == nil {
 				var payload any = result.Data
-				if input.View != nil && *input.View == "summary" {
+				view := "full"
+				if input.View != nil {
+					view = *input.View
+				} else if input.Under != nil || !remote.personalKey() {
+					view = "outline"
+				}
+				switch view {
+				case "summary":
 					payload = schemaservice.Summarize(result.Data.TypeSchemaStatus)
+				case "outline":
+					fields := result.Data.Definition.Fields
+					short := editorialservice.FieldShortIDs(fields)
+					under := uuid.Nil
+					if input.Under != nil {
+						if under = schemaservice.FindField(fields, *input.Under); under == uuid.Nil {
+							under, _ = short.Resolve(*input.Under)
+						}
+						if under == uuid.Nil {
+							under = uuid.Max // An unknown name must not show the whole type.
+						}
+					}
+					outline, found := schemaservice.BuildOutline(result.Data.TypeSchemaStatus, under, short.Of)
+					if !found {
+						payload = map[string]string{"error": "This type has no such field. Read the outline without under."}
+					} else {
+						payload = outline
+					}
 				}
 				wrapped := schemaservice.Result[any]{Data: map[string]any{"data": payload, "etag": strongDraftTag(result.Data.Version)}, Proof: result.Proof}
 				body, err = schemaservice.EncodeAndFence(ctx, s.Store, wrapped)
