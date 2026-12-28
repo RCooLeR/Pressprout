@@ -11,7 +11,7 @@ import type {ArticleMessage} from "./article-messages";
 import type {ArticleRemovalNotice} from "./workspace-messages";
 import {api, APIError, errorText, parseJSON, writeJSON, can, canSiteWide} from "./api";
 import type {Article, ArticleLayout, ContentType, Session, TypeSchema} from "./api";
-import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks} from "./blocks";
+import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks, withoutBlocks} from "./blocks";
 import type {BlockCanvasState} from "./blocks";
 import {Scheduling, instantLabel} from "./scheduling";
 import {readSchedule, type Schedule} from "./schedule-api";
@@ -748,8 +748,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     let body: unknown;
     let values: unknown;
     if (!sideFieldsValid()) return;
-    const bodylessType = !!type?.settings?.supports && !type.settings.supports.includes("editor") && !isReusableSectionType(type);
-    try { body = parseJSON(bodylessType ? emptyBody() : draft.body); values = parseJSON(draft.values); }
+    try { body = parseJSON(bodyless ? withoutBlocks(draft.body) : draft.body); values = parseJSON(draft.values); }
     catch (error) { reportProblem(errorText(error), "Check the article JSON."); return; }
     const bodyProblem = blockEditorProblem(body, savedOpaque);
     if (bodyProblem) {reportProblem(bodyProblem); return;}
@@ -938,7 +937,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null);
   const [revealBlock, setRevealBlock] = useState(0);
   // A type's settings may switch boxes off (absent: every box). Without "editor" the body editor
-  // is hidden and the article saves an empty body.
+  // is hidden and the article saves its body without blocks.
   const supports = type?.settings?.supports;
   const supported = (box: "editor" | "featured_image" | "categories" | "tags" | "seo" | "discussion") => !supports || supports.includes(box);
   const shareArticle = article && !reusableSection && account && session.external_editorial && (bodyTools || supported("featured_image"));

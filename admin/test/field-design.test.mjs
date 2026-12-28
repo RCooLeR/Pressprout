@@ -10,7 +10,8 @@ const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser"
   define:{"process.env.NODE_ENV":'"production"'}, stdin:{
     contents:`export {readCatalog, designTarget, targetPresets, mergeDesign, readDesign, writeDesign, pruneDesign, cleanDesign, designSummary} from './features/editor/fields/design-model';
       export {inlineRows, isTileField, summaryText} from './features/editor/fields/field-parts';
-      export {initialFieldValues} from './fields';`,
+      export {initialFieldValues} from './fields';
+      export {withoutBlocks} from './blocks';`,
     resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"ts"}});
 const m = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
@@ -57,6 +58,18 @@ test("saving drops the design of blocks and rows that are gone", () => {
   assert.equal("design" in m.pruneDesign(JSON.parse(body({"019ac000-0000-7000-8000-000000000099":{width:"wide"}})), new Set()), false);
   const untouched = JSON.parse(body());
   assert.equal(m.pruneDesign(untouched, new Set()), untouched);
+});
+
+test("a body without blocks keeps its excerpt, SEO fields and row design", () => {
+  const list = "019ac000-0000-7000-8000-000000000052", fieldRow = "019ac000-0000-7000-8000-000000000053";
+  const document = {...JSON.parse(body({[block.toLowerCase()]:{width:"wide"}, [row]:{width:"full"}})),
+    list_blocks:[list], field_row_blocks:[fieldRow], excerpt:"Short", sticky:true};
+  const emptied = JSON.parse(m.withoutBlocks(JSON.stringify(document)));
+  // The blocks go with the lists that name some of them, which the server refuses without their blocks.
+  assert.deepEqual(emptied, {format:"pressprout.blocks", version:1, blocks:[], seo:{title:"Kept"}, excerpt:"Short", sticky:true, design:document.design});
+  assert.deepEqual(m.pruneDesign(emptied, new Set([row])).design, {[row]:{width:"full"}});
+  // A body in another format holds none of these.
+  assert.deepEqual(JSON.parse(m.withoutBlocks("[]")), {format:"pressprout.blocks", version:1, blocks:[]});
 });
 
 test("a closed module summarises its background, vertical padding and anchor", () => {
