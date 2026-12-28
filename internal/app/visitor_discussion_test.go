@@ -38,6 +38,7 @@ func TestVisitorDiscussionContract(t *testing.T) {
 	}
 
 	site, host, typ, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, first, site)
 	const origin, articlePath = "https://discussion.example.test", "/en/native-discussion"
 	config := siteConfig{public: origin, themesDir: t.TempDir(), cacheEpoch: uuid.NewString()}
 	firstSite, err := siteHandler(ctx, site, host, first, config)

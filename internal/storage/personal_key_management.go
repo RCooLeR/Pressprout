@@ -223,7 +223,7 @@ func validatePersonalKeyIssue(grant UserGrant, policy personalKeyPolicy) error {
 	if policy.capabilities&^grant.Held() != 0 {
 		return ErrForbidden
 	}
-	if grant.Locale != "" && (policy.locale != "" && policy.locale != grant.Locale || policy.capabilities&^languageCapabilities != 0) {
+	if grant.Locale != "" && (policy.locale != "" && policy.locale != grant.Locale || policy.capabilities&^(languageCapabilities|capMedia) != 0) {
 		return ErrForbidden
 	}
 	return nil

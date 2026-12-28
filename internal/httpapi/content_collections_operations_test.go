@@ -46,7 +46,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 		must(s.ProvisionType(ctx, def))
 	}
 	all := []string{"listArticles", "listArticleFilters"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: append(keyCapabilities(all), "publish"), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -77,6 +77,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(reply.Body.Bytes(), &exchanged))
 	origin, _ := url.Parse("https://desk.example")
+	remote.PublicOrigin = origin
 	api, err := New(Config{SiteID: site, HostID: host, Store: s, AdminOrigin: origin, PublicOrigin: origin})
 	must(err)
 	desk := editorialAIRequest(t, &api, origin)
@@ -293,6 +294,20 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	if head.Body.Len() != 0 {
 		t.Fatal("private list HEAD released a body")
 	}
+	// A key that holds only content lists no trash and no redirect destinations, whatever its owner may do.
+	withPublish := issued
+	issued, err = s.CreatePersonalKey(ctx, authority, "Content only", storage.PersonalKeyPolicy{Capabilities: []string{"content"}, ExpiresAt: time.Now().Add(time.Hour)})
+	must(err)
+	key("GET", "/api/v1/content?"+base, "", nil, 200)
+	for _, query := range []string{"state=trash", "state=redirect-destinations", "page=1&status=trash"} {
+		key("GET", "/api/v1/content?"+base+"&"+query, "", nil, 403)
+	}
+	var filters storage.ContentLibraryFilters
+	must(json.Unmarshal(key("GET", "/api/v1/content/filters?"+base, "", nil, 200).Body.Bytes(), &filters))
+	if filters.Counts.Trash != nil {
+		t.Fatal("content-only key learned the size of the trash")
+	}
+	issued = withPublish
 	// A real language-scoped translator keeps native metadata access but gains no trash/publish right.
 	readerPassword := uuid.NewString()
 	reader, err := identity.CreateUser(ctx, site, "discovery-reader", readerPassword, access.Translator, "uk", false)

@@ -66,12 +66,6 @@ export interface MenuLocations {
   locations: MenuLocation[];
 }
 
-export interface SiteLanguages {
-  defaultLocale: string;
-  /** The languages readers can choose, default first. */
-  locales: string[];
-}
-
 export interface ArticleChoice {
   content_id: string;
   title: string;
@@ -153,12 +147,6 @@ export function assignLocations(locale: string, assignments: {location: string; 
   return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}${gardenQuery(garden)}`, "PUT", {assignments});
 }
 
-export async function loadSiteLanguages(signal?: AbortSignal, garden = ""): Promise<SiteLanguages> {
-  const reading = await api<{default_locale: string; locales: {locale: string}[]}>(`/site/reading${gardenQuery(garden)}`, "GET", undefined, undefined, signal);
-  const locales = reading.locales.map(entry => entry.locale);
-  return {defaultLocale: reading.default_locale, locales: [reading.default_locale, ...locales.filter(locale => locale !== reading.default_locale)]};
-}
-
 export type ArticleOrder = "recent" | "all" | "search";
 
 export interface ArticlePage {
@@ -187,12 +175,13 @@ export async function loadArticles(typeID: string, locale: string, order: Articl
   };
 }
 
-/** Every term of a taxonomy in a language, with published-article counts. */
-export async function loadTerms(kind: "category" | "tag", locale: string, signal?: AbortSignal): Promise<TermChoice[]> {
+/** Every term of a taxonomy that a garden has in a language, with published-article counts. */
+export async function loadTerms(kind: "category" | "tag", locale: string, signal?: AbortSignal, garden = ""): Promise<TermChoice[]> {
   const items: TermChoice[] = [];
   let after = "";
   do {
     const query = new URLSearchParams({locale, kind, limit: "100", counts: "1"});
+    if (garden && garden !== "all") query.set("garden", garden);
     if (after) query.set("after", after);
     const page = await api<Page<TermChoice>>(`/taxonomy/terms?${query}`, "GET", undefined, undefined, signal);
     items.push(...page.items);

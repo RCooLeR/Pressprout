@@ -131,7 +131,7 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 		}
 		body := map[string]any{"id": "custom:reviewer", "label": "Reviewer", "capabilities": []string{"seo"}}
 		d.request("POST", "/api/v1/users/roles", editor, "", body, 403)
-		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "reviewer", "label": "Reviewer", "capabilities": []string{}}, 422), "role-id")
+		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "proofreader", "label": "Proofreader", "capabilities": []string{}}, 422), "role-id")
 		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "admin", "label": "Admin", "capabilities": []string{}}, 422), "built-in-role")
 		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "custom:boss", "label": "Boss",
 			"capabilities": []string{"site.operate"}}, 422), "invalid")

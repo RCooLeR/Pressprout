@@ -42,6 +42,7 @@ func TestAnalyticsAndConsentExclusionsPublicContract(t *testing.T) {
 	must(err)
 	defer store.Close()
 	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	actor, err := store.CreateSiteUser(ctx, site, "excl-owner", "fixture-verifier", storage.UserGrant{Role: "admin"}, true)
 	must(err)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "excl", Key: "post", Label: "Post"}))

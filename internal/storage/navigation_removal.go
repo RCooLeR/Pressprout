@@ -99,7 +99,7 @@ func (s *Store) rewriteNavigationTargets(ctx context.Context, tx *sql.Tx, site, 
 	for _, ref := range menus {
 		var version int64
 		var raw []byte
-		err := tx.QueryRowContext(ctx, s.bind(readNavigationMenuSQL+" FOR UPDATE"), s.id(site), s.id(ref.gardenID), ref.locale, ref.key).Scan(&version, new(string), &raw)
+		err := tx.QueryRowContext(ctx, s.bind(readNavigationMenuSQL+" FOR UPDATE"), s.id(site), s.id(ref.gardenID), ref.locale, ref.key).Scan(&version, new(string), new(bool), &raw)
 		if err != nil {
 			return removed, err
 		}

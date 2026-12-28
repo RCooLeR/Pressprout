@@ -27,6 +27,8 @@ func TestArticleSEOFocusHTTPContract(t *testing.T) {
 		}
 	}
 	site, host, typ, id := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	_, err := store.SavePermalinkBases(ctx, site, 0, storage.PermalinkBases{TrailingSlash: new(false)})
+	must(err)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "desk", Key: "article", Label: "Article"}))
 	identity := access.New(store)
 	password := uuid.NewString()

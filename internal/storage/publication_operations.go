@@ -196,7 +196,7 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 			publish := PublishInput{PublicationChange: change, HostID: in.HostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility}
 			if in.FirstPublishedAt != nil {
 				if !access.Release.access.Site(CapSettings) {
-					return ErrForbidden
+					return &CapabilityError{CapSettings, "Setting the date of first publication"}
 				}
 				if transition.originalPublishedAt.Valid {
 					return ErrConflict

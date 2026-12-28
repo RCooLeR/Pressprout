@@ -175,6 +175,7 @@ func TestCrossTemplatePostObjectCycleDatabaseContract(t *testing.T) {
 	}
 	defer db.Close()
 	opts := Options{SiteID: uuid.New(), ActorID: uuid.New(), HostID: uuid.New(), Publish: true}
+	hostGarden(t, db, opts)
 	mapping, definitions := templateCycleMapping(t, opts.SiteID)
 	for _, definition := range definitions {
 		if err := db.ProvisionType(ctx, definition); err != nil {

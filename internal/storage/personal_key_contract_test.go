@@ -38,7 +38,11 @@ func TestPersonalKeyContract(t *testing.T) {
 	}
 	user := func(site uuid.UUID, name, role string, bootstrap bool) (uuid.UUID, EditorialAuthority) {
 		t.Helper()
-		id, err := store.CreateSiteUser(ctx, site, name, "fixture-verifier", UserGrant{Role: role}, bootstrap)
+		grant := UserGrant{Role: role}
+		if role == "translator" {
+			grant.Locale = "en"
+		}
+		id, err := store.CreateSiteUser(ctx, site, name, "fixture-verifier", grant, bootstrap)
 		must(err)
 		digest := sha256.Sum256([]byte("key session " + name))
 		must(store.CreateUserSession(ctx, site, id, 1, digest, personalKeyClock.Add(24*time.Hour)))

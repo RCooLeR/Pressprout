@@ -177,7 +177,10 @@ func TestTaxonomyDeleteAuthorityRevokedBeforeRelease(t *testing.T) {
 		}
 		return nil
 	})
-	nativeRequest := httptest.NewRequest("DELETE", originURL.String()+"/api/v1/taxonomy/terms/"+nativeTerm.ID.String()+"?locale=en", nil)
+	expected, err := json.Marshal(map[string]any{"expected_state": map[string]any{"label": nativeTerm.Label, "slug": nativeTerm.Slug, "description": "", "parent_id": uuid.Nil.String()}})
+	must(err)
+	nativeRequest := httptest.NewRequest("DELETE", originURL.String()+"/api/v1/taxonomy/terms/"+nativeTerm.ID.String()+"?locale=en", bytes.NewReader(expected))
+	nativeRequest.Header.Set("Content-Type", "application/json")
 	nativeRequest.Header.Set("Origin", originURL.String())
 	nativeRequest.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: session.Token})
 	nativeReply := httptest.NewRecorder()

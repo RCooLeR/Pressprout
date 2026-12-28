@@ -328,6 +328,9 @@ func TestRedirectDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = service.Read(ctx, storage.OperationAuthority(authority), "listSiteRedirects", "")
 	must(err)
+	// The last administrator cannot be demoted.
+	_, err = identity.CreateUser(ctx, site, "second-admin", uuid.NewString(), access.Admin, "", false)
+	must(err)
 	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Publisher, ""))
 	if _, err = service.EncodeAndFence(ctx, prepared); err == nil {
 		t.Fatal("changed account release")

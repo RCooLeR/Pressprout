@@ -177,8 +177,14 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide version_id and editorial (boolean)."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanMutatePublic() || !s.canAccessMediaVersion(ctx, live.Access, in.VersionID, false) {
+			if err != nil || !live.CanMutatePublic() {
 				return toolFailure("Changing media sharing requires a media OAuth grant covering this file's garden."), nil
+			}
+			if err := s.Store.AuthorizeMediaVersionChange(ctx, s.Site, in.VersionID, live.ActorID, live.Access); err != nil {
+				if errors.Is(err, storage.ErrNotFound) {
+					return toolFailure("Media version not found."), nil
+				}
+				return toolFailure("Changing media sharing requires an unrestricted media grant for this file's garden, or it must be your own upload unused outside your access limits."), nil
 			}
 			if err := s.Store.SetMediaEditorial(ctx, s.Site, in.VersionID, *in.Editorial); err != nil {
 				if errors.Is(err, storage.ErrNotFound) {
@@ -190,64 +196,79 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		})
 
 		if s.PrivateFilesDir != "" {
-			renditionSchema := objectSchema(map[string]any{
-				"version_id": map[string]any{"type": "string", "format": "uuid"},
-				"enabled":    map[string]any{"type": "boolean", "description": "true to prepare and approve the public rendition; false to withdraw it."},
-			}, "version_id", "enabled")
+			if grant.Access.AnyPlace(storage.CapMedia) {
+				renditionSchema := objectSchema(map[string]any{
+					"version_id": map[string]any{"type": "string", "format": "uuid"},
+					"enabled":    map[string]any{"type": "boolean", "description": "true to prepare and approve the public rendition; false to withdraw it."},
+				}, "version_id", "enabled")
 
-			registerRendition := func(name, field, desc string, inline bool) {
-				server.AddTool(&mcp.Tool{
-					Name:        name,
-					Description: desc,
-					InputSchema: renditionSchema,
-					Annotations: write,
-				}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-					in, ok := decodeTool[struct {
-						VersionID uuid.UUID `json:"version_id"`
-						Enabled   *bool     `json:"enabled"`
-					}](req.Params.Arguments, 1024)
-					if !ok || in.VersionID == uuid.Nil || in.Enabled == nil {
-						return toolFailure("Provide version_id and enabled (boolean)."), nil
-					}
-					live, err := s.readCallerGrant(ctx, c)
-					if err != nil || !live.CanMutatePublic() || !s.canAccessMediaVersion(ctx, live.Access, in.VersionID, false) {
-						return toolFailure("Managing public image renditions requires a media OAuth grant covering this file's garden."), nil
-					}
-					if *in.Enabled {
+				registerRendition := func(name, field, desc string, inline bool) {
+					server.AddTool(&mcp.Tool{
+						Name:        name,
+						Description: desc,
+						InputSchema: renditionSchema,
+						Annotations: write,
+					}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+						in, ok := decodeTool[struct {
+							VersionID uuid.UUID `json:"version_id"`
+							Enabled   *bool     `json:"enabled"`
+						}](req.Params.Arguments, 1024)
+						if !ok || in.VersionID == uuid.Nil || in.Enabled == nil {
+							return toolFailure("Provide version_id and enabled (boolean)."), nil
+						}
+						live, err := s.readCallerGrant(ctx, c)
+						if err != nil || !live.CanMutatePublic() {
+							return toolFailure("Managing public image renditions requires an unrestricted media OAuth grant covering this file's garden."), nil
+						}
+						kind := "featured"
 						if inline {
-							err = downloads.PrepareInlineImage(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID)
+							kind = "inline"
+						}
+						if err := s.Store.AuthorizeMediaPublicRendition(ctx, s.Site, in.VersionID, live.Access, kind, *in.Enabled); err != nil {
+							if errors.Is(err, storage.ErrNotFound) {
+								return toolFailure("Media version not found."), nil
+							}
+							if !*in.Enabled {
+								return toolFailure("Withdrawing a public image rendition requires an unrestricted media grant for its garden, and publishing rights when a live page shows it."), nil
+							}
+							return toolFailure("Approving a public image rendition requires an unrestricted media grant covering all languages and content types of its garden."), nil
+						}
+						if *in.Enabled {
+							if inline {
+								err = downloads.PrepareInlineImage(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID)
+							} else {
+								err = downloads.PrepareFeaturedImage(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID)
+							}
 						} else {
-							err = downloads.PrepareFeaturedImage(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID)
+							if inline {
+								err = s.Store.SetInlineRendition(ctx, s.Site, in.VersionID, nil)
+							} else {
+								err = s.Store.SetFeaturedRendition(ctx, s.Site, in.VersionID, nil)
+							}
 						}
-					} else {
-						if inline {
-							err = s.Store.SetInlineRendition(ctx, s.Site, in.VersionID, nil)
-						} else {
-							err = s.Store.SetFeaturedRendition(ctx, s.Site, in.VersionID, nil)
+						switch {
+						case errors.Is(err, svgsanitize.ErrRejected):
+							return toolFailure(err.Error() + "."), nil
+						case errors.Is(err, downloads.ErrFeaturedImageFormat):
+							if inline {
+								return toolFailure("Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG."), nil
+							}
+							return toolFailure(downloads.ErrFeaturedImageFormat.Error()), nil
+						case errors.Is(err, storage.ErrNotFound):
+							return toolFailure("Media version not found."), nil
+						case err != nil:
+							return toolFailure("Could not update the image rendition."), nil
 						}
-					}
-					switch {
-					case errors.Is(err, svgsanitize.ErrRejected):
-						return toolFailure(err.Error() + "."), nil
-					case errors.Is(err, downloads.ErrFeaturedImageFormat):
-						if inline {
-							return toolFailure("Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG."), nil
-						}
-						return toolFailure(downloads.ErrFeaturedImageFormat.Error()), nil
-					case errors.Is(err, storage.ErrNotFound):
-						return toolFailure("Media version not found."), nil
-					case err != nil:
-						return toolFailure("Could not update the image rendition."), nil
-					}
-					return jsonResult(map[string]any{"version_id": in.VersionID, field: *in.Enabled})
-				})
+						return jsonResult(map[string]any{"version_id": in.VersionID, field: *in.Enabled})
+					})
+				}
+
+				registerRendition("set_featured_rendition", "featured_rendition",
+					"Prepare and approve (enabled=true) or withdraw (enabled=false) a media version's public cover/featured rendition so articles using it as a cover can be published.", false)
+				registerRendition("set_inline_rendition", "inline_rendition",
+					"Prepare and approve (enabled=true) or withdraw (enabled=false) a media version's public inline image rendition so articles embedding it in body blocks can be published.", true)
 			}
-
-			registerRendition("set_featured_rendition", "featured_rendition",
-				"Prepare and approve (enabled=true) or withdraw (enabled=false) a media version's public cover/featured rendition so articles using it as a cover can be published.", false)
-			registerRendition("set_inline_rendition", "inline_rendition",
-				"Prepare and approve (enabled=true) or withdraw (enabled=false) a media version's public inline image rendition so articles embedding it in body blocks can be published.", true)
-			s.registerVideoTools(server, c)
+			s.registerVideoTools(server, c, grant)
 		}
 	}
 

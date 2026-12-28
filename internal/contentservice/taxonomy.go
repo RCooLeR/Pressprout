@@ -120,7 +120,7 @@ func (s Service) Taxonomy(ctx context.Context, a storage.OperationAuthority, raw
 		return TaxonomyResult{}, storage.ErrForbidden
 	}
 	if q.Counts && !proof.CanOperate {
-		return TaxonomyResult{}, storage.ErrForbidden
+		return TaxonomyResult{}, &storage.CapabilityError{Capability: storage.CapTaxonomy, Part: "Counting the use of terms on the whole site"}
 	}
 	data, err := ReadTaxonomyTerms(ctx, s.Store, a.SiteID, q)
 	if err != nil {

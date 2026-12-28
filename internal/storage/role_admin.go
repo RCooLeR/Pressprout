@@ -14,6 +14,19 @@ import (
 // ErrRoleRestricted means a user manager lacks a capability of the current or proposed role.
 var ErrRoleRestricted = fmt.Errorf("role exceeds manager capabilities: %w", ErrForbidden)
 
+// RoleRestrictedError is ErrRoleRestricted with the capabilities that the manager lacks.
+type RoleRestrictedError struct{ Missing []string }
+
+func (e *RoleRestrictedError) Error() string {
+	return ErrRoleRestricted.Error() + ": " + strings.Join(e.Missing, ", ")
+}
+
+func (e *RoleRestrictedError) Unwrap() error { return ErrRoleRestricted }
+
+func roleRestricted(actor Access, role RoleCapabilities) error {
+	return &RoleRestrictedError{capabilityNames(role &^ effectiveCapabilities(actor.held()))}
+}
+
 // ErrRoleInUse means a custom role still has accounts holding it.
 var ErrRoleInUse = errors.New("custom role is assigned to accounts")
 
@@ -65,7 +78,7 @@ func (s *Store) createManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 			return err
 		}
 		if !manages(actor, id, bits) {
-			return ErrRoleRestricted
+			return roleRestricted(actor, bits)
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_roles(site_id,role_id,label,capabilities,version) VALUES (?,?,?,?,1)`),
 			s.id(siteID), id, label, bits)
@@ -132,7 +145,7 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 			return ErrConflict
 		}
 		if !manages(actor, id, oldBits) || !manages(actor, id, bits) {
-			return ErrRoleRestricted
+			return roleRestricted(actor, oldBits|bits)
 		}
 		if oldLabel == label && oldBits == bits {
 			result.Version = current
@@ -219,7 +232,7 @@ func (s *Store) deleteManagedSiteRole(ctx context.Context, siteID uuid.UUID, id 
 			return ErrConflict
 		}
 		if !manages(actor, id, bits) {
-			return ErrRoleRestricted
+			return roleRestricted(actor, bits)
 		}
 		var held bool
 		if err = tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_user_grants WHERE site_id=? AND custom_role=?)`),

@@ -117,8 +117,8 @@ the editor picker. Always complete all four steps:
    up to 128 MiB, use `upload_media_chunk` as described below. For public HTTP(S)
    files up to 128 MiB that arrive within 20 seconds, use `import_media_from_url`.
    The Desk endpoint is `POST /api/v1/media/files?name=<file>`.
-2. Mark it available for editors if editors will pick it
-   (`set_media_editorial` with `{version_id, editorial: true}`, or
+2. Share it with editors. Until then the file is private and a draft that uses
+   it is refused (`set_media_editorial` with `{version_id, editorial: true}`, or
    `PUT .../editorial`).
 3. Approve the rendition(s) it will be used in, with `{version_id, enabled:
    true}` (`false` withdraws):
@@ -202,6 +202,8 @@ Follow these guardrails:
   rejected, failed, expired). Requests expire after 7 days; a connection may
   hold 50 waiting requests. An administrator can instead allow a connection to
   publish without approval.
+- A `publish` or `schedule` request that cannot work is refused at once with the
+  field and the reason and does not reach the inbox. Correct it, then ask again.
 - Respect locale path fencing: default locale lives at `/...`; secondary locales
   must live under `/<locale>/...` (e.g., `/uk/...`).
 - After publishing structural changes (menus, layouts, homepages, bulk docs),

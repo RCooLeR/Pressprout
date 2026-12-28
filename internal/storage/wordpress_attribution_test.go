@@ -21,7 +21,11 @@ func TestWordPressAttributionContract(t *testing.T) {
 	store.now, second.now = clock, clock
 	user := func(site uuid.UUID, name, role string) uuid.UUID {
 		t.Helper()
-		id, err := store.CreateSiteUser(ctx, site, name, "test-verifier", UserGrant{Role: role}, false)
+		grant := UserGrant{Role: role}
+		if role == "translator" {
+			grant.Locale = "en"
+		}
+		id, err := store.CreateSiteUser(ctx, site, name, "test-verifier", grant, false)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -20,7 +20,7 @@ type OperationMediaMetadataWriteResult struct {
 
 // writeMediaMetadata pins current issuing authority and recovery through the native
 // parent-version CAS. Only confirmed rollbacks can be retried.
-func (s *Store) writeMediaMetadata(ctx context.Context, a OperationAuthority, operation string, version uuid.UUID, apply func(*sql.Tx, uuid.UUID) (OperationMediaMetadataWriteResult, error)) (OperationMediaMetadataWriteResult, error) {
+func (s *Store) writeMediaMetadata(ctx context.Context, a OperationAuthority, operation string, version uuid.UUID, textLocale string, apply func(*sql.Tx, uuid.UUID) (OperationMediaMetadataWriteResult, error)) (OperationMediaMetadataWriteResult, error) {
 	var result OperationMediaMetadataWriteResult
 	var release OperationRelease
 	err := s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
@@ -30,7 +30,16 @@ func (s *Store) writeMediaMetadata(ctx context.Context, a OperationAuthority, op
 		if err != nil {
 			return err
 		}
-		if !grant.MediaIn(WholeSite) {
+		actor := a.ActorID
+		if oauth.grant.id != uuid.Nil {
+			actor = oauth.grant.actor
+		}
+		switch operation {
+		case "setMediaTexts":
+			canonLocale, lErr := normalizeLocale(textLocale)
+			if lErr != nil {
+				return ErrInvalid
+			}
 			var fileGarden uuid.UUID
 			err = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM private_file_versions WHERE site_id=? AND version_id=? FOR UPDATE`),
 				s.id(a.SiteID), s.id(version)).Scan(&fileGarden)
@@ -40,15 +49,28 @@ func (s *Store) writeMediaMetadata(ctx context.Context, a OperationAuthority, op
 			if err != nil {
 				return err
 			}
-			if !grant.MediaIn(PlaceIn(fileGarden)) {
+			if !grant.MediaTextsIn(fileGarden, canonLocale) {
+				return ErrForbidden
+			}
+		case "setImageDescription":
+			if err := s.authorizeMediaVersionChangeTx(ctx, tx, a.SiteID, version, actor, grant); err != nil {
+				return err
+			}
+		default:
+			var fileGarden uuid.UUID
+			err = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM private_file_versions WHERE site_id=? AND version_id=? FOR UPDATE`),
+				s.id(a.SiteID), s.id(version)).Scan(&fileGarden)
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrNotFound
+			}
+			if err != nil {
+				return err
+			}
+			if !grant.Place(CapMedia, PlaceIn(fileGarden)) {
 				return ErrForbidden
 			}
 		}
 		release = OperationRelease{store: s, authority: a, operation: operation, access: grant, key: key, oauth: oauth, correlation: uuid.New()}
-		actor := a.ActorID
-		if oauth.grant.id != uuid.Nil {
-			actor = oauth.grant.actor
-		}
 		result, err = apply(tx, actor)
 		if errors.Is(err, ErrConflict) {
 			result.Conflict = true
@@ -95,13 +117,13 @@ func (s *Store) writeMediaMetadata(ctx context.Context, a OperationAuthority, op
 }
 
 func (s *Store) WriteOperationImageDescription(ctx context.Context, a OperationAuthority, version uuid.UUID, expected int64, description string) (OperationMediaMetadataWriteResult, error) {
-	return s.writeMediaMetadata(ctx, a, "setImageDescription", version, func(tx *sql.Tx, _ uuid.UUID) (OperationMediaMetadataWriteResult, error) {
+	return s.writeMediaMetadata(ctx, a, "setImageDescription", version, "", func(tx *sql.Tx, _ uuid.UUID) (OperationMediaMetadataWriteResult, error) {
 		data, err := s.setImageDescriptionTx(ctx, tx, a.SiteID, version, expected, description)
 		return OperationMediaMetadataWriteResult{Description: data, Revision: data.Revision}, err
 	})
 }
 func (s *Store) WriteOperationMediaRights(ctx context.Context, a OperationAuthority, version uuid.UUID, expected int64, territory string, terms MediaRightsTerms) (OperationMediaMetadataWriteResult, error) {
-	return s.writeMediaMetadata(ctx, a, "saveMediaRights", version, func(tx *sql.Tx, actor uuid.UUID) (OperationMediaMetadataWriteResult, error) {
+	return s.writeMediaMetadata(ctx, a, "saveMediaRights", version, "", func(tx *sql.Tx, actor uuid.UUID) (OperationMediaMetadataWriteResult, error) {
 		data, err := s.saveMediaVersionRightsTx(ctx, tx, SaveMediaRightsInput{SiteID: a.SiteID, VersionID: version, ActorID: actor, ExpectedRevision: expected, Territory: territory, MediaRightsTerms: terms})
 		return OperationMediaMetadataWriteResult{Rights: data, Revision: data.Revision}, err
 	})

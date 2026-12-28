@@ -57,7 +57,8 @@ func TestIssuerProofHTTPContract(t *testing.T) {
 	must(err)
 	t.Cleanup(func() { _ = competitor.Close() })
 
-	site, host := uuid.New(), uuid.New()
+	site := uuid.New()
+	host := site // the main garden of a site that was not installed
 	identity := access.New(store)
 	compIdentity := access.New(competitor)
 	password := uuid.NewString()

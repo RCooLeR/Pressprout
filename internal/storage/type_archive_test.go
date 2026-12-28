@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"database/sql"
 	"errors"
 	"strings"
 	"testing"
@@ -63,6 +64,7 @@ func TestPathTemplates(t *testing.T) {
 // collisions with articles and other types, and the generations that refresh cached pages.
 func TestTypeArchiveContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
+	mainGarden(t, store, contractSite, contractHost)
 	admin, err := store.CreateSiteUser(ctx, contractSite, "archive-admin", "archive-fixture", UserGrant{Role: "admin"}, true)
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +87,7 @@ func TestTypeArchiveContract(t *testing.T) {
 			ActorID: admin, ExpectedVersion: 1}, HostID: contractHost, Revision: snap.Revision, Path: path, Visibility: "public"})
 		return err
 	}
-	if err := publish(event.TypeID, "/en/news"); err != nil {
+	if err := publish(event.TypeID, "/news"); err != nil {
 		t.Fatal(err)
 	}
 	generations := func() (settings, content int64) {
@@ -105,7 +107,7 @@ func TestTypeArchiveContract(t *testing.T) {
 		t.Fatalf("default archive: %+v %v", archive, err)
 	}
 	if _, err := store.SaveTypeSettings(ctx, contractSite, book.TypeID, 0, TypeSettings{ArchiveSlug: "news"}); !errors.Is(err, ErrInvalid) ||
-		!strings.Contains(err.Error(), "/en/news") {
+		!strings.Contains(err.Error(), "/news") {
 		t.Fatalf("slug over an article: %v", err)
 	}
 	settingsBefore, contentBefore := generations()
@@ -126,10 +128,10 @@ func TestTypeArchiveContract(t *testing.T) {
 	if archive, err = store.TypeArchiveBySlug(ctx, contractSite, "books"); err != nil || archive.Redirect || archive.TypeID != book.TypeID {
 		t.Fatalf("slug lookup: %+v %v", archive, err)
 	}
-	if err := publish(event.TypeID, "/en/books"); !errors.Is(err, ErrConflict) {
+	if err := publish(event.TypeID, "/books"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("article over an archive: %v", err)
 	}
-	if err := publish(book.TypeID, "/en/books/first"); err != nil {
+	if err := publish(book.TypeID, "/books/first"); err != nil {
 		t.Fatalf("article below the archive: %v", err)
 	}
 	if _, err := store.SaveTypeSettings(ctx, contractSite, event.TypeID, 0, TypeSettings{ArchiveSlug: "books"}); !errors.Is(err, ErrInvalid) {
@@ -168,7 +170,7 @@ func TestTypeArchiveContract(t *testing.T) {
 	if archive, err = store.TypeArchiveBySlug(ctx, contractSite, "library/books"); err != nil || !archive.Redirect || archive.Enabled {
 		t.Fatalf("slug of a disabled archive: %+v %v", archive, err)
 	}
-	if err := publish(event.TypeID, "/en/library/books"); err != nil {
+	if err := publish(event.TypeID, "/library/books"); err != nil {
 		t.Fatalf("a former slug stays free for articles: %v", err)
 	}
 	if _, err := store.TypeArchiveBySlug(ctx, contractSite, "unknown"); !errors.Is(err, ErrNotFound) {
@@ -177,5 +179,16 @@ func TestTypeArchiveContract(t *testing.T) {
 	status, err := store.TypeSettings(ctx, contractSite, book.TypeID)
 	if err != nil || !status.Settings.ArchiveDisabled || status.Settings.ArchiveSlug != "" || status.Version != 4 {
 		t.Fatalf("stored settings: %+v %v", status, err)
+	}
+}
+
+// mainGarden makes host the main garden of a site that was not installed.
+func mainGarden(t *testing.T, s *Store, site, host uuid.UUID) {
+	t.Helper()
+	if err := s.runWrite(t.Context(), func(tx *sql.Tx) error {
+		_, err := s.ensureMainGardenTx(t.Context(), tx, site, host)
+		return err
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

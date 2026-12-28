@@ -48,6 +48,7 @@ func TestFieldRowBlockContract(t *testing.T) {
 	check(err)
 	t.Logf("connected to %s %s", engine, version)
 	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	const public, desk, private = "https://field-row.example.test", "https://field-row-desk.example.test", "https://field-row-preview.example.test"
 	const route = "/en/field-row"
 	config := siteConfig{public: public, admin: desk, preview: private, themesDir: filepath.Join(t.TempDir(), "themes")}

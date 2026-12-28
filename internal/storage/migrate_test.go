@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -119,6 +118,53 @@ func TestMigrationTableCollation(t *testing.T) {
 	}
 }
 
+func TestAlteredObjects(t *testing.T) {
+	const step = `-- why
+ALTER TABLE pages
+    MODIFY COLUMN garden_id BINARY(16) NOT NULL,
+    DROP PRIMARY KEY,
+    DROP KEY pages_menu,
+    DROP INDEX pages_old,
+    DROP CHECK pages_state,
+    DROP FOREIGN KEY pages_role_fk,
+    DROP COLUMN locale,
+    ADD PRIMARY KEY (site_id, garden_id),
+    ADD UNIQUE KEY pages_menu (site_id, menu),
+    ADD CONSTRAINT pages_scoped CHECK (role IS NULL OR role <> 'main, (a)' OR NOT all_gardens),
+    ADD CONSTRAINT pages_garden_fk FOREIGN KEY (site_id, garden_id) REFERENCES gardens(site_id, garden_id) ON DELETE CASCADE;
+`
+	table, want, replaced, err := alteredObjects(step)
+	if err != nil || table != "pages" {
+		t.Fatalf("table %q: %v", table, err)
+	}
+	if !replaced["primary key"] || !replaced["key pages_menu"] || !replaced["column garden_id"] || replaced["check pages_scoped"] {
+		t.Fatalf("replaced objects: %v", replaced)
+	}
+	for _, server := range []string{
+		"CREATE TABLE `pages` (\n  `site_id` binary(16) NOT NULL,\n  `garden_id` binary(16) NOT NULL,\n  PRIMARY KEY (`site_id`,`garden_id`),\n" +
+			"  UNIQUE KEY `pages_menu` (`site_id`,`menu`),\n  CONSTRAINT `pages_garden_fk` FOREIGN KEY (`site_id`, `garden_id`) REFERENCES `gardens` (`site_id`, `garden_id`) ON DELETE CASCADE,\n" +
+			"  CONSTRAINT `pages_scoped` CHECK (((`role` is null) or (`role` <> _latin1'main, (a)') or (0 = `all_gardens`)))\n) ENGINE=InnoDB",
+		"CREATE TABLE `pages` (\n  `site_id` binary(16) NOT NULL,\n  `garden_id` binary(16) NOT NULL,\n  PRIMARY KEY (`site_id`,`garden_id`),\n" +
+			"  UNIQUE KEY `pages_menu` (`site_id`,`menu`),\n  CONSTRAINT `pages_garden_fk` FOREIGN KEY (`site_id`, `garden_id`) REFERENCES `gardens` (`site_id`, `garden_id`) ON DELETE CASCADE,\n" +
+			"  CONSTRAINT `pages_scoped` CHECK (`role` is null or `role` <> 'main, (a)' or `all_gardens` = 0)\n) ENGINE=InnoDB",
+	} {
+		have := tableObjects(server)
+		for object, definition := range want {
+			if have[object] != definition {
+				t.Errorf("%s: have %q, want %q", object, have[object], definition)
+			}
+		}
+	}
+	for _, gone := range []string{"key pages_old", "check pages_state", "foreign key pages_role_fk", "column locale"} {
+		if definition, ok := want[gone]; !ok || definition != "" {
+			t.Errorf("%s is not dropped: %q", gone, definition)
+		}
+	}
+	if _, _, _, err := alteredObjects("RENAME TABLE pages TO articles;"); err == nil {
+		t.Error("read a statement that changes no table definition")
+	}
+}
+
 func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	ctx, store, engine, dsn := contractStore(t, false)
 	if engine == PostgreSQL {
@@ -138,6 +184,15 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The gardens change several of these tables, so every retry starts below them.
+	const beforeGardens = 386
+	below := func() {
+		t.Helper()
+		if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, beforeGardens); err != nil {
+			t.Fatal(err)
+		}
+	}
+	below()
 	// Check the 365 CREATE definition before the captions migration extends it.
 	down, err := coreMigrations.ReadFile("migrations/" + string(engine) + "/000376_video_captions.down.sql")
 	if err != nil {
@@ -160,8 +215,14 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	}
 	// Simulate a committed 366 with a stale journal and 367 still pending.
 	exec("ALTER TABLE download_packages DROP COLUMN public_version_id")
-	for version := 365; version < coreSchemaVersion; version++ {
-		exec("UPDATE schema_migrations SET version=?", version)
+	for version := 365; version <= beforeGardens; version++ {
+		retry := version
+		if version == beforeGardens {
+			retry = coreSchemaVersion - 1 // the newest step
+		} else if version > 365 {
+			below()
+		}
+		exec("UPDATE schema_migrations SET version=?", retry)
 		if err := Migrate(ctx, engine, dsn); err != nil {
 			t.Fatal(err)
 		}
@@ -176,6 +237,7 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 			t.Fatalf("retry from %d retained %d rows: %v", version, retained, err)
 		}
 	}
+	below()
 	exec("ALTER TABLE deleted_form_versions DROP PRIMARY KEY")
 	exec("UPDATE schema_migrations SET version=372")
 	if err := Migrate(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "unexpected definition of deleted_form_versions") {
@@ -284,75 +346,37 @@ func TestLoadCoreUpMigrationsSequential(t *testing.T) {
 }
 
 func TestMigratePostgresRecoversDirty(t *testing.T) {
-	dsn := os.Getenv("PRESSPROUT_TEST_POSTGRES_DSN")
-	if dsn == "" {
-		t.Skip("PRESSPROUT_TEST_POSTGRES_DSN not set")
+	ctx, store, engine, dsn := contractStore(t, false)
+	if engine != PostgreSQL {
+		t.Skip("MySQL and MariaDB steps are covered by the step retry contract")
 	}
-	ctx := context.Background()
-	if err := Migrate(ctx, PostgreSQL, dsn); err != nil {
-		t.Fatalf("initial Migrate: %v", err)
-	}
-	db, err := openPool(PostgreSQL, dsn, true)
-	if err != nil {
-		t.Fatalf("openPool: %v", err)
-	}
-	defer db.Close()
-
-	source, err := newCoreMigrationSource(PostgreSQL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	downBody, _, err := source.ReadDown(343)
-	if err != nil {
-		t.Fatal(err)
-	}
-	downSQL, err := io.ReadAll(downBody)
-	downBody.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Scenario A: dirty at 340 after a rolled-back migration 340 (table absent).
-	for _, stmt := range []string{
-		string(downSQL),
-		"DROP TABLE IF EXISTS site_operational_settings",
-		"DROP TABLE IF EXISTS site_geoip_settings",
-		"DROP TABLE IF EXISTS site_permalink_settings",
-		"UPDATE schema_migrations SET version = 340, dirty = TRUE",
-	} {
-		if _, err := db.ExecContext(ctx, stmt); err != nil {
-			t.Fatalf("setup scenario A: %v", err)
+	recovered := func(scenario string) {
+		t.Helper()
+		if err := Migrate(ctx, engine, dsn); err != nil {
+			t.Fatalf("%s: Migrate: %v", scenario, err)
+		}
+		if version, dirty, count, err := readCoreJournal(ctx, store.db); err != nil || count != 1 || version != coreSchemaVersion || dirty {
+			t.Fatalf("%s: journal = (%d, %v, %d, %v), want (%d, false, 1, nil)", scenario, version, dirty, count, err, coreSchemaVersion)
+		}
+		if err := store.CheckSchema(ctx); err != nil {
+			t.Fatalf("%s: CheckSchema: %v", scenario, err)
 		}
 	}
-	if err := Migrate(ctx, PostgreSQL, dsn); err != nil {
-		t.Fatalf("Migrate scenario A (dirty 340, table absent) failed: %v", err)
-	}
-	ver, dirty, count, err := readCoreJournal(ctx, db)
-	if err != nil || count != 1 || ver != coreSchemaVersion || dirty {
-		t.Fatalf("scenario A journal = (%d, %v, %d, %v), want (%d, false, 1, nil)", ver, dirty, count, err, coreSchemaVersion)
+	dirtyAt340 := func(scenario string, below int) {
+		t.Helper()
+		if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, below); err != nil {
+			t.Fatalf("%s: %v", scenario, err)
+		}
+		if _, err := store.db.ExecContext(ctx, "UPDATE schema_migrations SET version = 340, dirty = TRUE"); err != nil {
+			t.Fatalf("%s: %v", scenario, err)
+		}
 	}
 
-	// Scenario B: dirty at 340 when 340..342 tables already exist (crash after COMMIT before dirty=false).
-	if _, err := db.ExecContext(ctx, string(downSQL)); err != nil {
-		t.Fatalf("downgrade 343 for scenario B: %v", err)
-	}
-	if _, err := db.ExecContext(ctx, "UPDATE schema_migrations SET version = 340, dirty = TRUE"); err != nil {
-		t.Fatalf("setup scenario B: %v", err)
-	}
-	if err := Migrate(ctx, PostgreSQL, dsn); err != nil {
-		t.Fatalf("Migrate scenario B (dirty 340, table present) failed: %v", err)
-	}
-	ver, dirty, count, err = readCoreJournal(ctx, db)
-	if err != nil || count != 1 || ver != coreSchemaVersion || dirty {
-		t.Fatalf("scenario B journal = (%d, %v, %d, %v), want (%d, false, 1, nil)", ver, dirty, count, err, coreSchemaVersion)
-	}
-	store, err := Open(ctx, PostgreSQL, dsn)
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	defer store.Close()
-	if err := store.CheckSchema(ctx); err != nil {
-		t.Fatalf("CheckSchema after dirty recovery: %v", err)
-	}
+	// Step 340 was rolled back, so its table is absent.
+	dirtyAt340("rolled back", 339)
+	recovered("rolled back")
+
+	// Steps 340 to 342 are there: the process stopped after the commit and before dirty=false.
+	dirtyAt340("committed", 342)
+	recovered("committed")
 }

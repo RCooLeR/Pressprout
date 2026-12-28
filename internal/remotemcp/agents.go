@@ -277,6 +277,22 @@ func approvalContent(op string, raw []byte) (uuid.UUID, error) {
 	return uuid.Nil, storage.ErrInvalid
 }
 
+// publicationProblem names the field and the reason of a refused publication.
+// It is nil for an error that has no field.
+func publicationProblem(err error) *toolProblem {
+	var field, reason string
+	if value, ok := errors.AsType[*storage.FieldValidationError](err); ok && value.FieldKey != "" {
+		field, reason = value.FieldKey, value.Reason
+	} else if path, ok := errors.AsType[*storage.PathError](err); ok {
+		field, reason = "path", path.Reason
+	} else if errors.Is(err, storage.ErrReservedPath) {
+		field, reason = "path", storage.ReservedPathMessage
+	} else {
+		return nil
+	}
+	return inputProblem(field, field+": "+reason)
+}
+
 // requestApproval turns an agent's publication, scheduling or trashing call
 // into a request in the desk approval inbox (D4).
 func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw []byte) (*mcp.CallToolResult, error) {
@@ -291,11 +307,25 @@ func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw [
 		return toolFailure("Invalid arguments."), nil
 	}
 	request, err := s.Store.CreateAgentRequest(ctx, c.OAuth, op, content, raw)
+	if problem := publicationProblem(err); problem != nil {
+		return problem.result(), nil
+	}
+	if errors.Is(err, storage.ErrReviewRequired) {
+		return toolFailure("This article needs an approved editorial review before it can be published. Request publication after a person approved the review."), nil
+	}
 	if errors.Is(err, storage.ErrAgentDraftChanged) {
 		return toolFailure("The draft has changed. Reload and review the current draft before requesting approval for its revision."), nil
 	}
 	if errors.Is(err, storage.ErrAgentInboxFull) {
 		return toolFailure("Too many requests are waiting for approval. Ask a person to review the approval inbox."), nil
+	}
+	if errors.Is(err, storage.ErrConflict) {
+		return toolFailure("The article or its schedule changed. Read them again and repeat the request with the current etag and generation."), nil
+	}
+	if errors.Is(err, storage.ErrInvalid) {
+		if _, reason, ok := strings.Cut(err.Error(), storage.ErrInvalid.Error()+": "); ok {
+			return toolFailure(reason), nil
+		}
 	}
 	if err != nil {
 		return toolFailure("The approval request could not be created."), nil
@@ -361,7 +391,7 @@ const maxUploadBytes = 2 << 20
 
 // registerAgentTools adds the tools that work on any article and the media
 // tools. Each one checks the caller's capabilities at call time.
-func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations machineops.Set, mediaAllowed bool, modules builtinmodules.Set) {
+func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations machineops.Set, mediaAllowed bool, grant callerGrant, modules builtinmodules.Set) {
 	service := s.editorialService()
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
@@ -418,7 +448,7 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			"garden_id":   map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
 			"garden":      map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
 		}}
-		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to a garden's media library as a new private file. Use upload_media_chunk for larger files. When your account covers one garden it is selected automatically; pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id for use as a cover or inline image in a draft.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to a garden's media library as a new private file. Use upload_media_chunk for larger files. When your account covers one garden it is selected automatically; pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id. Share it with set_media_editorial before a draft uses it.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				Name     string    `json:"name"`
 				Data     string    `json:"data_base64"`
@@ -443,7 +473,7 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			"garden_id": map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
 			"garden":    map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
 		}}
-		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into a garden's media library as a new private file. The whole file must arrive within 20 seconds; use upload_media_chunk for a slow file already available locally. Private network addresses and redirects are refused. Pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into a garden's media library as a new private file. The whole file must arrive within 20 seconds; use upload_media_chunk for a slow file already available locally. Private network addresses and redirects are refused. Pass garden_id (see list_gardens) when you reach multiple gardens. Returns its version_id. Share it with set_media_editorial before a draft uses it.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				URL      string    `json:"url"`
 				Name     string    `json:"name"`
@@ -478,7 +508,8 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			return s.storeMediaInGarden(ctx, c, in.GardenID, in.Garden, name, response.Body)
 		})
 	}
-	if mediaAllowed && s.ImageGeneration != nil && modules.On(builtinmodules.ImageGeneration) {
+	// Storage accepts an image job only from an account that holds media for the whole site.
+	if mediaAllowed && grant.Access.Place(storage.CapMedia, storage.WholeSite) && s.ImageGeneration != nil && modules.On(builtinmodules.ImageGeneration) {
 		createSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"brief"}, "properties": map[string]any{
 			"brief": map[string]any{"type": "string", "maxLength": 4000}, "request_id": map[string]any{"type": "string", "format": "uuid", "description": "Reuse to retry safely."}}}
 		server.AddTool(&mcp.Tool{Name: "create_image_generation", Description: "Start an image-generation job from a brief. The image lands in the media library as a private file; poll get_image_generation for its version_id. Daily site limits apply.", InputSchema: createSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -606,16 +637,37 @@ func (s *Server) storeMedia(ctx context.Context, c caller, name string, data io.
 }
 
 func (s *Server) storeMediaInGarden(ctx context.Context, c caller, gardenID uuid.UUID, rawGarden, name string, data io.Reader) (*mcp.CallToolResult, error) {
-	_, targetGarden, msg := s.resolveMediaUploadTarget(ctx, c, gardenID, rawGarden)
+	actorID, targetGarden, msg := s.resolveMediaUploadTarget(ctx, c, gardenID, rawGarden)
 	if msg != "" {
 		return toolFailure(msg), nil
 	}
-	version, err := downloads.ImportToGarden(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, name, "", data)
+	version, err := downloads.ImportToGardenAs(ctx, s.PrivateFilesDir, s.Store, s.Site, targetGarden, uuid.Nil, actorID, name, "", data)
 	if errors.Is(err, downloads.ErrEmptyFile) {
 		return toolFailure("The file is empty."), nil
 	}
 	if err != nil {
 		return toolFailure("The file could not be stored. It may be larger than 128 MiB or too slow to arrive."), nil
 	}
-	return jsonResult(version)
+	return jsonResult(storedMedia{PrivateFileVersion: version, NextStep: mediaNextStep(c)})
 }
+
+// storedMedia answers an upload with the step that is still missing.
+type storedMedia struct {
+	storage.PrivateFileVersion
+	NextStep string `json:"next_step"`
+}
+
+// mediaNextStep names what a new file needs before a draft can use it. A
+// personal key has no tool for it.
+func mediaNextStep(c caller) string {
+	if c.personalKey() {
+		return "The file is private. Ask a person to share it with editors in the media library before a draft uses it."
+	}
+	return "The file is private. Call set_media_editorial with this version_id and editorial=true before a draft uses it."
+}
+
+// privateMediaHint ends the refusal of a draft whose picture is unavailable.
+const privateMediaHint = " A new upload is private until set_media_editorial (editorial=true) or a person in the desk shares it with editors."
+
+// unavailableMedia refuses a draft that names a file it cannot use.
+const unavailableMedia = "The draft is invalid: a referenced image or file is unavailable to you or of the wrong kind. Check the cover, the values and the body (listMedia)." + privateMediaHint

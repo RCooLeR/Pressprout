@@ -62,6 +62,16 @@ const numberingStyles = ["1", "a", "A", "i", "I"];
 const encoder = new TextEncoder();
 export const emptyBody = () => writeJSON({format, version: 1, blocks: []}, true);
 
+/**
+ * The body a type without the block editor saves: the blocks go, with the lists that name some of
+ * them. Everything else the document holds stays: excerpt, SEO fields, the design of field rows.
+ */
+export function withoutBlocks(body: string): string {
+  const doc = object(parseJSON(body));
+  if (doc?.format !== format) return emptyBody();
+  return writeJSON({...doc, blocks: [], list_blocks: undefined, field_row_blocks: undefined}, true);
+}
+
 
 
 function plainDocumentText(document: unknown): string | undefined {

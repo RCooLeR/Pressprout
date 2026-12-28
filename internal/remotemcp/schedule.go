@@ -122,13 +122,20 @@ func (s *Server) runSchedule(ctx context.Context, authority storage.OperationAut
 	if op == "schedule" && expected != current.Publication.Status.Version {
 		return toolFailure(`{"conflict":true,"etag":` + strconv.Quote(strongDraftTag(current.Publication.Status.Version)) + `}`), nil
 	}
-	result, err := s.Store.WriteScheduleOperation(ctx, authority, op, in.ContentID, in.Input.Storage(s.HostID, expected), in.ExpectedGeneration)
+	hostID := current.Publication.Status.GardenID
+	if hostID == uuid.Nil {
+		hostID = s.HostID
+	}
+	result, err := s.Store.WriteScheduleOperation(ctx, authority, op, in.ContentID, in.Input.Storage(hostID, expected), in.ExpectedGeneration)
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 		return toolFailure("Schedule may have changed. Read it before retrying."), nil
 	}
 	if err != nil {
 		if s.Store.FenceScheduleAuthority(ctx, current) != nil {
 			return toolFailure("Schedule is unavailable."), nil
+		}
+		if problem := publicationProblem(err); problem != nil {
+			return problem.result(), nil
 		}
 		switch {
 		case errors.Is(err, storage.ErrReviewRequired):
@@ -137,8 +144,6 @@ func (s *Server) runSchedule(ctx context.Context, authority storage.OperationAut
 			return toolFailure(`{"code":"conflict"}`), nil
 		case errors.Is(err, storage.ErrNotFound):
 			return toolFailure(`{"code":"not-found"}`), nil
-		case errors.Is(err, storage.ErrReservedPath):
-			return toolFailure(storage.ReservedPathMessage), nil
 		case errors.Is(err, storage.ErrInvalid):
 			return toolFailure(`{"code":"invalid"}`), nil
 		case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrScheduleForbidden):

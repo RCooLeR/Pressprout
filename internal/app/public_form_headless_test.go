@@ -59,7 +59,8 @@ func TestPublicFormHeadlessHTTPContract(t *testing.T) {
 	other, err := storage.Open(ctx, engine, dsn)
 	must(err)
 	defer other.Close()
-	site, host, kind, field := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	site, kind, field := uuid.New(), uuid.New(), uuid.New()
+	host := site // the main garden of a site that was not installed
 	const cms, reader = "https://forms.example", "https://reader.example"
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "forms", Key: "survey", Label: "Survey", Fields: []storage.FieldDefinition{{ID: field, Key: "year", Kind: "integer", Required: true}}}))
 	definition := storage.FormDefinition{Key: "survey", Title: "Survey", Locale: "fr", TypeID: kind, Enabled: true, FieldIDs: []uuid.UUID{field}, NotifyFrom: "desk@example.test", NotifyTo: "private-review@example.test"}

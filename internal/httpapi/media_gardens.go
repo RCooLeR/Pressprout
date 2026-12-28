@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -22,6 +23,66 @@ func operatorMediaAny(w http.ResponseWriter, p access.Principal) bool {
 func operatorMediaInGarden(w http.ResponseWriter, p access.Principal, gardenID uuid.UUID) bool {
 	if !p.Access.MediaIn(storage.PlaceIn(gardenID)) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing private media in this garden requires a media grant covering it.")
+		return false
+	}
+	return true
+}
+
+func operatorMediaManageAny(w http.ResponseWriter, p access.Principal) bool {
+	if !p.Access.AnyPlace(access.Media) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing media in a garden requires an unrestricted media grant covering all languages and content types of that garden.")
+		return false
+	}
+	return true
+}
+
+func operatorMediaManageGarden(w http.ResponseWriter, p access.Principal, gardenID uuid.UUID) bool {
+	if !p.Access.Place(access.Media, storage.PlaceIn(gardenID)) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing media in this garden requires an unrestricted media grant covering all languages and content types of that garden.")
+		return false
+	}
+	return true
+}
+
+func (a *API) operatorMediaVersionChange(w http.ResponseWriter, r *http.Request, p access.Principal, versionID uuid.UUID) bool {
+	if !operatorMediaAny(w, p) {
+		return false
+	}
+	if a.store == nil {
+		if !p.Access.Place(access.Media, storage.WholeSite) {
+			problem(w, http.StatusForbidden, "forbidden", "Changing this media version is not allowed for your account.")
+			return false
+		}
+		return true
+	}
+	if err := a.store.AuthorizeMediaVersionChange(r.Context(), a.siteID, versionID, p.UserID, p.Access); err != nil {
+		if errors.Is(err, storage.ErrForbidden) {
+			problem(w, http.StatusForbidden, "forbidden", "Changing this media version requires an unrestricted media grant for its garden, or it must be your own upload unused outside your access limits.")
+			return false
+		}
+		failure(w, err)
+		return false
+	}
+	return true
+}
+
+func (a *API) operatorMediaFileChange(w http.ResponseWriter, r *http.Request, p access.Principal, fileID uuid.UUID) bool {
+	if !operatorMediaAny(w, p) {
+		return false
+	}
+	if a.store == nil {
+		if !p.Access.Place(access.Media, storage.WholeSite) {
+			problem(w, http.StatusForbidden, "forbidden", "Changing this media file is not allowed for your account.")
+			return false
+		}
+		return true
+	}
+	if err := a.store.AuthorizeMediaFileChange(r.Context(), a.siteID, fileID, p.UserID, p.Access); err != nil {
+		if errors.Is(err, storage.ErrForbidden) {
+			problem(w, http.StatusForbidden, "forbidden", "Changing or deleting this media file requires an unrestricted media grant for its garden, or it must be your own upload unused outside your access limits.")
+			return false
+		}
+		failure(w, err)
 		return false
 	}
 	return true
@@ -67,7 +128,7 @@ func (a *API) canReadPrivateMediaVersion(ctx context.Context, p access.Principal
 
 // setMediaFileSharing toggles whether a logical media file is shared with all gardens.
 func (a *API) setMediaFileSharing(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMediaAny(w, p) {
+	if !operatorMediaManageAny(w, p) {
 		return
 	}
 	fileID, ok := pathID(w, r)
@@ -85,7 +146,7 @@ func (a *API) setMediaFileSharing(w http.ResponseWriter, r *http.Request, p acce
 		failure(w, err)
 		return
 	}
-	if !operatorMediaInGarden(w, p, fileGarden) {
+	if !operatorMediaManageGarden(w, p, fileGarden) {
 		return
 	}
 	gardenID, shared, err := a.store.SetMediaFileGardenSharing(r.Context(), a.siteID, fileID, in.AllGardens)
@@ -102,7 +163,7 @@ func (a *API) setMediaFileSharing(w http.ResponseWriter, r *http.Request, p acce
 
 // moveMediaFileGarden transfers ownership of a logical media file to another garden.
 func (a *API) moveMediaFileGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMediaAny(w, p) {
+	if !operatorMediaManageAny(w, p) {
 		return
 	}
 	fileID, ok := pathID(w, r)
@@ -134,7 +195,7 @@ func (a *API) moveMediaFileGarden(w http.ResponseWriter, r *http.Request, p acce
 		failure(w, err)
 		return
 	}
-	if !operatorMediaInGarden(w, p, fileGarden) || !operatorMediaInGarden(w, p, targetGarden) {
+	if !operatorMediaManageGarden(w, p, fileGarden) || !operatorMediaManageGarden(w, p, targetGarden) {
 		return
 	}
 	if err := a.store.MoveMediaFileToGarden(r.Context(), a.siteID, fileID, targetGarden); err != nil {

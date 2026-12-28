@@ -14,49 +14,61 @@ import (
 
 // registerVideoTools adds the steps between uploading an MP4 and selecting it
 // in a video field: the poster and subtitles, and public playback.
-func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
+func (s *Server) registerVideoTools(server toolRegistrar, c caller, grant callerGrant) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	id := map[string]any{"type": "string", "format": "uuid"}
-	allowed := func(ctx context.Context, versionID uuid.UUID, allowShared bool) bool {
+	allowedRead := func(ctx context.Context, versionID uuid.UUID) bool {
 		live, err := s.readCallerGrant(ctx, c)
-		return err == nil && live.CanMutatePublic() && s.canAccessMediaVersion(ctx, live.Access, versionID, allowShared)
+		return err == nil && live.CanMutatePublic() && s.canAccessMediaVersion(ctx, live.Access, versionID, true)
 	}
-	const denied = "Managing public videos requires a media OAuth grant covering this file's garden."
+	const denied = "Managing public videos requires an unrestricted media OAuth grant covering this file's garden."
 
-	server.AddTool(&mcp.Tool{
-		Name: "set_public_video",
-		Description: "Allow (enabled=true) or withdraw (enabled=false) public playback of a media version's original MP4. It must be a progressive MP4 with H.264 video and AAC audio. " +
-			"Published articles play it where a public field with reference_editor video selects the version.",
-		InputSchema: objectSchema(map[string]any{
-			"version_id": id,
-			"enabled":    map[string]any{"type": "boolean", "description": "true to let visitors play and download the original file; false to withdraw it at once."},
-		}, "version_id", "enabled"),
-		Annotations: write,
-	}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		in, ok := decodeTool[struct {
-			VersionID uuid.UUID `json:"version_id"`
-			Enabled   *bool     `json:"enabled"`
-		}](req.Params.Arguments, 1024)
-		if !ok || in.VersionID == uuid.Nil || in.Enabled == nil {
-			return toolFailure("Provide version_id and enabled (boolean)."), nil
-		}
-		if !allowed(ctx, in.VersionID, false) {
-			return toolFailure(denied), nil
-		}
-		if !*in.Enabled {
-			if err := s.Store.SetPublicVideo(ctx, s.Site, in.VersionID, nil); err != nil {
+	if grant.Access.AnyPlace(storage.CapMedia) {
+		server.AddTool(&mcp.Tool{
+			Name: "set_public_video",
+			Description: "Allow (enabled=true) or withdraw (enabled=false) public playback of a media version's original MP4. It must be a progressive MP4 with H.264 video and AAC audio. " +
+				"Published articles play it where a public field with reference_editor video selects the version.",
+			InputSchema: objectSchema(map[string]any{
+				"version_id": id,
+				"enabled":    map[string]any{"type": "boolean", "description": "true to let visitors play and download the original file; false to withdraw it at once."},
+			}, "version_id", "enabled"),
+			Annotations: write,
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			in, ok := decodeTool[struct {
+				VersionID uuid.UUID `json:"version_id"`
+				Enabled   *bool     `json:"enabled"`
+			}](req.Params.Arguments, 1024)
+			if !ok || in.VersionID == uuid.Nil || in.Enabled == nil {
+				return toolFailure("Provide version_id and enabled (boolean)."), nil
+			}
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.CanMutatePublic() {
+				return toolFailure(denied), nil
+			}
+			if err := s.Store.AuthorizeMediaPublicRendition(ctx, s.Site, in.VersionID, live.Access, "video", *in.Enabled); err != nil {
+				if errors.Is(err, storage.ErrNotFound) {
+					return toolFailure("Media version not found."), nil
+				}
+				if !*in.Enabled {
+					return toolFailure("Withdrawing public video playback requires an unrestricted media grant for its garden, and publishing rights when a live page shows it."), nil
+				}
+				return toolFailure(denied), nil
+			}
+			if !*in.Enabled {
+				if err := s.Store.SetPublicVideo(ctx, s.Site, in.VersionID, nil); err != nil {
+					return videoToolFailure(err), nil
+				}
+				return jsonResult(map[string]any{"version_id": in.VersionID, "public_video": false})
+			}
+			video, err := downloads.PreparePublicVideo(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID)
+			if err != nil {
 				return videoToolFailure(err), nil
 			}
-			return jsonResult(map[string]any{"version_id": in.VersionID, "public_video": false})
-		}
-		video, err := downloads.PreparePublicVideo(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID)
-		if err != nil {
-			return videoToolFailure(err), nil
-		}
-		return jsonResult(map[string]any{"version_id": in.VersionID, "public_video": true,
-			"width": video.Width, "height": video.Height, "duration_ms": video.DurationMS})
-	})
+			return jsonResult(map[string]any{"version_id": in.VersionID, "public_video": true,
+				"width": video.Width, "height": video.Height, "duration_ms": video.DurationMS})
+		})
+	}
 
 	server.AddTool(&mcp.Tool{
 		Name:        "get_video_companions",
@@ -70,7 +82,7 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 		if !ok || in.VersionID == uuid.Nil {
 			return toolFailure("Provide a valid version_id."), nil
 		}
-		if !allowed(ctx, in.VersionID, true) {
+		if !allowedRead(ctx, in.VersionID) {
 			return toolFailure(denied), nil
 		}
 		companions, err := s.Store.VideoCompanions(ctx, s.Site, in.VersionID)
@@ -107,8 +119,20 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 		if !ok || in.VersionID == uuid.Nil || in.Subtitles == nil {
 			return toolFailure("Provide version_id and the complete subtitles list (it may be empty)."), nil
 		}
-		if !allowed(ctx, in.VersionID, false) {
+		live, err := s.readCallerGrant(ctx, c)
+		if err != nil || !live.CanMutatePublic() {
 			return toolFailure(denied), nil
+		}
+		if err := s.Store.AuthorizeMediaVersionChange(ctx, s.Site, in.VersionID, live.ActorID, live.Access); err != nil {
+			if errors.Is(err, storage.ErrNotFound) {
+				return toolFailure("Media version not found."), nil
+			}
+			return toolFailure("Updating video companions requires an unrestricted media grant for this file's garden, or it must be your own upload unused outside your access limits."), nil
+		}
+		if err := s.Store.AuthorizeVideoPosterChange(ctx, s.Site, in.VersionID, in.PosterVersionID, live.Access); errors.Is(err, storage.ErrForbidden) {
+			return toolFailure("A live page shows this video. Removing or replacing its poster requires publishing rights there."), nil
+		} else if err != nil {
+			return videoToolFailure(err), nil
 		}
 		companions, err := downloads.SaveVideoCompanions(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID,
 			storage.VideoCompanions{Revision: in.Revision, PosterVersionID: in.PosterVersionID, Subtitles: *in.Subtitles})

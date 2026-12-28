@@ -2,13 +2,15 @@
 // image fields, images in the classic editor). It lists the versions the reader may pick
 // (operators: every version; editors: versions shared with them), searches by filename,
 // shows the focused version's details and its library alt text and caption for the article's
-// language, and lets operators upload new files. The editor receives each picked version with
-// those texts as defaults; the article keeps its own copy.
+// language, and lets operators upload new files. For an item it offers the files of the item's
+// garden and those shared with every garden, and uploads go into that garden. The editor
+// receives each picked version with those texts as defaults; the article keeps its own copy.
 import {useEffect, useId, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {api, errorText, can} from "../../api";
 import type {MediaVersion, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {useItemGarden} from "../../hooks/use-item-garden";
 import {fileSize, isImage, isVideo, rasterImageTypes, readTexts, readVersions, uploadLimit, uploadMediaFile} from "./media-api";
 import type {LibraryItem} from "./media-api";
 import {mediaMessages} from "./media-messages";
@@ -55,6 +57,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   onSelect, onClose}: MediaPickerProps) {
   const t = useMessages(mediaMessages);
   const {locale: deskLocale} = useDeskLanguage();
+  const garden = useItemGarden();
   const id = useId();
   const supported = (item: MediaVersion) => !rasterOnly || rasterImageTypes.has(item.detected_type.toLowerCase());
   const canUpload = kind !== "video" && can(session, "media");
@@ -91,6 +94,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
     request.current = controller;
     setLoading(true); setProblem("");
     const params = new URLSearchParams({limit: "40", kind});
+    if (garden) params.set("garden_id", garden);
     if (prefix) params.set("prefix", prefix);
     if (before) params.set("before", before);
     try {
@@ -107,7 +111,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   useEffect(() => {
     void load(submitted);
     return () => request.current?.abort();
-  }, [submitted, kind]);
+  }, [submitted, kind, garden]);
 
   const focusedItem = items.find(item => item.version_id === focused) ?? cache.current.get(focused);
   useEffect(() => {
@@ -120,7 +124,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
     return () => controller.abort();
   }, [focusedItem?.version_id, locale]);
 
-  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {onProgress, signal}), {
+  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {gardenID: garden, onProgress, signal}), {
     concurrency: 2, maxBytes: uploadLimit,
     tooLarge: () => t("This file is larger than the 128 MiB upload limit."),
     errorText: error => errorText(error),

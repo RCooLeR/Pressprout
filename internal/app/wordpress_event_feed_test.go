@@ -65,6 +65,7 @@ func TestWordPressEventFeedHTTPAndCLIContract(t *testing.T) {
 		return
 	}
 	site, host, kind, post := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, store, site)
 	actor, err := store.CreateSiteUser(ctx, site, "event-feed-fixture", "fixture-verifier", storage.UserGrant{Role: "admin"}, true)
 	must(err)
 	start, status, venue, showVenue := uuid.New(), uuid.New(), uuid.New(), uuid.New()

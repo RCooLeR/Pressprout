@@ -267,12 +267,24 @@ func TestImageVariantHTTPWebPAndSiteSEOConversion(t *testing.T) {
 		return source, nil
 	}, cache)
 
-	// Exact suffix match required: .jpg returns 404 for a WebP rendition.
-	if got := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+".jpg", "", ""); got.Code != 404 {
-		t.Fatalf(".jpg on WebP rendition = %d, want 404", got.Code)
+	// The address in the other raster format leads to the picture as it is now.
+	for from, to := range map[string]string{".jpg": ".webp", "/small.jpg": "/small.webp"} {
+		address := content.FeaturedImagePrefix + article.String() + "/" + version.String()
+		got := variantRequest(handler, "GET", address+from, "", "")
+		if got.Code != http.StatusFound || got.Header().Get("Location") != address+to || got.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("%s on WebP rendition = %d to %q (%s)", from, got.Code, got.Header().Get("Location"), got.Header().Get("Cache-Control"))
+		}
 	}
-	if got := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+"/small.jpg", "", ""); got.Code != 404 {
-		t.Fatalf("/small.jpg on WebP rendition = %d, want 404", got.Code)
+	if got := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+".svg", "", ""); got.Code != 404 {
+		t.Fatalf(".svg on WebP rendition = %d, want 404", got.Code)
+	}
+	withdrawn := articleImageHandlerUsing(site, host, dir, content.FeaturedImagePrefix, func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) (storage.FeaturedRendition, error) {
+		return storage.FeaturedRendition{}, storage.ErrNotFound
+	}, cache)
+	for _, suffix := range []string{".jpg", ".webp", "/small.jpg"} {
+		if got := variantRequest(withdrawn, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+suffix, "", ""); got.Code != 404 {
+			t.Fatalf("%s of a withdrawn picture = %d, want 404", suffix, got.Code)
+		}
 	}
 
 	// Approved .webp and xlarge/small .webp variants preserve format and alpha.

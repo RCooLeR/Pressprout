@@ -213,8 +213,8 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
 test("bulk tags update selected drafts and report stale rows", {timeout:90_000}, async () => {
   const desk = await buildDesk();
   const origin = "http://tags.localhost";
-  const live = article(1, "Story", {state:"published", categories:[id(81)]});
-  const stale = article(2, "Stale");
+  const live = {...article(1, "Story", {state:"published", categories:[id(81)]}), garden_id:id(92)};
+  const stale = {...article(2, "Stale"), garden_id:id(92)};
   const other = article(3, "Other");
   const state = {requests:[], session:librarySession(), articles:[live, stale, other]};
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
@@ -222,7 +222,10 @@ test("bulk tags update selected drafts and report stale rows", {timeout:90_000},
     const page = await browser.newPage({locale:"en-US"});
     page.setDefaultTimeout(5000);
     await page.route(origin + "/**", libraryRoutes(desk, state));
-    await page.route(origin + "/api/v1/taxonomy/terms?*", route => route.fulfill({json:{items:[{kind:"tag", term_id:id(88), label:"Campaign"}]}}));
+    // The tags of the articles' garden, not those of the main one.
+    await page.route(origin + "/api/v1/taxonomy/terms?*", route => route.fulfill({json:{items:[
+      new URL(route.request().url()).searchParams.get("garden_id") === id(92) ? {kind:"tag", term_id:id(88), label:"Campaign"}
+        : {kind:"tag", term_id:id(89), label:"Main campaign"}]}}));
     await page.goto(origin + "/admin/");
     const library = page.locator(".ps-article-library");
     const select = title => library.getByRole("row").filter({has:page.getByRole("link", {name:title, exact:true})}).getByRole("checkbox").check();

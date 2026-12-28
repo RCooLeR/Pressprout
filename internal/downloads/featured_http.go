@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -68,6 +69,9 @@ func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup f
 		if approvedType == "" {
 			approvedType = content.JPEGRendition
 		}
+		if redirectToRasterFormat(w, r, content.RenditionSuffix(mediaType), approvedType) {
+			return
+		}
 		if mediaType != approvedType || (variant && approvedType == content.SVGRendition) {
 			http.NotFound(w, r)
 			return
@@ -95,4 +99,17 @@ func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup f
 		setRenditionHeaders(w.Header(), file)
 		http.ServeContent(w, r, "image", time.Time{}, blob)
 	})
+}
+
+// redirectToRasterFormat leads the address of a picture that was made again in the
+// other raster format to the one it has now. The caller has just found the picture
+// published, so a withdrawn one stays a 404. The redirect is temporary and not
+// stored, because a later rebuild may turn the picture back.
+func redirectToRasterFormat(w http.ResponseWriter, r *http.Request, suffix, approvedType string) bool {
+	now := content.RenditionSuffix(approvedType)
+	if suffix == now || suffix == ".svg" || now == ".svg" {
+		return false
+	}
+	http.Redirect(w, r, strings.TrimSuffix(r.URL.EscapedPath(), suffix)+now, http.StatusFound)
+	return true
 }

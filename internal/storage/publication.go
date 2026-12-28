@@ -83,9 +83,19 @@ type transition struct {
 	existingSchedule bool
 }
 
+// PathError says why an address cannot be used. It matches ErrInvalid when the
+// address itself is wrong and ErrConflict when something else holds it.
+type PathError struct {
+	Reason string
+	kind   error
+}
+
+func (e *PathError) Error() string { return e.kind.Error() + ": " + e.Reason }
+func (e *PathError) Unwrap() error { return e.kind }
+
 func normalizePath(raw string) (string, error) {
 	if !strings.HasPrefix(raw, "/") || len(raw) > 1536 || strings.ContainsAny(raw, "?#") {
-		return "", fmt.Errorf("%w: invalid absolute route path", ErrInvalid)
+		return "", &PathError{"invalid absolute route path", ErrInvalid}
 	}
 	if raw == "/" {
 		return "/", nil
@@ -95,13 +105,13 @@ func normalizePath(raw string) (string, error) {
 		value, err := url.PathUnescape(part)
 		if err != nil || !utf8.ValidString(value) || value == "" || value == "." || value == ".." ||
 			strings.ContainsAny(value, "/\\%?#") || strings.IndexFunc(value, unicode.IsControl) >= 0 {
-			return "", fmt.Errorf("%w: invalid route segment", ErrInvalid)
+			return "", &PathError{"invalid route segment", ErrInvalid}
 		}
 		parts[i] = norm.NFC.String(value)
 	}
 	path := "/" + strings.Join(parts, "/")
 	if len(path) > 512 {
-		return "", fmt.Errorf("%w: route exceeds 512 UTF-8 bytes", ErrInvalid)
+		return "", &PathError{"route exceeds 512 UTF-8 bytes", ErrInvalid}
 	}
 	return path, nil
 }
@@ -233,9 +243,9 @@ func (s *Store) checkLanguagePath(ctx context.Context, tx *sql.Tx, site, host, c
 		return nil
 	}
 	if locale == layout.Default {
-		return fmt.Errorf("%w: a path in the default language %s cannot start with another language's code", ErrInvalid, locale)
+		return &PathError{fmt.Sprintf("a path in the default language %s cannot start with another language's code", locale), ErrInvalid}
 	}
-	return fmt.Errorf("%w: a path in %s must start with /%s/", ErrInvalid, locale, locale)
+	return &PathError{fmt.Sprintf("a path in %s must start with /%s/", locale, locale), ErrInvalid}
 }
 
 // checkReservedPath refuses new reserved addresses while letting a page that
@@ -498,16 +508,16 @@ func (s *Store) claimRoute(ctx context.Context, tx *sql.Tx, item PublishedItem) 
 			return err
 		}
 		if claimed {
-			return ErrConflict
+			return &PathError{"the archive of a content type uses " + item.Path, ErrConflict}
 		}
 		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO routes(site_id,host_id,normalized_path,content_id,kind) VALUES (?,?,?,?,'canonical')"), append(args, s.id(item.ContentID))...)
 		if uniqueViolation(err) {
-			return ErrConflict
+			return &PathError{"another page uses " + item.Path, ErrConflict}
 		}
 	case err != nil:
 		return err
 	case owner != item.ContentID:
-		return ErrConflict
+		return &PathError{"another page uses " + item.Path, ErrConflict}
 	default:
 		_, err = tx.ExecContext(ctx, s.bind("UPDATE routes SET kind='canonical',redirect_status=308 WHERE site_id=? AND host_id=? AND normalized_path=?"), args...)
 	}

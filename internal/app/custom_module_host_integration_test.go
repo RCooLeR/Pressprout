@@ -114,7 +114,7 @@ func TestCustomBlockHTTPIntegration(t *testing.T) {
 
 	hooks := metadata.Hooks{Page: func(_ context.Context, page metadata.Page) (metadata.Overrides, error) {
 		if page.ContentID != item || page.SiteID != site || page.HostID != publicationHost ||
-			page.TypeID != typ || page.TypeKey != "news" || page.CanonicalURL != "https://"+originHost+route {
+			page.TypeID != typ || page.TypeKey != "news" || page.CanonicalURL != "https://"+originHost+route+"/" {
 			return metadata.Overrides{}, fmt.Errorf("unexpected public edition: %+v", page.Identity)
 		}
 		description := page.Locale + " | " + page.Resolved.Title
@@ -156,7 +156,7 @@ func TestCustomBlockHTTPIntegration(t *testing.T) {
 	defer client.CloseIdleConnections()
 	assertRendered := func(enabled bool) {
 		t.Helper()
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+route, nil)
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+route+"/", nil)
 		if err != nil {
 			t.Fatal(err)
 		}

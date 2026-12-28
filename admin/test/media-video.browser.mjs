@@ -36,8 +36,7 @@ test("an operator allows an MP4's public playback and gives it a poster and subt
         body:'<!doctype html><link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
       if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css});
-      if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","media","settings"], public_origin:"https://public.example"});
-      if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20});
+      if (path === "/api/v1/session") return reply({site_languages:{default:"en", locales:["en", "uk"]}, username:"operator", role:"admin", capabilities:["content","publish","media","settings"], public_origin:"https://public.example"});
       if (path === "/api/v1/media/files/months") return reply({items:[]});
       if (path === "/api/v1/media/selections") return reply({items:[...versions.values()].filter(item => item.detected_type.startsWith("image/"))});
       if (path === "/api/v1/media/selections/summaries")

@@ -40,6 +40,7 @@ func TestPublicBreadcrumbs(t *testing.T) {
 	}
 	first, second := open(), open()
 	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, first, site)
 	check(first.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "library", Key: "guide", Label: "Field guides"}))
 	_, err := first.SetSiteSEOSettings(ctx, site, 0, content.SiteSEO{TitlePattern: "{title} | Search headline"})
 	check(err)

@@ -29,6 +29,7 @@ func TestWordPressSEOImportContract(t *testing.T) {
 		}
 	}
 	site, host, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	check(store.ProvisionType(ctx, storage.TypeDefinition{
 		SiteID: site, TypeID: kind, Namespace: "offline", Key: "guide", Label: "Guide",
 	}))

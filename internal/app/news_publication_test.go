@@ -44,6 +44,7 @@ func TestNewsPublishingSEOContract(t *testing.T) {
 	check(err)
 	defer reader.Close()
 	site, host, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	withoutClosingSlash(t, writer, site)
 	check(writer.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "core", Key: "post", Label: "Post"}))
 	const public = "https://news.example"
 	handler, err := siteHandler(ctx, site, host, reader, siteConfig{public: public, themesDir: t.TempDir(), newsPublicationName: "Газета & News"})

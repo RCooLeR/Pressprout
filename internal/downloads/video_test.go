@@ -133,6 +133,10 @@ func TestPublicVideoDelivery(t *testing.T) {
 	if got := request(http.MethodGet, poster, nil, 200); got.Header().Get("Content-Type") != content.JPEGRendition || got.Body.String() != "poster pixels" {
 		t.Fatal(got.Header())
 	}
+	posterWas := strings.TrimSuffix(poster, ".jpg") + ".webp" // its address before a rebuild
+	if got := request(http.MethodGet, posterWas, nil, 302); got.Header().Get("Location") != poster {
+		t.Fatal(got.Header())
+	}
 	if got := request(http.MethodGet, subtitles, nil, 200); got.Header().Get("Content-Type") != "text/vtt; charset=utf-8" || got.Body.String() != testSubtitles {
 		t.Fatal(got.Header())
 	}
@@ -168,7 +172,7 @@ func TestPublicVideoDelivery(t *testing.T) {
 	checkOrigin(request(http.MethodGet, poster, cors, 206), "")
 	// A browser's copy must not outlive the permission.
 	f.allowed = false
-	for _, address := range []string{path, poster, subtitles} {
+	for _, address := range []string{path, poster, posterWas, subtitles} {
 		if got := request(http.MethodGet, address, http.Header{"Range": {"bytes=0-1"}, "If-None-Match": {etag}}, 404); got.Header().Get("Cache-Control") != "private, no-store" {
 			t.Fatal(got.Header())
 		}

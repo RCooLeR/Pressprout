@@ -146,6 +146,7 @@ func transformWebPVariant(ctx context.Context, input io.Reader, source storage.F
 	} else {
 		dst := image.NewNRGBA(image.Rect(0, 0, dimensions.Width, dimensions.Height))
 		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), pixels, pixels.Bounds(), draw.Src, nil)
+		cleanTransparentRGB(dst)
 		if err := nativewebp.Encode(&out, dst, nil); err != nil {
 			return zero, err
 		}

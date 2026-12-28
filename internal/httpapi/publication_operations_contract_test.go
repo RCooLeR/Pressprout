@@ -166,16 +166,38 @@ func TestPublicationOperationsHTTPMCPContract(t *testing.T) {
 	var single editorialservice.Article
 	singleDraft := desk("POST", "/api/v1/content", session.Token, "", payload, 201)
 	must(json.Unmarshal(singleDraft.Body.Bytes(), &single))
-	singlePayload, err := json.Marshal(map[string]any{"revision": 1, "path": "/en/publish-only", "visibility": "private"})
+	publishWith := func(credential, content, path, firstPublished string) int {
+		t.Helper()
+		payload := map[string]any{"revision": 1, "path": path, "visibility": "private"}
+		if firstPublished != "" {
+			payload["first_published_at"] = firstPublished
+		}
+		body, err := json.Marshal(payload)
+		must(err)
+		r := httptest.NewRequest("POST", origin.String()+"/api/v1/content/"+content+"/publication", bytes.NewReader(body))
+		r.Header.Set("Authorization", "Bearer "+credential)
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("If-Match", `"1"`)
+		w := httptest.NewRecorder()
+		api.ServeHTTP(w, r)
+		if w.Code == 403 && !strings.Contains(w.Body.String(), "needs the settings capability") {
+			t.Fatalf("the refusal does not name the missing capability: %s", w.Body)
+		}
+		return w.Code
+	}
+	// The date of first publication needs settings from the key too, not only from its owner.
+	if code := publishWith(publishOnly.Credential, single.ContentID.String(), "/en/publish-only", "2024-05-01T12:00:00Z"); code != 403 {
+		t.Fatalf("publish-only key set the date of first publication: HTTP %d", code)
+	}
+	if code := publishWith(publishOnly.Credential, single.ContentID.String(), "/en/publish-only", ""); code != 200 {
+		t.Fatalf("publish-only key HTTP %d", code)
+	}
+	withSettings, err := s.CreatePersonalKey(ctx, authority, "Publish and settings", storage.PersonalKeyPolicy{Capabilities: []string{"publish", "settings"}, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	singleRequest := httptest.NewRequest("POST", origin.String()+"/api/v1/content/"+single.ContentID.String()+"/publication", bytes.NewReader(singlePayload))
-	singleRequest.Header.Set("Authorization", "Bearer "+publishOnly.Credential)
-	singleRequest.Header.Set("Content-Type", "application/json")
-	singleRequest.Header.Set("If-Match", `"1"`)
-	singleResponse := httptest.NewRecorder()
-	api.ServeHTTP(singleResponse, singleRequest)
-	if singleResponse.Code != 200 {
-		t.Fatalf("publish-only key HTTP %d", singleResponse.Code)
+	var dated editorialservice.Article
+	must(json.Unmarshal(desk("POST", "/api/v1/content", session.Token, "", payload, 201).Body.Bytes(), &dated))
+	if code := publishWith(withSettings.Credential, dated.ContentID.String(), "/en/dated", "2024-05-01T12:00:00Z"); code != 200 {
+		t.Fatalf("key with publish and settings: HTTP %d", code)
 	}
 	keys, err := s.ListOwnPersonalKeys(ctx, authority, uuid.Nil, 25)
 	must(err)

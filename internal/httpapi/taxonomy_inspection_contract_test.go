@@ -201,9 +201,9 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 		return raw
 	}
 	raw := compare("taxonomyTermUsage", "locale=EN", map[string]any{"locale": "EN"})
-	var usage map[string]int64
+	var usage map[string]any
 	must(json.Unmarshal(raw, &usage))
-	if usage["articles"] != 1 || usage["published"] != 0 || len(usage) != 5 {
+	if usage["articles"] != 1.0 || usage["published"] != 0.0 || usage["revision"] == "" || len(usage) != 6 {
 		t.Fatal("usage counts", usage)
 	}
 	raw = compare("listTaxonomyTranslations", "limit=1", map[string]any{"limit": 1})
@@ -314,6 +314,9 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 		t.Fatal("revoked OAuth released usage")
 	}
 	prepared, err = service.TaxonomyInspection(ctx, storage.OperationAuthority(authority), "listTaxonomyAliases", term.ID, "locale=en")
+	must(err)
+	// The last administrator cannot be demoted.
+	_, err = identity.CreateUser(ctx, site, "second-admin", uuid.NewString(), access.Admin, "", false)
 	must(err)
 	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Publisher, ""))
 	if _, err = service.EncodeTaxonomyInspection(ctx, prepared); err == nil {

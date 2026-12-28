@@ -48,15 +48,28 @@ func (s *Store) PrivateFileBlob(ctx context.Context, site, version uuid.UUID) (P
 // source row. The public gate and the binary route both consult the same row
 // in public_featured_media, so a withdrawal is visible at the next request.
 func (s *Store) SetFeaturedRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition) error {
-	return s.setImageRendition(ctx, site, version, rendition, "public_featured_media")
+	return s.setImageRendition(ctx, site, version, rendition, "public_featured_media", "")
+}
+
+// ReplaceFeaturedRendition remakes an approved cover rendition. It returns
+// ErrConflict unless checksum still names the approved one, so a picture that
+// was withdrawn meanwhile stays withdrawn.
+func (s *Store) ReplaceFeaturedRendition(ctx context.Context, site, version uuid.UUID, checksum string, rendition FeaturedRendition) error {
+	return s.setImageRendition(ctx, site, version, &rendition, "public_featured_media", checksum)
+}
+
+// ReplaceInlineRendition is ReplaceFeaturedRendition for inline delivery.
+func (s *Store) ReplaceInlineRendition(ctx context.Context, site, version uuid.UUID, checksum string, rendition FeaturedRendition) error {
+	return s.setImageRendition(ctx, site, version, &rendition, "public_inline_media", checksum)
 }
 
 // SetInlineRendition controls consent for inline delivery independently of cover consent.
 func (s *Store) SetInlineRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition) error {
-	return s.setImageRendition(ctx, site, version, rendition, "public_inline_media")
+	return s.setImageRendition(ctx, site, version, rendition, "public_inline_media", "")
 }
 
-func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition, table string) error {
+// setImageRendition replaces only the rendition named by expected, unless that is empty.
+func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition, table, expected string) error {
 	if rendition != nil && rendition.MediaType == "" {
 		// The zero value is the historic format.
 		jpeg := *rendition
@@ -86,6 +99,9 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 			return err
 		}
 		previous = strings.TrimSpace(previous)
+		if expected != "" && previous != expected {
+			return ErrConflict
+		}
 		rows, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND version_id=?`), s.id(site), s.id(version))
 		if err != nil {
 			return err
@@ -203,4 +219,77 @@ func (s *Store) revisionCoverPrepared(ctx context.Context, tx *sql.Tx, site, con
 		return true, nil
 	}
 	return !missing, err
+}
+
+// ApprovedRenditionRecord identifies one currently approved public image
+// rendition (featured or inline) for maintenance or regeneration.
+type ApprovedRenditionRecord struct {
+	SiteID    uuid.UUID
+	VersionID uuid.UUID
+	Placement string
+	Rendition FeaturedRendition
+}
+
+// RenditionSiteIDs returns all distinct site IDs that have approved featured
+// or inline renditions, sorted ascending.
+func (s *Store) RenditionSiteIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT site_id FROM public_featured_media
+		UNION SELECT site_id FROM public_inline_media ORDER BY site_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var sites []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		sites = append(sites, id)
+	}
+	return sites, rows.Err()
+}
+
+// ApprovedRenditionsPage enumerates approved public renditions for one site
+// and placement ("featured" or "inline"), optionally filtered by mediaType
+// (for example "image/webp"). Keyset pagination orders by version_id.
+func (s *Store) ApprovedRenditionsPage(ctx context.Context, siteID uuid.UUID, placement, mediaType string, after uuid.UUID, limit int) ([]ApprovedRenditionRecord, error) {
+	if siteID == uuid.Nil || limit < 1 || limit > 256 {
+		return nil, ErrInvalid
+	}
+	var table string
+	switch placement {
+	case "featured":
+		table = "public_featured_media"
+	case "inline":
+		table = "public_inline_media"
+	default:
+		return nil, ErrInvalid
+	}
+	query := `SELECT version_id,checksum,byte_length,width,height,media_type FROM ` + table + ` WHERE site_id=?`
+	args := []any{s.id(siteID)}
+	if mediaType != "" {
+		query += ` AND media_type=?`
+		args = append(args, mediaType)
+	}
+	if after != uuid.Nil {
+		query += ` AND version_id>?`
+		args = append(args, s.id(after))
+	}
+	query += ` ORDER BY version_id LIMIT ?`
+	args = append(args, limit)
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]ApprovedRenditionRecord, 0, limit)
+	for rows.Next() {
+		rec := ApprovedRenditionRecord{SiteID: siteID, Placement: placement}
+		if err := rows.Scan(&rec.VersionID, &rec.Rendition.Checksum, &rec.Rendition.Size, &rec.Rendition.Width, &rec.Rendition.Height, &rec.Rendition.MediaType); err != nil {
+			return nil, err
+		}
+		out = append(out, rec)
+	}
+	return out, rows.Err()
 }

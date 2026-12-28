@@ -42,6 +42,9 @@ func TestPublicCacheContract(t *testing.T) {
 	}
 	a, b := pool(), pool()
 	site, host, typ, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	if _, err := a.SavePermalinkBases(ctx, site, 0, storage.PermalinkBases{TrailingSlash: new(false)}); err != nil {
+		t.Fatal(err)
+	}
 	if err := a.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "cache", Key: "resource", Label: "Cached resource"}); err != nil {
 		t.Fatal(err)
 	}

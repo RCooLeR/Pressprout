@@ -4,13 +4,14 @@ import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
 import {navigate} from "../../desk/router";
+import {languageChoices} from "../settings/permalinks";
 import {TermEditView} from "./term-edit-view";
 import {TermListView} from "./term-list-view";
 import {canonicalLocale, isTermID, taxonomyDescriptors, termListHref} from "./taxonomies";
 import type {TaxonomyDescriptor} from "./taxonomies";
 import {taxonomiesMessages, taxonomyTexts} from "./taxonomies-messages";
 import type {ScreenNotice} from "./taxonomy-screen-parts";
-import {useSiteLanguages, useTermLibrary} from "./use-term-library";
+import {useTermLibrary} from "./use-term-library";
 
 // One taxonomy's screen: /admin/taxonomies/<taxonomy> lists its terms in the language of
 // ?locale= (the site's default language otherwise) and /admin/taxonomies/<taxonomy>/<term id>
@@ -23,23 +24,12 @@ export function TaxonomyScreen({taxonomy, context}: {taxonomy: TaxonomyDescripto
   const gardens = session.gardens ?? [];
   const targetGarden = activeGarden ?? gardens.find(g => g.main) ?? gardens[0];
   const activeGardenKey = targetGarden ? targetGarden.key : (gardenKey && gardenKey !== "all" ? gardenKey : "");
-  const {languages, problem, retry} = useSiteLanguages(activeGardenKey);
-  const siteLocales = languages?.locales ?? [];
-  const locale = canonicalLocale(location.query.get("locale")) ?? languages?.defaultLocale ?? "";
+  const siteLocales = languageChoices(session, targetGarden?.garden_id);
+  const locale = canonicalLocale(location.query.get("locale")) ?? siteLocales[0] ?? "";
   const loaded = locale && !siteLocales.includes(locale) ? [...siteLocales, locale] : siteLocales;
   const library = useTermLibrary(taxonomy.key, loaded, activeGardenKey);
   const [notices, setNotices] = useState<ScreenNotice[]>([]);
 
-  if (!languages) {
-    return <main className="ps-main ps-terms" id="main" aria-busy={!problem}>
-      <ScreenHeader title={t(texts.plural)}>
-        {problem ? <Notice tone="error">
-          <p>{t("Could not load the site languages.")} <span lang="en">{problem}</span></p>
-          <button type="button" className="rc-button" onClick={retry}>{t("Retry")}</button>
-        </Notice> : <p role="status" className="ps-term-none">{labels.listTable.loading}</p>}
-      </ScreenHeader>
-    </main>;
-  }
   const shared = {taxonomy, locale, siteLocales, library, location, notices, onNotices: setNotices, onDirty: setDirty, onBusy: setBusy,
     publicOrigin: session.public_origin, gardenID: targetGarden?.garden_id, gardenName: gardens.length > 1 ? targetGarden?.name : undefined};
   if (rest === "") return <TermListView {...shared}/>;

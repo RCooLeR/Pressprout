@@ -16,8 +16,9 @@ import (
 )
 
 const (
-	maxPlacedSearchBytes     = 32 << 10
-	maxDraftFieldSearchBytes = 64 << 10
+	maxPlacedSearchBytes = 32 << 10
+	// A TEXT column of MySQL and MariaDB holds one byte less than 64 KiB.
+	maxDraftFieldSearchBytes = 64<<10 - 1
 )
 
 // draftFieldSearchText extracts plain text (stripping HTML tags from rich text)

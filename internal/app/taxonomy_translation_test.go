@@ -183,6 +183,7 @@ func TestWordPressBilingualTermCLIContract(t *testing.T) {
 		}
 	}
 	site, kind, actor, host := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	check(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "taxonomy", Key: "article", Label: "Article"}))
 	local := storage.TaxonomyTermInput{SiteID: site, Kind: "category", Locale: "en", Label: "Coffee", Slug: "coffee"}
 	term, err := store.RegisterTaxonomyTerm(ctx, local)

@@ -213,6 +213,11 @@ func (r EditorialReview) canReview(actor uuid.UUID, acc Access) bool {
 		eligibleEditorialReviewer(actor, r.RequesterID, r.ownerID, acc, r.target())
 }
 
+// setAbilities tells what the reader may do with the review.
+func (r *EditorialReview) setAbilities(actor uuid.UUID, acc Access) {
+	r.CanDecide, r.CanComment = r.canDecide(actor, acc), r.canComment(actor, acc)
+}
+
 func (r EditorialReview) canComment(actor uuid.UUID, acc Access) bool {
 	target := r.target()
 	return !r.trashed && acc.Item(CapReadDraft, target) &&

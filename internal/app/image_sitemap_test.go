@@ -45,6 +45,7 @@ func TestImageSitemapPublicationContract(t *testing.T) {
 	site, host, otherHost, kind, actor, gallery := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	check(writer.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "library", Key: "guide", Label: "Guide",
 		Fields: []storage.FieldDefinition{{ID: gallery, Key: "photos", Kind: "reference", ReferenceEditor: "image", ReferenceList: true, Public: true}}}))
+	withoutClosingSlash(t, writer, site)
 	const origin = "https://images.example.test"
 	const otherOrigin = "https://other-images.example.test"
 	const adminOrigin = "https://image-desk.example.test"

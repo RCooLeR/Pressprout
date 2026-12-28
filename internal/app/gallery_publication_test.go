@@ -37,6 +37,7 @@ func TestImageGalleryPublicationContract(t *testing.T) {
 	const public, admin, private = "https://gallery.example.test", "https://gallery-desk.example.test", "https://gallery-preview.example.test"
 	const route, linkRoute = "/en/gallery", "/en/recommended"
 	site, host, kind, targetKind := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, primary, site)
 	dir := t.TempDir()
 	config := siteConfig{public: public, admin: admin, preview: private, privateFiles: dir,
 		themesDir: filepath.Join(dir, "themes"), cacheEpoch: uuid.NewString()}

@@ -49,6 +49,8 @@ func TestCoverCaptionAfterPublicationHTTPContract(t *testing.T) {
 	_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: draft.Version},
 		HostID: host, Revision: draft.Revision, Path: "/en/walk", Visibility: "public"})
 	must(err)
+	_, err = store.SavePermalinkBases(ctx, site, 0, storage.PermalinkBases{TrailingSlash: new(false)})
+	must(err)
 	theme, err := rendering.LoadEntries(map[string]string{
 		"single.html":  `<img alt="{{.Content.FeaturedImageAlt}}"><figcaption>{{.Content.FeaturedImageCaption}}</figcaption>`,
 		"archive.html": `{{range .Archive.Items}}<p data-caption="{{.FeaturedImageCaption}}">{{.Title}}</p>{{end}}`,

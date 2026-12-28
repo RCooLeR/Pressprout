@@ -148,7 +148,7 @@ func TestPasswordRecoveryContract(t *testing.T) {
 	must(store.SetRecoveryEmail(ctx, site, "person", "new@example.test"))
 	check(site, "old-contact", false)
 	must(request(site, "old-grant"))
-	must(store.ChangeSiteUserGrant(ctx, site, "person", UserGrant{Role: "translator"}))
+	must(store.ChangeSiteUserGrant(ctx, site, "person", UserGrant{Role: "translator", Locale: "en"}))
 	check(site, "old-grant", false)
 	must(request(site, "old-password"))
 	must(store.RecoverSiteUser(ctx, site, "person", "operator-replacement"))

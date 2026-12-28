@@ -347,14 +347,14 @@ func TestGardenMediaFormsImportStorageContract(t *testing.T) {
 	// 6. Downgrade guards (480 -> 470) & clean down/up round-trip with Owner Q8 verification.
 	// Currently: secDraft approval is in patents & shared (480 blocks); patents-inquiry is in patents & shared (477 blocks);
 	// patentsFile is in main & shared (474 blocks).
-	if err := runDownRange(ctx, engine, dsn, 480, 470); err == nil {
+	if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, 470); err == nil {
 		t.Fatalf("[%s] downgrade 480->470 succeeded while section approval is shared / non-main", engine)
 	}
 	// Clean up section approvals, verify 477 (forms) still refuses!
 	_, err = store.db.ExecContext(ctx, store.bind(`DELETE FROM section_public_approvals WHERE site_id=?`), store.id(site))
 	must(err)
 	must(Migrate(ctx, engine, dsn))
-	if err := runDownRange(ctx, engine, dsn, 480, 470); err == nil {
+	if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, 470); err == nil {
 		t.Fatalf("[%s] downgrade 480->470 succeeded while form is shared / non-main", engine)
 	}
 	// Move/unshare patents-inquiry form -> now 474 (media) still refuses because patentsFile has all_gardens=TRUE!
@@ -364,14 +364,14 @@ func TestGardenMediaFormsImportStorageContract(t *testing.T) {
 	})
 	must(err)
 	must(Migrate(ctx, engine, dsn))
-	if err := runDownRange(ctx, engine, dsn, 480, 470); err == nil {
+	if err := runDownRange(ctx, engine, dsn, coreSchemaVersion, 470); err == nil {
 		t.Fatalf("[%s] downgrade 480->470 succeeded while media file has all_gardens=TRUE", engine)
 	}
 	// Unshare patentsFile (already in mainGarden) -> clean 480 -> 470 -> 480 round trip!
 	_, _, err = store.SetMediaFileGardenSharing(ctx, site, patentsFile.FileID, false)
 	must(err)
 	must(Migrate(ctx, engine, dsn))
-	must(runDownRange(ctx, engine, dsn, 480, 470))
+	must(runDownRange(ctx, engine, dsn, coreSchemaVersion, 470))
 	must(Migrate(ctx, engine, dsn))
 
 	// Owner Q8 re-upgrade check: existing main-garden files MUST be backfilled to mainGarden with all_gardens=FALSE!

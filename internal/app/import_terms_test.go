@@ -33,6 +33,7 @@ func TestWordPressTaxonomyCLIContract(t *testing.T) {
 		return p
 	}
 	site, kind, actor, host := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	check(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "trial", Key: "article", Label: "Article"}))
 	const source = "taxonomy-cli"
 	base, err := json.Marshal(importer.Mapping{SourceKey: source, Types: map[string]importer.TypeMapping{"post": {TypeID: kind, Locale: "en"}},

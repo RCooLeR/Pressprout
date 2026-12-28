@@ -56,6 +56,7 @@ func TestSiteDiscussionFeedContract(t *testing.T) {
 	const ukrainianPath = "/uk-UA/discussion-feed"
 	const hiddenText = "Pending visitor text stays private"
 	site, host, typ, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, first, site)
 	config := siteConfig{public: origin, themesDir: t.TempDir(), cacheEpoch: uuid.NewString()}
 	// The WordPress comment feed addresses follow the import and discussion modules.
 	turnOnModules(t, first, builtinmodules.Import, builtinmodules.Discussion)

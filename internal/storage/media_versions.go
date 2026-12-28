@@ -35,11 +35,11 @@ func (s *Store) RegisterReplacementVersion(ctx context.Context, siteID, actorID 
 		if err != nil {
 			return err
 		}
-		file.GardenID, file.AllGardens = gardenID, allGardens
+		file.GardenID, file.AllGardens, file.UploadedBy = gardenID, allGardens, actorID
 		now := s.now().UTC().Truncate(time.Microsecond)
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions
-			(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,?,?,?,?)`),
-			site, version, s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, now, s.id(gardenID), allGardens); err != nil {
+			(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,garden_id,all_gardens,uploaded_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
+			site, version, s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, now, s.id(gardenID), allGardens, s.nullableID(actorID)); err != nil {
 			return err
 		}
 		from := s.id(previous)

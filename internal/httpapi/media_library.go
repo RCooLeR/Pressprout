@@ -31,12 +31,16 @@ func (a *API) deleteMediaFile(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	fileGarden, _, err := a.store.MediaFileGarden(r.Context(), a.siteID, id)
-	if err != nil {
-		failure(w, err)
+	if !a.operatorMediaFileChange(w, r, p, id) {
 		return
 	}
-	if !operatorMediaInGarden(w, p, fileGarden) {
+	err := a.store.AuthorizeMediaFileDeletion(r.Context(), a.siteID, id, p.UserID, p.Access)
+	if errors.Is(err, storage.ErrForbidden) {
+		problem(w, http.StatusForbidden, "forbidden", "The SEO settings of a live page or of the site use this picture. Deleting it requires publishing rights there.")
+		return
+	}
+	if err != nil {
+		failure(w, err)
 		return
 	}
 	err = a.store.DeleteMediaFile(r.Context(), a.siteID, id)

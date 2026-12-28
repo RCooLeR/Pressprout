@@ -36,6 +36,9 @@ func TestPublicReadQueryBudget(t *testing.T) {
 	}
 	defer store.Close()
 	site, host, foreignHost, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	if _, err := store.SavePermalinkBases(ctx, site, 0, storage.PermalinkBases{TrailingSlash: new(false)}); err != nil {
+		t.Fatal(err)
+	}
 	firstType, secondType := uuid.New(), uuid.New()
 	repeater, integer, filter := uuid.New(), uuid.New(), uuid.New()
 	for _, definition := range []storage.TypeDefinition{
@@ -147,10 +150,8 @@ func TestPublicReadQueryBudget(t *testing.T) {
 			t.Fatalf("%s want cache=%q SQL=%d operations=%v", name, cache, calls, want)
 		}
 	}
-	// Alternates name the host's default language (x-default), so a cold read
-	// also loads the host's language layout.
 	coldQueries := map[string]int{"public_route_gate": 2, "public_render_dependencies": 2, "public_revision_body": 1,
-		"retained_schema": 1, "public_revision_fields": 1, "public_language_alternates": 1, "language_layout": 1}
+		"retained_schema": 1, "public_revision_fields": 1, "public_language_alternates": 1}
 	warmQueries := map[string]int{"public_route_gate": 1, "public_render_dependencies": 1}
 	for _, detail := range []struct {
 		path string
@@ -177,7 +178,7 @@ func TestPublicReadQueryBudget(t *testing.T) {
 		strings.Contains(archive, "wrong-host") || strings.Contains(archive, "private-item") || strings.Contains(archive, "Revision body") {
 		t.Fatal("archive did not contain exactly the 20 host-scoped public listings across both types")
 	}
-	checkTrace("host archive rows=20 types=2", summary, "live_archive", map[string]int{"public_archive_page_size": 1, "public_archive_listing": 1, "active_theme": 1})
+	checkTrace("host archive rows=20 types=2", summary, "live_archive", map[string]int{"public_archive_page_size": 1, "public_archive_listing": 1, "active_theme": 1, "language_layout": 1})
 	_, typed, typedTrace := call("/_pressprout/en/archive/budget/guide", "", http.StatusOK)
 	if strings.Count(typed, "<a ") != 11 || strings.Contains(typed, "article-08") || strings.Contains(typed, "wrong-host") {
 		t.Fatal("typed archive did not contain exactly the 11 public guides")
@@ -186,7 +187,7 @@ func TestPublicReadQueryBudget(t *testing.T) {
 	// (two for eleven guides), and the schema those revisions were saved with.
 	checkTrace("host typed archive rows=11", typedTrace, "live_archive",
 		map[string]int{"public_archive_page_size": 1, "public_archive_type": 1, "public_archive_listing": 1, "active_theme": 1,
-			"public_archive_cards": 2, "retained_schema": 1})
+			"public_archive_cards": 2, "retained_schema": 1, "language_layout": 1})
 
 	archiveQuery := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: "en", Limit: 20}
 	batchCtx, batchCapture := traces.Begin(ctx, site, http.MethodGet, "/archive/batch")

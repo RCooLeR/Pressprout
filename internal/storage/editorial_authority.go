@@ -109,7 +109,7 @@ func (s *Store) lockEditorialAuthority(ctx context.Context, tx *sql.Tx, a Editor
 	case EditorialPersonalKey:
 		var grant UserGrant
 		grant, expiry, key, err = s.lockPersonalKeyAuthority(ctx, tx, a)
-		acc = grant.Access()
+		acc = narrowPersonalKeyAccess(grant, key.policy)
 	case EditorialOAuth:
 		acc, expiry, oauth, err = s.lockRemoteMCPEditorial(ctx, tx, a)
 	default:

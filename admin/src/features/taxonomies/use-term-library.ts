@@ -1,22 +1,7 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {errorText} from "../../api";
-import {loadSiteLanguages, loadTerms, loadTranslations} from "./term-api";
-import type {SiteLanguages, Term} from "./term-api";
-
-/** The languages readers can choose, from the reading settings. */
-export function useSiteLanguages(gardenKey?: string) {
-  const [languages, setLanguages] = useState<SiteLanguages>();
-  const [problem, setProblem] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const request = new AbortController();
-    setProblem("");
-    loadSiteLanguages(request.signal, gardenKey).then(setLanguages, error => { if (!request.signal.aborted) setProblem(errorText(error)); });
-    return () => request.abort();
-  }, [attempt, gardenKey]);
-  const retry = useCallback(() => setAttempt(previous => previous + 1), []);
-  return {languages, problem, retry};
-}
+import {loadTerms, loadTranslations} from "./term-api";
+import type {Term} from "./term-api";
 
 export interface TermLibrary {
   /** Every term of the taxonomy in a language; undefined until that language has loaded. */

@@ -60,7 +60,7 @@ func htmlConversionErrorMessage(err error) string {
 	case errors.Is(err, importer.ErrHTMLFragmentLimits):
 		return "The converted document exceeds the native size limit. Split the fragment."
 	case errors.Is(err, storage.ErrMediaReferenceUnavailable):
-		return "A mapped version_id is not an editor-shared image you can place; choose another image version (listMediaSelections)."
+		return "A mapped version_id is not an editor-shared image you can place; choose another image version (listMediaSelections)." + privateMediaHint
 	case errors.Is(err, storage.ErrForbidden):
 		return "Converting HTML requires the content capability."
 	}

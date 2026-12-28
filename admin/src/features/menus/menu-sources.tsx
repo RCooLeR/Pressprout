@@ -17,6 +17,8 @@ import {PanelTabs} from "./ui/panel-tabs";
 // Most used, View all and Search. Checked choices join the end of the menu.
 
 export interface SourcesProps {
+  /** The menu's garden when it is not the main one: its categories and tags are offered. */
+  garden?: string;
   locale: string;
   types: readonly ContentType[];
   disabled: boolean;
@@ -25,14 +27,14 @@ export interface SourcesProps {
   onAdd: (items: MenuItem[], articles: ArticleSummary[]) => void;
 }
 
-export function MenuSources({locale, types, disabled, capacity, onAdd}: SourcesProps) {
+export function MenuSources({garden, locale, types, disabled, capacity, onAdd}: SourcesProps) {
   const t = useMessages(menusMessages);
   const [open, setOpen] = useState(() => types[0] ? `type:${types[0].key}` : "category");
   const sections = [
     ...types.map(type => ({key: `type:${type.key}`, title: type.label,
       content: <ArticleSource type={type} locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>})),
-    {key: "category", title: t("Categories"), content: <TermSource kind="category" locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
-    {key: "tag", title: t("Tags"), content: <TermSource kind="tag" locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
+    {key: "category", title: t("Categories"), content: <TermSource kind="category" garden={garden} locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
+    {key: "tag", title: t("Tags"), content: <TermSource kind="tag" garden={garden} locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
     {key: "custom", title: t("Custom links"), content: <CustomLinkSource disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
   ];
   return <section className={`ps-menus-sources${disabled ? " is-disabled" : ""}`} aria-labelledby="ps-menus-sources-heading">
@@ -154,7 +156,7 @@ function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: Content
 
 type TermView = "used" | "all" | "search";
 
-function TermSource({kind, locale, disabled, capacity, onAdd}: {kind: "category" | "tag"} & Omit<SourcesProps, "types">) {
+function TermSource({kind, garden, locale, disabled, capacity, onAdd}: {kind: "category" | "tag"} & Omit<SourcesProps, "types">) {
   const t = useMessages(menusMessages);
   const patterns = useAdminPatternLabels();
   const id = useId();
@@ -167,9 +169,9 @@ function TermSource({kind, locale, disabled, capacity, onAdd}: {kind: "category"
     const request = new AbortController();
     setProblem("");
     setTerms(undefined);
-    loadTerms(kind, locale, request.signal).then(setTerms, error => { if (!request.signal.aborted) setProblem(errorText(error)); });
+    loadTerms(kind, locale, request.signal, garden).then(setTerms, error => { if (!request.signal.aborted) setProblem(errorText(error)); });
     return () => request.abort();
-  }, [kind, locale, attempt]);
+  }, [kind, garden, locale, attempt]);
   const title = kind === "category" ? t("Categories") : t("Tags");
   const choices = useMemo((): Choice[] => {
     if (!terms) return [];

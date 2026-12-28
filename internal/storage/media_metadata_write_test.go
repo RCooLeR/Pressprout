@@ -98,10 +98,18 @@ func TestMediaMetadataWriteAuthorityCASAndReceipt(t *testing.T) {
 	if len(history) != 2 || rights.Rights.Credit != "Credit" {
 		t.Fatal("history/immutable receipt")
 	}
-	for _, scope := range []string{"en"} {
-		if _, err = s.CreatePersonalKey(ctx, owner, "restricted", PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"setImageDescription", "saveMediaRights"}), ExpiresAt: s.now().Add(time.Hour)}); err == nil {
-			t.Fatal("scoped key accepted")
-		}
+	// A key narrowed to a language changes only its owner's uploads and never rights.
+	scoped, err := s.CreatePersonalKey(ctx, owner, "restricted", PersonalKeyPolicy{Locale: "en", Capabilities: keyCapabilities([]string{"setImageDescription", "saveMediaRights"}), ExpiresAt: s.now().Add(time.Hour)})
+	must(err)
+	scopedID, scopedDigest, err := ParsePersonalKeyCredential(scoped.Credential)
+	must(err)
+	restricted := OperationAuthority{Kind: EditorialPersonalKey, SiteID: site, ActorID: owner.ActorID, ExpectedEpoch: owner.ExpectedEpoch, KeyID: scopedID, KeyDigest: scopedDigest, KeyVersion: scoped.Key.Version, Operation: "setImageDescription"}
+	if _, err = s.WriteOperationImageDescription(ctx, restricted, image.ID, 2, "Scoped"); !errors.Is(err, ErrForbidden) {
+		t.Fatal("scoped key changed a picture of somebody else", err)
+	}
+	restricted.Operation = "saveMediaRights"
+	if _, err = s.WriteOperationMediaRights(ctx, restricted, image.ID, 0, "GLOBAL", terms); err == nil {
+		t.Fatal("scoped key changed rights")
 	}
 	issued, err := s.CreatePersonalKey(ctx, owner, "description-only", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"setImageDescription"}), ExpiresAt: s.now().Add(time.Hour)})
 	must(err)

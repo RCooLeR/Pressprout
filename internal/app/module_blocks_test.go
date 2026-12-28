@@ -60,6 +60,7 @@ func TestModuleBlocksCLIContract(t *testing.T) {
 	toggle("enable")
 
 	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	must(run(ctx, "user", "bootstrap", "--site-id", site.String(), "--username", "blocks-operator", "--password-file", passwordFile))
 	actor, err := store.CreateSiteUser(ctx, site, "blocks-author", "fixture-verifier", storage.UserGrant{Role: "editor"}, false)
 	must(err)

@@ -97,6 +97,7 @@ func TestModuleLifecycleCLI(t *testing.T) {
 	must(err)
 	defer store.Close()
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "module", Key: "resource", Label: "Module fixture"}))
+	host = plainSite(t, store, site)
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor,
 		Locale: "en", Title: "Module lifecycle", Slug: "module-lifecycle", Body: []byte(`[{"type":"paragraph","text":"Two words"}]`)})
 	must(err)

@@ -40,6 +40,7 @@ func TestPublicAggregateViewsHTTPContract(t *testing.T) {
 	registry := aggregateFixtureRegistry(t, control)
 	must(store.UseModuleRegistry(registry))
 	site, host, record := aggregateFixtureSite, aggregateFixtureHost, aggregateFixtureProduct
+	withoutClosingSlash(t, store, site)
 	kind, resourceType, photos := uuid.New(), uuid.New(), uuid.New()
 	actor, err := store.CreateSiteUser(ctx, site, "public-view-operator", "fixture-verifier", storage.UserGrant{Role: "admin"}, true)
 	must(err)

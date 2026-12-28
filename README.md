@@ -110,7 +110,7 @@ PRESSPROUT_TEST_DISPOSABLE=1 bash scripts/test-postgres.sh TestNavigationConcurr
 
 To run a host contract, pass one of `TestRemoteMCPWorkflowContract`, `TestScheduleOperationsHTTPMCPContract` or `TestMailTemplatesHTTPContract` in place of the storage test name.
 
-The runner creates and drops a fresh schema for each test. The database user needs permission to create schemas. Set `GOFLAGS=-race` to check concurrent access. The [matrix runner](scripts/test-storage.ps1) also exercises upgrades, backup and restore, MySQL and MariaDB.
+The runner creates and drops a fresh schema for each test. The database user needs permission to create schemas. Set `GOFLAGS=-race` to check concurrent access. The [matrix runner](scripts/test-storage.ps1) also exercises upgrades, backup and restore, MySQL and MariaDB. Name a new database contract in one of its lists: [storage-fresh.txt](scripts/storage-fresh.txt) for `internal/storage`, [contracts-fresh.txt](scripts/contracts-fresh.txt) for other packages, the runner itself when it needs a restore or another fixture, or [contracts-elsewhere.txt](scripts/contracts-elsewhere.txt) with the reason when the runner cannot start it. `go test ./...` and the runner stop at a contract that is in no list.
 
 ## Building the Desk Frontend (Development)
 

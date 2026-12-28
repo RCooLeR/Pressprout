@@ -83,12 +83,13 @@ func ParseAgentScopes(names []string) (RoleCapabilities, error) {
 	return bits, nil
 }
 
-// agentEligible is what a grant can give an agent: its areas, only the
-// language areas for a grant narrowed to one language.
+// agentEligible is what a grant can give an agent: its areas, and for a grant
+// narrowed to one language its language areas plus media (scoped by garden and
+// language/ownership limits on each media operation).
 func agentEligible(grant UserGrant) RoleCapabilities {
 	held := grant.Held() & areaCapabilities
 	if grant.Locale != "" {
-		held &= languageCapabilities
+		held &= languageCapabilities | capMedia
 	}
 	return held
 }
@@ -670,9 +671,9 @@ func (s *Store) ReadAgentSession(ctx context.Context, a RemoteMCPAuthority) (Age
 				entries = append(entries, machineops.Entry{ID: definition.ID, SemanticVersion: definition.SemanticVersion})
 			}
 		}
-		set, err := machineops.FromEntries(entries)
+		set, err := operationSet(entries)
 		if err != nil {
-			return ErrInvalid
+			return err
 		}
 		var account string
 		if err := tx.QueryRowContext(ctx, s.bind("SELECT username FROM site_users WHERE site_id=? AND user_id=?"), s.id(a.SiteID), s.id(g.actor)).Scan(&account); err != nil {
@@ -687,6 +688,19 @@ func (s *Store) ReadAgentSession(ctx context.Context, a RemoteMCPAuthority) (Age
 	}
 	s.noteAgentUse(ctx, a.SiteID, out.ConnectionID)
 	return out, nil
+}
+
+// operationSet accepts a connection or key without any operation: themes and
+// downloads have tools of their own and no entry in the registry.
+func operationSet(entries []machineops.Entry) (machineops.Set, error) {
+	if len(entries) == 0 {
+		return machineops.Set{}, nil
+	}
+	set, err := machineops.FromEntries(entries)
+	if err != nil {
+		return machineops.Set{}, ErrInvalid
+	}
+	return set, nil
 }
 
 // RemoteMCPSitePermissions is the operation set of ReadAgentSession.

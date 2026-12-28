@@ -111,10 +111,11 @@ export const setRendition = (versionID: string, kind: RenditionKind, enabled: bo
     `/media/versions/${encodeURIComponent(versionID)}/${kind}-rendition`, "PUT", {enabled});
 
 /** Uploads one file as a new logical file, or as a new version of fileID, reporting progress 0–1. */
-export function uploadMediaFile(file: File, options: {fileID?: string; garden?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal} = {}): Promise<MediaVersion> {
+export function uploadMediaFile(file: File, options: {fileID?: string; garden?: string; gardenID?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal} = {}): Promise<MediaVersion> {
   const path = options.fileID ? `/api/v1/media/files/${encodeURIComponent(options.fileID)}/versions` : "/api/v1/media/files";
   const params = new URLSearchParams({name: file.name});
   if (!options.fileID && options.garden && options.garden !== "all") params.set("garden", options.garden);
+  else if (!options.fileID && options.gardenID) params.set("garden_id", options.gardenID);
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     const abort = () => request.abort();

@@ -33,6 +33,7 @@ func TestResponsiveImagesHTTPContract(t *testing.T) {
 	defer store.Close()
 	site, host, kind, actor, field := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "responsive", Key: "article", Label: "Responsive", Fields: []storage.FieldDefinition{{ID: field, Key: "photos", Kind: "reference", ReferenceEditor: "image", ReferenceList: true, Public: true}}}))
+	withoutClosingSlash(t, store, site)
 	dir := t.TempDir()
 	original := importTestCover(t, ctx, store, dir, site, uuid.Nil, 1600, 800)
 	must(downloads.PrepareFeaturedImage(ctx, dir, store, site, original.ID))
@@ -141,7 +142,11 @@ func TestResponsiveImagesHTTPContract(t *testing.T) {
 	webpApproved := content.FeaturedImagePath(draft.ContentID, logo.ID, content.WebPRendition)
 	webpSmall := strings.TrimSuffix(webpApproved, ".webp") + "/small.webp"
 	webpXLarge := strings.TrimSuffix(webpApproved, ".webp") + "/xlarge.webp"
-	request(handler, content.FeaturedImagePath(draft.ContentID, logo.ID, content.JPEGRendition), "", 404)
+	// The address in the other raster format leads to the approved picture.
+	former := request(handler, content.FeaturedImagePath(draft.ContentID, logo.ID, content.JPEGRendition), "", 302)
+	if former.Header().Get("Location") != webpApproved {
+		t.Fatalf("the .jpg address leads to %q, want %q", former.Header().Get("Location"), webpApproved)
+	}
 	gotWebP := request(handler, webpSmall, "", 200)
 	if gotWebP.Header().Get("Content-Type") != content.WebPRendition {
 		t.Fatalf("small.webp content-type = %q", gotWebP.Header().Get("Content-Type"))

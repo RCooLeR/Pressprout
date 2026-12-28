@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"errors"
 	"net/url"
 	"strconv"
 
@@ -92,6 +93,9 @@ func (s *Server) taxonomyTool(ctx context.Context, remote caller, req *mcp.CallT
 		}
 	}
 	result, err := service.Taxonomy(ctx, authority, raw)
+	if missing, ok := errors.AsType[*storage.CapabilityError](err); ok {
+		return toolFailure(missing.Error() + "."), nil
+	}
 	if err != nil {
 		return toolFailure("Taxonomy terms are unavailable for this garden and locale. Check list_gardens and pass garden_id."), nil
 	}

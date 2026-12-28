@@ -1535,7 +1535,7 @@ func (s *Store) checkGardenAddressClaimTx(ctx context.Context, tx *sql.Tx, siteI
 
 	for _, seg := range childSegs {
 		if insidePathClaimedBySegment(insidePath, seg, layout) {
-			return fmt.Errorf("%w: path %s belongs to garden /%s", ErrConflict, insidePath, seg)
+			return &PathError{fmt.Sprintf("path %s belongs to garden /%s", insidePath, seg), ErrConflict}
 		}
 	}
 	return nil

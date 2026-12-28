@@ -198,7 +198,7 @@ func TestMenusTranslationsAndPathsContract(t *testing.T) {
 		t.Fatalf("[%s] /products/alpha redirect = (redir=%v, path=%q), want (true, /solutions/alpha)", engine, alphaOldRedir, alphaOld.Path)
 	}
 
-	// 5. Verify migration 481 -> 480 -> 481 round-trip cleanly on this engine!
-	must(runDownRange(ctx, engine, dsn, 481, 480))
+	// 5. Verify migration round-trip through 480 cleanly on this engine!
+	must(runDownRange(ctx, engine, dsn, coreSchemaVersion, 480))
 	must(Migrate(ctx, engine, dsn))
 }

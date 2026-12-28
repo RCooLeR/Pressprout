@@ -11,7 +11,7 @@ import type {ArticleMessage} from "./article-messages";
 import type {ArticleRemovalNotice} from "./workspace-messages";
 import {api, APIError, errorText, parseJSON, writeJSON, can, canSiteWide} from "./api";
 import type {Article, ArticleLayout, ContentType, Session, TypeSchema} from "./api";
-import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks} from "./blocks";
+import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks, withoutBlocks} from "./blocks";
 import type {BlockCanvasState} from "./blocks";
 import {Scheduling, instantLabel} from "./scheduling";
 import {readSchedule, type Schedule} from "./schedule-api";
@@ -73,9 +73,11 @@ import {usePreviewLinks, revokePreview, previewChanges} from "./use-preview-link
 import {PublishBox, type PublishPreview} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
-import {publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
-import {resolveActiveGarden} from "./desk/garden-switcher";
-import {useDeskLocation} from "./desk/router";
+import {languageChoices, publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
+import {GardenSelect, useNewItemGarden} from "./desk/garden-switcher";
+import {gardensMessages} from "./features/settings/gardens-messages";
+import {ItemGardenProvider} from "./hooks/use-item-garden";
+import {SiteLocalesProvider} from "./hooks/use-site-locales";
 import {presenceMessages} from "./features/editor/presence/presence-messages";
 import {PresenceAvatars, PresenceContext, PresenceScope, TakeOverButton} from "./features/editor/presence/presence-ui";
 import {articlePath, useEditingPresence} from "./features/editor/presence/use-editing-presence";
@@ -219,11 +221,23 @@ function startingDraft(article: Article | null, preferredLocale: string, source:
     : draft;
 }
 
+/** Every category or tag that a garden has in a language, for the terms a translation takes from its source. */
+async function termIDsIn(kind: "category" | "tag", locale: string, gardenID: string | undefined, signal: AbortSignal): Promise<string[]> {
+  const ids: string[] = [];
+  const query = new URLSearchParams({locale, kind, limit: "100"});
+  if (gardenID) query.set("garden_id", gardenID);
+  for (;;) {
+    const page = await api<{items?: {term_id: string}[]; next?: string}>(`/taxonomy/terms?${query}`, "GET", undefined, undefined, signal);
+    ids.push(...(page.items ?? []).map(item => item.term_id));
+    if (!page.next || page.next === query.get("after")) return ids;
+    query.set("after", page.next);
+  }
+}
+
 /** A new translation's address: what the type's permalink template suggests, else the slug under the
  * language's prefix (none for the host's default language). */
-function translationPath(type: ContentType | undefined, locale: string, slug: string, session: Session) {
+function translationPath(type: ContentType | undefined, locale: string, slug: string, session: Session, main: string) {
   if (!locale || !slug) return "";
-  const main = session.site_languages?.default ?? "en";
   return suggestedArticlePath(type, locale, slug, session.site_dates?.time_zone, undefined, main) || (locale === main ? `/${slug}` : `/${locale}/${slug}`);
 }
 
@@ -244,7 +258,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
 }) {
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(articleMessages);
-  const preferredLocale = session.locale || (translationSource ? translationLocale ?? "" : "en");
+  const newItem = useNewItemGarden(session);
+  const newLocales = languageChoices(session, newItem.garden?.garden_id);
+  const preferredLocale = session.locale || (translationSource ? translationLocale ?? ""
+    : newLocales.length && !newLocales.includes("en") ? newLocales[0] : "en");
   const [article, setArticle] = useState(initial);
   const [newFormID] = useState(newID);
   const [draft, setDraft] = useState(() => startingDraft(initial, preferredLocale, translationSource));
@@ -329,11 +346,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const sourceSet = new Set(source.term_ids);
     const controller = new AbortController();
     Promise.all([
-      api<{items: {term_id: string}[]}>(`/taxonomy/terms?locale=${encodeURIComponent(draft.locale)}&kind=category&limit=100`, "GET", undefined, undefined, controller.signal).catch(() => ({items: []})),
-      api<{items: {term_id: string}[]}>(`/taxonomy/terms?locale=${encodeURIComponent(draft.locale)}&kind=tag&limit=100`, "GET", undefined, undefined, controller.signal).catch(() => ({items: []})),
+      termIDsIn("category", draft.locale, source.garden_id, controller.signal).catch(() => []),
+      termIDsIn("tag", draft.locale, source.garden_id, controller.signal).catch(() => []),
     ]).then(([cats, tags]) => {
       if (controller.signal.aborted) return;
-      const available = new Set([...(cats.items ?? []), ...(tags.items ?? [])].map(item => item.term_id));
+      const available = new Set([...cats, ...tags]);
       const matched = [...sourceSet].filter(id => available.has(id)).sort().join(",");
       if (matched) {
         setDraft(prev => prev.termIDs === "" ? {...prev, termIDs: matched} : prev);
@@ -443,9 +460,19 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     onTaken: (path, by) => liveTakenRef.current(path, by)});
   const locked = busy || termsBusy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = translationBlocked || locked || stagingProposal || pendingBodySource;
-  const location = useDeskLocation();
-  const activeGarden = resolveActiveGarden(session, location.query).activeGarden;
-  const articleLanguages = siteLanguagesForGarden(session, article?.garden_id ?? activeGarden?.garden_id);
+  // An item stays in its garden, a translation joins its source, and a new item goes into the garden chosen for it.
+  const gardenID = article?.garden_id ?? source?.garden_id ?? newItem.garden?.garden_id;
+  const choosesGarden = !article && !source && newItem.gardens.length > 1;
+  const awaitsGarden = choosesGarden && !gardenID;
+  const articleLanguages = siteLanguagesForGarden(session, gardenID);
+  // Another garden has other terms and languages: a new item that changes gardens starts without those of the first.
+  const termGarden = useRef(gardenID);
+  useEffect(() => {
+    if (termGarden.current === gardenID) return;
+    termGarden.current = gardenID;
+    if (!article && !source) setDraft(previous => ({...previous, termIDs: "",
+      locale: newLocales.includes(previous.locale) ? previous.locale : preferredLocale}));
+  }, [gardenID, article, source]);
   const publishBlocked = saveBlocked || dirty;
   const serverPublicURL = article?.public_url && /^https?:\/\//i.test(article.public_url) ? article.public_url : undefined;
   const publicURL = serverPublicURL || publicURLDisplay(session.public_origin, article?.path, articleLanguages);
@@ -748,8 +775,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     let body: unknown;
     let values: unknown;
     if (!sideFieldsValid()) return;
-    const bodylessType = !!type?.settings?.supports && !type.settings.supports.includes("editor") && !isReusableSectionType(type);
-    try { body = parseJSON(bodylessType ? emptyBody() : draft.body); values = parseJSON(draft.values); }
+    try { body = parseJSON(bodyless ? withoutBlocks(draft.body) : draft.body); values = parseJSON(draft.values); }
     catch (error) { reportProblem(errorText(error), "Check the article JSON."); return; }
     const bodyProblem = blockEditorProblem(body, savedOpaque);
     if (bodyProblem) {reportProblem(bodyProblem); return;}
@@ -786,7 +812,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {...changes, locale:draft.locale, source_revision:source.draft_revision}, source.version),
         "Translation draft created.", true);
     } else {
-      void perform(() => api("/content", "POST", {...changes, ...(activeGarden && !activeGarden.main ? {garden_id: activeGarden.garden_id} : {}), type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
+      void perform(() => api("/content", "POST", {...changes, ...(newItem.garden && !newItem.garden.main ? {garden_id: newItem.garden.garden_id} : {}), type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
     }
   };
   /** Field groups in the sidebar sit outside the draft form: check their controls before saving. */
@@ -916,7 +942,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const type = types.find(item => item.type_id === (article?.type_id ?? selectedTypeID));
   const reusableSection = isReusableSectionType(type);
   const bodyTools = !(type?.settings?.supports && !type.settings.supports.includes("editor"));
-  const compose = !article && !source && !reusableSection && bodyTools && can(session, "content") && session.ai_composition && selectedTypeID;
+  const compose = !article && !source && !awaitsGarden && !reusableSection && bodyTools && can(session, "content") && session.ai_composition && selectedTypeID;
   const suggestText = article && bodyTools && can(session, "content") && session.ai_assistance;
   const insertText = article && !reusableSection && bodyTools && can(session, "content") && session.ai_insertions;
   const findImage = article && !reusableSection && bodyTools && can(session, "content") && session.ai_media_suggestions;
@@ -938,7 +964,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null);
   const [revealBlock, setRevealBlock] = useState(0);
   // A type's settings may switch boxes off (absent: every box). Without "editor" the body editor
-  // is hidden and the article saves an empty body.
+  // is hidden and the article saves its body without blocks.
   const supports = type?.settings?.supports;
   const supported = (box: "editor" | "featured_image" | "categories" | "tags" | "seo" | "discussion") => !supports || supports.includes(box);
   const shareArticle = article && !reusableSection && account && session.external_editorial && (bodyTools || supported("featured_image"));
@@ -946,6 +972,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const labels = useAdminPatternLabels();
   const e = useMessages(editorMessages);
   const tx = useMessages(taxonomyMessages);
+  const tg = useMessages(gardensMessages);
   // Whoever edits SEO edits all SEO fields; an author without seo sees them read-only, and the
   // server refuses a save that changes them.
   const editsSEO = can(session, "content") && can(session, "seo");
@@ -964,6 +991,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   </div>;
   const editableAcrossLocales = can(session, "content") && !session.locale;
   const documentBox: ColumnBox = {id:"document", title:t("Document settings"), className:"ps-document-settings", render:() => <>
+    {choosesGarden && <div className="ps-form-row">
+      <label>{tg("Garden")}<GardenSelect item={newItem} form="article-draft-form" disabled={!can(session, "content") || locked}/></label>
+    </div>}
     {!article && <div className="ps-form-row">
       <label>{t("Content type")}<select form="article-draft-form" aria-label={t("Content type")} required value={selectedTypeID} onChange={event => {
         moduleFields.retry();
@@ -1040,11 +1070,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       approval={article && reusableSection ? <SectionApproval key={`section-approval:${article.content_id}:${article.draft_revision}`}
         article={article} allowed={can(session, "publish")} blocked={saveBlocked || dirty} multiGarden={(session.gardens?.length ?? 0) > 1}/> : undefined}/>},
     ...(!article ? [documentBox, languageBox] : []),
-    ...(supported("categories") ? [{id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
+    ...(!awaitsGarden && supported("categories") ? [{id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
       <CategoryBox {...termProps}/>}] : []),
-    ...(supported("tags") ? [{id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
+    ...(!awaitsGarden && supported("tags") ? [{id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
       <TagBox {...termProps}/>}] : []),
-    ...(!reusableSection && supported("featured_image") ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
+    ...(!awaitsGarden && !reusableSection && supported("featured_image") ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
       value={draft.featuredImage} media={typeof featuredSummary === "object" ? featuredSummary.media : undefined}
       loading={!!featuredID && featuredSummary === undefined} failed={featured.failed || featuredSummary === "failed"} onRetry={featured.retry}
       locale={draft.locale} disabled={!can(session, "content") || locked} onChange={next => set("featuredImage", next)}/>}] : []),
@@ -1100,7 +1130,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         onChange={event => set("values", event.target.value)} disabled={!can(session, "content") || locked} />
     </>},
   ];
-  return <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>
+  return <ItemGardenProvider gardenID={gardenID}><SiteLocalesProvider locales={articleLanguages?.locales}>
+  <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>
   <section ref={editorRoot} className="ps-article-editor" aria-labelledby="article-heading">
     {launch && <ConfirmDialog title={t("Withdraw the current publication? Its draft history will remain available.")}
       cancelLabel={t("Cancel")} confirmLabel={t("Withdraw and cancel scheduled publication")} tone="danger"
@@ -1196,7 +1227,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       <div className="ps-editor-main">
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
         <div className="ps-writing-column">
-        {article && <LocaleSelector article={article} group={group} canTranslate={editableAcrossLocales} canReadSiteLanguages={can(session, "settings")}
+        {article && <LocaleSelector article={article} group={group} canTranslate={editableAcrossLocales} languages={languageChoices(session, gardenID)}
           disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>
@@ -1214,7 +1245,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           <span className="ps-permalink-label">{t("Permalink")}</span>
           {article?.visibility === "public" && publicURL
             ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{serverPublicURL ? (() => { try { return decodeURI(serverPublicURL); } catch { return serverPublicURL; } })() : `${session.public_origin}${publicPathDisplay(article.path ?? "", articleLanguages)}`}</a>
-            : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
+            : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session, articleLanguages?.default ?? "en") : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
           <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
           {can(session, "content") && !locked && draft.title.trim() && <button type="button" className="ps-link-button" onClick={() => {
             const suggested = suggestSlugFromTitle(draft.title);
@@ -1299,7 +1330,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       </div>
     </div>
   </section>
-  </PresenceContext.Provider>;
+  </PresenceContext.Provider>
+  </SiteLocalesProvider></ItemGardenProvider>;
 }
 
 function PublicationSubscription({articleID}: {articleID: string}) {

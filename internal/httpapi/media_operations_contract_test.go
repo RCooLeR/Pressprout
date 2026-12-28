@@ -265,12 +265,6 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	call("listMediaVersions", map[string]any{"file_id": foreign.FileID.String()}, true)
 	call("listMedia", map[string]any{"site_id": site.String()}, true)
 	call("listMediaVersions", map[string]any{"file_id": first.FileID.String(), "view": "files"}, true)
-	// Site-wide media permission cannot be combined with editorial selectors.
-	for _, scope := range []string{"en"} {
-		if _, err := s.CreatePersonalKey(ctx, authority, "Scoped media", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"listMedia"}), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
-			t.Fatal("scoped key gained whole-site media access")
-		}
-	}
 	// The media capability covers both library lists.
 	onlyList, err := s.CreatePersonalKey(ctx, authority, "Media list only", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listMedia"}), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
@@ -313,11 +307,6 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 		result, e := mediaservice.ReadMetadata(ctx, s, a, op, q)
 		must(e)
 		metadataPrepared = append(metadataPrepared, result)
-		for _, selector := range []string{"en"} {
-			if _, e = s.CreatePersonalKey(ctx, authority, "Scoped metadata", storage.PersonalKeyPolicy{Locale: selector, Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
-				t.Fatal("metadata grant accepted selector", op)
-			}
-		}
 	}
 	oversized := prepared
 	oversized.Data.Items = make([]storage.MediaLibraryItem, 16384)

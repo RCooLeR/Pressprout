@@ -494,7 +494,7 @@ func TestStorageRestored(t *testing.T) {
 		t.Fatalf("restored navigation lost its group: %+v %v", links, err)
 	}
 	link := links[0].Children[0]
-	if link.Label != "Recovered article" || link.URL != pub.Path || !link.NewTab || link.Rel != "bookmark" ||
+	if link.Label != "Recovered article" || link.URL != pub.Path+"/" || !link.NewTab || link.Rel != "bookmark" ||
 		link.LinkRel() != "bookmark noopener" || link.Title != "Open recovered article" {
 		t.Fatalf("restored navigation lost its article target or link attributes: %+v", link)
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 
+	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
 	"github.com/RCooLeR/Pressprout/internal/downloads"
@@ -84,6 +85,49 @@ func mediaCommand(output io.Writer) *cli.Command {
 			defer store.Close()
 			report, err := downloads.Prune(ctx, dir, store, downloads.PruneOptions{Grace: c.Duration("grace"), Apply: c.Bool("apply"), Mirror: mirror})
 			return writePruneReport(output, report, err)
+		},
+	}, {
+		Name:  "rebuild-renditions",
+		Usage: "Re-render approved public image renditions from their originals under the current encoding policy (dry run unless --apply)",
+		Flags: []cli.Flag{
+			privateFilesDirFlag(),
+			&cli.StringFlag{Name: "site-id", Usage: "Optional site UUID (omit to rebuild across all sites)", Sources: cli.EnvVars("PRESSPROUT_SITE_ID")},
+			&cli.StringFlag{Name: "format", Usage: "Approved renditions to re-evaluate: webp or all", Value: "webp"},
+			&cli.BoolFlag{Name: "apply", Usage: "Write updated renditions and release superseded blobs for media prune"},
+		},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			if c.NArg() != 0 {
+				return errors.New("media rebuild-renditions takes no arguments")
+			}
+			dir := c.String("private-files-dir")
+			if dir == "" {
+				return errors.New("set --private-files-dir or PRESSPROUT_PRIVATE_FILES_DIR")
+			}
+			var siteID uuid.UUID
+			if raw := c.String("site-id"); raw != "" {
+				parsed, err := uuid.Parse(raw)
+				if err != nil || parsed == uuid.Nil {
+					return errors.New("invalid --site-id")
+				}
+				siteID = parsed
+			}
+			store, err := openCommandStore(ctx, c)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			if err := store.CheckReady(ctx); err != nil {
+				return err
+			}
+			report, err := downloads.RebuildRenditions(ctx, dir, store, downloads.RebuildRenditionsOptions{
+				SiteID: siteID,
+				Format: c.String("format"),
+				Apply:  c.Bool("apply"),
+			})
+			return errors.Join(err, json.NewEncoder(output).Encode(struct {
+				downloads.RebuildRenditionsReport
+				Complete bool `json:"complete"`
+			}{report, err == nil}))
 		},
 	}}}
 }

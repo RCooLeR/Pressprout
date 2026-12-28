@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Enterprise OIDC group mapping & verified-domain JIT linking**: Opt-in `group_mapping` block in `--oidc-config-file` supports mapping upstream group claims (`groups_claim` via ID token or `UserInfo`) to Pressprout roles and verified-domain (`email_verified: true`) just-in-time account provisioning while keeping explicit-link-only behavior as the default.
 - **HTTP security headers & CSP**: Public responses emit configurable Content-Security-Policy and baseline security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS on HTTPS).
 - **Restore lockout notice for agents**: `pressprout restore`, `restore finish`, server startup logs, `/api/v1/session`, and operational docs explicitly report that Remote MCP and previously connected agents are disabled after a database restore until re-enabled.
+- **Personal keys limited to their own capabilities**: Inside an operation, a personal key now has its own capabilities and language, as an agent connection has, and no longer those of its owner. See the upgrade notes for the calls that this refuses.
 - **Delegated module admin access**: Modules may declare an optional `admin_capability` in `module.json` (defaulting to `settings`) so non-admin roles with that capability can access that module's admin catalog, aggregates, and management commands.
 
 ### Added
@@ -55,8 +56,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Fixed 24 defects across editorial heading anchor IDs (`ValidDesignAnchor`), bulk status reporting with opt-in `"Publish unpublished changes"`, schema validation, media renditions, navigation, localization, search, caching, and documentation accuracy.
+- On MySQL and MariaDB, `pressprout migrate` can be repeated after a process stopped between a finished migration step and its journal entry.
+- On MySQL 9.7, articles with an address of more than 35 bytes can be taken offline and put in the trash.
+- Saving an article in Desk keeps its excerpt, SEO fields and row design when its content type has no block editor. Earlier saves removed them; the revision before such a save still has them and can be restored under **Revision history**.
+- In Desk, a page outside the main garden gets the categories, tags, reusable sections, files and languages of its own garden. New terms and uploads from the editor go into that garden, and a translation keeps all terms that its language has. **Add tag** for several articles and the menu editor offer the terms of the garden too.
+- In Desk, the administrator of a garden can edit its menus. Menus, the texts of media files, the quick draft, the list of translations and the SEO drafts take the languages from the session, so they no longer need the right to read the site settings.
+- In Desk, the garden switcher lists only the gardens that an account may use, and an account with one garden works in it from the start. A new item and the quick draft show their garden and ask for it when the account has several; before, they went into the main garden or were refused. Each account keeps its own choice of garden in a shared browser.
+- The answer to a new translation names its garden, for `POST /api/v1/content/{id}/translations` and the MCP tool `createTranslation`. It was empty before, so terms and uploads failed in Desk until the page was opened again.
 
 ### Schema & Upgrade Notes
-- Core database schema upgraded through version **481** (`000386`–`000481`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
+- Core database schema upgraded through version **483** (`000386`–`000483`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
 - **Trailing slash enabled on upgrades from schema `< 393` (`000393_permalink_trailing_slash`)**: Migration `000393` adds `site_permalink_settings.trailing_slash` with `DEFAULT TRUE`, which enables canonical trailing slashes for existing sites as well as new installs. After upgrading an existing site from before schema `393`, non-slash public page and archive URLs will return `308 Permanent Redirect` to the trailing-slash form until switched off in **Desk › Settings › Permalinks** (*Trailing slash*) or via `PUT /api/v1/site/permalinks` with `"trailing_slash": false`. `pressprout upgrade plan` and `pressprout migrate` emit a notice when upgrading a database with published articles from `< 393`. For future behavior-changing settings, migrations should apply the new default to new sites while writing the prior behavior explicitly for existing sites.
+- **Personal keys may need more capabilities**: Look through your keys before the update and give a key the second capability if it makes one of these calls. Without it, these are refused with the name of the missing capability:
+  - `GET /api/v1/content` with `state=trash`, `status=trash` or `state=redirect-destinations`: `publish`.
+  - `GET /api/v1/taxonomy/terms` with `counts=1`: `taxonomy`.
+  - `POST /api/v1/content/{id}/publication` with `first_published_at`: `settings`.
+  - `POST /api/v1/content/{id}/reviews/{revision}/comments`: `content`, or `publish` for a review that the owner may decide. `seo` alone no longer suffices.
+  - Creating, changing or deleting a role: every capability that the role has or shall have.
+- These calls still answer such a key, but show less:
+  - Without `media`: `GET /api/v1/media/selections` and its summaries leave out the files that are not shared with editors, and `GET /api/v1/media/versions/{id}/texts` answers 404 for such a file.
+  - Without `publish`: `GET /api/v1/content/filters` does not count the Trash, and reviews have `can_decide` false.
 - Run `pressprout migrate` during planned maintenance after taking a verified native backup with matching database client tools.

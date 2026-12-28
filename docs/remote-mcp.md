@@ -164,8 +164,11 @@ The request becomes `approved` only after successful execution has been recorded
 user who holds the operation's capability approves or rejects it. Approval runs the operation with the
 approver's own desk authority and the request's exact arguments, so review approval of the exact revision,
 version checks and every other native rule apply; if the target changed since the request, the approval fails
-and the agent asks again. An agent may ask to publish or schedule only the current draft revision, and
-revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
+and the agent asks again. An agent may ask to publish or schedule only the current draft revision. A request to
+publish or schedule is tried and taken back before it is queued: what cannot work now is refused at once with the
+field and the reason, for example a taken path, an empty required field or a canonical target that is offline. A
+schedule is tried by the rules of a schedule, so its path and canonical target may still become free before it is
+due. Revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
 `users` and `publish` capabilities site-wide may let one connection run these operations directly
 (**Allow publishing without approval** on Connected agents); the user still needs the relevant capability and
 scope. There is no MCP tool for theme activation, so none reaches the inbox.
@@ -180,7 +183,7 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
 - **Editorial & Media workflows:** `get_article`, `save_article`, `create_preview_link`, `upload_media` (up to
   2 MiB decoded), `upload_media_chunk` (up to 128 MiB in ordered parts), `read_media_file`
   (original bytes by version), `import_media_from_url` (up to 128 MiB public http(s) that arrive within 20 seconds, private IPs/redirects refused),
-  `create_image_generation` / `get_image_generation` / `cancel_image_generation`, `set_media_editorial`,
+  `create_image_generation` / `get_image_generation` / `cancel_image_generation` (only with media for the whole site), `set_media_editorial`,
   `set_featured_rendition`, `set_inline_rendition`, `set_public_video`, `get_video_companions`, `set_video_companions`
   ([public video](storage.md#public-video)), `list_media_version_usage`, `list_expiring_media_rights`,
   `get_writing_guide`, `set_writing_guide`, `list_quality_queue`, `list_article_quality_findings`,
@@ -524,7 +527,7 @@ retrying.
 
 ## Private media metadata
 
-`listMedia` and `listMediaVersions` are independent, read operations for the operator's private media metadata. They require the owner's current media capability without a language. `listMedia` accepts optional `before`, `limit`, `view`, `type`, `month`, `unattached` and `prefix`; `listMediaVersions` requires `file_id` and accepts the same filters except `view`. The site is fixed by the connection, pages contain at most 100 rows, and continuation uses the native `next` version ID. Unknown or null inputs are rejected. The results contain metadata, not private file bytes or previews, and are fenced before release.
+`listMedia` and `listMediaVersions` are independent, read operations for the operator's private media metadata. They require the owner's current media capability, which may be narrowed to a language or content type, and show the files of the owner's gardens. `listMedia` accepts optional `before`, `limit`, `view`, `type`, `month`, `unattached` and `prefix`; `listMediaVersions` requires `file_id` and accepts the same filters except `view`. The site is fixed by the connection, pages contain at most 100 rows, and continuation uses the native `next` version ID. Unknown or null inputs are rejected. The results contain metadata, not private file bytes or previews, and are fenced before release.
 
 
 ## Explicit navigation menu tools
@@ -681,7 +684,7 @@ The independent `getMeasurementSettings` and `setMeasurementSettings` tools shar
 
 ## Private media metadata tools
 
-The independently approved `listMediaMonths`, `getImageDescription`, `getMediaRights` and `listMediaRightsHistory` tools require the owner's current media capability without a language. Listing media alone does not authorize them. `listMediaMonths` takes an empty object. The other three require `version_id`; rights tools also accept `territory` (default `GLOBAL`, otherwise two uppercase letters). Rights history accepts positive integer `before` and `limit` from 1 to 100. Follow the returned `next` revision until absent, including when a page is shortened to meet the 1 MiB response bound. Description and rights revisions can be inspected without changing them or granting file delivery.
+The independently approved `listMediaMonths`, `getImageDescription`, `getMediaRights` and `listMediaRightsHistory` tools require the owner's current media capability, which may be narrowed to a language or content type. Listing media alone does not authorize them. `listMediaMonths` takes an empty object. The other three require `version_id`; rights tools also accept `territory` (default `GLOBAL`, otherwise two uppercase letters). Rights history accepts positive integer `before` and `limit` from 1 to 100. Follow the returned `next` revision until absent, including when a page is shortened to meet the 1 MiB response bound. Description and rights revisions can be inspected without changing them or granting file delivery.
 
 ```json
 {"name":"listMediaRightsHistory","arguments":{"version_id":"1cd16bc4-ce6d-4be7-a2b3-7401c7e2f7bc","territory":"GLOBAL","limit":25}}
@@ -691,7 +694,7 @@ Native Desk, integration keys and MCP use the same media read service. Every dat
 
 ## Media metadata writes
 
-`setImageDescription` and `saveMediaRights` are independent grants that require the owner's current media capability without a language. PUT `/api/v1/media/versions/{id}/description` takes `description` (an empty string clears it); PUT `/api/v1/media/versions/{id}/rights` takes the native rights terms and optional `territory` query parameter, defaulting to GLOBAL. Both require the current strong metadata `If-Match`, initially `"0"`. MCP uses the same operation IDs with canonical `version_id`, strong `if_match`, and the native fields; rights territory is an optional argument. A stale HTTP write returns 412 with a fenced current ETag. Description whitespace/no-op, search terms, rights history, and UTC time semantics match Desk. Rights saves replace the complete terms: omitted text fields clear, omitted or null dates clear, and text fields require strings rather than null. Rights attribution uses the actual consenting actor. These grants never change media bytes, sharing, publication or download entitlements and do not imply a separate metadata read permission. Responses retain the bounded committed snapshot and recheck current authority and restore epoch before release. An unknown commit or post-commit receipt failure is never replayed; read current metadata through a separately authorized operation before retrying.
+`setImageDescription` and `saveMediaRights` are independent grants that require the owner's current media capability. An account or key narrowed to a language or content type describes only its own uploads and cannot change rights ([limits for pictures](guides/security-and-access.md#scoped-user-grants)). PUT `/api/v1/media/versions/{id}/description` takes `description` (an empty string clears it); PUT `/api/v1/media/versions/{id}/rights` takes the native rights terms and optional `territory` query parameter, defaulting to GLOBAL. Both require the current strong metadata `If-Match`, initially `"0"`. MCP uses the same operation IDs with canonical `version_id`, strong `if_match`, and the native fields; rights territory is an optional argument. A stale HTTP write returns 412 with a fenced current ETag. Description whitespace/no-op, search terms, rights history, and UTC time semantics match Desk. Rights saves replace the complete terms: omitted text fields clear, omitted or null dates clear, and text fields require strings rather than null. Rights attribution uses the actual consenting actor. These grants never change media bytes, sharing, publication or download entitlements and do not imply a separate metadata read permission. Responses retain the bounded committed snapshot and recheck current authority and restore epoch before release. An unknown commit or post-commit receipt failure is never replayed; read current metadata through a separately authorized operation before retrying.
 
 ## Private form submission tools
 
@@ -703,7 +706,7 @@ Grant `listFormSubmissions` and `getFormSubmission` separately. The consenting a
 {"name":"getFormSubmission","arguments":{"form_key":"contact","submission_id":"2c56942b-df36-4211-ae68-64a5bfdb4d91"}}
 ```
 
-`setMediaTexts` separately grants an owner with the media capability and no language permission to replace a media version's alt text and caption for one content language using its current quoted revision. Both strings are required; an empty string clears that value. The locale is canonicalized and edits affect library defaults, not text already copied into article placements. After an uncertain outcome, inspect current texts in Desk before retrying. This grant does not include the native editor-readable `getMediaTexts` operation.
+`setMediaTexts` separately grants an owner with the media capability permission to replace a media version's alt text and caption for one content language, which must be one of the account's or key's languages when these are limited, using its current quoted revision. Both strings are required; an empty string clears that value. The locale is canonicalized and edits affect library defaults, not text already copied into article placements. After an uncertain outcome, inspect current texts in Desk before retrying. This grant does not include the native editor-readable `getMediaTexts` operation.
 
 ## Create a draft from a submission
 
@@ -717,7 +720,7 @@ A draft reader's connection runs `listLayouts` with an empty arguments object. T
 
 ## Read localized media defaults
 
-Grant `getMediaTexts` separately from `setMediaTexts`. The media capability reads any site-owned version; other accounts need current draft reading and can read only versions shared with editors. Library defaults are global version metadata, not article content. The request locale selects the library text language; this does not grant article reads, edits, downloads or administration email access.
+Grant `getMediaTexts` separately from `setMediaTexts`. The media capability reads every version in the owner's gardens and those shared with all gardens; other accounts need current draft reading and can read only versions shared with editors. Library defaults are global version metadata, not article content. The request locale selects the library text language; this does not grant article reads, edits, downloads or administration email access.
 
 Call `getMediaTexts` with only `version_id` and `locale`. The result contains `data` with `version_id`, canonical `locale`, `alt`, `caption`, and `revision`, plus a quoted strong `etag`. Unknown, duplicate and null arguments are rejected; the argument limit is 4 KiB. A new locale returns revision 0 and empty strings.
 

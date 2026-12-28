@@ -31,6 +31,7 @@ func TestWordPressListImportContract(t *testing.T) {
 		}
 	}
 	site, host, actor, kind := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, store, site)
 	check(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "recipe", Key: "guide", Label: "Guide"}))
 	const source, origin, path = "wordpress-lists", "https://lists.example.test", "/en/method"
 	const sourceID = 42

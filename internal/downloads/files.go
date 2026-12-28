@@ -40,18 +40,30 @@ func Import(ctx context.Context, dir string, store *storage.Store, siteID, fileI
 // ImportToGarden imports a private file version owned by a specific garden
 // (or the site's main garden when gardenID is uuid.Nil).
 func ImportToGarden(ctx context.Context, dir string, store *storage.Store, siteID, gardenID, fileID uuid.UUID, name, expected string, reader io.Reader) (storage.PrivateFileVersion, error) {
-	return ImportToGardenWithMirror(ctx, dir, store, siteID, gardenID, fileID, name, expected, reader, nil)
+	return ImportToGardenWithMirrorAs(ctx, dir, store, siteID, gardenID, fileID, uuid.Nil, name, expected, reader, nil)
+}
+
+// ImportToGardenAs imports a private file version owned by a specific garden
+// and records actorID as the uploader.
+func ImportToGardenAs(ctx context.Context, dir string, store *storage.Store, siteID, gardenID, fileID, actorID uuid.UUID, name, expected string, reader io.Reader) (storage.PrivateFileVersion, error) {
+	return ImportToGardenWithMirrorAs(ctx, dir, store, siteID, gardenID, fileID, actorID, name, expected, reader, nil)
 }
 
 // ImportWithMirror keeps the normal local blob and verifies that the configured
 // mirror has a copy before registering the immutable version.
 func ImportWithMirror(ctx context.Context, dir string, store *storage.Store, siteID, fileID uuid.UUID, name, expected string, reader io.Reader, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
-	return ImportToGardenWithMirror(ctx, dir, store, siteID, uuid.Nil, fileID, name, expected, reader, mirror)
+	return ImportToGardenWithMirrorAs(ctx, dir, store, siteID, uuid.Nil, fileID, uuid.Nil, name, expected, reader, mirror)
 }
 
 // ImportToGardenWithMirror imports a private file version into gardenID while
 // verifying the configured S3 mirror copy before registering metadata.
 func ImportToGardenWithMirror(ctx context.Context, dir string, store *storage.Store, siteID, gardenID, fileID uuid.UUID, name, expected string, reader io.Reader, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
+	return ImportToGardenWithMirrorAs(ctx, dir, store, siteID, gardenID, fileID, uuid.Nil, name, expected, reader, mirror)
+}
+
+// ImportToGardenWithMirrorAs imports a private file version into gardenID,
+// recording actorID as the uploader and verifying the S3 mirror if configured.
+func ImportToGardenWithMirrorAs(ctx context.Context, dir string, store *storage.Store, siteID, gardenID, fileID, actorID uuid.UUID, name, expected string, reader io.Reader, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
@@ -62,6 +74,7 @@ func ImportToGardenWithMirror(ctx context.Context, dir string, store *storage.St
 		return storage.PrivateFileVersion{}, err
 	}
 	file.GardenID = gardenID
+	file.UploadedBy = actorID
 	return registerBlob(ctx, root, store, siteID, fileID, name, file, mirror)
 }
 

@@ -43,6 +43,10 @@ func TestNavigationLocationOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	epoch, err := s.RuntimeEpoch(ctx)
 	must(err)
+	reading, err := s.ReadingSettings(ctx, site, host)
+	must(err)
+	_, err = s.SetReadingSettings(ctx, site, host, 0, reading) // makes host the main garden
+	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})

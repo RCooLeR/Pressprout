@@ -263,7 +263,7 @@ test("quick draft uses configured languages without content and respects grants"
   const {page, state} = fixture;
   try {
     state.contentLocales = [];
-    state.reading = {default_locale:"uk", locales:[{locale:"uk"}]};
+    state.languages = {default:"uk", locales:["uk"]};
     const draft = fixture.box("Quick draft");
     const language = draft.getByLabel("Language", {exact:true});
     const save = async locale => {
@@ -274,15 +274,17 @@ test("quick draft uses configured languages without content and respects grants"
     };
     await page.goto("http://desk.localhost/admin/overview");
     await save("uk");
-    state.reading.locales.unshift({locale:"pl"});
+    state.languages.locales.unshift("pl");
     await page.reload();
     assert.equal(await language.inputValue(), "uk");
     await language.selectOption("pl");
     await save("pl");
-    state.failures["/api/v1/site/reading"] = 403;
+    // The languages come with the session, so an account without the settings right has them too.
+    state.operate = false;
     await page.reload();
-    await language.fill("fr");
-    await save("fr");
+    await language.selectOption("pl");
+    await save("pl");
+    assert.equal(fixture.requests.some(request => request.path === "/api/v1/site/reading"), false);
     state.locale = "uk";
     await page.reload();
     await save("uk");
@@ -291,6 +293,43 @@ test("quick draft uses configured languages without content and respects grants"
   } finally {
     await fixture.browser.close();
   }
+});
+
+test("quick draft asks for the garden when the account has several", {timeout:90_000}, async () => {
+  const fixture = await openOverview({viewport:{width:1440, height:1000}});
+  const {page, state} = fixture;
+  try {
+    const garden = (garden_id, name, locales) => ({garden_id, key:name.toLowerCase(), name, main:garden_id === "g-main", address:"", full_address:"/", segments_before_language:0,
+      state:"active", effective_state:"active", all_types:true, languages:{default:locales[0], locales}});
+    state.gardens = [garden("g-main", "Main", ["en"]), garden("g-orchard", "Orchard", ["en", "fr"]), garden("g-greenhouse", "Greenhouse", ["ko"])];
+    state.grants = [{role:"editor", all_gardens:false, gardens:["g-orchard", "g-greenhouse"], all_locales:true}];
+    await page.goto("http://desk.localhost/admin/overview");
+    const draft = fixture.box("Quick draft");
+    const field = draft.getByLabel("Garden", {exact:true});
+    await field.waitFor();
+    assert.deepEqual(await field.locator("option").allTextContents(), ["Choose a garden", "Orchard", "Greenhouse"]);
+    await draft.getByLabel("Title", {exact:true}).fill("Seeds");
+    await draft.getByRole("button", {name:"Save draft", exact:true}).click();
+    assert.equal(await field.evaluate(element => element.validity.valueMissing), true);
+    assert.deepEqual(state.created, []);
+    await field.selectOption({label:"Orchard"});
+    await draft.getByLabel("Language", {exact:true}).selectOption("fr");
+    // Another garden without that language falls back to its own.
+    await field.selectOption({label:"Greenhouse"});
+    await draft.getByRole("button", {name:"Save draft", exact:true}).click();
+    await draft.getByRole("status").filter({hasText:"Draft saved."}).waitFor();
+    assert.deepEqual(state.created.map(({garden_id, locale}) => [garden_id, locale]), [["g-greenhouse", "ko"]]);
+    // With one garden there is nothing to ask.
+    state.grants[0].gardens = ["g-orchard"];
+    await page.reload();
+    await draft.getByLabel("Title", {exact:true}).fill("Apples");
+    assert.equal(await field.count(), 0);
+    assert.equal(await page.getByLabel("Switch garden", {exact:true}).count(), 0);
+    await draft.getByRole("button", {name:"Save draft", exact:true}).click();
+    await draft.getByRole("status").filter({hasText:"Draft saved."}).waitFor();
+    assert.deepEqual([state.created.at(-1).garden_id, state.created.at(-1).locale], ["g-orchard", "en"]);
+    assert.deepEqual(fixture.pageErrors, []);
+  } finally {await fixture.browser.close();}
 });
 
 test("quick jump contains focus, follows selection and excludes stale hits", {timeout:90_000}, async () => {

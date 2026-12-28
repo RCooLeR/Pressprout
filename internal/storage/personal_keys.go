@@ -81,8 +81,9 @@ func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKe
 	out := personalKeyPolicy{capabilities: capabilities, locale: in.Locale, expires: in.ExpiresAt.UTC().Truncate(time.Microsecond)}
 	if out.locale != "" {
 		canonical, err := CanonicalLocale(out.locale)
-		// A key narrowed to a language carries only the capabilities used inside one.
-		if err != nil || canonical != out.locale || capabilities&^languageCapabilities != 0 {
+		// A key narrowed to a language carries language-scoped capabilities plus
+		// media (enforced under garden/language/ownership media limits).
+		if err != nil || canonical != out.locale || capabilities&^(languageCapabilities|capMedia) != 0 {
 			return personalKeyPolicy{}, ErrInvalid
 		}
 	}

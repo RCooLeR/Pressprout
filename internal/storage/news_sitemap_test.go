@@ -38,16 +38,18 @@ func TestNewsSitemapShardCapacity(t *testing.T) {
 		check(err)
 		defer tx.Rollback()
 		end := min(start+200, total)
+		garden, err := store.ensureMainGardenTx(ctx, tx, site, host)
+		check(err)
 		type seedTable struct {
 			columns string
 			values  func(int) []any
 		}
 		for _, table := range []seedTable{
-			{"translation_groups (translation_group_id,site_id,type_id,source_content_id)", func(i int) []any {
-				return []any{store.id(id(i)), store.id(site), store.id(post), store.id(id(i))}
+			{"translation_groups (translation_group_id,site_id,type_id,source_content_id,garden_id)", func(i int) []any {
+				return []any{store.id(id(i)), store.id(site), store.id(post), store.id(id(i)), store.id(garden)}
 			}},
-			{"content_items (content_id,site_id,type_id,locale,translation_group_id,owner_id,draft_revision,publication_generation)", func(i int) []any {
-				return []any{store.id(id(i)), store.id(site), store.id(post), "en", store.id(id(i)), store.id(actor), 1, 1}
+			{"content_items (content_id,site_id,type_id,locale,translation_group_id,owner_id,draft_revision,publication_generation,garden_id)", func(i int) []any {
+				return []any{store.id(id(i)), store.id(site), store.id(post), "en", store.id(id(i)), store.id(actor), 1, 1, store.id(garden)}
 			}},
 			{"article_revisions (content_id,revision,type_id,schema_version,title,slug,body,fields,editor_id,created_at)", func(i int) []any {
 				return []any{store.id(id(i)), 1, store.id(post), 1, "News article", path(i)[4:], "[]", "[]", store.id(actor), now}

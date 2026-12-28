@@ -67,10 +67,9 @@ export async function openOverview({viewport = {width:1280, height:900}} = {}) {
     const operate = state.operate;
     if (path === "/api/v1/session") return route.fulfill({json:{
       username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", site_id:id(6), user_id:id(operate ? 7 : 8),
-      public_origin:"https://public.example", locale:state.locale,
+      public_origin:"https://public.example", locale:state.locale, gardens:state.gardens, grants:state.grants, site_languages:state.languages ?? {default:"en", locales:["en", "uk"]},
       capabilities:["content", ...(operate ? ["publish", "seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : state.editorAnalytics ? ["analytics"] : [])],
     }});
-    if (path === "/api/v1/site/reading") return route.fulfill({json:state.reading ?? {default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}]}});
     if (path === "/api/v1/types") return route.fulfill({json:{items:[post, page, notice]}});
     const type = [post, page, notice].find(item => path === `/api/v1/types/${item.type_id}`);
     if (type) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});

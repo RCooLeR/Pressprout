@@ -66,16 +66,20 @@ func (s *Store) ReadPersonalKeyMCPSession(ctx context.Context, a EditorialAuthor
 			!webauth.EqualHash(record.digest, a.KeyDigest[:]) {
 			return ErrEditorialCredentials
 		}
+		narrowed := narrowPersonalKeyAccess(grant, record.policy)
 		entries := []machineops.Entry{}
 		for _, definition := range machineops.Definitions() {
-			if definition.BindingKind == "per_call" && holdsOperation(record.policy.capabilities, definition) && AllowsOperation(grant, definition.ID) &&
-				(record.policy.locale == "" || definition.ScopeKind != "site") {
-				entries = append(entries, machineops.Entry{ID: definition.ID, SemanticVersion: definition.SemanticVersion})
+			if definition.BindingKind != "per_call" || !holdsOperation(record.policy.capabilities, definition) || !allowsOperationAccess(narrowed, definition.ID) {
+				continue
 			}
+			if record.policy.locale != "" && definition.ScopeKind == "site" && (definition.Domain != "media" || definition.ID == "saveMediaRights" || !record.policy.capabilities.holds("media")) {
+				continue
+			}
+			entries = append(entries, machineops.Entry{ID: definition.ID, SemanticVersion: definition.SemanticVersion})
 		}
-		set, err := machineops.FromEntries(entries)
+		set, err := operationSet(entries)
 		if err != nil {
-			return ErrInvalid
+			return err
 		}
 		locale := grant.Locale
 		if record.policy.locale != "" {
@@ -85,7 +89,7 @@ func (s *Store) ReadPersonalKeyMCPSession(ctx context.Context, a EditorialAuthor
 			return err
 		}
 		expiry := minExpiry(record.policy.expires, grant.NextExpiry)
-		out.Locale, out.Capabilities, out.Access, out.Operations, out.ExpiresAt = locale, capabilityNames(record.policy.capabilities&grant.Held()), narrowPersonalKeyAccess(grant, record.policy), set, expiry
+		out.Locale, out.Capabilities, out.Access, out.Operations, out.ExpiresAt = locale, capabilityNames(record.policy.capabilities&grant.Held()), narrowed, set, expiry
 		s.noteIssuerPersonalKeyProof(ctx, tx, a, out.Access, expiry)
 		return nil
 	})

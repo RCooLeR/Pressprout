@@ -77,7 +77,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		a.transitionError(w, r, source, err)
 		return
 	}
-	status := storage.ContentStatus{ContentID: snap.ContentID, TypeID: snap.TypeID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
+	status := storage.ContentStatus{ContentID: snap.ContentID, GardenID: snap.GardenID, TypeID: snap.TypeID, OwnerID: p.UserID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
 	w.Header().Set("Location", "/api/v1/content/"+snap.ContentID.String())
 	sendArticle(w, http.StatusCreated, view(status, snap))
 }

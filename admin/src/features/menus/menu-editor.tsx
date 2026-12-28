@@ -144,11 +144,11 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   useEffect(() => {
     if (!hasTerms || terms) return;
     const request = new AbortController();
-    Promise.all([loadTerms("category", locale, request.signal), loadTerms("tag", locale, request.signal)]).then(([categories, tags]) => {
+    Promise.all([loadTerms("category", locale, request.signal, garden), loadTerms("tag", locale, request.signal, garden)]).then(([categories, tags]) => {
       setTerms(new Map([...categories, ...tags].map(term => [term.term_id, term] as const)));
     }, () => undefined);
     return () => request.abort();
-  }, [hasTerms, terms, locale]);
+  }, [hasTerms, terms, locale, garden]);
 
   useLayoutEffect(() => {
     const focus = pendingFocus.current;
@@ -171,7 +171,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
         const term = terms?.get(item.termID);
         if (!term) return {type: t("Category or tag"), missing: !!terms};
         return {type: term.kind === "category" ? t("Category") : t("Tag"), original: term.label,
-          href: deskHref(`taxonomies/${term.kind}/${term.term_id}`, {locale})};
+          href: deskHref(`taxonomies/${term.kind}/${term.term_id}`, {locale, ...(garden ? {garden} : {})})};
       }
       case "group": return {type: t("Group")};
       default: return {type: t("Custom link")};
@@ -323,7 +323,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   const nameError = nameProblem(name);
   const declared = locations.locations.filter(row => row.declared || row.menu_key === menuKey);
   return <div className="ps-menus-columns">
-    <MenuSources locale={locale} types={types} disabled={locked} capacity={maxMenuItems - total} onAdd={(added, articles) => {
+    <MenuSources garden={garden} locale={locale} types={types} disabled={locked} capacity={maxMenuItems - total} onAdd={(added, articles) => {
       setItems(previous => [...previous, ...added]);
       if (articles.length) setSummaries(previous => new Map([...previous, ...articles.map(article => [article.content_id, article] as const)]));
       announce(added.length === 1 ? t("{label} added to the menu.", {label: added[0].label}) : t("Items added to the menu: {count}.", {count: added.length}));

@@ -13,7 +13,7 @@ func TestMediaTextsReadReleaseContract(t *testing.T) {
 	ctx, s, _, _ := contractStore(t, false)
 	site := uuid.New()
 	owner := analyticsOperationSession(t, s, site, "read-text-admin", UserGrant{Role: "admin"}, true)
-	reader := analyticsOperationSession(t, s, site, "read-text-editor", UserGrant{Role: "editor", Locale: "en"}, false)
+	reader := analyticsOperationSession(t, s, site, "read-text-editor", UserGrant{Role: "translator", Locale: "en"}, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {

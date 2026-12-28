@@ -143,19 +143,6 @@ export async function releaseAlias(termID: string, locale: string, slug: string)
   await api<null>(`${endpoint}/${encodeURIComponent(termID)}/aliases?${new URLSearchParams({locale, slug})}`, "DELETE");
 }
 
-export interface SiteLanguages {
-  defaultLocale: string;
-  /** The languages readers can choose, default first. */
-  locales: string[];
-}
-
-export async function loadSiteLanguages(signal?: AbortSignal, gardenKey?: string): Promise<SiteLanguages> {
-  const qs = gardenKey && gardenKey !== "all" ? `?garden=${encodeURIComponent(gardenKey)}` : "";
-  const reading = await api<{default_locale: string; locales: {locale: string}[]}>(`/site/reading${qs}`, "GET", undefined, undefined, signal);
-  const locales = reading.locales.map(entry => entry.locale);
-  return {defaultLocale: reading.default_locale, locales: [reading.default_locale, ...locales.filter(locale => locale !== reading.default_locale)]};
-}
-
 /** A refused request, sorted by what the screen can say about it. */
 export type TermProblem =
   | {kind: "changed"; current: TermLocalization}

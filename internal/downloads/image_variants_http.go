@@ -36,7 +36,8 @@ func beginVariantRequest(w http.ResponseWriter, r *http.Request) (*http.Request,
 
 // parseArticleImage reads {article}/{version}.jpg, .webp, .svg or
 // {article}/{version}/{preset}.jpg or .webp. mediaType reports the requested
-// format; only an approved rendition of that format answers.
+// format; only an approved rendition of that format answers, and the other raster
+// format redirects to it.
 func parseArticleImage(path, prefix string) (article, version uuid.UUID, preset content.ImagePreset, variant bool, mediaType string, ok bool) {
 	if len(path) > 256 {
 		return

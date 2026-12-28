@@ -40,6 +40,27 @@ func (a OperationAuthority) validOperation(operation string) bool {
 	return credential.credentialShapeValid() && ok && definition.BindingKind == "per_call" && (a.Kind == EditorialSession || a.Operation == operation)
 }
 
+// keyUsesOwnerAccess names the operations in which a personal key works with the
+// capabilities and languages of its owner, each with the reason. In all other
+// operations, also in new ones, a key has what its owner and its own policy
+// allow, as an agent connection has. TestKeyAndAgentParityContract compares them.
+var keyUsesOwnerAccess = map[string]string{
+	"createDraftFromFormSubmission": "a key for the answers to forms may turn an answer into a draft without content",
+}
+
+// CapabilityError refuses a part of an operation that needs one more capability
+// than the operation itself.
+type CapabilityError struct {
+	Capability Capability
+	Part       string
+}
+
+func (e *CapabilityError) Error() string {
+	return e.Part + " needs the " + string(e.Capability) + " capability"
+}
+
+func (e *CapabilityError) Unwrap() error { return ErrForbidden }
+
 func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (Access, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
 	if !a.validOperation(operation) {
 		return Access{}, time.Time{}, personalKeyProof{}, remoteMCPSiteProof{}, ErrEditorialCredentials
@@ -57,7 +78,10 @@ func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a Opera
 	case EditorialPersonalKey:
 		var grant UserGrant
 		grant, expiry, key, err = s.lockPersonalKeyAuthority(ctx, tx, EditorialAuthority(a))
-		acc = grant.Access()
+		acc = narrowPersonalKeyAccess(grant, key.policy)
+		if keyUsesOwnerAccess[operation] != "" {
+			acc = grant.Access()
+		}
 	case EditorialOAuth:
 		var g agentGrant
 		acc, expiry, g, err = s.lockAgentConnection(ctx, tx, a.OAuth)
@@ -103,7 +127,10 @@ func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAu
 		return acc, expiry, key, oauth, ErrForbidden
 	}
 	if key.id != uuid.Nil && key.policy.locale != "" {
-		return acc, expiry, key, oauth, ErrEditorialCredentials
+		def, ok := machineops.Lookup(operation)
+		if !ok || def.Domain != "media" || operation == "saveMediaRights" || !key.policy.capabilities.holds("media") {
+			return acc, expiry, key, oauth, ErrEditorialCredentials
+		}
 	}
 	return acc, expiry, key, oauth, nil
 }

@@ -337,6 +337,17 @@ function Build-TestBinary([string]$Package, [string]$Output, [string]$Failure, [
     if ($LASTEXITCODE -ne 0) { throw "Could not copy the $Package build out of the dev container." }
 }
 
+# A database contract that no list names would never run. Go finds them; see TestDatabaseContractInventory.
+function Assert-ContractInventory {
+    $goArgs = @('test', '-count=1', '-run', 'ContractInventory$', './internal/storage')
+    if ($devContainer) {
+        docker compose -p devhelper exec -T -u dev -w $devRepository -e GOFLAGS=-buildvcs=false dev go @goArgs | Out-Host
+    } else {
+        go @goArgs | Out-Host
+    }
+    if ($LASTEXITCODE -ne 0) { throw 'A database contract is in no list, or a list names one that does not exist.' }
+}
+
 # The dev service binds the Windows projects folder (a WSL path such as /mnt/d/Development/projects/apps)
 # at /work/win, so the repository has a path there.
 function Get-DevRepository {
@@ -522,6 +533,7 @@ try {
         if ($LASTEXITCODE -ne 0 -or $devContainer -notmatch '^[a-f0-9]{64}$') { throw 'Start the devhelper stack: test binaries are built in its dev container.' }
         $devRepository = Get-DevRepository
     }
+    Assert-ContractInventory
     Lock-EngineStack
     if ($devContainer) {
         docker compose -p devhelper exec -T -u dev dev mkdir -p $devBuildDir
@@ -657,6 +669,11 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy the example theme releases.' }
                 docker cp testdata/theme-navigation "${containerID}:/tmp/pressprout-navigation-theme"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy the navigation theme fixture.' }
+                # The documentation package contract reads the examples relative to its package.
+                docker exec $containerID mkdir -p /examples
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the example schemas.' }
+                docker cp examples/content-types "${containerID}:/examples/content-types"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy the example schemas.' }
                 docker exec $containerID chmod 755 /tmp/importer.test
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare service test binaries.' }
                 docker cp $moduleBin "${containerID}:/tmp/resourcetools.test"
@@ -1018,6 +1035,7 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleMigrationContract -Required
                 if ($BuiltinModulesPart -ne 'announcements' -and -not $isPostgres) {
                     Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestMySQLMigrationStepRetryContract -Required
                 }
                 Invoke-ManagedDatabaseContract httpapi.test TestBuiltinModuleHTTPContract -Required
                 if ($BuiltinModulesPart -eq 'analytics') {
@@ -1071,6 +1089,10 @@ try {
                         Invoke-ManagedDatabaseContract httpapi.test TestMailTemplatesHTTPContract -Required
                         foreach ($freshTest in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'storage-fresh.txt')) {
                             Invoke-ManagedDatabaseContract storage.test $freshTest -Required
+                        }
+                        foreach ($entry in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'contracts-fresh.txt')) {
+                            $package, $freshTest = $entry -split ' '
+                            Invoke-ManagedDatabaseContract "$package.test" $freshTest -Required
                         }
                         Invoke-ManagedDatabaseContract app.test TestResponsiveImagesHTTPContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPublicAggregateSnapshotContract -Required
@@ -1203,6 +1225,12 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensPublicURLContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensCanonicalTargetContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestGardensCampaignContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestGardensMediaScopeContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestLongAddressRetentionContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestLivePagePicturesContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestOneLanguageAgentMediaContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestAgentPublishRequestValidationContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRebuildRenditionsCLIContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestEditorSearchTargetsPreviewContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestMenusTranslationsAndPathsContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestCampaignsRetiredFieldsOpsContract -Required
@@ -1333,6 +1361,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestTaxonomyDeletePartialAndRevocation -Required
                     if (-not $isPostgres) {
                         Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
+                        Invoke-ManagedDatabaseContract storage.test TestMySQLMigrationStepRetryContract -Required
                     }
                     Invoke-ManagedDatabaseContract app.test TestBuiltinModuleCLIContract -Required
                     Invoke-ManagedDatabaseContract app.test TestCustomBlockHTTPIntegration -Required
@@ -1446,7 +1475,16 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestDownloadTransferQuotaContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadS3MirrorContract -Required
                 Invoke-ManagedDatabaseContract app.test TestMailRoutingCLIContract -Required
-                if ($isPostgres) { Invoke-ManagedDatabaseContract mail.test TestPostmarkWorkerContract -Required }
+                if ($isPostgres) {
+                    Invoke-ManagedDatabaseContract mail.test TestPostmarkWorkerContract -Required
+                    Invoke-ManagedDatabaseContract mail.test TestSiteRoutesBuiltinFallbackWorkerContract -Required
+                    # The gate contract opens its sites by name, and the container has no DNS.
+                    docker exec $containerID sh -c "echo '127.0.0.1 desk.localhost public.localhost' >> /etc/hosts"
+                    if ($LASTEXITCODE -ne 0) { throw 'Could not name the sites of the gate contract.' }
+                    Invoke-ManagedDatabaseContract app.test TestAegrailGateHTTPStack -Required
+                    Invoke-ManagedDatabaseContract storage.test TestMigratePostgresRecoversDirty -Required
+                    Invoke-ManagedDatabaseContract storage.test TestTaxonomyDeleteAuthorityRevokedBeforeRelease -Required
+                }
                 Invoke-ManagedDatabaseContract app.test TestSiteDiscussionFeedContract -Required
                 Invoke-BackupCLIContract
                 Invoke-BackupCLIContract TestBackupDuringEditsContract

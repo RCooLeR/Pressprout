@@ -742,6 +742,10 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, http.StatusNotFound, "module_disabled", "This module is off on this site.")
 		return
 	}
+	if missing, ok := errors.AsType[*storage.CapabilityError](err); ok {
+		problem(w, http.StatusForbidden, "forbidden", missing.Error()+".")
+		return
+	}
 	switch {
 	case errors.Is(err, storage.ErrReferenceUsageRebuilding):
 		problem(w, http.StatusConflict, "reference-usage-rebuild", "Reference usage is unavailable until a site operator finishes the index rebuild.")

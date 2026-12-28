@@ -58,6 +58,9 @@ func allowsOperationAccess(acc Access, id string) bool {
 	if definition.ScopeKind == "site" {
 		switch definition.Domain {
 		case "media":
+			if id == "saveMediaRights" {
+				return acc.AnyPlace(CapMedia)
+			}
 			return acc.AnyMedia()
 		case "redirects":
 			return acc.AnyPlace(need)

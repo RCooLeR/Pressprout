@@ -36,8 +36,11 @@ A key's capabilities are the same 13 area capabilities as roles (see [Manage a t
 | `settings` | `getConsentPolicies`, `getConsentReceipts`, `getConsentSettings`, `getCrawlerReadiness`, `getFieldGroup`, `getGeneralSettings`, `getMeasurementSettings`, `getReadingSettings`, `getSearchSettings`, `getSiteHealth`, `getTypeSettings`, `listReadingTargets`, `setConsentSettings`, `setGeneralSettings`, `setMeasurementSettings`, `setReadingSettings`, `setSearchSettings` |
 
 - Reading and previewing drafts come with content, SEO or publishing, as they do for roles. A key with only `seo` reads drafts and saves SEO fields, but cannot save article content. A key without `seo` saves article content only with the body's SEO fields as saved.
-- Choosing images while writing (`getMediaTexts`, `listMediaSelections`, `mediaSelectionSummaries`) needs `media` or draft reading.
-- A key narrowed to a language holds only the capabilities used inside one: content, seo, publish, discussion and forms. Its language must match the owner's when the owner has one, and site-wide operations refuse it.
+- A key works with its own capabilities and language in every operation, as an [agent connection](remote-mcp.md#agent-connections) does. What its owner holds besides does not count. The one exception is `createDraftFromFormSubmission`: `forms` alone turns an answer into a draft.
+- Choosing images while writing (`getMediaTexts`, `listMediaSelections`, `mediaSelectionSummaries`) needs `media` or draft reading. A key without `media` sees only the files that are shared with editors.
+- Some parts of an operation need one more capability, and the refusal names it: `publish` for the Trash and the redirect destinations in `listArticles`, `taxonomy` for the counts in `listTaxonomyTerms`, and `settings` for `first_published_at` in `publish`. Commenting on a review (`appendEditorialReviewComment`) needs `content`, or `publish` for a review that the owner may decide.
+- A key with `users` manages only roles within its own capabilities. It cannot give a role a capability that it does not hold itself, and it cannot change or delete a role that has one.
+- A key narrowed to a language holds only the capabilities used inside one: content, seo, publish, discussion and forms, and media with the [limits for pictures](guides/security-and-access.md#scoped-user-grants) of an account with one language. Its language must match the owner's when the owner has one, and other site-wide operations refuse it.
 - Creating a translation reads one language and writes another, so it needs an owner and a key without a language.
 - Converting an HTML fragment (`convertHTMLFragment`, [contract](publishing.md#html-fragment-conversion)) reads no article and saves nothing, so a key's language does not limit it; the draft creation that stores the result does. A key maps only editor-shared images.
 - Keys cannot select a new private-media version merely because the owner is a site operator. Retained unchanged references preserve the existing native draft rules.
@@ -55,8 +58,8 @@ Some agents cannot do OAuth and send only fixed headers, such as the GitHub Copi
 a client may call the site's remote MCP endpoint `/mcp` with `Authorization: Bearer <key>` when remote
 MCP is configured. Over MCP a key gets only reads and draft-only writes: creating and saving drafts,
 creating translations, restoring a revision as a draft, draft SEO and private focus, review requests
-and comments, drafts from form submissions, and private media uploads, imports and image generation
-when the key holds media without a language. It never publishes, unpublishes, schedules, trashes, changes settings,
+and comments, drafts from form submissions, private media uploads and imports when the key holds media,
+and image generation when it holds media for the whole site, without a garden or language limit. It never publishes, unpublishes, schedules, trashes, changes settings,
 menus, taxonomy, discussion or roles, and it cannot ask for publication approval. The key must live at
 most 30 days in total (from creation to expiry); a longer key keeps working over HTTP but is refused
 over MCP. The owner's current grant and the key's capabilities and language still apply on every

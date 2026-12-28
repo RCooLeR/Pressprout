@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/mp4/mp4test"
@@ -48,7 +49,10 @@ func TestVideoPublicationContract(t *testing.T) {
 
 	const public, admin, private = "https://video.example.test", "https://video-desk.example.test", "https://video-preview.example.test"
 	const route = "/en/film"
-	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	installed, err := store.InstallSite(ctx, "video-owner", "fixture-verifier", builtinmodules.Defaults())
+	must(err)
+	site, host, kind := installed.SiteID, installed.HostID, uuid.New()
+	withoutClosingSlash(t, store, site)
 	dir := t.TempDir()
 	config := siteConfig{public: public, admin: admin, preview: private, privateFiles: filepath.Join(dir, "files"),
 		themesDir: filepath.Join(dir, "themes"), cacheEpoch: uuid.NewString()}
@@ -70,7 +74,7 @@ func TestVideoPublicationContract(t *testing.T) {
 
 	identity := access.New(store)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "video-operator", password, access.Admin, "", true)
+	actor, err := identity.CreateUser(ctx, site, "video-operator", password, access.Admin, "", false)
 	must(err)
 	_, err = identity.CreateUser(ctx, site, "video-editor", password, access.Publisher, "", false)
 	must(err)

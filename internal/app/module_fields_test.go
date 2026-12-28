@@ -62,6 +62,7 @@ func TestModuleFieldsCLIContract(t *testing.T) {
 	}
 	toggle("enable")
 	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	host = plainSite(t, primary, site)
 	must(run(ctx, "user", "bootstrap", "--site-id", site.String(), "--username", "fields-operator", "--password-file", passwordFile))
 	must(primary.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "library", Key: "resource", Label: "Resource"}))
 	replica, err := storage.Open(ctx, storage.Engine(engine), dsn)

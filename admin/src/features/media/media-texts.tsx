@@ -1,10 +1,10 @@
 // Library alt text and caption for one content language. Editors start from them when they
 // insert the image; every placement in an article keeps its own copy, so a change here never
-// rewrites a saved article. Languages come from Reading settings; the field accepts any
-// language tag when those settings cannot be read.
+// rewrites a saved article. The languages are those of the file's garden; the field accepts any
+// language tag when the site has none configured.
 import {useEffect, useId, useState} from "react";
 import type {FormEvent} from "react";
-import {api, APIError, errorText} from "../../api";
+import {APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {readTexts, saveTexts} from "./media-api";
 import type {MediaTexts} from "./media-api";
@@ -13,7 +13,6 @@ import {mediaMessages} from "./media-messages";
 const encoder = new TextEncoder();
 const altLimit = 2048;
 const captionLimit = 8192;
-let siteLanguages: Promise<{default_locale: string; locales: {locale: string}[]}> | undefined;
 
 function languageName(tag: string, locale: string) {
   try {
@@ -24,12 +23,13 @@ function languageName(tag: string, locale: string) {
   }
 }
 
-export function MediaTextsEditor({versionID, image, onDirty}: {onDirty: (value: boolean) => void; versionID: string; image: boolean}) {
+export function MediaTextsEditor({versionID, image, languages, onDirty}: {
+  onDirty: (value: boolean) => void; versionID: string; image: boolean; languages: readonly string[];
+}) {
   const t = useMessages(mediaMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const id = useId();
-  const [languages, setLanguages] = useState<string[]>();
-  const [language, setLanguage] = useState("");
+  const [language, setLanguage] = useState(languages[0] ?? deskLocale);
   const [saved, setSaved] = useState<MediaTexts>();
   const [alt, setAlt] = useState("");
   const [caption, setCaption] = useState("");
@@ -38,23 +38,6 @@ export function MediaTextsEditor({versionID, image, onDirty}: {onDirty: (value: 
   const [stale, setStale] = useState(false);
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    siteLanguages ??= api<{default_locale: string; locales: {locale: string}[]}>("/site/reading");
-    let current = true;
-    siteLanguages.then(settings => {
-      if (!current) return;
-      const tags = [...new Set([settings.default_locale, ...settings.locales.map(entry => entry.locale)].filter(Boolean))];
-      setLanguages(tags);
-      setLanguage(previous => previous || settings.default_locale || tags[0] || "en");
-    }, () => {
-      siteLanguages = undefined;
-      if (!current) return;
-      setLanguages([]);
-      setLanguage(previous => previous || deskLocale);
-    });
-    return () => { current = false; };
-  }, [deskLocale]);
 
   useEffect(() => {
     if (!language) return;
@@ -108,14 +91,14 @@ export function MediaTextsEditor({versionID, image, onDirty}: {onDirty: (value: 
     }
   }
 
-  const options = languages && language && !languages.includes(language) ? [language, ...languages] : languages ?? [];
+  const options = language && !languages.includes(language) ? [language, ...languages] : languages;
   return <form className="ps-media-texts" onSubmit={event => void save(event)} aria-labelledby={id + "-title"}>
     <div className="ps-media-texts-head">
       <h3 id={id + "-title"}>{t("Alt text and caption")}</h3>
       <label htmlFor={id + "-language"}>{t("Language")}</label>
-      {languages?.length ? <select id={id + "-language"} value={language} disabled={busy} onChange={event => changeLanguage(event.target.value)}>
+      {languages.length ? <select id={id + "-language"} value={language} disabled={busy} onChange={event => changeLanguage(event.target.value)}>
         {options.map(tag => <option key={tag} value={tag}>{languageName(tag, deskLocale)}</option>)}
-      </select> : <input id={id + "-language"} value={language} disabled={busy || !languages} maxLength={35} spellCheck={false}
+      </select> : <input id={id + "-language"} value={language} disabled={busy} maxLength={35} spellCheck={false}
         onChange={event => changeLanguage(event.target.value.trim())}/>}
     </div>
     <p className="ps-muted">{t("Editors start from these texts when they insert this file. Each article keeps its own copy.")}</p>

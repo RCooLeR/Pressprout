@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -24,12 +25,13 @@ import (
 // TestAegrailGateHTTPStack uses only a dedicated disposable loopback database.
 // The marker is a deterministic demo rule, never an attack payload.
 func TestAegrailGateHTTPStack(t *testing.T) {
-	if os.Getenv("PRESSPROUT_TEST_DISPOSABLE") != "1" || os.Getenv("PRESSPROUT_TEST_DATABASE") != "ps_gate_http" {
-		t.Skip("requires dedicated ps_gate_http disposable database")
+	name := os.Getenv("PRESSPROUT_TEST_DATABASE")
+	if os.Getenv("PRESSPROUT_TEST_DISPOSABLE") != "1" || !regexp.MustCompile(`^ps_(gate_http|[a-f0-9]{32})$`).MatchString(name) {
+		t.Skip("requires a dedicated disposable database, ps_gate_http or one of the storage runner")
 	}
 	dsn := os.Getenv("PRESSPROUT_TEST_DSN")
 	parsed, err := url.Parse(dsn)
-	if err != nil || parsed.Hostname() != "127.0.0.1" || parsed.Path != "/ps_gate_http" {
+	if err != nil || parsed.Hostname() != "127.0.0.1" || parsed.Path != "/"+name {
 		t.Fatal("expected dedicated loopback PostgreSQL fixture")
 	}
 	check := func(err error) {
