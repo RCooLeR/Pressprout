@@ -14,6 +14,7 @@ func (s Service) EncodePublicationAndFence(ctx context.Context, result storage.P
 	article := View(result.Access.Status, result.Snapshot)
 	article.PublicURL = s.PublicURL(ctx, result.Access.Status)
 	article.PublicationEventID = result.EventID
+	article.UnpreparedPictures = result.Unprepared
 	article.HiddenRichTextFields = HiddenRichTextFields(result.RetainedFields, result.ActiveFields, result.Snapshot.Values)
 	var body bytes.Buffer
 	encodeErr := json.NewEncoder(&body).Encode(article)

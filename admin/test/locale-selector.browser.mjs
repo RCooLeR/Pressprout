@@ -216,6 +216,41 @@ test("translation choices wait for every page and reserve languages in Trash",as
   } finally {await browser.close();}
 });
 
+test("an editor of one language translates into that language only",async()=>{
+  // The desk limits this account to Japanese; it may only read the English article.
+  const {browser,page,articles,errors}=await fixture(["en"],{...operatorSession,role:"custom:writer",locale:"ja",capabilities:["content"],
+    site_languages:{default:"en",locales:["en","ja","uk"]}});
+  const source=articles[0],attempts=[];
+  let translatable=["ja"];
+  try {
+    await page.route(origin+`/api/v1/content/${source.content_id}/translations`,route=>{
+      if(route.request().method()==="GET") return route.fulfill({json:{items:[],translatable_locales:translatable}});
+      const body=route.request().postDataJSON();
+      attempts.push(body.locale);
+      return route.fulfill({json:{...edition("ja"),...body}});
+    });
+    await page.goto(origin+`/admin/articles/${source.content_id}`);
+    const select=page.getByRole("combobox",{name:"Article languages",exact:true});
+    await select.locator('option[value="new:ja"]').waitFor({state:"attached"});
+    assert.deepEqual(await select.locator('option[value^="new"]').evaluateAll(options=>options.map(option=>option.value)),["new:ja"]);
+    await select.selectOption("new:ja");
+    await page.getByRole("heading",{name:"New translation",exact:true}).waitFor();
+    assert.equal(await titleField(page).getAttribute("lang"),"ja");
+    await titleField(page).fill("記事");
+    await createDraft(page);
+    await page.waitForURL("**/articles/"+edition("ja").content_id);
+    assert.deepEqual(attempts,["ja"]);
+    // Somebody who may write in no other language of the article gets no choice at all.
+    translatable=undefined;
+    await page.goto(origin+`/admin/articles/${source.content_id}`);
+    await titleField(page).waitFor();
+    await page.locator(".ps-language-box summary").click();
+    await page.getByText("No other translations visible.").waitFor();
+    assert.equal(await select.count(),0);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
 test("translation discovery failure offers no additions",async()=>{
   const {browser,page,articles}=await fixture(["en"]);
   try {
@@ -242,7 +277,7 @@ test("generic translation requires an available language and previews the curren
     });
     await page.goto(origin+`/admin/articles/${source.content_id}`);
     const preview=page.locator(".ps-permalink-url");
-    assert.match(await preview.innerText(),/\/original$/);
+    assert.match(await preview.innerText(),/\/original\/$/);
     await page.locator(".ps-language-box summary").click();
     await page.getByRole("button",{name:"Create translation"}).click();
     await page.getByRole("heading",{name:"New translation",exact:true}).waitFor();
@@ -254,11 +289,11 @@ test("generic translation requires an available language and previews the curren
     await createDraft(page);
     assert.deepEqual(attempts,[]);
     await language.selectOption("fr");
-    assert.match(await preview.innerText(),/\/fr\/article-en$/);
+    assert.match(await preview.innerText(),/\/fr\/article-en\/$/);
     await slugField(page).fill("bonjour");
-    assert.match(await preview.innerText(),/\/fr\/bonjour$/);
+    assert.match(await preview.innerText(),/\/fr\/bonjour\/$/);
     await language.selectOption("de");
-    assert.match(await preview.innerText(),/\/de\/bonjour$/);
+    assert.match(await preview.innerText(),/\/de\/bonjour\/$/);
     await language.selectOption("fr");
     await createDraft(page);
     await page.waitForURL("**/articles/"+edition("fr").content_id);

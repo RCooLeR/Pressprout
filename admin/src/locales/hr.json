@@ -6686,7 +6686,12 @@
     "Load more schedules to see the rest of this day.": "Učitajte još zakazanih objava kako biste vidjeli ostatak rasporeda za taj dan.",
     "Change time": "Promijeni vrijeme",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Mijenja se samo zakazano vrijeme. Spremljena radnja, revizija, putanja, vidljivost i vrijeme završetka ostaju isti.",
-    "Withdrawal if publication succeeds": "Povlačenje nakon uspješne objave"
+    "Withdrawal if publication succeeds": "Povlačenje nakon uspješne objave",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Neke slike u članku nisu pripremljene za javnu stranicu pa ih posjetitelji neće vidjeti. Pripremite ih u medijskoj biblioteci prije vremena objave.",
+    "Another page or garden uses the planned address.": "Druga stranica ili drugi vrt koristi planiranu adresu.",
+    "This revision needed an approved review.": "Ova revizija trebala je odobrenu recenziju.",
+    "The planned revision is no longer available.": "Planirana revizija više nije dostupna.",
+    "The article no longer meets the rules for publication.": "Članak više ne ispunjava pravila za objavu."
   },
   "schema-messages": {
     "text": "Tekstovi",
@@ -8308,5 +8313,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Neke slike nisu spremne za posjetitelje",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Posjetitelji neće vidjeti ove slike dok ih netko ne pripremi za javnu stranicu:",
+    "Picture in the article": "Slika u članku",
+    "Picture without a visible name": "Slika bez vidljivog naziva",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Vaš račun ne može pripremiti sve. Obratite se nekome s pravima za medije.",
+    "Prepare and continue": "Pripremi i nastavi",
+    "Preparing…": "Priprema…",
+    "Continue without them": "Nastavi bez njih",
+    "Could not prepare “{name}”.": "Slika „{name}” nije se mogla pripremiti.",
+    "Visitors do not see these pictures yet: {names}.": "Posjetitelji još ne vide ove slike: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Posjetitelji još ne vide sve slike u ovim člancima: {titles}. Otvorite članak da biste ih pripremili.",
+    "Cancel": "Odustani",
+    "Featured image": "Istaknuta slika"
   }
 }

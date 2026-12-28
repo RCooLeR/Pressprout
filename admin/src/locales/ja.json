@@ -6732,7 +6732,12 @@
     "Load more schedules to see the rest of this day.": "この日の残りの予定を表示するには、さらに予定を読み込んでください。",
     "Change time": "時刻を変更",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "変更されるのは予定時刻だけです。保存済みの操作、リビジョン、パス、公開範囲、終了時刻は変わりません。",
-    "Withdrawal if publication succeeds": "公開に成功した場合に公開停止"
+    "Withdrawal if publication succeeds": "公開に成功した場合に公開停止",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "記事内の一部の画像が公開サイト用に準備されていないため、閲覧者には表示されません。公開時刻までにメディアライブラリで準備してください。",
+    "Another page or garden uses the planned address.": "予定したアドレスは別のページまたはガーデンが使用しています。",
+    "This revision needed an approved review.": "この版には承認済みのレビューが必要でした。",
+    "The planned revision is no longer available.": "予定した版は利用できなくなりました。",
+    "The article no longer meets the rules for publication.": "この記事は公開の条件を満たさなくなりました。"
   },
   "schema-messages": {
     "text": "テキスト",
@@ -8276,5 +8281,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "閲覧者に表示する準備ができていない画像があります",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "公開サイト用に準備されるまで、閲覧者には次の画像が表示されません。",
+    "Picture in the article": "記事内の画像",
+    "Picture without a visible name": "名前を表示できない画像",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "このアカウントでは一部の画像を準備できません。メディアの権限を持つ人に依頼してください。",
+    "Prepare and continue": "準備して続ける",
+    "Preparing…": "準備中…",
+    "Continue without them": "画像なしで続ける",
+    "Could not prepare “{name}”.": "「{name}」を準備できませんでした。",
+    "Visitors do not see these pictures yet: {names}.": "次の画像はまだ閲覧者に表示されません：{names}",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "次の記事には、まだ閲覧者に表示されない画像があります：{titles}。記事を開いて準備してください。",
+    "Cancel": "キャンセル",
+    "Featured image": "アイキャッチ画像"
   }
 }

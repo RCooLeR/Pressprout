@@ -83,6 +83,8 @@ type Article struct {
 	ModuleOverrides        map[string]int64             `json:"module_overrides,omitempty"`
 	DroppedTermIDs         []uuid.UUID                  `json:"dropped_term_ids,omitempty"`
 	HiddenRichTextFields   []HiddenRichField            `json:"hidden_rich_text_fields,omitempty"`
+	// UnpreparedPictures answers a publication with the pictures that its visitors do not see.
+	UnpreparedPictures []storage.UnpreparedPicture `json:"unprepared_pictures,omitempty"`
 }
 type DraftFields struct {
 	Title           string                     `json:"title"`

@@ -6701,7 +6701,12 @@
     "Load more schedules to see the rest of this day.": "Zbytek dne zobrazíte načtením dalších plánovaných zveřejnění.",
     "Change time": "Změnit čas",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Změní se jen plánovaný čas. Uložená akce, revize, cesta, viditelnost a čas ukončení zůstanou stejné.",
-    "Withdrawal if publication succeeds": "Stažení při úspěšné publikaci"
+    "Withdrawal if publication succeeds": "Stažení při úspěšné publikaci",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Některé obrázky v článku nejsou připravené pro veřejný web, takže je návštěvníci neuvidí. Připravte je v knihovně médií před časem publikace.",
+    "Another page or garden uses the planned address.": "Plánovanou adresu používá jiná stránka nebo zahrada.",
+    "This revision needed an approved review.": "Tato revize vyžadovala schválenou recenzi.",
+    "The planned revision is no longer available.": "Plánovaná revize už není k dispozici.",
+    "The article no longer meets the rules for publication.": "Článek už nesplňuje pravidla pro publikování."
   },
   "schema-messages": {
     "text": "Texty",
@@ -8324,5 +8329,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Některé obrázky nejsou připravené pro návštěvníky",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Návštěvníci tyto obrázky neuvidí, dokud je někdo nepřipraví pro veřejný web:",
+    "Picture in the article": "Obrázek v článku",
+    "Picture without a visible name": "Obrázek bez viditelného názvu",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Váš účet je nemůže připravit všechny. Požádejte někoho s právy k médiím.",
+    "Prepare and continue": "Připravit a pokračovat",
+    "Preparing…": "Připravuje se…",
+    "Continue without them": "Pokračovat bez nich",
+    "Could not prepare “{name}”.": "Obrázek „{name}“ se nepodařilo připravit.",
+    "Visitors do not see these pictures yet: {names}.": "Návštěvníci tyto obrázky zatím nevidí: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Návštěvníci zatím nevidí všechny obrázky v těchto článcích: {titles}. Obrázky připravíte po otevření článku.",
+    "Cancel": "Zrušit",
+    "Featured image": "Náhledový obrázek"
   }
 }

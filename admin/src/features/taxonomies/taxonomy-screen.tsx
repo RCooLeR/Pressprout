@@ -21,8 +21,8 @@ export function TaxonomyScreen({taxonomy, context}: {taxonomy: TaxonomyDescripto
   const labels = useAdminPatternLabels();
   const texts = taxonomyTexts[taxonomy.key];
   const {session, location, rest, setDirty, setBusy, activeGarden, gardenKey} = context;
-  const gardens = session.gardens ?? [];
-  const targetGarden = activeGarden ?? gardens.find(g => g.main) ?? gardens[0];
+  const gardens = (session.gardens ?? []).filter(garden => garden.manages_terms);
+  const targetGarden = gardens.find(garden => garden.garden_id === activeGarden?.garden_id) ?? gardens.find(g => g.main) ?? gardens[0];
   const activeGardenKey = targetGarden ? targetGarden.key : (gardenKey && gardenKey !== "all" ? gardenKey : "");
   const siteLocales = languageChoices(session, targetGarden?.garden_id);
   const locale = canonicalLocale(location.query.get("locale")) ?? siteLocales[0] ?? "";

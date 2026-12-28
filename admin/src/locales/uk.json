@@ -6110,7 +6110,12 @@
     "Load more schedules to see the rest of this day.": "Завантажте більше запланованих публікацій, щоб побачити решту подій цього дня.",
     "Change time": "Змінити час",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Зміниться лише запланований час. Збережені дія, редакція, шлях, видимість і час завершення не зміняться.",
-    "Withdrawal if publication succeeds": "Зняття з публікації в разі успішного опублікування"
+    "Withdrawal if publication succeeds": "Зняття з публікації в разі успішного опублікування",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Деякі зображення у статті не підготовлені для публічного сайту, тож відвідувачі їх не побачать. Підготуйте їх у медіатеці до часу публікації.",
+    "Another page or garden uses the planned address.": "Заплановану адресу використовує інша сторінка або інший сад.",
+    "This revision needed an approved review.": "Ця редакція потребувала схваленої рецензії.",
+    "The planned revision is no longer available.": "Запланована редакція більше недоступна.",
+    "The article no longer meets the rules for publication.": "Стаття більше не відповідає правилам публікації."
   },
   "schema-messages": {
     "text": "Текст",
@@ -8324,5 +8329,20 @@
     "Publish copied articles that were published in the source garden": "Опублікувати скопійовані статті, які були опубліковані в початковому саду",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Неопубліковані копії створюються як чернетки. Внутрішні посилання, меню, дерево сторінок, таксономії та медіа цього саду клонуються до нового саду.",
     "Garden copied ({articles} articles, {menus} menus).": "Сад скопійовано (статей: {articles}, меню: {menus})."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Деякі зображення ще не готові для відвідувачів",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Відвідувачі не побачать цих зображень, доки хтось не підготує їх для публічного сайту:",
+    "Picture in the article": "Зображення у статті",
+    "Picture without a visible name": "Зображення без видимої назви",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Ваш обліковий запис не може підготувати їх усі. Зверніться до того, хто має права на медіа.",
+    "Prepare and continue": "Підготувати й продовжити",
+    "Preparing…": "Готуємо…",
+    "Continue without them": "Продовжити без них",
+    "Could not prepare “{name}”.": "Не вдалося підготувати «{name}».",
+    "Visitors do not see these pictures yet: {names}.": "Відвідувачі ще не бачать цих зображень: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Відвідувачі ще не бачать усіх зображень у цих статтях: {titles}. Відкрийте статтю, щоб підготувати їх.",
+    "Cancel": "Скасувати",
+    "Featured image": "Головне зображення"
   }
 }

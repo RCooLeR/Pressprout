@@ -51,6 +51,9 @@ const accounts = {
   // An account of the orchard only, as the session of a garden's editor reads.
   gardener:{user:7, role:"editor", reads:[orchard], capabilities:["content","publish","seo","media"],
     grants:[{role:"editor", all_gardens:false, gardens:[orchard], all_locales:true}]},
+  // The administrator of the orchard, who also manages its categories and tags.
+  warden:{user:5, role:"editor", reads:[orchard, main], manages:[orchard], capabilities:["content","publish","seo","media","taxonomy"],
+    grants:[{role:"custom:warden", all_gardens:false, gardens:[orchard], all_locales:true}, {role:"viewer", all_gardens:false, gardens:[main], all_locales:true}]},
   // Two grants for two gardens, neither of them the main one.
   neighbor:{user:6, role:"editor", reads:[orchard, greenhouse], capabilities:["content","publish","seo","media"],
     grants:[{role:"editor", all_gardens:false, gardens:[orchard], all_locales:true}, {role:"editor", all_gardens:false, gardens:[greenhouse], all_locales:true}]},
@@ -69,7 +72,8 @@ function serve(context, state) {
     const {account} = state;
     if (query.has("garden_id") && !gardens.some(item => item.garden_id === asked)) return reply({title:"Invalid garden_id parameter."}, 400);
     if (path === "/api/v1/session") return reply({username:"ruslana", site_id:id(9), user_id:id(account.user), public_origin:"https://garden.example",
-      site_languages:{default:"en", locales:languages[main]}, gardens, role:account.role, capabilities:account.capabilities, grants:account.grants ?? [],
+      site_languages:{default:"en", locales:languages[main]}, role:account.role,
+        gardens:gardens.map(item => ({...item, manages_terms:account.manages ? account.manages.includes(item.garden_id) : account.capabilities.includes("taxonomy")})), capabilities:account.capabilities, grants:account.grants ?? [],
       ai_composition:true});
     if (path === "/api/v1/session/preferences/editor") return reply({version:1, preferences:{editors:[{content_id:state.article.content_id, editor:"block"}]}});
     if (path === "/api/v1/types") return reply({items:types});
@@ -172,7 +176,7 @@ test("an account of one garden chooses among its categories and tags", {timeout:
     assert.deepEqual(await ticked(), ["Apples", "Cider"]);
     await button("Remove tag: Harvest", tags).waitFor();
     assert.equal(await page.getByText("The resource was not found.").count(), 0);
-    assert.equal(await button("Add new category", categories).count(), 0, "only an account of the whole site creates terms");
+    assert.equal(await button("Add new category", categories).count(), 0, "an account without the right creates no terms");
     await categories.getByRole("checkbox", {name:"Pears", exact:true}).check();
     await categories.getByRole("checkbox", {name:"Cider", exact:true}).uncheck();
     await tags.getByLabel("Tag name", {exact:true}).fill("pruning");
@@ -204,6 +208,29 @@ test("an administrator chooses and creates terms in the garden of the page", {ti
     assert.deepEqual(state.writes[0].changes.term_ids, [id(21), id(23), id(24), id(60), id(61)]);
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
+});
+
+test("the administrator of a garden creates terms there and in no other garden", {timeout:120_000}, async () => {
+  const {browser, page, state, errors, button, categories} = await open("warden");
+  try {
+    await button("Add new category", categories).click();
+    await categories.getByLabel("Label", {exact:true}).fill("Plums");
+    await button("Create and select", categories).click();
+    await categories.getByRole("checkbox", {name:"Plums", exact:true}).waitFor();
+    assert.deepEqual(state.created.map(item => [item.garden_id, item.label]), [[orchard, "Plums"]]);
+    // The Categories screen opens in the garden that the account manages, not in the main one.
+    page.once("dialog", dialog => dialog.accept());
+    await page.goto(origin + "/admin/taxonomies/category");
+    await page.getByRole("table").getByText("Apples", {exact:true}).waitFor();
+    assert.equal(await page.getByText("Events", {exact:true}).count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+  const other = await open("warden", {where:main, term_ids:[id(11)]});
+  try {
+    await other.categories.getByRole("checkbox", {name:"Events", exact:true}).waitFor();
+    assert.equal(await other.button("Add new category", other.categories).count(), 0);
+    assert.deepEqual(other.errors, []);
+  } finally {await other.browser.close();}
 });
 
 test("a new page takes the terms and languages of the chosen garden, and drops them with it", {timeout:120_000}, async () => {

@@ -20,9 +20,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Categories and tags by garden**: An unrestricted `taxonomy` grant for a garden may manage the categories and tags of that garden, in Desk, with a key and as an agent. Before, only a site-wide grant could. The MCP tool `createTaxonomyTerm` takes `garden_id`.
 - **Smaller rights for agents and keys**: People who may only view drafts, or edit only their own articles, can connect an agent or make a key with the `content` area. It gets exactly that right. Connections and keys of people who also hold a view-only grant can now read what their owner may view with it; look at this before the update if an agent must not.
 - **Review comments**: Everybody who may read a draft may comment on its review. Decisions need the same rights as before.
+- **Translations by editors of some languages**: An editor whose rights cover only some languages can start a translation into them in Desk. The server already allowed it. `GET /api/v1/content/{id}/translations` and `listTranslations` name these languages in `translatable_locales`.
 - **Delegated module admin access**: Modules may declare an optional `admin_capability` in `module.json` (defaulting to `settings`) so non-admin roles with that capability can access that module's admin catalog, aggregates, and management commands.
 
 ### Added
+- **Pictures that visitors would miss**: Desk asks before an article goes live with pictures whose public copies are not prepared, and prepares them on request. Publications, schedules and agents' requests name every such picture in the text, in galleries and as cover (`unprepared_pictures`, `content-pictures-not-prepared`); before, only a schedule warned, and only about the cover.
 - **Gardens (multi-section & multi-host architecture)**:
   - Unified public address policy with site-wide trailing slash (default ON, 308 redirects) and language-prefix rules.
   - Hierarchical Gardens (`gardens`, sub-path and separate-host topologies), per-garden taxonomies, menus, navigation locations, site sections, page trees, theme/token look inheritance, media scoping (`all_gardens = FALSE` default for existing uploads), forms, and WordPress import routing.

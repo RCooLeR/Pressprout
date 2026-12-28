@@ -6732,7 +6732,12 @@
     "Load more schedules to see the rest of this day.": "โหลดกำหนดการเพิ่มเติมเพื่อดูช่วงที่เหลือของวันนี้",
     "Change time": "เปลี่ยนเวลา",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "เปลี่ยนเฉพาะเวลาที่กำหนดไว้ การดำเนินการ ฉบับแก้ไข เส้นทาง การมองเห็น และเวลาสิ้นสุดที่บันทึกไว้จะคงเดิม",
-    "Withdrawal if publication succeeds": "ถอนการเผยแพร่หากเผยแพร่สำเร็จ"
+    "Withdrawal if publication succeeds": "ถอนการเผยแพร่หากเผยแพร่สำเร็จ",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "ภาพบางภาพในบทความยังไม่ได้เตรียมสำหรับเว็บไซต์สาธารณะ ผู้เยี่ยมชมจึงจะไม่เห็นภาพเหล่านั้น โปรดเตรียมภาพในคลังสื่อก่อนเวลาเผยแพร่",
+    "Another page or garden uses the planned address.": "หน้าอื่นหรือสวนอื่นใช้ที่อยู่ที่วางแผนไว้",
+    "This revision needed an approved review.": "ฉบับแก้ไขนี้ต้องมีการตรวจทานที่อนุมัติแล้ว",
+    "The planned revision is no longer available.": "ฉบับแก้ไขที่วางแผนไว้ไม่มีให้ใช้แล้ว",
+    "The article no longer meets the rules for publication.": "บทความไม่เป็นไปตามเงื่อนไขการเผยแพร่อีกต่อไป"
   },
   "schema-messages": {
     "text": "หมายเลขรุ่น",
@@ -8276,5 +8281,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "ภาพบางภาพยังไม่พร้อมสำหรับผู้เยี่ยมชม",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "ผู้เยี่ยมชมจะไม่เห็นภาพเหล่านี้จนกว่าจะมีคนเตรียมภาพสำหรับเว็บไซต์สาธารณะ:",
+    "Picture in the article": "ภาพในบทความ",
+    "Picture without a visible name": "ภาพที่ไม่แสดงชื่อ",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "บัญชีของคุณเตรียมภาพทั้งหมดไม่ได้ โปรดติดต่อผู้ที่มีสิทธิ์จัดการสื่อ",
+    "Prepare and continue": "เตรียมภาพแล้วดำเนินการต่อ",
+    "Preparing…": "กำลังเตรียม…",
+    "Continue without them": "ดำเนินการต่อโดยไม่มีภาพเหล่านี้",
+    "Could not prepare “{name}”.": "เตรียม “{name}” ไม่สำเร็จ",
+    "Visitors do not see these pictures yet: {names}.": "ผู้เยี่ยมชมยังไม่เห็นภาพเหล่านี้: {names}",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "ผู้เยี่ยมชมยังไม่เห็นภาพทั้งหมดของบทความเหล่านี้: {titles} เปิดบทความเพื่อเตรียมภาพ",
+    "Cancel": "ยกเลิก",
+    "Featured image": "ภาพประจำบทความ"
   }
 }

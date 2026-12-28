@@ -8536,6 +8536,13 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "translatable_locales": {
+                          "description": "Languages of the garden in which this account may add a version of the article. Languages that already have one are included. Returned on the first page.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       }
                     }
@@ -11758,6 +11765,76 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HistoricalRevision"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/content/{id}/revisions/{revision}/unprepared-pictures": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "revision",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listUnpreparedPictures",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "article",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List the pictures of a revision that visitors would not see",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Pictures without a released public copy, at most 100",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UnpreparedPicture"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -46044,6 +46121,14 @@
               }
             }
           },
+          "unprepared_pictures": {
+            "type": "array",
+            "readOnly": true,
+            "description": "Only in the answer to a publication: pictures of the published revision that visitors do not see until their public copies are released.",
+            "items": {
+              "$ref": "#/components/schemas/UnpreparedPicture"
+            }
+          },
           "trashed": {
             "type": "boolean",
             "default": false
@@ -52387,10 +52472,11 @@
             "items": {
               "type": "string",
               "enum": [
-                "cover-not-prepared"
+                "cover-not-prepared",
+                "content-pictures-not-prepared"
               ]
             },
-            "description": "Problems found when the schedule was saved, not stored: cover-not-prepared means the revision's featured image has no prepared public rendition, so the article would publish without it."
+            "description": "Problems found when the schedule was saved, not stored: cover-not-prepared means the revision's featured image has no prepared public rendition, so the article would publish without it. content-pictures-not-prepared means the same for a picture in the text, in a gallery or in a reusable section."
           },
           "expected_public_revision": {
             "type": "integer",
@@ -52830,6 +52916,37 @@
                 "const": 10000
               }
             }
+          }
+        }
+      },
+      "UnpreparedPicture": {
+        "type": "object",
+        "required": [
+          "version_id",
+          "placement",
+          "can_prepare"
+        ],
+        "description": "A picture without a released public copy. Visitors do not see it.",
+        "properties": {
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "cover",
+              "content"
+            ],
+            "description": "cover is the featured image. content is a picture in the text, in a gallery or in a reusable section."
+          },
+          "can_prepare": {
+            "type": "boolean",
+            "description": "This account may release the public copy with setFeaturedRendition (cover) or setInlineRendition (content)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the file. Left out when the media library hides the file from this account."
           }
         }
       }

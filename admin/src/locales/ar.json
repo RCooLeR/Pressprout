@@ -6807,7 +6807,12 @@
     "Load more schedules to see the rest of this day.": "حمّل المزيد من المواعيد المجدولة لرؤية بقية هذا اليوم.",
     "Change time": "تغيير الوقت",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "يتغير الموعد المجدول فقط. يبقى الإجراء المحفوظ والمراجعة والمسار وإعداد الظهور ووقت الانتهاء كما هي.",
-    "Withdrawal if publication succeeds": "سحب النشر إذا نجح النشر"
+    "Withdrawal if publication succeeds": "سحب النشر إذا نجح النشر",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "بعض صور المقال غير مُعدّة للموقع العام، لذا لن يراها الزوار. أعدّها في مكتبة الوسائط قبل موعد النشر.",
+    "Another page or garden uses the planned address.": "تستخدم صفحة أو حديقة أخرى العنوان المخطط له.",
+    "This revision needed an approved review.": "كانت هذه النسخة تحتاج إلى مراجعة معتمدة.",
+    "The planned revision is no longer available.": "لم تعد النسخة المخطط لها متاحة.",
+    "The article no longer meets the rules for publication.": "لم يعد المقال يستوفي قواعد النشر."
   },
   "schema-messages": {
     "text": "النص",
@@ -8356,5 +8361,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "بعض الصور غير جاهزة للزوار",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "لن يرى الزوار هذه الصور حتى يُعدّها أحد للموقع العام:",
+    "Picture in the article": "صورة في المقال",
+    "Picture without a visible name": "صورة بلا اسم ظاهر",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "لا يستطيع حسابك إعدادها كلها. اطلب ذلك ممن لديه صلاحيات الوسائط.",
+    "Prepare and continue": "إعداد ومتابعة",
+    "Preparing…": "جارٍ الإعداد…",
+    "Continue without them": "المتابعة من دونها",
+    "Could not prepare “{name}”.": "تعذّر إعداد «{name}».",
+    "Visitors do not see these pictures yet: {names}.": "لا يرى الزوار هذه الصور بعد: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "لا يرى الزوار بعد كل صور هذه المقالات: {titles}. افتح المقال لإعدادها.",
+    "Cancel": "إلغاء",
+    "Featured image": "الصورة البارزة"
   }
 }

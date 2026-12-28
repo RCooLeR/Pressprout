@@ -6762,7 +6762,12 @@
     "Load more schedules to see the rest of this day.": "Încarcă mai multe programări pentru a vedea restul zilei.",
     "Change time": "Schimbă ora",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Se schimbă doar ora programată. Acțiunea, revizia, calea, vizibilitatea și ora de încheiere salvate rămân neschimbate.",
-    "Withdrawal if publication succeeds": "Retragere dacă publicarea reușește"
+    "Withdrawal if publication succeeds": "Retragere dacă publicarea reușește",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Unele imagini din articol nu sunt pregătite pentru site-ul public, așa că vizitatorii nu le vor vedea. Pregătește-le în biblioteca media înainte de ora publicării.",
+    "Another page or garden uses the planned address.": "O altă pagină sau grădină folosește adresa planificată.",
+    "This revision needed an approved review.": "Această revizie avea nevoie de o recenzie aprobată.",
+    "The planned revision is no longer available.": "Revizia planificată nu mai este disponibilă.",
+    "The article no longer meets the rules for publication.": "Articolul nu mai respectă regulile de publicare."
   },
   "schema-messages": {
     "text": "textului",
@@ -8308,5 +8313,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Unele imagini nu sunt pregătite pentru vizitatori",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Vizitatorii nu vor vedea aceste imagini până când cineva le pregătește pentru site-ul public:",
+    "Picture in the article": "Imagine în articol",
+    "Picture without a visible name": "Imagine fără nume vizibil",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Contul tău nu le poate pregăti pe toate. Cere ajutorul cuiva cu drepturi media.",
+    "Prepare and continue": "Pregătește și continuă",
+    "Preparing…": "Se pregătește…",
+    "Continue without them": "Continuă fără ele",
+    "Could not prepare “{name}”.": "„{name}” nu a putut fi pregătită.",
+    "Visitors do not see these pictures yet: {names}.": "Vizitatorii nu văd încă aceste imagini: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Vizitatorii nu văd încă toate imaginile din aceste articole: {titles}. Deschide un articol ca să le pregătești.",
+    "Cancel": "Anulează",
+    "Featured image": "Imagine reprezentativă"
   }
 }

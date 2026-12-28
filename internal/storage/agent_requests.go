@@ -48,6 +48,9 @@ type AgentRequest struct {
 	Outcome      string          `json:"outcome,omitempty"`
 	// CanDecide is true when the reading desk user may approve or reject it.
 	CanDecide bool `json:"can_decide"`
+	// Unprepared lists the pictures that visitors would not see. Only the answer
+	// to a new publication or schedule request has it; it is not stored.
+	Unprepared []UnpreparedPicture `json:"-"`
 }
 
 const PublicationUnconfirmed = "Publication may have changed. Check the article before retrying."
@@ -134,6 +137,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			return ErrConflict
 		}
 		locale := ""
+		var unprepared []UnpreparedPicture
 		if siteOp {
 			if !acc.Site(Capability(agentRequestCapability(operation))) {
 				return ErrForbidden
@@ -154,6 +158,11 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			if err := s.tryAgentRequest(ctx, tx, a.SiteID, g.actor, acc, status, prior, operation, arguments); err != nil {
 				return err
 			}
+			if revision, ok := requestedRevision(operation, arguments); ok {
+				if unprepared, err = s.unpreparedPictures(ctx, tx, a.SiteID, content, revision, acc); err != nil {
+					return err
+				}
+			}
 			locale = status.Locale
 		}
 		now := s.now().UTC().Truncate(time.Microsecond)
@@ -170,7 +179,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			s.id(a.SiteID), s.id(id), s.id(g.id), s.id(g.actor), g.client, operation, s.id(content), locale, string(arguments), now, expires); err != nil {
 			return err
 		}
-		out = AgentRequest{ID: id, ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Operation: operation, ContentID: content, Locale: locale, Arguments: arguments, Status: "pending", CreatedAt: now, ExpiresAt: expires}
+		out = AgentRequest{ID: id, ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Operation: operation, ContentID: content, Locale: locale, Arguments: arguments, Status: "pending", CreatedAt: now, ExpiresAt: expires, Unprepared: unprepared}
 		if !s.now().Before(deadline) {
 			return ErrEditorialCredentials
 		}

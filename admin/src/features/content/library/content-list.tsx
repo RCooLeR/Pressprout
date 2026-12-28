@@ -19,6 +19,7 @@ import {useAnalyticsRowAction} from "../../analytics/row-action";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
+import {unpreparedPicturesMessages} from "../../editor/unprepared-pictures-messages";
 import {conflictMessage, formatStatusOutcome, lastPathTakenMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
 import type {ActionResult, StatusOptions, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
@@ -93,6 +94,7 @@ export function ContentList(props: ContentListProps) {
   const tt = useMessages(trashMessages);
   const workspace = useMessages(workspaceMessages);
   const field = useMessages(fieldMessages);
+  const pictures = useMessages(unpreparedPicturesMessages);
   const {locale} = useDeskLanguage();
   const typeLabels = useTypeLabels();
   const labels = useAdminPatternLabels();
@@ -439,6 +441,10 @@ export function ContentList(props: ContentListProps) {
         {outcome.action === "restore" && outcome.done.length === 1 && <button type="button" className="rc-button"
           onClick={() => props.onOpen(outcome.done[0].content_id)}>{t("Open restored draft")}</button>}
       </Notice>}
+      {outcome && !!outcome.missingPictures?.length && <Notice tone="warning" dismissLabel={labels.dismiss} onDismiss={() => setOutcome({...outcome, missingPictures: []})}>
+        <p>{pictures("Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.",
+          {titles: outcome.missingPictures.map(item => articleTitle(item, t)).join(", ")})}</p>
+      </Notice>}
       {outcome && outcome.failed.length > 0 && <Notice tone="error">
         <p>{outcome.savedRevision ? t("Draft revision {revision} saved. Could not change the status.", {revision: outcome.savedRevision}) :
           outcome.failed.length === 1 && !outcome.done.length ?
@@ -479,11 +485,11 @@ export function ContentList(props: ContentListProps) {
         hrefFor: page => href({paged: page}), disabled: busy}}
       editing={editingItem ? {key: editingItem.content_id, render: item => <QuickEdit item={item} paths={paths} canPublish={can(session, "publish")}
         onCancel={() => { focusAfter.current = item.content_id; setEditing(undefined); }}
-        onSaved={(title, partial) => {
+        onSaved={(title, partial, missesPictures) => {
           focusAfter.current = item.content_id;
           setEditing(undefined);
           setOutcome(partial ? {action: "quick", savedRevision: partial.revision, done: [], failed: [{item: {...item, title}, reason: partial.reason}]} :
-            {action: "quick", title, done: [item], failed: []});
+            {action: "quick", title, done: [item], failed: [], missingPictures: missesPictures ? [{...item, title}] : []});
           setReload(value => value + 1);
         }}/>} : undefined}
       panel={bulkEditing === "transfer" && selectedItems.length > 0 ? <TransferOwner count={selectedItems.length} busy={busy}

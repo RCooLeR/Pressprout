@@ -28,7 +28,7 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
   paths: PathContext;
   canPublish: boolean;
   onCancel: () => void;
-  onSaved: (title: string, partial?: PartialEdit) => void;
+  onSaved: (title: string, partial?: PartialEdit, missesPictures?: boolean) => void;
 }) {
   const t = useMessages(libraryMessages);
   const legend = useId();
@@ -64,9 +64,10 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
     setBusy(true);
     setProblem("");
     try {
+      let missesPictures = false;
       const partial = await quickEditArticle(item, {title, slug, status: canChangeStatus ? status : "unchanged", dueAt, timezone: browserZone,
-        publishDraft: offerPublish && publishDraft}, paths);
-      onSaved(title || t("Untitled article"), partial);
+        publishDraft: offerPublish && publishDraft}, paths, () => { missesPictures = true; });
+      onSaved(title || t("Untitled article"), partial, missesPictures);
     } catch (error) {
       setProblem(failureReason(error));
       setBusy(false);

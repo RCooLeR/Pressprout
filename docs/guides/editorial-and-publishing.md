@@ -34,7 +34,7 @@ Pressprout stores every article as a versioned native block tree (`pressprout.bl
 
 Pressprout links localized versions of an article via a **translation group**, while letting each language maintain its own independent draft, publication state, slug, and schedule:
 
-1. Use the **Article languages** selector at the top of the editor to switch between existing editions or click **Add translation** to create a missing language.
+1. Use the **Article languages** selector at the top of the editor to switch between existing editions or click **Add translation** to create a missing language. An editor whose rights cover some languages is offered those, for every article that the editor can read.
 2. Each edition shows its own status badge (*Draft*, *Published*, *Unpublished changes*, *Scheduled*).
 3. Custom fields respect their **translation policy**:
    - **`translated`** — independent value per language (e.g. `summary`, `cta_label`).
@@ -94,6 +94,7 @@ flowchart LR
 ## 7. Media Library, Rights & Downloads
 
 - **Media Library (`Media`)**: Upload images and files into private storage, generate and approve responsive public renditions (`srcset` / WebP / AVIF-ready sizing), attach localized alt text and captions, and inspect **Where used** across drafts, scheduled revisions, and live pages before replacing an asset.
+- **Pictures that are not ready**: An upload is private until its public copy is prepared. When you publish, schedule or approve an article with such pictures, Desk lists them and offers to prepare them.
 - **SVG images**: Upload an SVG cover or diagram as it is; there is no need to convert it to PNG first. **Preview image** shows the cleaned copy, and **Prepare public featured image** or **Prepare public inline image** publishes that copy, never the original. Cleaning removes scripts, links, animation, embedded HTML, comments, editor metadata and every reference to another file or site (fonts and style sheets included); a file that cannot be cleaned safely is refused with the reason. Text keeps the font names in the file and renders with the reader's fonts, so convert text to paths when the exact typeface matters. An SVG works as a cover, in an image block and in a gallery, but not as a social card image: link previews use the site's default social image instead. [Details](../storage.md#svg-renditions)
 - **Videos**: Upload an MP4 and place it on a page with subtitles and a poster. [Playing a video on a page](#playing-a-video-on-a-page)
 - **Media Rights**: Record creator, credit, license, permitted usage, territory, and expiration dates (with revision history and an expiration report).

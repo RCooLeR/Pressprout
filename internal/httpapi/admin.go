@@ -459,6 +459,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/content/{id}/discussion/policy", api.auth(api.discussionPolicy))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/revisions", api.auth(api.revisions))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/revisions/{revision}", api.auth(api.revision))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/revisions/{revision}/unprepared-pictures", api.auth(api.unpreparedPictures))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/revisions/{revision}/restore", api.auth(api.restoreRevision))
 	api.mux.HandleFunc("GET /api/v1/reviews", api.auth(api.reviewQueue))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/reviews", api.auth(api.articleReviews))

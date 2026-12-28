@@ -16,6 +16,8 @@ function editionState(summary: Pick<ArticleSummary, "visibility" | "published_re
 
 interface TranslationGroup {
   siblings: ArticleSummary[];
+  /** The languages in which this account may add a version of the article, as the server decides it for each article. */
+  translatable?: string[];
   trashed: string[];
   taken: Set<string>;
 }
@@ -32,20 +34,22 @@ export function useTranslationGroup(article: Article | null) {
       const siblings: ArticleSummary[] = [];
       const cursors = new Set<string>();
       const trashed: string[] = [];
+      let translatable: string[] | undefined;
       let query = "";
       do {
-        const page = await api<{items: ArticleSummary[]; next?: string; trashed_locales?: string[]}>(
+        const page = await api<{items: ArticleSummary[]; next?: string; trashed_locales?: string[]; translatable_locales?: string[]}>(
           `/content/${id}/translations${query}`, "GET", undefined, undefined, request.signal);
         if (!Array.isArray(page.items)) throw new Error("Invalid translations");
         siblings.push(...page.items.filter(item => item.content_id !== id));
         if (page.trashed_locales) trashed.push(...page.trashed_locales);
+        translatable ??= page.translatable_locales;
         if (!page.next) break;
         if (cursors.has(page.next)) throw new Error("Repeated translations cursor");
         cursors.add(page.next);
         query = "?after=" + encodeURIComponent(page.next);
       } while (!request.signal.aborted);
       const taken = new Set([locale!, ...trashed, ...siblings.map(item => item.locale)].map(tag => tag.toLowerCase()));
-      return {siblings, trashed, taken};
+      return {siblings, trashed, taken, translatable};
     }
     discover().then(group => {
       if (!request.signal.aborted) setResult({key, group});
@@ -58,7 +62,7 @@ export function useTranslationGroup(article: Article | null) {
 export function LocaleSelector({article, group, canTranslate, languages, disabled, onOpen, onTranslate}: {
   article: Article;
   group: TranslationGroup | null | undefined;
-  /** The reader may create translations in other languages. */
+  /** The reader may create translations in every language; one with fewer languages gets those the group names. */
   canTranslate: boolean;
   /** The languages of the article's garden; empty when none are configured. */
   languages: readonly string[];
@@ -75,7 +79,7 @@ export function LocaleSelector({article, group, canTranslate, languages, disable
   };
   if (!group) return null;
   const {siblings, taken, trashed} = group;
-  const missing = canTranslate ? languages.filter(tag => !taken.has(tag.toLowerCase())) : [];
+  const missing = (group.translatable ?? (canTranslate ? languages : [])).filter(tag => !taken.has(tag.toLowerCase()));
   const genericAdd = canTranslate && !languages.length;
   if (!siblings.length && !missing.length && !genericAdd && !trashed.length) return null;
   const collator = new Intl.Collator(deskLocale);

@@ -9,6 +9,7 @@ import type {ScheduleMessage} from "./schedule-messages";
 import {browserTimeZone as browserZone} from "./desk-time";
 
 import {readSchedule, type Schedule, type ScheduleAction} from "./schedule-api";
+import {PublicationCanceled, useUnpreparedPictures} from "./features/editor/unprepared-pictures";
 
 export function instantLabel(instant: string, zone: string, locale: string) {
   const date = new Date(instant);
@@ -21,6 +22,10 @@ export const scheduleIssues: Record<string, ScheduleMessage> = {
   edition_changed: "The pinned edition changed before this action ran.",
   window_elapsed: "The publication window ended before launch.",
   grant_revoked: "The scheduler’s publication permission changed before this action ran.",
+  route_conflict: "Another page or garden uses the planned address.",
+  review_required: "This revision needed an approved review.",
+  revision_unavailable: "The planned revision is no longer available.",
+  invalid_publication: "The article no longer meets the rules for publication.",
 };
 
 export function ScheduleOccurrence({label, instants, value, disabled, onChange}: {
@@ -53,7 +58,8 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
   const [endOccurrence, setEndOccurrence] = useState<{instant: string; version: number}>();
   const [problem, setProblem] = useState<string | {refresh: string}>("");
   const [notice, setNotice] = useState<ScheduleMessage | "">("");
-  const [coverWarning, setCoverWarning] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const pictures = useUnpreparedPictures();
   const [busy, setBusy] = useState(false);
   const endpoint = `/content/${article.content_id}/schedule`;
   const instants = useMemo(() => localScheduleInstants(due), [due]);
@@ -73,12 +79,14 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
     return () => { active = false; };
   }, [article.content_id, article.version]);
 
-  const update = async (method: "PUT" | "DELETE", body: unknown) => {
-    setBusy(true); setProblem(""); setNotice(""); setCoverWarning(false);
+  /** revision is the one that a new schedule publishes. */
+  const update = async (method: "PUT" | "DELETE", body: unknown, revision?: number) => {
+    setBusy(true); setProblem(""); setNotice(""); setWarnings([]);
     try {
+      if (revision) await pictures.check(article.content_id, revision);
       const saved = await api<Schedule>(endpoint, method, body, article.version);
       setSchedule(saved);
-      setCoverWarning(method === "PUT" && (saved.warnings ?? []).includes("cover-not-prepared"));
+      setWarnings(method === "PUT" ? saved.warnings ?? [] : []);
       const withdrawal = saved.action === "withdraw";
       if (method === "PUT") setNotice(withdrawal ? "Withdrawal scheduled." : "Publication scheduled.");
       else setNotice(withdrawal ? "Scheduled withdrawal canceled." : "Scheduled publication canceled.");
@@ -86,6 +94,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
       setEndOccurrence(undefined);
       if (method === "PUT") { setDue(""); setEnd(""); }
     } catch (error) {
+      if (error instanceof PublicationCanceled) return;
       setProblem(errorText(error));
       if (error instanceof APIError && (error.status === 412 || error.status === 409)) {
         setOccurrence(undefined);
@@ -115,7 +124,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
       const {action, generation, timezone, revision, path, visibility, end_at, expected_public_revision, expected_publication_generation} = move;
       const edition = action === "publish" ? {} : {expected_public_revision, expected_publication_generation};
       void update("PUT", {action, expected_generation:generation, timezone, due_at:date.toISOString(), ...edition,
-        ...(action === "withdraw" ? {} : {revision, path, visibility, end_at})});
+        ...(action === "withdraw" ? {} : {revision, path, visibility, end_at})}, action === "withdraw" ? undefined : revision);
       return;
     }
     const endDate = withdrawing || !end ? undefined : chooseInstant(endInstants, selectedEnd);
@@ -127,16 +136,18 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
     const edition = action === "publish" ? {} : liveEdition;
     void update("PUT", withdrawing ? {...intent, ...edition} : {
       ...intent, ...edition, revision: article.draft_revision, path, visibility, end_at: endDate?.toISOString(),
-    });
+    }, withdrawing ? undefined : article.draft_revision);
   };
 
   return <details className="ps-panel ps-metabox ps-schedule" lang={locale}>
+    {pictures.dialog}
     <summary id="article-schedule-title">{t("Schedule publication")}</summary>
     {problem && <p className="ps-notice" role="alert">{typeof problem === "object"
       ? <>{t("Could not refresh the schedule.")} <span lang="en">{problem.refresh}</span></>
       : isScheduleMessage(problem) ? t(problem) : <span lang="en">{problem}</span>}</p>}
     {notice && <p role="status">{t(notice)}</p>}
-    {coverWarning && <p role="alert">{t("The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.")}</p>}
+    {warnings.includes("cover-not-prepared") && <p role="alert">{t("The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.")}</p>}
+    {warnings.includes("content-pictures-not-prepared") && <p role="alert">{t("Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.")}</p>}
     {schedule === undefined && !problem && <p role="status">{t("Loading schedule…")}</p>}
     {schedule && <>
       <p><strong>{isScheduleMessage(schedule.state) ? t(schedule.state) : schedule.state}</strong> · {t(actionLabels[schedule.action] ?? "Publish")} · {t("Revision")} {String(schedule.revision)}</p>

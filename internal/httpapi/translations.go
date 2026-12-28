@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -33,6 +34,14 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 			}
 			if len(tags) > 0 {
 				page["trashed_locales"] = tags
+			}
+			translatable, err := a.store.TranslatableLocales(ctx, a.siteID, p.Access, source)
+			if err != nil {
+				failure(w, err)
+				return
+			}
+			if len(translatable) > 0 {
+				page["translatable_locales"] = translatable
 			}
 		}
 		if len(items) > limit {
@@ -80,6 +89,27 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 	status := storage.ContentStatus{ContentID: snap.ContentID, GardenID: snap.GardenID, TypeID: snap.TypeID, OwnerID: p.UserID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
 	w.Header().Set("Location", "/api/v1/content/"+snap.ContentID.String())
 	sendArticle(w, http.StatusCreated, view(status, snap))
+}
+
+// unpreparedPictures lists what visitors would miss if the revision went live,
+// so that Desk can ask before it publishes.
+func (a *API) unpreparedPictures(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	status, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	revision, err := strconv.ParseInt(r.PathValue("revision"), 10, 64)
+	if err != nil || revision < 1 {
+		failure(w, storage.ErrNotFound)
+		return
+	}
+	items, err := a.store.UnpreparedPictures(r.Context(), a.siteID, status.ContentID, revision, p.Access)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 func (a *API) sharedEditions(w http.ResponseWriter, r *http.Request, p access.Principal) {

@@ -22,13 +22,7 @@ func grantIn(role string, gardens []uuid.UUID, locales ...string) storage.Grant 
 func TestGardenTermsContract(t *testing.T) {
 	site := newAgentSite(t)
 	admin := site.administrator("terms-admin")
-	garden := func(key string) uuid.UUID {
-		t.Helper()
-		created, err := site.store.CreateGarden(site.ctx, storage.CreateGardenInput{SiteID: site.installed.SiteID, ActorID: admin.id, Key: key, Name: key, Address: key, AllTypes: true})
-		site.must(err)
-		return created.GardenID
-	}
-	north, south := garden("north"), garden("south")
+	north, south := site.garden(admin, "north"), site.garden(admin, "south")
 	site.role("terms", "content", "taxonomy", "agents")
 	person := site.person("terms-north", grantIn("custom:terms", []uuid.UUID{north}))
 	limited := site.person("terms-ja", grantIn("custom:terms", []uuid.UUID{north}, "ja"))

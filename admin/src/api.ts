@@ -174,6 +174,8 @@ export interface SiteLanguages {
 /** A publication garden within the site, as returned by GET /api/v1/session. */
 export interface GardenSummary {
   garden_id: string; key: string; name: string; main: boolean;
+  /** This account may create and change the categories and tags of the garden. */
+  manages_terms?: boolean;
   parent_garden_id?: string; address: string; full_address: string;
   segments_before_language: number; state: string; effective_state: string;
   all_types: boolean; type_ids?: string[];
@@ -212,8 +214,10 @@ export interface ArticleSummary extends ArticleLinkSummary {
   trashed?: boolean;
 }
 export interface WordPressAttribution {author_id?: string; published_at?: string;}
+/** A picture of a revision without a released public copy, so visitors do not see it. */
+export interface UnpreparedPicture {version_id: string; placement: "cover" | "content"; can_prepare: boolean; name?: string;}
 export interface HiddenRichField {value_id: string; field_id: string; field_key: string; label?: string;}
-export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string; hidden_rich_text_fields?: HiddenRichField[];}
+export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string; hidden_rich_text_fields?: HiddenRichField[]; unprepared_pictures?: UnpreparedPicture[];}
 export interface ArticleLayout {key: string; label: string;}
 export interface ThemeRelease {id: string; version: string; digest: string;}
 export interface ThemeSelection {generation: JSONInteger; active: ThemeRelease | null; previous: ThemeRelease | null; actor_id?: string;}

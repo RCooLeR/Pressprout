@@ -6747,7 +6747,12 @@
     "Load more schedules to see the rest of this day.": "Φορτώστε περισσότερες προγραμματισμένες ενέργειες για να δείτε το υπόλοιπο της ημέρας.",
     "Change time": "Αλλαγή ώρας",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Αλλάζει μόνο η προγραμματισμένη ώρα. Η αποθηκευμένη ενέργεια, η αναθεώρηση, η διαδρομή, η ορατότητα και η ώρα λήξης παραμένουν ίδιες.",
-    "Withdrawal if publication succeeds": "Απόσυρση αν πετύχει η δημοσίευση"
+    "Withdrawal if publication succeeds": "Απόσυρση αν πετύχει η δημοσίευση",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Ορισμένες εικόνες του άρθρου δεν έχουν προετοιμαστεί για τον δημόσιο ιστότοπο, οπότε οι επισκέπτες δεν θα τις δουν. Προετοιμάστε τις στη βιβλιοθήκη πολυμέσων πριν από την ώρα δημοσίευσης.",
+    "Another page or garden uses the planned address.": "Άλλη σελίδα ή άλλος κήπος χρησιμοποιεί την προγραμματισμένη διεύθυνση.",
+    "This revision needed an approved review.": "Αυτή η αναθεώρηση χρειαζόταν εγκεκριμένο έλεγχο.",
+    "The planned revision is no longer available.": "Η προγραμματισμένη αναθεώρηση δεν είναι πλέον διαθέσιμη.",
+    "The article no longer meets the rules for publication.": "Το άρθρο δεν πληροί πλέον τους κανόνες δημοσίευσης."
   },
   "schema-messages": {
     "text": "κείμενο",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Ορισμένες εικόνες δεν είναι έτοιμες για τους επισκέπτες",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Οι επισκέπτες δεν θα βλέπουν αυτές τις εικόνες μέχρι κάποιος να τις προετοιμάσει για τον δημόσιο ιστότοπο:",
+    "Picture in the article": "Εικόνα στο άρθρο",
+    "Picture without a visible name": "Εικόνα χωρίς ορατό όνομα",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Ο λογαριασμός σας δεν μπορεί να τις προετοιμάσει όλες. Ζητήστε το από κάποιον με δικαιώματα πολυμέσων.",
+    "Prepare and continue": "Προετοιμασία και συνέχεια",
+    "Preparing…": "Προετοιμασία…",
+    "Continue without them": "Συνέχεια χωρίς αυτές",
+    "Could not prepare “{name}”.": "Δεν ήταν δυνατή η προετοιμασία της «{name}».",
+    "Visitors do not see these pictures yet: {names}.": "Οι επισκέπτες δεν βλέπουν ακόμη αυτές τις εικόνες: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Οι επισκέπτες δεν βλέπουν ακόμη όλες τις εικόνες αυτών των άρθρων: {titles}. Ανοίξτε ένα άρθρο για να τις προετοιμάσετε.",
+    "Cancel": "Ακύρωση",
+    "Featured image": "Επιλεγμένη εικόνα"
   }
 }

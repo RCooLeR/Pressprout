@@ -18,7 +18,13 @@ export const skippedMessage = "Skipped. Manage the pending schedule in Edit befo
 export const conflictMessage = "The article changed. Reload the list and try again.";
 
 export interface ActionFailure {item: LibraryItem; reason: string}
-export interface ActionResult {done: LibraryItem[]; unchanged?: LibraryItem[]; failed: ActionFailure[]}
+export interface ActionResult {
+  done: LibraryItem[]; unchanged?: LibraryItem[]; failed: ActionFailure[];
+  /** Articles that went live with pictures that visitors do not see yet. */
+  missingPictures?: LibraryItem[];
+}
+
+const missesPictures = (published: Article) => !!published.unprepared_pictures?.length;
 
 /** A failure the reader can act on: conflicts get one message, other problems keep the server's. */
 export function failureReason(error: unknown): string {
@@ -96,7 +102,7 @@ export interface StatusOptions {
  * the one its type suggests; a live article keeps its live revision and changes only its visibility
  * unless publishUnpublished is set, so a draft still in progress never goes live by accident.
  */
-async function applyStatus(item: LibraryItem, target: StatusTarget, paths: PathContext, version = item.version, options: StatusOptions = {}): Promise<{version: number; changed: boolean}> {
+async function applyStatus(item: LibraryItem, target: StatusTarget, paths: PathContext, version = item.version, options: StatusOptions = {}): Promise<{version: number; changed: boolean; missingPictures?: boolean}> {
   if (target === "draft") {
     const updated = await api<Article>(`/content/${item.content_id}/publication`, "DELETE",
       {draft_schedule_generation: item.schedule_generation ?? 0}, version);
@@ -114,14 +120,15 @@ async function applyStatus(item: LibraryItem, target: StatusTarget, paths: PathC
   const updated = await api<Article>(`/content/${item.content_id}/publication`, "POST",
     {revision, path: defaultArticlePath(item, paths), visibility}, version);
   if (target === "private" && (await readSchedule(item.content_id))?.state === "pending") throw new Error(pendingMessage);
-  return {version: updated.version, changed: true};
+  return {version: updated.version, changed: true, missingPictures: missesPictures(updated)};
 }
 
 export async function setArticleStatus(items: readonly LibraryItem[], target: StatusTarget, paths: PathContext, options: StatusOptions = {}): Promise<ActionResult> {
-  const result: ActionResult = {done: [], unchanged: [], failed: []};
+  const result: ActionResult = {done: [], unchanged: [], failed: [], missingPictures: []};
   for (const item of items) {
     try {
       const outcome = await applyStatus(item, target, paths, item.version, options);
+      if (outcome.missingPictures) result.missingPictures!.push(item);
       if (outcome.changed) result.done.push({...item, version: outcome.version});
       else result.unchanged!.push(item);
     } catch (error) {
@@ -170,7 +177,7 @@ export interface QuickEditChanges {
 export interface PartialEdit {revision: number; reason: string}
 
 /** Saves a quick edit: title and slug as a new draft revision, then the chosen status. */
-export async function quickEditArticle(item: LibraryItem, changes: QuickEditChanges, paths: PathContext): Promise<PartialEdit | undefined> {
+export async function quickEditArticle(item: LibraryItem, changes: QuickEditChanges, paths: PathContext, onMissingPictures?: () => void): Promise<PartialEdit | undefined> {
   let version = item.version;
   let draftRevision = item.draft_revision;
   let slug = item.slug ?? "";
@@ -186,14 +193,15 @@ export async function quickEditArticle(item: LibraryItem, changes: QuickEditChan
   }
   if (changes.status === "unchanged" || item.scheduled_at) return;
   try {
-    await changeQuickStatus({...item, version, draft_revision: draftRevision, slug}, changes, paths);
+    if (await changeQuickStatus({...item, version, draft_revision: draftRevision, slug}, changes, paths)) onMissingPictures?.();
   } catch (error) {
     if (!edited) throw error;
     return {revision: draftRevision, reason: failureReason(error)};
   }
 }
 
-async function changeQuickStatus(item: LibraryItem, changes: QuickEditChanges, paths: PathContext) {
+/** Tells whether the article went live with pictures that visitors do not see yet. */
+async function changeQuickStatus(item: LibraryItem, changes: QuickEditChanges, paths: PathContext): Promise<boolean> {
   const {version, draft_revision: draftRevision} = item;
   const state = libraryState(item);
   if (changes.status === "scheduled") {
@@ -207,11 +215,11 @@ async function changeQuickStatus(item: LibraryItem, changes: QuickEditChanges, p
     await api(`/content/${item.content_id}/schedule`, "PUT", {...live, due_at: changes.dueAt.toISOString(), timezone: changes.timezone,
       expected_generation: schedule?.generation ?? 0, revision: draftRevision, path: defaultArticlePath(item, paths),
       visibility: item.visibility === "private" ? "private" : "public"}, version);
-    return;
+    return false;
   }
   if (changes.status === "draft") {
     if (state !== "draft") await applyStatus(item, "draft", paths, version);
-    return;
+    return false;
   }
   if (!item.published_revision && item.last_path && item.last_path_taken) throw new Error(lastPathTakenMessage);
   if (changes.status === "private" && (await readSchedule(item.content_id))?.state === "pending") throw new Error(pendingMessage);
@@ -220,9 +228,9 @@ async function changeQuickStatus(item: LibraryItem, changes: QuickEditChanges, p
   const ahead = draftRevision !== (item.published_revision ?? 0);
   // A live article republishes only when asked to or when its visibility changes; then the
   // latest draft goes live if the reader chose to publish it, otherwise the live revision stays.
-  if (live && item.visibility === visibility && !(changes.publishDraft && ahead)) return;
+  if (live && item.visibility === visibility && !(changes.publishDraft && ahead)) return false;
   const revision = !live || changes.publishDraft ? draftRevision : item.published_revision as number;
-  await api<Article>(`/content/${item.content_id}/publication`, "POST", {revision, path: defaultArticlePath(item, paths), visibility}, version);
+  return missesPictures(await api<Article>(`/content/${item.content_id}/publication`, "POST", {revision, path: defaultArticlePath(item, paths), visibility}, version));
 }
 
 /** What a permanent deletion removed besides the article. */

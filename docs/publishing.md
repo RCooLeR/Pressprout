@@ -189,7 +189,12 @@ Quick Edit leaves existing schedules in place. Open the full editor to change th
 
 The desk uses the browser's time zone. If a local minute occurs twice when clocks move back, the editor chooses the first or second occurrence by UTC offset. For example, 01:30 in New York can mean 05:30 UTC or 06:30 UTC on the same date. A minute skipped when clocks move forward cannot be scheduled. The saved schedule displays its offset and time zone when reopened.
 
-Saving a schedule whose revision has a featured image without a prepared public rendition succeeds with the warning `cover-not-prepared` in the response's `warnings`. The article would publish without its cover; the desk says so under the schedule, and an agent's schedule tool result carries the same warning. Prepare the image in the media library before the due time.
+An uploaded picture stays private until somebody with an unrestricted `media` grant for its garden releases its public copy. An article can go live before that, and visitors then do not see the picture. Pressprout never releases a copy on its own, so it says what is missing:
+
+- **Desk** asks before it publishes, schedules or approves an agent's request. **Prepare and continue** releases the pictures, **Continue without them** publishes anyway. An account that may not release a picture sees its name and whom to ask. A new preview link lists the pictures that visitors would miss, and the list screen names the articles after a bulk publication.
+- **The answer to a publication** holds `unprepared_pictures`, for a session, a key and an agent. Each entry has the `version_id`, the `placement` (`cover` or `content`: text, galleries and reusable sections), `can_prepare` and, when the account sees the file in the library, its `name`. An agent's request for approval carries the same list.
+- **A saved schedule** has the warnings `cover-not-prepared` and `content-pictures-not-prepared` in `warnings`. Prepare the pictures before the due time.
+- `GET /api/v1/content/{id}/revisions/{revision}/unprepared-pictures` lists them for any readable revision.
 
 Outbox consumers handle cache invalidation, search indexing, mail and webhooks after commit. Delivery can repeat, so consumers deduplicate by event ID and retain retry state. Local projections apply events idempotently. External effects can still repeat after an ambiguous acknowledgment unless the remote system enforces the same idempotency key. Record that ambiguity rather than promising exactly-once delivery. No external integration calls occur inside the publication transaction. SQL traffic may use a network connection. See the [transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html).
 
