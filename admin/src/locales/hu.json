@@ -1331,7 +1331,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Az ütemezés megváltozott. Másolat javaslata előtt ellenőrizze ezt a műveletet.",
     "Propose refreshed copy": "Frissített másolat javaslata",
     "Superseded": "felváltva",
-    "Published, awaiting withdrawal": "Közzétéve, visszavonásra vár"
+    "Published, awaiting withdrawal": "Közzétéve, visszavonásra vár",
+    "Carry out now": "Végrehajtás most",
+    "Carry out “{title}” now? All {count} pages change together.": "Végrehajtja most ezt: „{title}”? Mind a(z) {count} oldal egyszerre változik."
   },
   "editorial-review": {
     "Decision recorded": "A döntés rögzített",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "Módosítások engedélyezése jóváhagyás nélkül",
     "Require approval for changes": "Jóváhagyás megkövetelése a módosításokhoz",
     "Publication may have changed. Check the article before retrying.": "A közzététel megváltozhatott. Újabb próbálkozás előtt ellenőrizze a cikket.",
-    "Show full value": "Teljes érték megjelenítése"
+    "Show full value": "Teljes érték megjelenítése",
+    "Campaigns waiting for a decision": "Döntésre váró kampányok",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Ezzel a címmel az ügynök először a leggyakrabban használt eszközöket látja, a többit szükség szerint keresi meg. A teljes listához használja ezt: {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Biztonságosan mentve ide: {path} (0600).",

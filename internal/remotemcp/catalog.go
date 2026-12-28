@@ -26,7 +26,10 @@ func (c *toolCatalog) AddTool(tool *mcp.Tool, handle mcp.ToolHandler) {
 }
 
 func (c *toolCatalog) instructions(profile mcpProfile) string {
-	text := " Tool profile: " + string(profile) + ". Use /mcp for all available tools or append ?profile=editorial, ?profile=builder or ?profile=ops to focus discovery."
+	text := " Tool profile: " + string(profile) + ". Use /mcp for all available tools or append ?profile=start, ?profile=editorial, ?profile=builder or ?profile=ops to focus discovery."
+	if profile == profileStart {
+		text = " The tool list shows the most used tools. For anything else, such as redirects, menus, uploads, schedules or statistics, search with find_tools and call the tool with use_read_tool or use_write_tool."
+	}
 	if c.names["get_article"] && c.names["save_article"] {
 		text += " For targeted edits use get_article with view=content, block, or find (or view=summary for metadata), then save_article with content_id, if_match from etag, and changes (set_values, add_values, remove_values)."
 	}

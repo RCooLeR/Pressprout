@@ -1331,7 +1331,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Графикът е променен. Прегледайте действието, преди да предложите копие.",
     "Propose refreshed copy": "Предлагане на обновено копие",
     "Superseded": "Заместващият",
-    "Published, awaiting withdrawal": "Публикувано, предстои оттегляне"
+    "Published, awaiting withdrawal": "Публикувано, предстои оттегляне",
+    "Carry out now": "Изпълни сега",
+    "Carry out “{title}” now? All {count} pages change together.": "Да се изпълни ли „{title}“ сега? Всички страници ({count}) се променят заедно."
   },
   "editorial-review": {
     "Decision recorded": "Решението е записано",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "Разрешаване на промени без одобрение",
     "Require approval for changes": "Изискване на одобрение за промени",
     "Publication may have changed. Check the article before retrying.": "Публикацията може да е променена. Проверете статията, преди да опитате отново.",
-    "Show full value": "Показване на цялата стойност"
+    "Show full value": "Показване на цялата стойност",
+    "Campaigns waiting for a decision": "Кампании, които чакат решение",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "С този адрес агентът първо вижда най-използваните инструменти и намира останалите, когато му потрябват. За целия списък наведнъж използвайте {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Записано защитено в {path} (0600).",

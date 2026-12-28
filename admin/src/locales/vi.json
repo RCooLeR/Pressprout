@@ -1402,7 +1402,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Lịch đã thay đổi. Hãy xem lại thao tác này trước khi đề xuất bản sao.",
     "Propose refreshed copy": "Đề xuất bản sao đã cập nhật",
     "Superseded": "Thay thế",
-    "Published, awaiting withdrawal": "Đã xuất bản, đang chờ gỡ"
+    "Published, awaiting withdrawal": "Đã xuất bản, đang chờ gỡ",
+    "Carry out now": "Thực hiện ngay",
+    "Carry out “{title}” now? All {count} pages change together.": "Thực hiện “{title}” ngay? Cả {count} trang thay đổi cùng lúc."
   },
   "editorial-review": {
     "Decision recorded": "Quyết định ghi nhận",
@@ -7522,7 +7524,9 @@
     "Allow changes without approval": "Cho phép thay đổi không cần phê duyệt",
     "Require approval for changes": "Yêu cầu phê duyệt thay đổi",
     "Publication may have changed. Check the article before retrying.": "Bài đã xuất bản có thể đã thay đổi. Kiểm tra bài viết trước khi thử lại.",
-    "Show full value": "Hiện toàn bộ giá trị"
+    "Show full value": "Hiện toàn bộ giá trị",
+    "Campaigns waiting for a decision": "Chiến dịch đang chờ quyết định",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Với địa chỉ này, tác nhân thấy trước các công cụ dùng nhiều nhất và tìm các công cụ khác khi cần. Để có ngay danh sách đầy đủ, hãy dùng {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Đã lưu an toàn vào {path} (0600).",

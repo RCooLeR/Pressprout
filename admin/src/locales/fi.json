@@ -1331,7 +1331,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Aikataulu muuttui. Tarkista toiminto ennen kopion ehdottamista.",
     "Propose refreshed copy": "Ehdota päivitettyä kopiota",
     "Superseded": "Korvaava",
-    "Published, awaiting withdrawal": "Julkaistu, odottaa julkaisun perumista"
+    "Published, awaiting withdrawal": "Julkaistu, odottaa julkaisun perumista",
+    "Carry out now": "Toteuta nyt",
+    "Carry out “{title}” now? All {count} pages change together.": "Toteutetaanko ”{title}” nyt? Kaikki {count} sivua muuttuvat yhdessä."
   },
   "editorial-review": {
     "Decision recorded": "Rekisteröity päätös",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "Salli muutokset ilman hyväksyntää",
     "Require approval for changes": "Vaadi muutoksille hyväksyntä",
     "Publication may have changed. Check the article before retrying.": "Julkaisu on saattanut muuttua. Tarkista artikkeli ennen uutta yritystä.",
-    "Show full value": "Näytä koko arvo"
+    "Show full value": "Näytä koko arvo",
+    "Campaigns waiting for a decision": "Päätöstä odottavat kampanjat",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Tällä osoitteella agentti näkee ensin käytetyimmät työkalut ja löytää muut tarvittaessa. Koko luettelon saa kerralla osoitteesta {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Tallennettu turvallisesti tiedostoon {path} (0600).",

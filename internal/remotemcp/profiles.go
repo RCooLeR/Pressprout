@@ -17,6 +17,8 @@ const (
 	profileEditorial mcpProfile = "editorial"
 	profileBuilder   mcpProfile = "builder"
 	profileOps       mcpProfile = "ops"
+	// profileStart lists a few tools and finds all others; see startTools.
+	profileStart mcpProfile = "start"
 )
 
 // A profile is a presentation choice. The OAuth resource stays at /mcp.
@@ -25,7 +27,7 @@ func validProfileQuery(r *http.Request) bool {
 	switch r.URL.RawQuery {
 	case "":
 		return !r.URL.ForceQuery
-	case "profile=all", "profile=editorial", "profile=ops", "profile=builder":
+	case "profile=all", "profile=editorial", "profile=ops", "profile=builder", "profile=start":
 		return true
 	}
 	return false
@@ -45,13 +47,15 @@ func parseMCPProfile(r *http.Request) mcpProfile {
 		return profileBuilder
 	case "ops":
 		return profileOps
+	case "start":
+		return profileStart
 	default:
 		return profileAll
 	}
 }
 
 func (p mcpProfile) allowsMachineOp(def machineops.Definition) bool {
-	if p == profileAll {
+	if p == profileAll || p == profileStart {
 		return true
 	}
 	switch p {
@@ -80,6 +84,6 @@ func (p mcpProfile) allowsMachineOp(def machineops.Definition) bool {
 	}
 }
 
-func (p mcpProfile) includesEditorial() bool { return p == profileAll || p == profileEditorial }
-func (p mcpProfile) includesBuilder() bool   { return p == profileAll || p == profileBuilder }
-func (p mcpProfile) includesOps() bool       { return p == profileAll || p == profileOps }
+func (p mcpProfile) includesEditorial() bool { return p == profileAll || p == profileStart || p == profileEditorial }
+func (p mcpProfile) includesBuilder() bool   { return p == profileAll || p == profileStart || p == profileBuilder }
+func (p mcpProfile) includesOps() bool       { return p == profileAll || p == profileStart || p == profileOps }

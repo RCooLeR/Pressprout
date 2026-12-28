@@ -135,7 +135,7 @@ func TestDelegatedReadingContract(t *testing.T) {
 	}
 	issued, err := site.store.CreatePersonalKey(site.ctx, reader.authority, "Reader", storage.PersonalKeyPolicy{Capabilities: []string{"content"}, ExpiresAt: time.Now().Add(time.Hour)})
 	site.must(err)
-	key := testAgent{reader, issued.Credential}
+	key := testAgent{agentAccount: reader, bearer: issued.Credential}
 	key.call("get_article", read(english.ContentID), nil)
 	key.refused("save_article", edit(english.ContentID), "")
 	if _, err := site.store.CreatePersonalKey(site.ctx, reader.authority, "Too much", storage.PersonalKeyPolicy{Capabilities: []string{"publish"}, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {

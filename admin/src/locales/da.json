@@ -1331,7 +1331,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Planen er ændret. Gennemgå handlingen, før du foreslår en kopi.",
     "Propose refreshed copy": "Foreslå opdateret kopi",
     "Superseded": "Overskridende",
-    "Published, awaiting withdrawal": "Udgivet, afventer tilbagetrækning"
+    "Published, awaiting withdrawal": "Udgivet, afventer tilbagetrækning",
+    "Carry out now": "Udfør nu",
+    "Carry out “{title}” now? All {count} pages change together.": "Udfør “{title}” nu? Alle {count} sider ændres samtidig."
   },
   "editorial-review": {
     "Decision recorded": "Beslutning registreret",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "Tillad ændringer uden godkendelse",
     "Require approval for changes": "Kræv godkendelse af ændringer",
     "Publication may have changed. Check the article before retrying.": "Udgivelsen kan være ændret. Kontrollér artiklen, før du prøver igen.",
-    "Show full value": "Vis hele værdien"
+    "Show full value": "Vis hele værdien",
+    "Campaigns waiting for a decision": "Kampagner, der venter på en beslutning",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Med denne adresse ser agenten først de mest brugte værktøjer og finder resten efter behov. Brug {address} for at få hele listen på én gang."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Gemt sikkert i {path} (0600).",

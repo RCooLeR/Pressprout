@@ -102,8 +102,18 @@ environment cannot replay writes against a restored copy. When starting a restor
 
 ## Tool discovery
 
-Connect to `/mcp` for the full tool list. To focus on one workflow without configuring
-headers, use `/mcp?profile=editorial`, `/mcp?profile=builder` or `/mcp?profile=ops`.
+A client reads the whole tool list before its first call and again in every session. Connect new clients to
+`/mcp?profile=start`: it lists the 17 tools that agents use most and three that reach all others.
+
+| Tool | Use |
+| --- | --- |
+| `find_tools` | Without arguments, the names of all other tools of this connection. `query` searches names and descriptions, `names` returns the complete description and input of up to 12 tools |
+| `use_read_tool` | Calls a found tool that only reads, with `name` and `arguments` |
+| `use_write_tool` | Calls a found tool that changes something. It is a tool of its own, so that a client can still ask its person first |
+
+Rights, checks, answers and the approval inbox are the same as for a direct call. The connection finds only tools
+that it may use. `/mcp` keeps the full tool list, and existing connections do not change. To focus on one workflow
+without configuring headers, use `/mcp?profile=editorial`, `/mcp?profile=builder` or `/mcp?profile=ops`.
 The URL overrides `X-Pressprout-MCP-Profile`. The OAuth resource identifier remains
 the origin plus `/mcp`. Prompts reflect the tools available on this connection.
 
@@ -636,6 +646,19 @@ The four independent per-call tools `listArticleEditorialReviews`, `listEligible
 `requestEditorialReview` takes `revision`, the strong article `if_match`, optional `reviewer_id` and `note`. `decideEditorialReview` takes the review `revision`, the strong review `if_match`, `decision` (`approved` or `changes_requested`) and optional `note`. Writes return `{data,etag}`; stale conflicts expose only `{conflict:true,etag}` after authority and review-state checks. Notes are limited to 4,000 UTF-8 bytes; native command bodies retain 25,024 bytes, argument parsing 64 KiB and replies 2 MiB. Unknown/null/foreign fields are rejected; the existing MCP admission gate is unchanged.
 
 Reviewer discovery and requests need native edit access; decisions need native publication capability and a real consenting actor who is neither requester nor article owner. An assignment restricts decisions to that reviewer. Native eligibility flags do not imply exact consent. There is no automatic publication, comment/queue access, withdrawal or reopening. Request notifications are queued atomically with the native review. The same live credential, reviewer, target, restore and expiry fences protect responses and data-dependent errors. An uncertain commit or withheld receipt returns `{outcome:"unknown"}`; read state before retrying. Legacy selected-article grants gain nothing automatically.
+
+## Campaign tools
+
+An agent that has to publish several pages proposes one campaign instead of asking for each page. A person decides once,
+and all pages go live together or none does.
+
+- `propose_campaign` takes a `title` and 2 to 200 `pages`. A page needs its `content_id`; one that was never published also needs a `path`. `if_match` refuses a page that changed since the agent read it, `visibility` and `end_at` are optional, and `withdraw` takes a page offline. The server pins the current draft, the live edition and the schedule of every page, and checks each as a publication would: address, garden, language, required fields and overlapping paths. A refusal names the page. The answer lists pictures that [visitors would miss](publishing.md).
+- `publish_at` is the time for a person who authorizes the campaign. Without it that time is seven days ahead, and the person can carry out the campaign at once.
+- `get_campaign` and `list_campaigns` tell whether a person decided, and the outcome of each page.
+
+Proposing needs the content capability for every page, nothing else, because it changes nothing public. Carrying out and
+authorizing stay with a person in the Desk, also for a connection that may publish directly. A campaign with a page that the
+account cannot read stays hidden from it.
 
 ## Exact SEO mutation authority
 

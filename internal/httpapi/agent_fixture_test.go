@@ -136,6 +136,8 @@ func (s *agentSite) page(owner, garden uuid.UUID, locale, slug string) storage.S
 type testAgent struct {
 	agentAccount
 	bearer string
+	// query selects a tool profile for its calls, as in "?profile=start".
+	query string
 }
 
 func (a agentAccount) connect(scopes ...string) testAgent {
@@ -164,7 +166,7 @@ func (a agentAccount) connect(scopes ...string) testAgent {
 	if reply.Code != http.StatusOK || json.Unmarshal(reply.Body.Bytes(), &token) != nil {
 		a.t.Fatalf("token exchange: HTTP %d %s", reply.Code, reply.Body)
 	}
-	return testAgent{a, token.AccessToken}
+	return testAgent{agentAccount: a, bearer: token.AccessToken}
 }
 
 func (a testAgent) send(method string, params map[string]any, query string) json.RawMessage {
@@ -207,7 +209,7 @@ func (a testAgent) try(name string, arguments map[string]any) (text string, refu
 		IsError bool
 		Content []struct{ Text string }
 	}
-	a.must(json.Unmarshal(a.send("tools/call", map[string]any{"name": name, "arguments": arguments}, ""), &result))
+	a.must(json.Unmarshal(a.send("tools/call", map[string]any{"name": name, "arguments": arguments}, a.query), &result))
 	if len(result.Content) == 0 {
 		return "", result.IsError
 	}

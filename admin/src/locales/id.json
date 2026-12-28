@@ -1402,7 +1402,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Jadwal berubah. Tinjau tindakan ini sebelum mengusulkan salinan.",
     "Propose refreshed copy": "Usulkan salinan terbaru",
     "Superseded": "penggantian",
-    "Published, awaiting withdrawal": "Diterbitkan, menunggu penarikan"
+    "Published, awaiting withdrawal": "Diterbitkan, menunggu penarikan",
+    "Carry out now": "Jalankan sekarang",
+    "Carry out “{title}” now? All {count} pages change together.": "Jalankan “{title}” sekarang? Semua {count} halaman berubah bersamaan."
   },
   "editorial-review": {
     "Decision recorded": "Keputusan yang tercatat",
@@ -7522,7 +7524,9 @@
     "Allow changes without approval": "Izinkan perubahan tanpa persetujuan",
     "Require approval for changes": "Wajibkan persetujuan untuk perubahan",
     "Publication may have changed. Check the article before retrying.": "Publikasi mungkin berubah. Periksa artikel sebelum mencoba lagi.",
-    "Show full value": "Tampilkan nilai lengkap"
+    "Show full value": "Tampilkan nilai lengkap",
+    "Campaigns waiting for a decision": "Kampanye yang menunggu keputusan",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Dengan alamat ini, agen lebih dulu melihat alat yang paling sering dipakai dan menemukan yang lain saat diperlukan. Untuk daftar lengkap sekaligus, gunakan {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Tersimpan dengan aman di {path} (0600).",

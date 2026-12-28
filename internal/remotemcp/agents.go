@@ -238,6 +238,12 @@ func jsonResult(value any) (*mcp.CallToolResult, error) {
 	return out, nil
 }
 
+// jsonAnswer is jsonResult for a helper that reports failures as results.
+func jsonAnswer(value any) *mcp.CallToolResult {
+	result, _ := jsonResult(value)
+	return result
+}
+
 func decodeTool[T any](raw []byte, limit int) (T, bool) {
 	var zero T
 	var in *T

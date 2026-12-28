@@ -1412,7 +1412,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Programarea s-a modificat. Verifică acțiunea înainte de a propune o copie.",
     "Propose refreshed copy": "Propune o copie actualizată",
     "Superseded": "supraînlocuitor",
-    "Published, awaiting withdrawal": "Publicat, în așteptarea retragerii"
+    "Published, awaiting withdrawal": "Publicat, în așteptarea retragerii",
+    "Carry out now": "Execută acum",
+    "Carry out “{title}” now? All {count} pages change together.": "Execuți „{title}” acum? Toate cele {count} pagini se schimbă împreună."
   },
   "editorial-review": {
     "Decision recorded": "Decizie înregistrată",
@@ -7554,7 +7556,9 @@
     "Allow changes without approval": "Permite modificări fără aprobare",
     "Require approval for changes": "Solicită aprobare pentru modificări",
     "Publication may have changed. Check the article before retrying.": "Este posibil ca publicarea să se fi modificat. Verifică articolul înainte de a reîncerca.",
-    "Show full value": "Afișează valoarea completă"
+    "Show full value": "Afișează valoarea completă",
+    "Campaigns waiting for a decision": "Campanii care așteaptă o decizie",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Cu această adresă, agentul vede mai întâi cele mai folosite instrumente și le găsește pe celelalte la nevoie. Pentru lista completă dintr-odată, folosește {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Salvat în siguranță în {path} (0600).",

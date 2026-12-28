@@ -1331,7 +1331,9 @@
     "Schedule changed. Review this action before proposing a copy.": "De planning is gewijzigd. Controleer deze actie voordat u een kopie voorstelt.",
     "Propose refreshed copy": "Bijgewerkte kopie voorstellen",
     "Superseded": "vervangen",
-    "Published, awaiting withdrawal": "Gepubliceerd, wacht op intrekking"
+    "Published, awaiting withdrawal": "Gepubliceerd, wacht op intrekking",
+    "Carry out now": "Nu uitvoeren",
+    "Carry out “{title}” now? All {count} pages change together.": "‘{title}’ nu uitvoeren? Alle {count} pagina’s veranderen tegelijk."
   },
   "editorial-review": {
     "Decision recorded": "Beslissing geregistreerd",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "Wijzigingen zonder goedkeuring toestaan",
     "Require approval for changes": "Goedkeuring vereisen voor wijzigingen",
     "Publication may have changed. Check the article before retrying.": "De publicatie is mogelijk gewijzigd. Controleer het artikel voordat u het opnieuw probeert.",
-    "Show full value": "Volledige waarde tonen"
+    "Show full value": "Volledige waarde tonen",
+    "Campaigns waiting for a decision": "Campagnes die op een beslissing wachten",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Met dit adres ziet de agent eerst de meestgebruikte hulpmiddelen en vindt hij de andere wanneer dat nodig is. Gebruik {address} voor de volledige lijst in één keer."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Veilig opgeslagen in {path} (0600).",

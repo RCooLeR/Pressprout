@@ -1407,7 +1407,9 @@
     "Schedule changed. Review this action before proposing a copy.": "زمان‌بندی تغییر کرده است. پیش از پیشنهاد یک کپی، این اقدام را بررسی کنید.",
     "Propose refreshed copy": "پیشنهاد کپی به‌روز",
     "Superseded": "جایگزین",
-    "Published, awaiting withdrawal": "منتشر شده، در انتظار لغو انتشار"
+    "Published, awaiting withdrawal": "منتشر شده، در انتظار لغو انتشار",
+    "Carry out now": "اجرای همین حالا",
+    "Carry out “{title}” now? All {count} pages change together.": "«{title}» همین حالا اجرا شود؟ همهٔ {count} صفحه با هم تغییر می‌کنند."
   },
   "editorial-review": {
     "Decision recorded": "تصمیم گیری ثبت شده",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "اجازهٔ تغییر بدون تأیید",
     "Require approval for changes": "الزام تأیید تغییرات",
     "Publication may have changed. Check the article before retrying.": "ممکن است وضعیت انتشار تغییر کرده باشد. پیش از تلاش دوباره مقاله را بررسی کنید.",
-    "Show full value": "نمایش مقدار کامل"
+    "Show full value": "نمایش مقدار کامل",
+    "Campaigns waiting for a decision": "کارزارهای در انتظار تصمیم",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "با این نشانی، عامل ابتدا پرکاربردترین ابزارها را می‌بیند و بقیه را هنگام نیاز پیدا می‌کند. برای دریافت یکجای فهرست کامل از {address} استفاده کنید."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "به‌صورت امن در {path} ذخیره شد (0600).",

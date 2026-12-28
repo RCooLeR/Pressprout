@@ -3,6 +3,8 @@ import {defineMessages} from "../../desk-language-packs";
 export const agentMessages = defineMessages("features/remote-mcp/agent-messages", [
   "Connected agents",
   "Approval inbox",
+  "Campaigns waiting for a decision",
+  "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.",
   "Agent settings",
   "Connect an AI agent",
   "This agent asks to act for you with your current role.",

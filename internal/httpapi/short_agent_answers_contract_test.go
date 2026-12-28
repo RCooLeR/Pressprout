@@ -143,7 +143,7 @@ func TestShortAgentAnswersContract(t *testing.T) {
 
 	issued, err := site.store.CreatePersonalKey(site.ctx, person.authority, "Program", storage.PersonalKeyPolicy{Capabilities: []string{"content"}, ExpiresAt: time.Now().Add(time.Hour)})
 	site.must(err)
-	program := testAgent{person, issued.Credential}
+	program := testAgent{agentAccount: person, bearer: issued.Credential}
 	var complete struct {
 		Article struct {
 			Values []storage.FieldValue

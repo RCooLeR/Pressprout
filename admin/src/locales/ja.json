@@ -1402,7 +1402,9 @@
     "Schedule changed. Review this action before proposing a copy.": "スケジュールが変更されました。コピーを提案する前にこの操作を確認してください。",
     "Propose refreshed copy": "更新したコピーを提案",
     "Superseded": "スーパー",
-    "Published, awaiting withdrawal": "公開済み、公開停止待ち"
+    "Published, awaiting withdrawal": "公開済み、公開停止待ち",
+    "Carry out now": "今すぐ実行",
+    "Carry out “{title}” now? All {count} pages change together.": "「{title}」を今すぐ実行しますか？{count} ページがすべて同時に変わります。"
   },
   "editorial-review": {
     "Decision recorded": "決定記録",
@@ -7522,7 +7524,9 @@
     "Allow changes without approval": "承認なしの変更を許可",
     "Require approval for changes": "変更に承認を必須とする",
     "Publication may have changed. Check the article before retrying.": "公開状態が変わった可能性があります。記事を確認してから再試行してください。",
-    "Show full value": "値をすべて表示"
+    "Show full value": "値をすべて表示",
+    "Campaigns waiting for a decision": "承認待ちのキャンペーン",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "このアドレスでは、エージェントは最初によく使うツールだけを表示し、ほかのツールは必要なときに探します。最初から全ツールを表示するには {address} を使用してください。"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "{path} に安全に保存しました (0600)。",
