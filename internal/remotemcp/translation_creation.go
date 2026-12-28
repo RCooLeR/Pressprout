@@ -77,6 +77,9 @@ func (s *Server) createTranslationTool(ctx context.Context, remote caller, req *
 		if errors.Is(err, storage.ErrMediaReferenceUnavailable) {
 			return toolFailure(unavailableMedia), nil
 		}
+		if reason := storage.RefusalReason(err); reason != "" {
+			return toolFailure(reason), nil
+		}
 		return toolFailure("Translation creation is unavailable or its current-source arguments are invalid."), nil
 	}
 	body, err := service.EncodeTranslationAndFence(ctx, result)

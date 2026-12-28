@@ -6,6 +6,8 @@ import (
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -172,7 +174,8 @@ func parseSEO(raw json.RawMessage) (SEO, error) {
 		delete(fields, "max_image_preview")
 	}
 	if firstError == nil && len(fields) != 0 {
-		firstError = fmt.Errorf("seo: unrecognized metadata field")
+		unknown := slices.Sorted(maps.Keys(fields))[0]
+		firstError = fmt.Errorf("seo: unrecognized metadata field %q", unknown[:min(len(unknown), 64)])
 	}
 	return result, firstError
 }

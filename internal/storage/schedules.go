@@ -249,6 +249,9 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 		if err := s.checkReservedPath(ctx, tx, in.SiteID, in.HostID, in.ContentID, in.Path); err != nil {
 			return scheduled, err
 		}
+		if err := s.checkGardenAddressClaimTx(ctx, tx, in.SiteID, in.HostID, in.Path); err != nil {
+			return scheduled, err
+		}
 		if err := s.checkLanguagePath(ctx, tx, in.SiteID, in.HostID, in.ContentID, t.locale, in.Path); err != nil {
 			return scheduled, err
 		}

@@ -120,7 +120,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		// The schedule is locked before the credential, as in lockScheduleOperation.
 		var prior PublicationSchedule
-		if operation == "schedule" {
+		if operation == "schedule" || operation == "cancelSchedule" || operation == "trashArticle" {
 			var err error
 			if prior, err = s.scheduleBase(ctx, tx, a.SiteID, content); err != nil {
 				return err
@@ -196,21 +196,23 @@ func requestedRevision(operation string, arguments json.RawMessage) (int64, bool
 	return *in.Revision, true
 }
 
-// tryAgentRequest runs a requested publication or schedule and takes it back,
+// tryAgentRequest runs a requested operation on an article and takes it back,
 // so that an agent learns at once what cannot work. It runs the code of the
 // real operation instead of a copy of its rules. Approval runs it again.
 func (s *Store) tryAgentRequest(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, acc Access, status ContentStatus, prior PublicationSchedule, operation string, arguments json.RawMessage) error {
-	if operation != "publish" && operation != "schedule" {
-		return nil
-	}
 	var in struct {
-		IfMatch string `json:"if_match"`
+		IfMatch            string `json:"if_match"`
+		ExpectedGeneration int64  `json:"expected_generation"`
 		ScheduleInput
 	}
 	if json.Unmarshal(arguments, &in) != nil {
 		return ErrInvalid
 	}
-	if in.IfMatch != fmt.Sprintf(`"%d"`, status.Version) {
+	if operation == "cancelSchedule" {
+		if prior.State != "pending" {
+			return fmt.Errorf("%w: this article has no waiting schedule", ErrConflict)
+		}
+	} else if in.IfMatch != fmt.Sprintf(`"%d"`, status.Version) {
 		return ErrConflict
 	}
 	in.PublicationChange = PublicationChange{SiteID: site, ContentID: status.ContentID, ActorID: actor, ExpectedVersion: status.Version}
@@ -218,14 +220,42 @@ func (s *Store) tryAgentRequest(ctx context.Context, tx *sql.Tx, site, actor uui
 	if _, err := tx.ExecContext(ctx, "SAVEPOINT agent_request"); err != nil {
 		return err
 	}
-	if operation == "schedule" {
+	switch operation {
+	case "cancelSchedule":
+		if _, err := s.cancelScheduleLocked(ctx, tx, prior, in.ExpectedGeneration); err != nil {
+			return err
+		}
+	case "trashArticle":
+		if status.Trashed {
+			return fmt.Errorf("%w: this article is in the trash already", ErrConflict)
+		}
+		var trashed ContentStatus
+		var event uuid.UUID
+		if err := s.setTrashTx(ctx, tx, in.PublicationChange, true, prior, &trashed, &event); errors.Is(err, errScheduleAppeared) {
+			return ErrConflict
+		} else if err != nil {
+			return err
+		}
+	case "unpublish":
+		if status.PublishedRevision == nil {
+			return fmt.Errorf("%w: this article is not published", ErrConflict)
+		}
+		t, err := s.lockPublication(ctx, tx, in.PublicationChange)
+		if err != nil {
+			return err
+		}
+		if _, err := s.unpublishLocked(ctx, tx, t, *status.PublishedRevision); err != nil {
+			return err
+		}
+	case "schedule":
+		in.ScheduleInput.ExpectedGeneration = in.ExpectedGeneration
 		if err := s.normalizeSchedule(&in.ScheduleInput); err != nil {
 			return err
 		}
 		if _, err := s.schedulePublication(ctx, tx, in.ScheduleInput, prior, acc); err != nil {
 			return err
 		}
-	} else {
+	case "publish":
 		path, err := normalizedPublishPath(in.PublishInput)
 		if err != nil {
 			return err

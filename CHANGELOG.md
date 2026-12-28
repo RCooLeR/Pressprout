@@ -55,6 +55,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **AI media, schema & validation improvements**: Structured AI schema summaries, media metadata helpers, and input validation hardening.
 
 ### Fixed
+- A schedule at an address that belongs to another garden is refused at once, as a publication is. If a garden takes the address after planning, the due schedule fails with `route_conflict`; before, the page counted as published and visitors got 404.
+- Refused requests say what stands in the way: `reason`, and `field_key` for an address or for categories and tags. This covers addresses of other pages and gardens, terms of another garden, unknown blocks and SEO fields, and changes of a content type, which name the field. Before, the answer was "The submitted content is invalid." or "The requested change conflicts with the current state."
+- An agent's request to unpublish, trash, cancel a schedule, or change a content type or the site design is checked when it is made, as requests to publish are. Before, only the person who approved it met the error.
 - Fixed 24 defects across editorial heading anchor IDs (`ValidDesignAnchor`), bulk status reporting with opt-in `"Publish unpublished changes"`, schema validation, media renditions, navigation, localization, search, caching, and documentation accuracy.
 - On MySQL and MariaDB, `pressprout migrate` can be repeated after a process stopped between a finished migration step and its journal entry.
 - On MySQL 9.7, articles with an address of more than 35 bytes can be taken offline and put in the trash.

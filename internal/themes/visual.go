@@ -126,6 +126,12 @@ func VisibleToSite(site uuid.UUID, id string) bool {
 }
 
 // InstallVisual compiles a site's design into an immutable theme release.
+// Check reports whether InstallVisual would refuse the settings of d.
+func (d VisualDesign) Check() error {
+	_, err := d.normalized()
+	return err
+}
+
 func (r *Repository) InstallVisual(site uuid.UUID, design VisualDesign) (Release, error) {
 	if site == uuid.Nil {
 		return Release{}, ErrInvalidVisualDesign

@@ -319,13 +319,11 @@ func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw [
 	if errors.Is(err, storage.ErrAgentInboxFull) {
 		return toolFailure("Too many requests are waiting for approval. Ask a person to review the approval inbox."), nil
 	}
+	if reason := storage.RefusalReason(err); reason != "" {
+		return toolFailure(reason), nil
+	}
 	if errors.Is(err, storage.ErrConflict) {
 		return toolFailure("The article or its schedule changed. Read them again and repeat the request with the current etag and generation."), nil
-	}
-	if errors.Is(err, storage.ErrInvalid) {
-		if _, reason, ok := strings.Cut(err.Error(), storage.ErrInvalid.Error()+": "); ok {
-			return toolFailure(reason), nil
-		}
 	}
 	if err != nil {
 		return toolFailure("The approval request could not be created."), nil

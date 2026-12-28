@@ -58,3 +58,4 @@ TestTranslationCreationSourceCASRace
 TestTypeArchiveContract
 TestWordPressExportVisibilityContract
 TestWordPressImportItemTypesContract
+TestScheduleGardenAddressContract

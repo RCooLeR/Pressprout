@@ -557,7 +557,7 @@ func (s *Store) insertRevisionTerms(ctx context.Context, tx *sql.Tx, snap *Snaps
 		return nil
 	}
 	if len(snap.TermIDs) > MaxTermsPerRevision {
-		return ErrInvalid
+		return termsUnavailable(fmt.Sprintf("an article can have at most %d terms", MaxTermsPerRevision))
 	}
 	slot, err := s.archiveGardenSlot(ctx, tx, siteID, snap.GardenID)
 	if err != nil {
@@ -568,7 +568,7 @@ func (s *Store) insertRevisionTerms(ctx context.Context, tx *sql.Tx, snap *Snaps
 	args := []any{s.id(snap.ContentID), snap.Revision, s.id(siteID), s.id(slot), locale}
 	for i, id := range ids {
 		if id == uuid.Nil || (i > 0 && ids[i-1] == id) {
-			return ErrInvalid
+			return termsUnavailable("choose each term once")
 		}
 		args = append(args, s.id(id))
 	}
@@ -585,7 +585,7 @@ func (s *Store) insertRevisionTerms(ctx context.Context, tx *sql.Tx, snap *Snaps
 		return err
 	}
 	if n != int64(len(ids)) {
-		return ErrInvalid
+		return termsUnavailable("a chosen category or tag is not available in this garden and language")
 	}
 	snap.TermIDs = ids
 	return nil

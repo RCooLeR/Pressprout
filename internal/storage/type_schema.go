@@ -25,31 +25,9 @@ type typeSchemaUpdate struct {
 // The type's site, namespace, key, and label must match its registration.
 // If interrupted, repeat the same definition and expected version to resume.
 func (s *Store) UpdateTypeSchema(ctx context.Context, def TypeDefinition, expected int64) (int64, error) {
-	if def.TypeID == uuid.Nil || def.SiteID == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
-		return 0, ErrInvalid
-	}
-	if def.TypeID == SectionTypeID(def.SiteID) && (len(def.Fields) != 0 || len(def.Groups) != 0) {
-		return 0, fmt.Errorf("%w: reusable sections have a body-only schema", ErrInvalid)
-	}
-	if err := validateNewFields(def.Fields); err != nil {
-		return 0, err
-	}
-	if len(def.Groups) == 0 {
-		def.Groups = nil
-	}
-	if err := ValidateFieldGroups(def.Groups, def.Fields); err != nil {
-		return 0, err
-	}
-	groups, err := encodeFieldGroups(def.Groups)
+	raw, groups, err := encodeTypeSchemaUpdate(&def, expected)
 	if err != nil {
 		return 0, err
-	}
-	raw, err := json.Marshal(def.Fields)
-	if err != nil {
-		return 0, err
-	}
-	if len(raw) > MaxJSONBytes {
-		return 0, fmt.Errorf("%w: field definition exceeds size limit", ErrInvalid)
 	}
 	if err := s.CheckSchema(ctx); err != nil {
 		return 0, err
@@ -74,6 +52,59 @@ func (s *Store) UpdateTypeSchema(ctx context.Context, def TypeDefinition, expect
 			return version, nil
 		}
 	}
+}
+
+// CheckTypeSchemaUpdate reports why UpdateTypeSchema would refuse def, and
+// changes nothing. It runs the first step of the real update and takes it back.
+func (s *Store) CheckTypeSchemaUpdate(ctx context.Context, def TypeDefinition, expected int64) error {
+	raw, groups, err := encodeTypeSchemaUpdate(&def, expected)
+	if err != nil {
+		return err
+	}
+	if err := s.CheckSchema(ctx); err != nil {
+		return err
+	}
+	errTried := errors.New("the update was only tried")
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if _, _, err := s.advanceTypeSchema(ctx, tx, def, expected, raw, groups); err != nil {
+			return err
+		}
+		return errTried
+	})
+	if errors.Is(err, errTried) {
+		return nil
+	}
+	return err
+}
+
+func encodeTypeSchemaUpdate(def *TypeDefinition, expected int64) ([]byte, any, error) {
+	if def.TypeID == uuid.Nil || def.SiteID == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
+		return nil, nil, ErrInvalid
+	}
+	if def.TypeID == SectionTypeID(def.SiteID) && (len(def.Fields) != 0 || len(def.Groups) != 0) {
+		return nil, nil, fmt.Errorf("%w: reusable sections have a body-only schema", ErrInvalid)
+	}
+	if err := validateNewFields(def.Fields); err != nil {
+		return nil, nil, err
+	}
+	if len(def.Groups) == 0 {
+		def.Groups = nil
+	}
+	if err := ValidateFieldGroups(def.Groups, def.Fields); err != nil {
+		return nil, nil, err
+	}
+	groups, err := encodeFieldGroups(def.Groups)
+	if err != nil {
+		return nil, nil, err
+	}
+	raw, err := json.Marshal(def.Fields)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(raw) > MaxJSONBytes {
+		return nil, nil, fmt.Errorf("%w: field definition exceeds size limit", ErrInvalid)
+	}
+	return raw, groups, nil
 }
 
 func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefinition, expected int64, raw []byte, groups any) (int64, string, error) {
@@ -279,15 +310,23 @@ func compatibleSchema(base, target []FieldDefinition) error {
 		return nil
 	}
 	first := conflicts[0]
+	name := ""
+	for _, fields := range [][]FieldDefinition{base, target} {
+		for _, field := range fields {
+			if first.FieldID != nil && field.ID == *first.FieldID {
+				name = field.Key
+			}
+		}
+	}
 	switch first.Code {
 	case "required_field_added":
-		return fmt.Errorf("%w: new field %s must be optional", ErrInvalid, first.FieldID.String())
+		return fmt.Errorf("%w: new field %q must be optional, because existing articles have no value for it", ErrInvalid, name)
 	case "field_contract_changed":
-		return fmt.Errorf("%w: incompatible change to field %s", ErrInvalid, first.FieldID.String())
+		return fmt.Errorf("%w: incompatible change to field %q", ErrInvalid, name)
 	case "choice_contract_narrowed":
-		return fmt.Errorf("%w: choice change narrows accepted values for field %s", ErrInvalid, first.FieldID.String())
+		return fmt.Errorf("%w: the change to field %q removes choices that articles may use", ErrInvalid, name)
 	default:
-		return fmt.Errorf("%w: existing fields cannot be removed", ErrInvalid)
+		return fmt.Errorf("%w: field %q cannot be removed; retire it instead", ErrInvalid, name)
 	}
 }
 

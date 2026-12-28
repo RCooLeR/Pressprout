@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Keep text for older clients. Structured fields let clients recover without
@@ -36,6 +38,14 @@ func (p toolProblem) result() *mcp.CallToolResult {
 
 func inputProblem(field, message string) *toolProblem {
 	return &toolProblem{Code: "invalid_input", Field: field, Message: message, Retry: "correct_input"}
+}
+
+// refusedInput gives the reason that storage knows, or else general advice.
+func refusedInput(err error, general string) *toolProblem {
+	if reason := storage.RefusalReason(err); reason != "" {
+		return inputProblem("", reason)
+	}
+	return inputProblem("", general)
 }
 
 func jsonDecodeProblem(err error, fallback string) *toolProblem {

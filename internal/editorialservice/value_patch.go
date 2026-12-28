@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -160,6 +161,9 @@ func (r ValuePatchResult) MapFieldValidationError(err error) *ValuePatchError {
 		return nil
 	}
 	pointer := ""
+	if fv.FieldKey == "term_ids" && fv.FieldID == uuid.Nil {
+		pointer = "/changes/term_ids"
+	}
 	if fv.ValueID != uuid.Nil {
 		pointer = r.pointerByID[fv.ValueID]
 	}
@@ -181,6 +185,10 @@ func FormatFieldValidationError(err error, defaultPointer string) *ValuePatchErr
 	fv, ok := errors.AsType[*storage.FieldValidationError](err)
 	if !ok {
 		return nil
+	}
+	if fv.FieldKey == "term_ids" && fv.FieldID == uuid.Nil {
+		// Terms stand beside the values, not among them.
+		defaultPointer = strings.TrimSuffix(defaultPointer, "/values") + "/term_ids"
 	}
 	return &ValuePatchError{
 		Pointer:  defaultPointer,
