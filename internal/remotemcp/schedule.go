@@ -134,6 +134,9 @@ func (s *Server) runSchedule(ctx context.Context, authority storage.OperationAut
 		if s.Store.FenceScheduleAuthority(ctx, current) != nil {
 			return toolFailure("Schedule is unavailable."), nil
 		}
+		if problem := publicationProblem(err); problem != nil {
+			return problem.result(), nil
+		}
 		switch {
 		case errors.Is(err, storage.ErrReviewRequired):
 			return toolFailure(`{"code":"review_required"}`), nil
@@ -141,8 +144,6 @@ func (s *Server) runSchedule(ctx context.Context, authority storage.OperationAut
 			return toolFailure(`{"code":"conflict"}`), nil
 		case errors.Is(err, storage.ErrNotFound):
 			return toolFailure(`{"code":"not-found"}`), nil
-		case errors.Is(err, storage.ErrReservedPath):
-			return toolFailure(storage.ReservedPathMessage), nil
 		case errors.Is(err, storage.ErrInvalid):
 			return toolFailure(`{"code":"invalid"}`), nil
 		case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrScheduleForbidden):

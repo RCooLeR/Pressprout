@@ -399,4 +399,44 @@ func TestAgentPublishRequestValidationContract(t *testing.T) {
 	if approved.Status != "approved" || planned.HostID != north.GardenID {
 		t.Fatalf("schedule in another garden: %+v host=%s", approved, planned.HostID)
 	}
+
+	// === 10. An address that is lost while a request waits is named at approval ===
+	approve := func(id uuid.UUID) {
+		t.Helper()
+		approved.Status, approved.Outcome = "", ""
+		rec := desk(http.MethodPost, "/api/v1/agents/requests/"+id.String()+"/approve", adminSess.Token, "", map[string]any{}, 200)
+		must(json.Unmarshal(rec.Body.Bytes(), &approved))
+	}
+	page := func(slug string) storage.Snapshot {
+		t.Helper()
+		draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+			SiteID: site, GardenID: mainHost, TypeID: installed.PageTypeID, OwnerID: adminID, EditorID: adminID,
+			Locale: "en", Title: "Page " + slug, Slug: slug, Body: []byte(`[]`),
+		})
+		must(err)
+		return draft
+	}
+	must(json.Unmarshal([]byte(mcpCall("publish", map[string]any{
+		"content_id": page("wanted").ContentID.String(), "if_match": `"1"`,
+		"revision": 1, "path": "/wanted", "visibility": "public",
+	}, false)), &queued))
+	faster := page("faster")
+	_, err = store.Publish(ctx, storage.PublishInput{
+		PublicationChange: storage.PublicationChange{SiteID: site, ContentID: faster.ContentID, ActorID: adminID, ExpectedVersion: faster.Version},
+		HostID:            mainHost, Revision: faster.Revision, Path: "/wanted", Visibility: "public",
+	})
+	must(err)
+	if approve(queued.RequestID); approved.Status != "failed" || approved.Outcome != "path: another page uses /wanted" {
+		t.Fatalf("approval at a taken address: %+v", approved)
+	}
+	// A new main language puts the addresses of the other languages under a prefix.
+	must(json.Unmarshal([]byte(mcpCall("schedule", plan(page("later").ContentID, "/later"), false)), &queued))
+	reading, err := store.ReadingSettings(ctx, site, mainHost)
+	must(err)
+	reading.DefaultLocale, reading.Locales = "uk", []storage.HomepageLocale{{Locale: "uk"}, {Locale: "en"}}
+	_, err = store.SetReadingSettings(ctx, site, mainHost, reading.Version, reading)
+	must(err)
+	if approve(queued.RequestID); approved.Status != "failed" || approved.Outcome != "path: a path in en must start with /en/" {
+		t.Fatalf("approval of a schedule after the main language changed: %+v", approved)
+	}
 }

@@ -107,6 +107,9 @@ func (s *Server) runPublication(ctx context.Context, authority storage.Operation
 		if errors.As(err, &stale) {
 			return toolFailure(`{"conflict":true,"etag":` + strconv.Quote(strongDraftTag(stale.Version)) + `}`), nil
 		}
+		if problem := publicationProblem(err); problem != nil {
+			return problem.result(), nil
+		}
 		switch {
 		case errors.Is(err, storage.ErrReviewRequired):
 			return toolFailure(`{"code":"review_required"}`), nil
@@ -114,8 +117,6 @@ func (s *Server) runPublication(ctx context.Context, authority storage.Operation
 			return toolFailure(`{"code":"conflict"}`), nil
 		case errors.Is(err, storage.ErrNotFound):
 			return toolFailure(`{"code":"not-found"}`), nil
-		case errors.Is(err, storage.ErrReservedPath):
-			return toolFailure(storage.ReservedPathMessage), nil
 		case errors.Is(err, storage.ErrInvalid):
 			if fv, ok := errors.AsType[*storage.FieldValidationError](err); ok {
 				return inputProblem(fv.FieldKey, fv.Reason).result(), nil
