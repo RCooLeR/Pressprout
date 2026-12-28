@@ -1100,7 +1100,8 @@
     "Add a module at position {position}": "הוספת מודול במיקום {position}",
     "Layouts of {label}": "פריסות של {label}",
     "Search layouts": "חיפוש פריסות",
-    "No layout matches.": "אין פריסה תואמת."
+    "No layout matches.": "אין פריסה תואמת.",
+    "Needed before publishing.": "נדרש לפני הפרסום."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "פעולות Bulk",
@@ -1863,7 +1864,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} מאמרים כבר היו מפורסמים ({waiting} עם שינויים שלא פורסמו שעדיין ממתינים).",
     "Publish unpublished changes": "פרסם שינויים שלא פורסמו",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "פרסם גם את הטיוטה העדכנית ביותר של מאמרים מפורסמים נבחרים שיש בהם שינויים שלא פורסמו.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "מוצגים רק מאמרים ללא ערך בשדה אחד."
   },
   "features/content/trash-messages": {
     "Delete permanently": "מחיקה לצמיתות",
@@ -5752,7 +5754,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "יש לתכנן את שדות החובה לפני יצירת הסוג. שדות שיתווספו בהמשך חייבים להיות שדות רשות.",
     "Type created. Settings were not saved.": "הסוג נוצר. ההגדרות לא נשמרו.",
     "Retry settings": "ניסיון נוסף לשמור את ההגדרות",
     "Schema update to version {version} is pending ({phase}).": "עדכון הסכמה לגרסה {version} בהמתנה ({phase}).",
@@ -5771,7 +5772,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "נדרש לפרסום",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "טיוטות נשמרות בלעדיו. דפים שפורסמו נשארים באוויר; הגרסה הבאה שלהם צריכה ערך.",
+    "Articles without a value": "מאמרים ללא ערך",
+    "Delete field": "מחיקת השדה",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "המאמרים מאבדים את השדה הזה בגרסה הבאה שלהם. גרסאות קודמות שומרות את ערכיו.",
+    "First turn off its use in themes, filters and search, and save the type.": "כבו תחילה את השימוש בו בערכות עיצוב, במסננים ובחיפוש, ושמרו את הסוג.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "למחוק את השדה ”{name}“ מהסוג הזה? המאמרים מאבדים אותו בגרסה הבאה שלהם. גרסאות קודמות שומרות את ערכיו. לא ניתן לבטל פעולה זו.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "תכננו שדות חובה לפני יצירת הסוג. שדה שנוסף מאוחר יותר יכול להיות רק נדרש לפרסום."
   },
   "features/users/identity-messages": {
     "Add role": "תוספת תפקיד",

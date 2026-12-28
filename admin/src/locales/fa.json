@@ -1096,7 +1096,8 @@
     "Add a module at position {position}": "افزودن ماژول در جایگاه {position}",
     "Layouts of {label}": "چیدمان‌های {label}",
     "Search layouts": "جستجوی چیدمان‌ها",
-    "No layout matches.": "هیچ چیدمانی مطابقت ندارد."
+    "No layout matches.": "هیچ چیدمانی مطابقت ندارد.",
+    "Needed before publishing.": "پیش از انتشار لازم است."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "فعالیت های Bulk",
@@ -1858,7 +1859,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} مطلب از قبل منتشر شده بودند ({waiting} مورد با تغییرات منتشرنشده همچنان در انتظار است).",
     "Publish unpublished changes": "انتشار تغییرات منتشرنشده",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "جدیدترین پیش‌نویس مطالب منتشرشده انتخاب‌شده را که تغییرات منتشرنشده دارند نیز منتشر کنید.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "فقط مقاله‌هایی نمایش داده می‌شوند که برای یک فیلد مقدار ندارند."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",
@@ -5742,7 +5744,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "فیلدهای الزامی را پیش از ایجاد نوع طراحی کنید. فیلدهایی که بعداً اضافه می‌شوند باید اختیاری باشند.",
     "Type created. Settings were not saved.": "نوع ایجاد شد. تنظیمات ذخیره نشد.",
     "Retry settings": "تلاش دوباره برای ذخیرهٔ تنظیمات",
     "Schema update to version {version} is pending ({phase}).": "به‌روزرسانی طرح‌واره به نسخهٔ {version} در انتظار است ({phase}).",
@@ -5761,7 +5762,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "لازم برای انتشار",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "پیش‌نویس‌ها بدون آن ذخیره می‌شوند. صفحه‌های منتشرشده در دسترس می‌مانند؛ نسخهٔ بعدی آن‌ها به مقدار نیاز دارد.",
+    "Articles without a value": "مقاله‌های بدون مقدار",
+    "Delete field": "حذف فیلد",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "مقاله‌ها این فیلد را با نسخهٔ بعدی خود از دست می‌دهند. نسخه‌های پیشین مقدارهای آن را نگه می‌دارند.",
+    "First turn off its use in themes, filters and search, and save the type.": "ابتدا استفاده از آن را در پوسته‌ها، فیلترها و جستجو خاموش کنید و نوع را ذخیره کنید.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "فیلد «{name}» از این نوع حذف شود؟ مقاله‌ها آن را با نسخهٔ بعدی خود از دست می‌دهند. نسخه‌های پیشین مقدارهای آن را نگه می‌دارند. این کار برگشت‌پذیر نیست.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "فیلدهای الزامی را پیش از ساختن نوع طراحی کنید. فیلدی که بعداً افزوده شود فقط می‌تواند برای انتشار لازم باشد."
   },
   "features/users/identity-messages": {
     "Add role": "نقش اضافه کنید",

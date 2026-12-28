@@ -23,6 +23,9 @@ type TypeDefinition struct {
 	Fields    []FieldDefinition `json:"fields"`
 	// Groups split a content type's fields into edit-screen boxes; see FieldGroup.
 	Groups []FieldGroup `json:"groups,omitempty"`
+	// DeletedFieldIDs names the fields that an update deletes on purpose. A field
+	// that is only left out of Fields is refused. It is never part of an answer.
+	DeletedFieldIDs []uuid.UUID `json:"deleted_field_ids,omitempty"`
 }
 
 const (
@@ -78,6 +81,10 @@ type FieldDefinition struct {
 	Kind              string          `json:"kind"`
 	Layout            string          `json:"layout,omitempty"`
 	Required          bool            `json:"required,omitempty"`
+	// RequiredToPublish asks for a value at publication and leaves drafts alone.
+	// Such a field can be added to a type that has articles already: a revision is
+	// checked against the version of the type that it was saved with.
+	RequiredToPublish bool            `json:"required_to_publish,omitempty"`
 	MaxLength         int             `json:"max_length,omitempty"`
 	Filterable        bool            `json:"filterable,omitempty"`
 	Public            bool            `json:"public,omitempty"`
@@ -207,9 +214,11 @@ func emptyRequiredText(f FieldDefinition, v FieldValue) bool {
 	return strings.TrimSpace(*v.Text) == ""
 }
 
-func hasRequiredTextField(fields []FieldDefinition) bool {
+// checksPublication tells whether publishing asks more of the values than
+// saving did: a required text that is not blank, or a field needed to publish.
+func checksPublication(fields []FieldDefinition) bool {
 	for _, f := range fields {
-		if !f.Retired && f.Required && f.Kind == "text" && f.Choices == "" {
+		if !f.Retired && (f.RequiredToPublish || f.Required && f.Kind == "text" && f.Choices == "") {
 			return true
 		}
 	}
@@ -356,7 +365,10 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 		if f.OneLayout && (f.Kind != "container" || !parents[f.ID]) {
 			return fmt.Errorf("%w: layout selection requires a container with at least one layout", ErrInvalid)
 		}
-		if parent, ok := byID[f.ParentID]; ok && parent.OneLayout && (f.Kind != "container" || f.Required || f.MinRows > 0) {
+		if f.Required && f.RequiredToPublish {
+			return fmt.Errorf("%w: field %q is required either always or to publish", ErrInvalid, f.Key)
+		}
+		if parent, ok := byID[f.ParentID]; ok && parent.OneLayout && (f.Kind != "container" || f.Required || f.RequiredToPublish || f.MinRows > 0) {
 			return fmt.Errorf("%w: layout choices must be optional containers", ErrInvalid)
 		}
 		p := f.ParentID
@@ -422,7 +434,7 @@ func validatePublicationValues(fields []FieldDefinition, values []FieldValue) er
 	return err
 }
 
-func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, requireNonEmptyText bool) ([]FieldValue, error) {
+func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, publication bool) ([]FieldValue, error) {
 	if len(values) > MaxFieldValues {
 		return nil, fieldValidationError(uuid.Nil, uuid.Nil, "", uuid.Nil, fmt.Sprintf("exceeds maximum of %d field values", MaxFieldValues))
 	}
@@ -646,7 +658,7 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 	children := make(map[uuid.UUID][]FieldValue, len(values))
 	required := make(map[uuid.UUID][]FieldDefinition, len(fields))
 	for _, f := range fields {
-		if !f.Retired && (f.Required || f.MinRows > 0) {
+		if !f.Retired && (f.Required || f.MinRows > 0 || publication && f.RequiredToPublish) {
 			required[f.ParentID] = append(required[f.ParentID], f)
 		}
 	}
@@ -679,9 +691,12 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 				return fieldValidationError(uuid.Nil, f.ID, f.Key, parent, fmt.Sprintf("requires at least %d rows", f.MinRows))
 			}
 			value := byID[occurrences[key]]
-			if f.Required && (value.State == "" || value.State == "null" || (requireNonEmptyText && emptyRequiredText(f, value))) && schema.conditions.visible(f, parent, defs, byID, occurrences) {
+			mandatory := f.Required || publication && f.RequiredToPublish
+			if mandatory && (value.State == "" || value.State == "null" || (publication && emptyRequiredText(f, value))) && schema.conditions.visible(f, parent, defs, byID, occurrences) {
 				reason := "missing required field"
-				if value.State != "" && value.State != "null" && requireNonEmptyText && emptyRequiredText(f, value) {
+				if f.RequiredToPublish {
+					reason = "this field needs a value before the article can be published"
+				} else if value.State != "" && value.State != "null" && publication && emptyRequiredText(f, value) {
 					reason = "required text field must not be blank"
 				}
 				return fieldValidationError(value.ID, f.ID, f.Key, parent, reason)

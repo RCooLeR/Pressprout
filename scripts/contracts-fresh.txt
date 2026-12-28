@@ -49,3 +49,5 @@ httpapi TestUnpreparedPicturesHTTPContract
 httpapi TestTranslatableLanguagesContract
 httpapi TestSectionBecomesGardenContract
 httpapi TestRedirectIntoGardenContract
+httpapi TestRequiredToPublishContract
+httpapi TestDeletedFieldsContract

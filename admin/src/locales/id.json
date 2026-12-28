@@ -1092,7 +1092,8 @@
     "Add a module at position {position}": "Tambahkan modul di posisi {position}",
     "Layouts of {label}": "Layout dari {label}",
     "Search layouts": "Cari layout",
-    "No layout matches.": "Tidak ada layout yang cocok."
+    "No layout matches.": "Tidak ada layout yang cocok.",
+    "Needed before publishing.": "Diperlukan sebelum terbit."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Aksi Bulk",
@@ -1853,7 +1854,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikel sudah tayang ({waiting} dengan perubahan yang belum diterbitkan masih menunggu).",
     "Publish unpublished changes": "Terbitkan perubahan yang belum diterbitkan",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Terbitkan juga draf terbaru dari artikel tayang terpilih yang memiliki perubahan belum diterbitkan.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Hanya artikel tanpa nilai untuk satu bidang yang ditampilkan."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Hapus permanen",
@@ -5732,7 +5734,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Rancang kolom wajib sebelum membuat jenis. Kolom yang ditambahkan kemudian harus bersifat opsional.",
     "Type created. Settings were not saved.": "Jenis dibuat. Pengaturan tidak tersimpan.",
     "Retry settings": "Coba simpan lagi pengaturan",
     "Schema update to version {version} is pending ({phase}).": "Pembaruan skema ke versi {version} masih tertunda ({phase}).",
@@ -5751,7 +5752,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Diperlukan untuk terbit",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Draf tersimpan tanpanya. Halaman yang terbit tetap tersedia; versi berikutnya memerlukan nilai.",
+    "Articles without a value": "Artikel tanpa nilai",
+    "Delete field": "Hapus bidang",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Artikel kehilangan bidang ini pada versi berikutnya. Versi sebelumnya tetap menyimpan nilainya.",
+    "First turn off its use in themes, filters and search, and save the type.": "Matikan dulu penggunaannya di tema, filter, dan pencarian, lalu simpan jenisnya.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Hapus bidang “{name}” dari jenis ini? Artikel kehilangannya pada versi berikutnya. Versi sebelumnya tetap menyimpan nilainya. Tindakan ini tidak dapat dibatalkan.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Rancang bidang wajib sebelum membuat jenis. Bidang yang ditambahkan nanti hanya bisa diperlukan untuk terbit."
   },
   "features/users/identity-messages": {
     "Add role": "Tambahkan peran",

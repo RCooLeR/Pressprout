@@ -162,10 +162,16 @@ func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefin
 	if err != nil {
 		return 0, "", err
 	}
+	if err := deletionConflicts(base, def.Fields, def.DeletedFieldIDs); err != nil {
+		return 0, "", err
+	}
 	if sameSchemaDefinition(base, baseGroups, def.Fields, def.Groups) {
 		return active, "", nil
 	}
-	if err := compatibleSchema(base, def.Fields); err != nil {
+	if err := compatibleSchema(base, def.Fields, def.DeletedFieldIDs...); err != nil {
+		return 0, "", err
+	}
+	if err := s.checkFieldIdentifiers(ctx, tx, def, base); err != nil {
 		return 0, "", err
 	}
 	job = typeSchemaUpdate{base: expected, target: expected + 1, phase: "build"}
@@ -304,8 +310,8 @@ func (s *Store) activateTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefi
 	return err
 }
 
-func compatibleSchema(base, target []FieldDefinition) error {
-	conflicts := fieldConflicts(base, target)
+func compatibleSchema(base, target []FieldDefinition, deleted ...uuid.UUID) error {
+	conflicts := withoutDeleted(fieldConflicts(base, target), base, deleted)
 	if len(conflicts) == 0 {
 		return nil
 	}
@@ -320,13 +326,13 @@ func compatibleSchema(base, target []FieldDefinition) error {
 	}
 	switch first.Code {
 	case "required_field_added":
-		return fmt.Errorf("%w: new field %q must be optional, because existing articles have no value for it", ErrInvalid, name)
+		return fmt.Errorf("%w: new field %q must be optional, because existing articles have no value for it; it can be needed to publish", ErrInvalid, name)
 	case "field_contract_changed":
 		return fmt.Errorf("%w: incompatible change to field %q", ErrInvalid, name)
 	case "choice_contract_narrowed":
 		return fmt.Errorf("%w: the change to field %q removes choices that articles may use", ErrInvalid, name)
 	default:
-		return fmt.Errorf("%w: field %q cannot be removed; retire it instead", ErrInvalid, name)
+		return fmt.Errorf("%w: field %q cannot be left out; retire it, and delete it by name (deleted_field_ids) when it is no longer needed", ErrInvalid, name)
 	}
 }
 

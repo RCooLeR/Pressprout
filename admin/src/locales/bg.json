@@ -1020,7 +1020,8 @@
     "Add a module at position {position}": "Добавяне на модул на позиция {position}",
     "Layouts of {label}": "Layout-и на {label}",
     "Search layouts": "Търсене на layout-и",
-    "No layout matches.": "Няма съвпадащ layout."
+    "No layout matches.": "Няма съвпадащ layout.",
+    "Needed before publishing.": "Нужно преди публикуване."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Булкови действия",
@@ -1782,7 +1783,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} статии вече бяха публикувани ({waiting} с непубликувани промени, които все още чакат).",
     "Publish unpublished changes": "Публикуване на непубликуваните промени",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Публикувайте и най-новата чернова на избраните публикувани статии с непубликувани промени.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Показват се само статии без стойност за едно поле."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Изтриване завинаги",
@@ -5666,7 +5668,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Определете задължителните полета преди създаването на типа. След това можете да добавяте само незадължителни полета.",
     "Type created. Settings were not saved.": "Типът е създаден. Настройките не са запазени.",
     "Retry settings": "Нов опит за запазване на настройките",
     "Schema update to version {version} is pending ({phase}).": "Предстои актуализация на схемата до версия {version} ({phase}).",
@@ -5685,7 +5686,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Нужно за публикуване",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Черновите се запазват без него. Публикуваните страници остават онлайн; следващата им версия изисква стойност.",
+    "Articles without a value": "Статии без стойност",
+    "Delete field": "Изтриване на полето",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Статиите губят това поле със следващата си версия. По-ранните версии запазват стойностите му.",
+    "First turn off its use in themes, filters and search, and save the type.": "Първо изключете използването му в темите, филтрите и търсенето и запазете типа.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Да се изтрие ли полето „{name}“ от този тип? Статиите го губят със следващата си версия. По-ранните версии запазват стойностите му. Това не може да се отмени.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Проектирайте задължителните полета, преди да създадете типа. Поле, добавено по-късно, може да бъде само нужно за публикуване."
   },
   "features/users/identity-messages": {
     "Add role": "Добавете роля",

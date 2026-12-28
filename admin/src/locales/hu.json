@@ -1020,7 +1020,8 @@
     "Add a module at position {position}": "Modul hozzáadása a(z) {position}. helyre",
     "Layouts of {label}": "{label} elrendezései",
     "Search layouts": "Elrendezések keresése",
-    "No layout matches.": "Egy elrendezés sem felel meg."
+    "No layout matches.": "Egy elrendezés sem felel meg.",
+    "Needed before publishing.": "A közzététel előtt szükséges."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk akciók",
@@ -1782,7 +1783,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} cikk már közzé volt téve ({waiting} közzé nem tett módosításokkal továbbra is várakozik).",
     "Publish unpublished changes": "Közzé nem tett módosítások közzététele",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Tegye közzé a kiválasztott, közzé nem tett módosításokat tartalmazó közzétett cikkek legújabb piszkozatát is.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Csak azok a cikkek láthatók, amelyekben egy mezőnek nincs értéke."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Végleges törlés",
@@ -5666,7 +5668,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "A típus létrehozása előtt tervezd meg a kötelező mezőket. Később csak választható mezőket adhatsz hozzá.",
     "Type created. Settings were not saved.": "A típus létrejött. A beállításokat nem sikerült menteni.",
     "Retry settings": "Beállítások mentése újra",
     "Schema update to version {version} is pending ({phase}).": "A séma frissítése a(z) {version} verzióra függőben van ({phase}).",
@@ -5685,7 +5686,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "A közzétételhez szükséges",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "A piszkozatok nélküle is menthetők. A közzétett oldalak elérhetők maradnak; a következő változatukhoz kell érték.",
+    "Articles without a value": "Cikkek érték nélkül",
+    "Delete field": "Mező törlése",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "A cikkek a következő változatukkal elveszítik ezt a mezőt. A korábbi változatok megőrzik az értékeit.",
+    "First turn off its use in themes, filters and search, and save the type.": "Előbb kapcsolja ki a használatát a témákban, a szűrőkben és a keresésben, majd mentse a típust.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Törli a(z) „{name}” mezőt ebből a típusból? A cikkek a következő változatukkal elveszítik. A korábbi változatok megőrzik az értékeit. Ez nem vonható vissza.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "A kötelező mezőket a típus létrehozása előtt tervezze meg. A később hozzáadott mező csak a közzétételhez lehet szükséges."
   },
   "features/users/identity-messages": {
     "Add role": "Add hozzá a szerepet",

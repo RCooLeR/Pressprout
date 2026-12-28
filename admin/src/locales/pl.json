@@ -798,7 +798,8 @@
     "Add a module at position {position}": "Dodaj moduł na pozycji {position}",
     "Layouts of {label}": "Układy pola {label}",
     "Search layouts": "Szukaj układów",
-    "No layout matches.": "Żaden układ nie pasuje."
+    "No layout matches.": "Żaden układ nie pasuje.",
+    "Needed before publishing.": "Potrzebne przed publikacją."
   },
   "desk-language": {
     "Pressprout Admin": "Panel administracyjny Pressprout",
@@ -1283,7 +1284,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artykułów było już opublikowanych ({waiting} z nieopublikowanymi zmianami nadal czeka).",
     "Publish unpublished changes": "Opublikuj nieopublikowane zmiany",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Opublikuj również najnowszy szkic zaznaczonych opublikowanych artykułów z nieopublikowanymi zmianami.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Jego poprzedni adres {path} jest już używany przez inną stronę. Otwórz Edycję, aby wybrać nową ścieżkę."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Jego poprzedni adres {path} jest już używany przez inną stronę. Otwórz Edycję, aby wybrać nową ścieżkę.",
+    "Only articles without a value for one field are shown.": "Wyświetlane są tylko artykuły bez wartości w jednym polu."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Usuń trwale",
@@ -5113,7 +5115,6 @@
     "Create type": "Utwórz typ",
     "Creating type…": "Tworzenie typu…",
     "Archive URL": "Adres archiwum",
-    "Design required fields before creating the type. Later additions must be optional.": "Zaprojektuj wymagane pola przed utworzeniem typu. Pola dodane później muszą być opcjonalne.",
     "Type created. Settings were not saved.": "Utworzono typ. Nie zapisano ustawień.",
     "Retry settings": "Ponów zapis ustawień",
     "Schema update to version {version} is pending ({phase}).": "Aktualizacja schematu do wersji {version} oczekuje na wykonanie ({phase}).",
@@ -5132,7 +5133,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Potrzebne do publikacji",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Szkice zapisują się bez niego. Opublikowane strony pozostają dostępne; ich następna wersja wymaga wartości.",
+    "Articles without a value": "Artykuły bez wartości",
+    "Delete field": "Usuń pole",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Artykuły tracą to pole wraz z następną wersją. Wcześniejsze wersje zachowują jego wartości.",
+    "First turn off its use in themes, filters and search, and save the type.": "Najpierw wyłącz jego użycie w motywach, filtrach i wyszukiwaniu, a potem zapisz typ.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Usunąć pole „{name}” z tego typu? Artykuły tracą je wraz z następną wersją. Wcześniejsze wersje zachowują jego wartości. Tej operacji nie można cofnąć.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Zaprojektuj pola wymagane przed utworzeniem typu. Pole dodane później może być tylko potrzebne do publikacji."
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj rolę",

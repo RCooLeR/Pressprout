@@ -82,6 +82,8 @@ type Article struct {
 	FeaturedImageVersionID *uuid.UUID                   `json:"featured_image_version_id,omitempty"`
 	ModuleOverrides        map[string]int64             `json:"module_overrides,omitempty"`
 	DroppedTermIDs         []uuid.UUID                  `json:"dropped_term_ids,omitempty"`
+	// DroppedFieldIDs answers a save with the deleted fields whose values it left out.
+	DroppedFieldIDs []uuid.UUID `json:"dropped_field_ids,omitempty"`
 	HiddenRichTextFields   []HiddenRichField            `json:"hidden_rich_text_fields,omitempty"`
 	// UnpreparedPictures answers a publication with the pictures that its visitors do not see.
 	UnpreparedPictures []storage.UnpreparedPicture `json:"unprepared_pictures,omitempty"`
@@ -103,7 +105,7 @@ type Draft struct {
 func View(status storage.ContentStatus, snap storage.Snapshot) Article {
 	result := Article{ContentStatus: status, TranslationGroupID: snap.TranslationGroupID, Title: snap.Title, Slug: snap.Slug, Body: snap.Body,
 		Values: snap.Values, SchemaVersion: snap.SchemaVersion, TermIDs: snap.TermIDs, LayoutKey: snap.LayoutKey,
-		FeaturedImageVersionID: snap.FeaturedImageVersionID, WordPressAttribution: snap.Attribution, ModuleOverrides: snap.ModuleOverrides, DroppedTermIDs: snap.DroppedTermIDs}
+		FeaturedImageVersionID: snap.FeaturedImageVersionID, WordPressAttribution: snap.Attribution, ModuleOverrides: snap.ModuleOverrides, DroppedTermIDs: snap.DroppedTermIDs, DroppedFieldIDs: snap.DroppedFieldIDs}
 	if snap.SharedEditionID != uuid.Nil {
 		result.SharedEditionID = &snap.SharedEditionID
 	}

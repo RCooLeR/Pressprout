@@ -160,7 +160,7 @@ export function withFieldType(field: Field, id: FieldTypeID): Field {
     delete next.visibility;
   }
   if (id === "message") {
-    for (const property of ["required", "public", "visibility", "filterable", "searchable", "translation_policy"] as const) delete next[property];
+    for (const property of ["required", "required_to_publish", "public", "visibility", "filterable", "searchable", "translation_policy"] as const) delete next[property];
   }
   return next;
 }

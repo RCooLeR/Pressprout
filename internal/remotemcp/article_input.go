@@ -22,6 +22,8 @@ type articleInput struct {
 	SchemaVersion      json.RawMessage `json:"schema_version"`
 	SharedEditionID      json.RawMessage `json:"shared_edition_id"`
 	DroppedTermIDs       json.RawMessage `json:"dropped_term_ids"`
+	DroppedFieldIDs      json.RawMessage `json:"dropped_field_ids"`
+	UnpreparedPictures   json.RawMessage `json:"unprepared_pictures"`
 	HiddenRichTextFields json.RawMessage `json:"hidden_rich_text_fields"`
 }
 
@@ -193,7 +195,7 @@ func articleInputSchema() map[string]any {
 	for _, key := range []string{"content_id", "type_id", "garden_id", "locale", "version", "draft_revision", "generation", "trashed",
 		"published_revision", "visibility", "path", "public_url", "last_path", "last_path_taken",
 		"translation_group_id", "publication_event_id", "wordpress_attribution",
-		"schema_version", "shared_edition_id", "dropped_term_ids", "hidden_rich_text_fields"} {
+		"schema_version", "shared_edition_id", "dropped_term_ids", "dropped_field_ids", "unprepared_pictures", "hidden_rich_text_fields"} {
 		fields[key] = map[string]any{"readOnly": true}
 	}
 	fields["body"] = map[string]any{"description": "Keep the complete native block document or array. Preserve unedited blocks and their IDs."}

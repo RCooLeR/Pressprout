@@ -43,6 +43,7 @@ type FieldSummary struct {
 	Layout            string    `json:"layout,omitempty"`
 	OneLayout         bool      `json:"one_layout,omitempty"`
 	Required          bool      `json:"required,omitempty"`
+	RequiredToPublish bool      `json:"required_to_publish,omitempty"`
 	Public            bool      `json:"public,omitempty"`
 	Visibility        string    `json:"visibility,omitempty"`
 	TextEditor        string    `json:"text_editor,omitempty"`
@@ -93,6 +94,7 @@ func Summarize(status storage.TypeSchemaStatus) TypeSchemaSummary {
 			Layout:            f.Layout,
 			OneLayout:         f.OneLayout,
 			Required:          f.Required,
+			RequiredToPublish: f.RequiredToPublish,
 			Public:            f.VisibleInTheme(),
 			Visibility:        f.Visibility,
 			TextEditor:        f.TextEditor,

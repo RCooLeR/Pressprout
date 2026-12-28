@@ -1092,7 +1092,8 @@
     "Add a module at position {position}": "在第 {position} 位添加模块",
     "Layouts of {label}": "{label} 的布局",
     "Search layouts": "搜索布局",
-    "No layout matches.": "没有匹配的布局。"
+    "No layout matches.": "没有匹配的布局。",
+    "Needed before publishing.": "发布前必须填写。"
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "集体行动",
@@ -1853,7 +1854,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "已有 {count} 篇文章处于已发布状态（其中 {waiting} 篇的未发布更改仍在等待）。",
     "Publish unpublished changes": "发布未发布的更改",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "同时发布所选已发布文章中存在未发布更改的最新草稿。",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "仅显示某个字段没有值的文章。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "永久删除",
@@ -5732,7 +5734,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "创建类型前请先设计必填字段。之后只能添加选填字段。",
     "Type created. Settings were not saved.": "类型已创建。设置未保存。",
     "Retry settings": "重试保存设置",
     "Schema update to version {version} is pending ({phase}).": "架构更新至版本 {version} 的操作尚未完成（{phase}）。",
@@ -5751,7 +5752,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "发布时必填",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "草稿可以不填写。已发布的页面保持在线；其下一个版本需要填写。",
+    "Articles without a value": "没有值的文章",
+    "Delete field": "删除字段",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "文章从下一个版本起不再有此字段。早期版本保留其值。",
+    "First turn off its use in themes, filters and search, and save the type.": "请先关闭它在主题、筛选和搜索中的使用，并保存类型。",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "要从此类型中删除字段“{name}”吗？文章从下一个版本起不再有此字段。早期版本保留其值。此操作无法撤销。",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "请在创建类型之前设计必填字段。之后添加的字段只能设为发布时必填。"
   },
   "features/users/identity-messages": {
     "Add role": "添加角色",

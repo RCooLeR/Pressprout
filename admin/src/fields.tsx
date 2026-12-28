@@ -840,7 +840,10 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const minimum = optionalPending ? 0 : Math.max(f.min_rows ?? 0, f.required ? 1 : 0);
     // Instructions (ACF's help text) show under the field and describe the field's group of controls.
     const helpID = f.instructions ? `${helpBase}-${f.id}-${scope.instance ?? "root"}` : undefined;
-    const help = helpID && <p className="ps-field-instructions" id={helpID}>{f.instructions}</p>;
+    const help = <>
+      {helpID && <p className="ps-field-instructions" id={helpID}>{f.instructions}</p>}
+      {f.required_to_publish && <p className="ps-field-instructions">{t("Needed before publishing.")}</p>}
+    </>;
     // A single value: its control shows at once, empty until the editor fills it.
     if (f.kind !== "container" && rows.length <= 1) {
       const v = rows[0] ?? emptyValue(f, placeholderID(scope, f), scope.instance);

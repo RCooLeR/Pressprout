@@ -1112,7 +1112,8 @@
     "Add a module at position {position}": "إضافة وحدة في الموضع {position}",
     "Layouts of {label}": "تخطيطات {label}",
     "Search layouts": "البحث في التخطيطات",
-    "No layout matches.": "لا يوجد تخطيط مطابق."
+    "No layout matches.": "لا يوجد تخطيط مطابق.",
+    "Needed before publishing.": "مطلوب قبل النشر."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "حملات بوليسية",
@@ -1878,7 +1879,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} مقالات منشورة بالفعل ({waiting} منها بتغييرات غير منشورة لا تزال بانتظار النشر).",
     "Publish unpublished changes": "نشر التغييرات غير المنشورة",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "انشر أيضاً أحدث مسودة للمقالات المنشورة المحددة التي تحتوي على تغييرات غير منشورة.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "تُعرض فقط المقالات التي لا تحتوي على قيمة لأحد الحقول."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",
@@ -5782,7 +5784,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "صمّم الحقول الإلزامية قبل إنشاء النوع. يجب أن تكون الحقول التي تضيفها لاحقًا اختيارية.",
     "Type created. Settings were not saved.": "تم إنشاء النوع. لم تُحفظ الإعدادات.",
     "Retry settings": "إعادة محاولة حفظ الإعدادات",
     "Schema update to version {version} is pending ({phase}).": "تحديث المخطط إلى الإصدار {version} معلّق ({phase}).",
@@ -5801,7 +5802,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "مطلوب للنشر",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "تُحفظ المسودات من دونه. تبقى الصفحات المنشورة متاحة، وتحتاج نسختها التالية إلى قيمة.",
+    "Articles without a value": "المقالات من دون قيمة",
+    "Delete field": "حذف الحقل",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "تفقد المقالات هذا الحقل مع نسختها التالية. تحتفظ النسخ السابقة بقيمه.",
+    "First turn off its use in themes, filters and search, and save the type.": "أوقف أولًا استخدامه في القوالب والمرشحات والبحث، ثم احفظ النوع.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "هل تريد حذف الحقل «{name}» من هذا النوع؟ تفقده المقالات مع نسختها التالية. تحتفظ النسخ السابقة بقيمه. لا يمكن التراجع عن ذلك.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "حدّد الحقول الإلزامية قبل إنشاء النوع. الحقل المضاف لاحقًا لا يمكن أن يكون إلا مطلوبًا للنشر."
   },
   "features/users/identity-messages": {
     "Add role": "ارفع دورك",

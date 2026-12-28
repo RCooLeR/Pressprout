@@ -14,6 +14,7 @@ export const libraryViewMessages = defineMessages("features/content/library/libr
 ]);
 
 export const libraryMessages = defineMessages("features/content/library/library-messages#libraryMessages", [
+  "Only articles without a value for one field are shown.",
   "Articles",
   "Trash",
   "New article",

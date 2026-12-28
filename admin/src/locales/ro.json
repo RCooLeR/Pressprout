@@ -1100,7 +1100,8 @@
     "Add a module at position {position}": "Adaugă un modul pe poziția {position}",
     "Layouts of {label}": "Layout-urile {label}",
     "Search layouts": "Caută layout-uri",
-    "No layout matches.": "Niciun layout nu se potrivește."
+    "No layout matches.": "Niciun layout nu se potrivește.",
+    "Needed before publishing.": "Necesar înainte de publicare."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Acțiuni bulk",
@@ -1863,7 +1864,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} articole erau deja publicate ({waiting} cu modificări nepublicate încă așteaptă).",
     "Publish unpublished changes": "Publică modificările nepublicate",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publică și cea mai recentă ciornă a articolelor publicate selectate care au modificări nepublicate.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Sunt afișate doar articolele fără valoare pentru un câmp."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Șterge definitiv",
@@ -5752,7 +5754,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Definește câmpurile obligatorii înainte de a crea tipul. Câmpurile adăugate ulterior trebuie să fie opționale.",
     "Type created. Settings were not saved.": "Tipul a fost creat. Setările nu au fost salvate.",
     "Retry settings": "Reîncearcă salvarea setărilor",
     "Schema update to version {version} is pending ({phase}).": "Actualizarea schemei la versiunea {version} este în așteptare ({phase}).",
@@ -5771,7 +5772,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Necesar pentru publicare",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Ciornele se salvează fără el. Paginile publicate rămân online; versiunea lor următoare are nevoie de o valoare.",
+    "Articles without a value": "Articole fără valoare",
+    "Delete field": "Șterge câmpul",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Articolele pierd acest câmp la versiunea următoare. Versiunile anterioare îi păstrează valorile.",
+    "First turn off its use in themes, filters and search, and save the type.": "Dezactivează mai întâi folosirea lui în teme, filtre și căutare, apoi salvează tipul.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Ștergi câmpul „{name}” din acest tip? Articolele îl pierd la versiunea următoare. Versiunile anterioare îi păstrează valorile. Acțiunea nu poate fi anulată.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Proiectează câmpurile obligatorii înainte de a crea tipul. Un câmp adăugat mai târziu poate fi doar necesar pentru publicare."
   },
   "features/users/identity-messages": {
     "Add role": "Adaugă rol",

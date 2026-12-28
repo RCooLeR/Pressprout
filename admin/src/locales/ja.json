@@ -1092,7 +1092,8 @@
     "Add a module at position {position}": "{position} 番目にモジュールを追加",
     "Layouts of {label}": "{label} のレイアウト",
     "Search layouts": "レイアウトを検索",
-    "No layout matches.": "一致するレイアウトはありません。"
+    "No layout matches.": "一致するレイアウトはありません。",
+    "Needed before publishing.": "公開前に必要です。"
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "マルクアクション",
@@ -1853,7 +1854,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count}件の記事はすでに公開済みでした（うち{waiting}件は未公開の変更が保留中です）。",
     "Publish unpublished changes": "未公開の変更も公開する",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "未公開の変更がある選択済みの公開記事についても、最新の下書きを公開します。",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "特定のフィールドに値がない記事だけを表示しています。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "完全に削除",
@@ -5732,7 +5734,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "タイプを作成する前に必須フィールドを設計してください。後から追加できるのは任意フィールドのみです。",
     "Type created. Settings were not saved.": "タイプを作成しました。設定は保存されませんでした。",
     "Retry settings": "設定の保存を再試行",
     "Schema update to version {version} is pending ({phase}).": "バージョン {version} へのスキーマ更新は保留中です（{phase}）。",
@@ -5751,7 +5752,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "公開に必要",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "下書きは値がなくても保存できます。公開中のページはそのまま残り、次の版で値が必要になります。",
+    "Articles without a value": "値のない記事",
+    "Delete field": "フィールドを削除",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "記事は次の版からこのフィールドを失います。以前の版には値が残ります。",
+    "First turn off its use in themes, filters and search, and save the type.": "先にテーマ、フィルター、検索での使用をオフにして、タイプを保存してください。",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "このタイプからフィールド「{name}」を削除しますか？記事は次の版からこのフィールドを失います。以前の版には値が残ります。この操作は取り消せません。",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "必須フィールドはタイプを作成する前に設計してください。後から追加したフィールドは「公開に必要」にのみ設定できます。"
   },
   "features/users/identity-messages": {
     "Add role": "役割追加",

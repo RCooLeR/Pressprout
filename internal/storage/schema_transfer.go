@@ -378,6 +378,9 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 		// Help text and the edit-screen box are presentation only.
 		field.Instructions, field.Group = old.Instructions, old.Group
 		field.EditorTab = old.EditorTab   // Tabs affect presentation only.
+		// Publication checks a revision against its own version of the type, so
+		// live pages and saved drafts do not change.
+		field.RequiredToPublish = old.RequiredToPublish
 		field.Public = old.Public                               // Theme visibility does not change the value contract.
 		field.Visibility = old.Visibility                       // Disclosure scope does not change the value contract.
 		field.FallbackDefaultLocale = old.FallbackDefaultLocale // Link resolution fallback does not change stored UUIDs.

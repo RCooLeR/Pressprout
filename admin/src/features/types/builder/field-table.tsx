@@ -42,6 +42,8 @@ export interface Builder {
   duplicate: (field: Field) => void;
   copyGroup: (field: Field) => void;
   remove: (field: Field) => void;
+  /** The desk address of the articles whose draft has no value for a saved field. */
+  articlesWithout?: (field: Field) => string;
   /** Puts siblings in a new order. */
   reorder: (siblings: readonly Field[]) => void;
   /** On a paged top level, the move of a page's first or last field onto the neighbouring page,

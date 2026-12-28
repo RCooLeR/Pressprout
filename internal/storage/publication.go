@@ -323,8 +323,8 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		}
 		selected = projectedFields(policy)
 	}
-	checkRequiredText := validateContent && hasRequiredTextField(activeFields)
-	loadFields := len(selected) > 0 || checkRequiredText
+	checkValues := validateContent && checksPublication(activeFields)
+	loadFields := len(selected) > 0 || checkValues
 	// The projection policy is fixed by the registry lock, so the immutable
 	// revision can be read once while loading its field document only when needed.
 	var body, rawValues []byte
@@ -397,7 +397,7 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		if err != nil {
 			return err
 		}
-		if checkRequiredText {
+		if checkValues {
 			if err = validatePublicationValues(fields, snapshot.Values); err != nil {
 				return err
 			}

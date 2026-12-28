@@ -1024,7 +1024,8 @@
     "Add a module at position {position}": "Adicionar um módulo na posição {position}",
     "Layouts of {label}": "Layouts de {label}",
     "Search layouts": "Pesquisar layouts",
-    "No layout matches.": "Nenhum layout corresponde."
+    "No layout matches.": "Nenhum layout corresponde.",
+    "Needed before publishing.": "Necessário antes de publicar."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Ações de massa",
@@ -1787,7 +1788,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artigos já estavam publicados ({waiting} com alterações por publicar ainda à espera).",
     "Publish unpublished changes": "Publicar alterações por publicar",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publicar também o rascunho mais recente dos artigos publicados selecionados que têm alterações por publicar.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Só são mostrados artigos sem valor num campo."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Excluir permanentemente",
@@ -5676,7 +5678,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Defina os campos obrigatórios antes de criar o tipo. Os campos adicionados depois devem ser opcionais.",
     "Type created. Settings were not saved.": "Tipo criado. As configurações não foram salvas.",
     "Retry settings": "Tentar salvar as configurações novamente",
     "Schema update to version {version} is pending ({phase}).": "A atualização do esquema para a versão {version} está pendente ({phase}).",
@@ -5695,7 +5696,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Necessário para publicar",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Os rascunhos guardam-se sem ele. As páginas publicadas continuam em linha; a versão seguinte precisa de um valor.",
+    "Articles without a value": "Artigos sem valor",
+    "Delete field": "Eliminar campo",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Os artigos perdem este campo na versão seguinte. As versões anteriores mantêm os valores.",
+    "First turn off its use in themes, filters and search, and save the type.": "Primeiro desative o uso em temas, filtros e pesquisa e guarde o tipo.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Eliminar o campo “{name}” deste tipo? Os artigos perdem-no na versão seguinte. As versões anteriores mantêm os valores. Não é possível anular.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Defina os campos obrigatórios antes de criar o tipo. Um campo acrescentado depois só pode ser necessário para publicar."
   },
   "features/users/identity-messages": {
     "Add role": "Adicione um papel",

@@ -1020,7 +1020,8 @@
     "Add a module at position {position}": "Modul an Position {position} hinzufügen",
     "Layouts of {label}": "Layouts von {label}",
     "Search layouts": "Layouts suchen",
-    "No layout matches.": "Kein Layout passt."
+    "No layout matches.": "Kein Layout passt.",
+    "Needed before publishing.": "Vor dem Veröffentlichen nötig."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Mehrfachaktionen",
@@ -1782,7 +1783,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} Artikel waren bereits veröffentlicht ({waiting} mit unveröffentlichten Änderungen warten weiterhin).",
     "Publish unpublished changes": "Unveröffentlichte Änderungen veröffentlichen",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Auch den neuesten Entwurf ausgewählter veröffentlichter Artikel mit unveröffentlichten Änderungen veröffentlichen.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Die vorherige Adresse {path} wird bereits von einer anderen Seite verwendet. Öffnen Sie „Bearbeiten“, um einen neuen Pfad zu wählen."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Die vorherige Adresse {path} wird bereits von einer anderen Seite verwendet. Öffnen Sie „Bearbeiten“, um einen neuen Pfad zu wählen.",
+    "Only articles without a value for one field are shown.": "Es werden nur Artikel ohne Wert für ein bestimmtes Feld angezeigt."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Endgültig löschen",
@@ -5666,7 +5668,6 @@
     "Create type": "Typ erstellen",
     "Creating type…": "Typ wird erstellt…",
     "Archive URL": "Archiv-URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Legen Sie Pflichtfelder vor dem Erstellen des Typs fest. Später hinzugefügte Felder müssen optional sein.",
     "Type created. Settings were not saved.": "Typ erstellt. Einstellungen wurden nicht gespeichert.",
     "Retry settings": "Einstellungen erneut speichern",
     "Schema update to version {version} is pending ({phase}).": "Die Schemaaktualisierung auf Version {version} steht aus ({phase}).",
@@ -5685,7 +5686,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Zum Veröffentlichen nötig",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Entwürfe lassen sich ohne Wert speichern. Veröffentlichte Seiten bleiben online; ihre nächste Version braucht einen Wert.",
+    "Articles without a value": "Artikel ohne Wert",
+    "Delete field": "Feld löschen",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Artikel verlieren dieses Feld mit ihrer nächsten Version. Frühere Versionen behalten seine Werte.",
+    "First turn off its use in themes, filters and search, and save the type.": "Schalten Sie zuerst die Verwendung in Themes, Filtern und Suche aus und speichern Sie den Typ.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Feld „{name}“ aus diesem Typ löschen? Artikel verlieren es mit ihrer nächsten Version. Frühere Versionen behalten seine Werte. Das lässt sich nicht rückgängig machen.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Legen Sie Pflichtfelder an, bevor Sie den Typ erstellen. Ein später hinzugefügtes Feld kann nur zum Veröffentlichen nötig sein."
   },
   "features/users/identity-messages": {
     "Add role": "Rolle hinzufügen",

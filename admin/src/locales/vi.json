@@ -1092,7 +1092,8 @@
     "Add a module at position {position}": "Thêm một mô-đun ở vị trí {position}",
     "Layouts of {label}": "Các bố cục của {label}",
     "Search layouts": "Tìm bố cục",
-    "No layout matches.": "Không có bố cục nào khớp."
+    "No layout matches.": "Không có bố cục nào khớp.",
+    "Needed before publishing.": "Cần có trước khi xuất bản."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk hành động",
@@ -1853,7 +1854,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} bài viết đã được xuất bản sẵn ({waiting} bài có thay đổi chưa xuất bản vẫn đang chờ).",
     "Publish unpublished changes": "Xuất bản các thay đổi chưa xuất bản",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Đồng thời xuất bản bản nháp mới nhất của các bài viết đã xuất bản được chọn có thay đổi chưa xuất bản.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Chỉ hiển thị các bài viết không có giá trị ở một trường."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Xóa vĩnh viễn",
@@ -5732,7 +5734,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Thiết kế các trường bắt buộc trước khi tạo loại. Các trường thêm sau phải là trường không bắt buộc.",
     "Type created. Settings were not saved.": "Đã tạo loại. Chưa lưu được cài đặt.",
     "Retry settings": "Thử lưu lại cài đặt",
     "Schema update to version {version} is pending ({phase}).": "Đang chờ cập nhật lược đồ lên phiên bản {version} ({phase}).",
@@ -5751,7 +5752,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Cần có để xuất bản",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Bản nháp vẫn lưu được khi thiếu. Các trang đã xuất bản vẫn trực tuyến; phiên bản tiếp theo cần có giá trị.",
+    "Articles without a value": "Bài viết không có giá trị",
+    "Delete field": "Xóa trường",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Bài viết mất trường này từ phiên bản tiếp theo. Các phiên bản trước giữ nguyên giá trị.",
+    "First turn off its use in themes, filters and search, and save the type.": "Trước tiên hãy tắt việc dùng trường trong giao diện, bộ lọc và tìm kiếm rồi lưu loại nội dung.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Xóa trường “{name}” khỏi loại này? Bài viết mất trường từ phiên bản tiếp theo. Các phiên bản trước giữ nguyên giá trị. Không thể hoàn tác.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Hãy thiết kế các trường bắt buộc trước khi tạo loại. Trường thêm sau chỉ có thể là cần có để xuất bản."
   },
   "features/users/identity-messages": {
     "Add role": "Thêm vai trò",

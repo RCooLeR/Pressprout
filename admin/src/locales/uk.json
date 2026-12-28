@@ -972,7 +972,8 @@
     "Add a module at position {position}": "Додати модуль на позицію {position}",
     "Layouts of {label}": "Макети «{label}»",
     "Search layouts": "Шукати макети",
-    "No layout matches.": "Жоден макет не підходить."
+    "No layout matches.": "Жоден макет не підходить.",
+    "Needed before publishing.": "Потрібне перед публікацією."
   },
   "desk-language": {
     "Pressprout Admin": "Панель керування Pressprout",
@@ -1507,7 +1508,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} статей вже були опубліковані ({waiting} із неопублікованими змінами все ще чекають).",
     "Publish unpublished changes": "Опублікувати неопубліковані зміни",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Також опублікувати останню чернетку обраних опублікованих статей із неопублікованими змінами.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Відкрийте редактор, щоб вибрати новий шлях."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Відкрийте редактор, щоб вибрати новий шлях.",
+    "Only articles without a value for one field are shown.": "Показано лише статті без значення в одному полі."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
@@ -5337,7 +5339,6 @@
     "Create type": "Створити тип",
     "Creating type…": "Створюємо тип…",
     "Archive URL": "Адреса архіву",
-    "Design required fields before creating the type. Later additions must be optional.": "Визначте обов’язкові поля перед створенням типу. Згодом можна додавати лише необов’язкові поля.",
     "Type created. Settings were not saved.": "Тип створено. Налаштування не збережено.",
     "Retry settings": "Повторити збереження налаштувань",
     "Schema update to version {version} is pending ({phase}).": "Очікується оновлення схеми до версії {version} ({phase}).",
@@ -5356,7 +5357,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Ключі типів через кому (наприклад, news, case-study) для обмеження нових виборів. Залиште порожнім для будь-якого типу.",
     "Retire field": "Вивести поле з ужитку",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Приховати це поле з нових форм редагування та ШІ-зведень, зберігши значення у попередніх ревізіях.",
-    "Retired": "Виведено з ужитку"
+    "Retired": "Виведено з ужитку",
+    "Needed to publish": "Потрібне для публікації",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Чернетки зберігаються без нього. Опубліковані сторінки лишаються онлайн; їхня наступна версія потребує значення.",
+    "Articles without a value": "Статті без значення",
+    "Delete field": "Видалити поле",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Статті втрачають це поле з наступною версією. Попередні версії зберігають його значення.",
+    "First turn off its use in themes, filters and search, and save the type.": "Спершу вимкніть його використання в темах, фільтрах і пошуку та збережіть тип.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Видалити поле «{name}» із цього типу? Статті втратять його з наступною версією. Попередні версії зберігають його значення. Цю дію не можна скасувати.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Спроєктуйте обов’язкові поля до створення типу. Поле, додане пізніше, може бути лише потрібним для публікації."
   },
   "features/users/identity-messages": {
     "Add role": "Додати роль",

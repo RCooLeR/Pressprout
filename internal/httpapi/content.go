@@ -176,6 +176,7 @@ func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal)
 			failure(w, err)
 			return
 		}
+		def.DeletedFieldIDs = nil
 		state = storage.TypeSchemaStatus{Version: version, Definition: def}
 	}
 	w.Header().Set("ETag", versionTag(state.Version))

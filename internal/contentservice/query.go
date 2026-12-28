@@ -125,7 +125,7 @@ func ParseListWithTrash(raw string, canPublish, canTrash bool) (ListQuery, error
 	if values.Has("page") {
 		return parseNumbered(values, canTrash)
 	}
-	for _, key := range []string{"status", "author", "category", "month", "orderby", "order", "per_page"} {
+	for _, key := range []string{"status", "author", "category", "without_field", "month", "orderby", "order", "per_page"} {
 		if values.Has(key) {
 			return ListQuery{}, problem(400, "query", key+" needs page. Send page=1.")
 		}
@@ -263,6 +263,10 @@ func parseNumbered(values url.Values, canTrash bool) (ListQuery, error) {
 		return result, storage.ErrInvalid
 	}
 	q.TermID, ok = optionalID(values, "category")
+	if !ok {
+		return result, storage.ErrInvalid
+	}
+	q.WithoutFieldID, ok = optionalID(values, "without_field")
 	if !ok {
 		return result, storage.ErrInvalid
 	}

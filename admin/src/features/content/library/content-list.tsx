@@ -441,6 +441,7 @@ export function ContentList(props: ContentListProps) {
         {outcome.action === "restore" && outcome.done.length === 1 && <button type="button" className="rc-button"
           onClick={() => props.onOpen(outcome.done[0].content_id)}>{t("Open restored draft")}</button>}
       </Notice>}
+      {query.without && <Notice tone="info"><p>{t("Only articles without a value for one field are shown.")}</p></Notice>}
       {outcome && !!outcome.missingPictures?.length && <Notice tone="warning" dismissLabel={labels.dismiss} onDismiss={() => setOutcome({...outcome, missingPictures: []})}>
         <p>{pictures("Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.",
           {titles: outcome.missingPictures.map(item => articleTitle(item, t)).join(", ")})}</p>
