@@ -51,10 +51,9 @@ function serve(context, state) {
     if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:javascript});
     if (path === "/api/v1/session") return reply({username:"olena", role:"editor", site_id:id(9), user_id:id(8), capabilities:state.capabilities,
-      public_origin:"https://garden.example"});
+      public_origin:"https://garden.example", site_languages:{default:"en", locales:["en", "fr"]}});
     if (path === "/api/v1/session/preferences/editor") return reply({version:1, preferences:{editors:[{content_id:article.content_id, editor:"block"}]}});
     if (path === "/api/v1/layouts") return reply({layouts:[], design});
-    if (path === "/api/v1/site/reading") return reply({default_locale:"en", locales:[{locale:"en"}, {locale:"fr"}]});
     if (path === "/api/v1/types") return reply({items:[state.type]});
     if (path === `/api/v1/types/${state.type.type_id}`) return reply({version:1, definition:{...state.type, site_id:id(9), fields}});
     if (path === `/api/v1/types/${state.type.type_id}/settings`) return reply({type_id:state.type.type_id, version:1, settings:state.type.settings});

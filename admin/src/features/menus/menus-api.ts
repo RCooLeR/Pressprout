@@ -66,12 +66,6 @@ export interface MenuLocations {
   locations: MenuLocation[];
 }
 
-export interface SiteLanguages {
-  defaultLocale: string;
-  /** The languages readers can choose, default first. */
-  locales: string[];
-}
-
 export interface ArticleChoice {
   content_id: string;
   title: string;
@@ -151,12 +145,6 @@ export function loadLocations(locale: string, signal?: AbortSignal, garden = "")
 /** Sets or clears ("" menu key) the named locations; the others keep their menus. */
 export function assignLocations(locale: string, assignments: {location: string; menu_key: string; expected_menu_key: string}[], garden = "") {
   return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}${gardenQuery(garden)}`, "PUT", {assignments});
-}
-
-export async function loadSiteLanguages(signal?: AbortSignal, garden = ""): Promise<SiteLanguages> {
-  const reading = await api<{default_locale: string; locales: {locale: string}[]}>(`/site/reading${gardenQuery(garden)}`, "GET", undefined, undefined, signal);
-  const locales = reading.locales.map(entry => entry.locale);
-  return {defaultLocale: reading.default_locale, locales: [reading.default_locale, ...locales.filter(locale => locale !== reading.default_locale)]};
 }
 
 export type ArticleOrder = "recent" | "all" | "search";

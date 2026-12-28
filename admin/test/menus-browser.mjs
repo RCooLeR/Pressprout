@@ -51,7 +51,7 @@ function navigationStore() {
   return {menus, assigned, locations};
 }
 
-async function openDesk(browser, {viewport = {width:1280, height:900}, language, styles = true, conflictOnce = false, gardens} = {}) {
+async function openDesk(browser, {viewport = {width:1280, height:900}, language, styles = true, conflictOnce = false, gardens, account = {}} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const store = navigationStore();
   const writes = [];
@@ -71,9 +71,10 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     const body = method === "PUT" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
-    if (path === "/api/v1/session") return reply({...(gardens ? {gardens} : {}), username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
+    if (path === "/api/v1/session") return reply({...(gardens ? {gardens} : {}), site_languages:{default:"en", locales:["uk", "en"]}, username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example", ...account});
     if (path === "/api/v1/types") return reply({items:types});
-    if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20, feed_items:20, feed_content:"links"});
+    // The reading settings belong to accounts with the settings right; the session has the languages.
+    if (path === "/api/v1/site/reading") return reply({title:"This account cannot perform this action."}, 403);
     if (path === "/api/v1/content" && url.searchParams.has("page")) {
       const locale = url.searchParams.get("locale"), type = types.find(entry => entry.type_id === url.searchParams.get("type_id") || entry.key === url.searchParams.get("type_key"));
       const search = (url.searchParams.get("q") ?? "").toLowerCase();
@@ -153,12 +154,33 @@ async function drag(page, label, target, {dx = 0, above = false} = {}) {
   await page.mouse.up();
 }
 
+const garden = (number, key, name, locales) => ({garden_id:id(number), key, name, main:key === "main", address:key, full_address:key === "main" ? "/" : `/${key}`,
+  segments_before_language:0, state:"active", effective_state:"active", all_types:true, languages:{default:locales[0], locales}});
+const gardens = [garden(31, "main", "Main garden", ["en", "uk"]), garden(32, "orchard", "Orchard", ["en", "fr"])];
+
+test("menus: the administrator of a garden edits its menus in its languages", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, writes, errors} = await openDesk(browser, {gardens, account:{username:"gardener", role:"garden-admin", capabilities:["content", "publish", "menus", "media"]}});
+    await page.goto(origin + "/admin/menus?garden=orchard&menu=main");
+    await bar(page, "Contact").waitFor();
+    assert.equal(await page.getByText("This account cannot perform this action.").count(), 0);
+    const languages = page.getByRole("navigation", {name:"Menu language", exact:true});
+    assert.deepEqual(await languages.locator("bdi").allTextContents(), ["en", "fr"]);
+    await page.getByLabel("Menu name", {exact:true}).fill("Orchard menu");
+    await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
+    await saved(page, /saved/i);
+    assert.equal(writes.find(write => write.method === "PUT").body.name, "Orchard menu");
+    await page.getByRole("link", {name:"Manage locations", exact:true}).click();
+    await page.getByText("Footer links", {exact:true}).first().waitFor();
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+});
+
 test("menus: a menu of another garden offers the categories of that garden", {timeout:60_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const garden = (number, key, name) => ({garden_id:id(number), key, name, main:key === "main", address:key, full_address:key === "main" ? "/" : `/${key}`,
-      segments_before_language:0, state:"active", effective_state:"active", all_types:true, languages:{default:"en", locales:["en", "uk"]}});
-    const {page, writes, errors} = await openDesk(browser, {gardens:[garden(31, "main", "Main garden"), garden(32, "orchard", "Orchard")]});
+    const {page, writes, errors} = await openDesk(browser, {gardens});
     await page.goto(origin + "/admin/menus?garden=orchard&menu=main");
     await bar(page, "Contact").waitFor();
     const sources = page.getByRole("region", {name:"Add menu items", exact:true});

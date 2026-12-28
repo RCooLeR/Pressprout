@@ -69,10 +69,8 @@ function serve(context, state) {
     if (path === "/api/v1/session/preferences/editor") return reply({version:1, preferences:{editors:[{content_id:state.article.content_id, editor:"block"}]}});
     if (path === "/api/v1/types") return reply({items:types});
     if (path === `/api/v1/types/${id(1)}`) return reply({version:1, definition:{...types[0], site_id:id(9), fields:[]}});
-    if (path === "/api/v1/site/reading") {
-      const locales = languages[asked ?? main];
-      return reply({version:1, default_locale:locales[0], locales:locales.map(locale => ({locale}))});
-    }
+    // Only the settings right reads these; every session has the languages.
+    if (path === "/api/v1/site/reading") return reply({title:"This account cannot perform this action."}, 403);
     if (path === "/api/v1/taxonomy/terms" && method === "POST") {
       const input = request.postDataJSON();
       const created = {term_id:id(60 + state.created.length), garden_id:input.garden_id ?? main, kind:input.kind, label:input.label, slug:input.slug,

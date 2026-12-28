@@ -10,10 +10,9 @@ const edition=locale=>({content_id:id(400+locales.indexOf(locale)),type_id:type.
   body:[],values:[],version:1,draft_revision:1,schema_version:1,published_revision:locale==="uk"?0:1,visibility:locale==="ja"?"private":"public"});
 
 async function fixture(tags=locales,session=operatorSession) {
-  const desk=await openDesk({session,viewport:{width:1440,height:900}});
+  const desk=await openDesk({session:"site_languages" in session ? session : {...session,site_languages:{default:"en",locales}},viewport:{width:1440,height:900}});
   const articles=tags.map(edition),writes=[];
   await desk.page.route(origin+"/api/v1/types**",route=>route.fulfill({json:route.request().url().endsWith(type.type_id)?{version:1,definition:type}:{items:[type]}}));
-  await desk.page.route(origin+"/api/v1/site/reading",route=>route.fulfill({json:{default_locale:"en",locales:locales.map(locale=>({locale}))}}));
   await desk.page.route(origin+"/api/v1/content**",route=>{
     const request=route.request(),path=new URL(request.url()).pathname;
     if(request.method()!=="GET") {writes.push(path);return route.fulfill({status:422,json:{title:"Unexpected write"}});}
@@ -235,7 +234,6 @@ test("generic translation requires an available language and previews the curren
   const source=articles[0],attempts=[];
   source.path="/original";
   try {
-    await page.route(origin+"/api/v1/site/reading",route=>route.fulfill({json:{default_locale:"en",locales:["fr","en","uk","de"].map(locale=>({locale}))}}));
     await page.route(origin+`/api/v1/content/${source.content_id}/translations`,route=>{
       if(route.request().method()!=="POST") return route.fallback();
       const body=route.request().postDataJSON();

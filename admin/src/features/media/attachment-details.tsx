@@ -8,6 +8,7 @@ import type {Session} from "../../api";
 import {moduleOn} from "../../desk/modules";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {ReferenceUsage} from "../../reference-usage";
+import {allLanguageChoices, languageChoices} from "../settings/permalinks";
 import {MediaDescriptionEditor} from "./media-description";
 import {MediaRightsEditor} from "./media-rights";
 import {MediaTextsEditor} from "./media-texts";
@@ -232,7 +233,8 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                   {" · "}{item.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}</dd></>}
                 <dt>{t("Usage")}</dt><dd>{attached === undefined ? "—" : attached ? t("Used by an article, a download package or a video") : t("Unattached")}</dd>
               </dl>
-              <MediaTextsEditor onDirty={forms.texts} key={item.version_id} versionID={item.version_id} image={isImage(item)}/>
+              <MediaTextsEditor onDirty={forms.texts} key={item.version_id} versionID={item.version_id} image={isImage(item)}
+                languages={item.all_gardens ? allLanguageChoices(session) : languageChoices(session, item.garden_id)}/>
               {isVideo(item) && <VideoCompanionsEditor onPreview={setPreview} key={"companions:" + item.version_id} versionID={item.version_id} session={session} locale={locale} onDirty={forms.companions}/>}
               {renditionImageTypes.has(item.detected_type) && <section className="ps-media-description-box">
                 <h3>{t("Description")}</h3>

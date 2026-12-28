@@ -1,12 +1,13 @@
 import {useEffect, useId, useMemo, useState} from "react";
 import type {FormEvent} from "react";
 import {Notice} from "@rcooler/react-admin";
-import {api, can, errorText} from "../../../api";
+import {api, errorText} from "../../../api";
 import type {Article, ContentType, Session} from "../../../api";
 import {newID} from "../../../blocks";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref} from "../../../desk/router";
+import {languageChoices} from "../../settings/permalinks";
 import {typeDisambiguatedLabel, typeQueryValue} from "../../types/type-ref";
 import {articleHref} from "../overview-api";
 import type {ContentCounts, LibraryPage, OverviewPaths} from "../overview-api";
@@ -48,13 +49,9 @@ export function QuickDraft({session, types, paths, draft, onBusy}: {
   const labels = useAdminPatternLabels();
   const store = useSummaries();
   const id = useId();
-  const reading = useSummary<{default_locale: string; locales: {locale: string}[]}>(!session.locale && can(session, "settings") ? "/site/reading" : null);
   const drafts = useSummary<LibraryPage>(paths.drafts);
-  const settings = reading.state === "ready" ? reading.data : undefined;
-  const locales = settings?.default_locale
-    ? [settings.default_locale, ...(settings.locales ?? []).map(item => item.locale).filter(tag => tag !== settings.default_locale)]
-    : [];
-  const manual = !session.locale && reading.state !== "loading" && !locales.length;
+  const locales = session.locale ? [] : languageChoices(session);
+  const manual = !session.locale && !locales.length;
   const counts = useSummary<ContentCounts>(manual ? paths.counts : null);
   const locale = session.locale || chosenLocale.trim() || locales[0] || "";
   const dates = useMemo(() => new Intl.DateTimeFormat(deskLocale, {day: "numeric", month: "short"}), [deskLocale]);

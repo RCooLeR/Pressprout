@@ -66,6 +66,7 @@ test("operators create packages with terms and retain unsaved edits while review
         history.set(current.version,current);
         return json(current);
       }
+      if (url.pathname.endsWith("/texts")) return json({version_id:id(5),locale:url.searchParams.get("locale"),alt:"",caption:"",revision:0});
       return json({items:[],layouts:[]});
     });
     page.setDefaultTimeout(6_000);

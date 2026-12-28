@@ -8,7 +8,6 @@ export const menusMessages = defineMessages("features/menus/menus-messages", [
   "Manage locations",
   "Menu language",
   "Language",
-  "Could not load the site languages.",
   "Retry",
   "This address names no menu screen.",
   "Could not load the menus of this language.",

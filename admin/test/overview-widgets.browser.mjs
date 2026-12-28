@@ -263,7 +263,7 @@ test("quick draft uses configured languages without content and respects grants"
   const {page, state} = fixture;
   try {
     state.contentLocales = [];
-    state.reading = {default_locale:"uk", locales:[{locale:"uk"}]};
+    state.languages = {default:"uk", locales:["uk"]};
     const draft = fixture.box("Quick draft");
     const language = draft.getByLabel("Language", {exact:true});
     const save = async locale => {
@@ -274,15 +274,17 @@ test("quick draft uses configured languages without content and respects grants"
     };
     await page.goto("http://desk.localhost/admin/overview");
     await save("uk");
-    state.reading.locales.unshift({locale:"pl"});
+    state.languages.locales.unshift("pl");
     await page.reload();
     assert.equal(await language.inputValue(), "uk");
     await language.selectOption("pl");
     await save("pl");
-    state.failures["/api/v1/site/reading"] = 403;
+    // The languages come with the session, so an account without the settings right has them too.
+    state.operate = false;
     await page.reload();
-    await language.fill("fr");
-    await save("fr");
+    await language.selectOption("pl");
+    await save("pl");
+    assert.equal(fixture.requests.some(request => request.path === "/api/v1/site/reading"), false);
     state.locale = "uk";
     await page.reload();
     await save("uk");

@@ -73,7 +73,7 @@ import {usePreviewLinks, revokePreview, previewChanges} from "./use-preview-link
 import {PublishBox, type PublishPreview} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
-import {publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
+import {languageChoices, publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
 import {resolveActiveGarden} from "./desk/garden-switcher";
 import {ItemGardenProvider} from "./hooks/use-item-garden";
 import {SiteLocalesProvider} from "./hooks/use-site-locales";
@@ -1219,8 +1219,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       <div className="ps-editor-main">
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
         <div className="ps-writing-column">
-        {article && <LocaleSelector article={article} group={group} canTranslate={editableAcrossLocales} canReadSiteLanguages={can(session, "settings")}
-          gardenKey={session.gardens?.find(garden => garden.garden_id === article.garden_id && !garden.main)?.key}
+        {article && <LocaleSelector article={article} group={group} canTranslate={editableAcrossLocales} languages={languageChoices(session, gardenID)}
           disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>

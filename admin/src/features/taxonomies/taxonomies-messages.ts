@@ -115,7 +115,6 @@ export const taxonomiesMessages = defineMessages("features/taxonomies/taxonomies
   "Use current term",
   "Term fields",
   "Could not load the terms.",
-  "Could not load the site languages.",
   "Unknown taxonomy",
   "This address names no taxonomy.",
 ]);

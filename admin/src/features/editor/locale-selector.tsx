@@ -2,7 +2,6 @@ import {useEffect, useId, useState} from "react";
 import {api} from "../../api";
 import type {Article, ArticleSummary} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
-import {loadSiteLanguages} from "../taxonomies/term-api";
 import {editorMessages} from "./editor-messages";
 
 // Keep edition navigation compact even when an article has every supported language.
@@ -56,14 +55,13 @@ export function useTranslationGroup(article: Article | null) {
   return result?.key === key ? result.group : undefined;
 }
 
-export function LocaleSelector({article, group, canTranslate, canReadSiteLanguages, gardenKey, disabled, onOpen, onTranslate}: {
+export function LocaleSelector({article, group, canTranslate, languages, disabled, onOpen, onTranslate}: {
   article: Article;
   group: TranslationGroup | null | undefined;
   /** The reader may create translations in other languages. */
   canTranslate: boolean;
-  canReadSiteLanguages: boolean;
-  /** The article's garden when it is not the main one: a garden has languages of its own. */
-  gardenKey?: string;
+  /** The languages of the article's garden; empty when none are configured. */
+  languages: readonly string[];
   disabled: boolean;
   onOpen: (id: string) => void;
   onTranslate: (locale?: string) => void;
@@ -71,22 +69,14 @@ export function LocaleSelector({article, group, canTranslate, canReadSiteLanguag
   const e = useMessages(editorMessages);
   const selectID = useId();
   const {locale: deskLocale} = useDeskLanguage();
-  const [siteLocales, setSiteLocales] = useState<string[]>();
-  useEffect(() => {
-    if (!canTranslate || !canReadSiteLanguages) { setSiteLocales(undefined); return; }
-    const request = new AbortController();
-    loadSiteLanguages(request.signal, gardenKey).then(languages => { if (!request.signal.aborted) setSiteLocales(languages.locales); },
-      () => { if (!request.signal.aborted) setSiteLocales(undefined); });
-    return () => request.abort();
-  }, [canTranslate, canReadSiteLanguages, gardenKey]);
 
   const languageName = (tag: string) => {
     try { return new Intl.DisplayNames([deskLocale], {type: "language"}).of(tag) ?? tag; } catch { return tag; }
   };
   if (!group) return null;
   const {siblings, taken, trashed} = group;
-  const missing = canTranslate && siteLocales ? siteLocales.filter(tag => !taken.has(tag.toLowerCase())) : [];
-  const genericAdd = canTranslate && !siteLocales;
+  const missing = canTranslate ? languages.filter(tag => !taken.has(tag.toLowerCase())) : [];
+  const genericAdd = canTranslate && !languages.length;
   if (!siblings.length && !missing.length && !genericAdd && !trashed.length) return null;
   const collator = new Intl.Collator(deskLocale);
   const editions = [...siblings].sort((a, b) => collator.compare(languageName(a.locale), languageName(b.locale)));

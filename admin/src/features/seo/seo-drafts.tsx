@@ -4,6 +4,7 @@ import {api, APIError, errorText, can} from "../../api";
 import type {ContentType, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {applyPattern} from "./seo-api";
+import {allLanguageChoices} from "../settings/permalinks";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {defineMessages} from "../../desk-language-packs";
 
@@ -257,7 +258,7 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
   const [next, setNext] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
   const [applied, setApplied] = useState(emptyFilters);
-  const [siteLocales, setSiteLocales] = useState<string[]>([]);
+  const siteLocales = allLanguageChoices(session);
   const [selection, setSelection] = useState<Record<string, boolean>>({});
   const [bulkField, setBulkField] = useState<Field | "">("");
   const [bulkValue, setBulkValue] = useState("");
@@ -274,15 +275,6 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
   const ready = rows.filter(row => editable(row) && hasChanges(row));
 
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
-  useEffect(() => {
-    const controller = new AbortController();
-    api<{locales?: {locale: string}[]}>("/site/reading", "GET", undefined, undefined, controller.signal).then(res => {
-      if (!controller.signal.aborted && Array.isArray(res.locales)) {
-        setSiteLocales(res.locales.map(l => l.locale));
-      }
-    }, () => {});
-    return () => controller.abort();
-  }, []);
 
   async function verifySession(signal: AbortSignal) {
     const current = await api<Session>("/session", "GET", undefined, undefined, signal);

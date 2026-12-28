@@ -112,6 +112,22 @@ export function siteLanguagesForGarden(session: {site_languages?: SiteLanguages;
   };
 }
 
+type LanguageSession = Parameters<typeof siteLanguagesForGarden>[0];
+
+/**
+ * The languages of a garden to choose from, its default first; the main garden's without one. The session
+ * has them for every account, while the reading settings are only for those who hold the settings right.
+ */
+export function languageChoices(session: LanguageSession, gardenID?: string): string[] {
+  const languages = siteLanguagesForGarden(session, gardenID);
+  return languages ? [...new Set([languages.default, ...languages.locales])] : [];
+}
+
+/** The languages of every garden together, the main garden's first, for what belongs to no single one. */
+export function allLanguageChoices(session: LanguageSession): string[] {
+  return [...new Set([...languageChoices(session), ...(session.gardens ?? []).flatMap(garden => garden.languages.locales)])];
+}
+
 /** Safely joins origin and an inside path formatted with publicPathDisplay. */
 export function publicURLDisplay(origin: string | undefined, insidePath: string | undefined, languages?: SiteLanguages): string | undefined {
   if (!origin || !insidePath || !insidePath.startsWith("/") || insidePath.startsWith("//")) return undefined;

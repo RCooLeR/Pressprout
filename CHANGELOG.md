@@ -60,6 +60,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On MySQL 9.7, articles with an address of more than 35 bytes can be taken offline and put in the trash.
 - Saving an article in Desk keeps its excerpt, SEO fields and row design when its content type has no block editor. Earlier saves removed them; the revision before such a save still has them and can be restored under **Revision history**.
 - In Desk, a page outside the main garden gets the categories, tags, reusable sections, files and languages of its own garden. New terms and uploads from the editor go into that garden, and a translation keeps all terms that its language has. **Add tag** for several articles and the menu editor offer the terms of the garden too.
+- In Desk, the administrator of a garden can edit its menus. Menus, the texts of media files, the quick draft, the list of translations and the SEO drafts take the languages from the session, so they no longer need the right to read the site settings.
 
 ### Schema & Upgrade Notes
 - Core database schema upgraded through version **483** (`000386`–`000483`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.
