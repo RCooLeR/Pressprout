@@ -111,8 +111,16 @@ func TestReviewQueueCommentsAuthorityContract(t *testing.T) {
 	want(err, ErrConflict)
 	_, err = s.WriteReviewCommentOperation(ctx, key, second.ContentID, 1, request, "Historical context")
 	want(err, ErrConflict)
-	_, err = s.WriteReviewCommentOperation(ctx, OperationAuthority(other), first.ContentID, 1, uuid.New(), "Unassigned actor")
-	want(err, ErrReviewForbidden)
+	// Whoever reads the draft may comment, assigned or not; whoever does not read it may not.
+	unassigned, err := s.WriteReviewCommentOperation(ctx, OperationAuthority(other), first.ContentID, 1, uuid.New(), "Unassigned actor")
+	must(err)
+	if unassigned.Comment.AuthorID != other.ActorID {
+		t.Fatal("unassigned comment names another author")
+	}
+	localized := analyticsOperationSession(t, s, contractSite, "queue-localized", UserGrant{Role: "publisher", Locale: "uk"}, false)
+	if _, err = s.WriteReviewCommentOperation(ctx, OperationAuthority(localized), first.ContentID, 1, uuid.New(), "Other language"); err == nil {
+		t.Fatal("commented on a draft in another language")
+	}
 	terminal, err := s.WriteReviewCommentOperation(ctx, key, first.ContentID, 2, uuid.New(), "Approved context")
 	must(err)
 	must(s.FenceReviewCommentRelease(ctx, terminal.Access))

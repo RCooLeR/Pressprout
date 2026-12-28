@@ -28,7 +28,14 @@ func (s *Store) lockTaxonomyDeleteStep(ctx context.Context, tx *sql.Tx, release 
 	if !grant.Equal(release.access) || key != release.key || oauth != release.oauth {
 		return uuid.Nil, time.Time{}, nil, ErrEditorialCredentials
 	}
-	if _, err = s.lockTaxonomyTerm(ctx, tx, a.SiteID, termID); err != nil {
+	_, garden, err := s.lockTaxonomyTermWithGarden(ctx, tx, a.SiteID, termID)
+	if err != nil {
+		return uuid.Nil, time.Time{}, nil, err
+	}
+	if err = s.managesTerms(ctx, tx, grant, a.SiteID, garden); err != nil {
+		return uuid.Nil, time.Time{}, nil, err
+	}
+	if err = s.checkTermMenus(ctx, tx, grant, a.SiteID, termID, locale); err != nil {
 		return uuid.Nil, time.Time{}, nil, err
 	}
 	var current TaxonomyTermSnapshot

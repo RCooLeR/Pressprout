@@ -37,7 +37,7 @@ func (s *Store) lockReviewCommentMode(ctx context.Context, tx *sql.Tx, a Operati
 	if err != nil {
 		return ReviewCommentAccess{}, expiry, err
 	}
-	if op == "appendEditorialReviewComment" && !review.canComment(target.actor, target.Release.access) {
+	if op == "appendEditorialReviewComment" && !review.canComment(target.Release.access) {
 		return ReviewCommentAccess{}, expiry, ErrReviewForbidden
 	}
 	return ReviewCommentAccess{Target: target, review: review.ID, revision: revision}, expiry, nil

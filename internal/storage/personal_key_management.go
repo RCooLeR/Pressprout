@@ -220,7 +220,7 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 // validatePersonalKeyIssue keeps a key within its owner's grant: a subset of the
 // owner's capabilities, and within the owner's language when the grant has one.
 func validatePersonalKeyIssue(grant UserGrant, policy personalKeyPolicy) error {
-	if policy.capabilities&^grant.Held() != 0 {
+	if policy.capabilities&^delegableAreas(grant.Held()) != 0 {
 		return ErrForbidden
 	}
 	if grant.Locale != "" && (policy.locale != "" && policy.locale != grant.Locale || policy.capabilities&^(languageCapabilities|capMedia) != 0) {

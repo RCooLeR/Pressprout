@@ -225,10 +225,23 @@ func TestGardenRolesAndSharedFieldsStorageContract(t *testing.T) {
 	reviewReq, err := store.WriteReviewOperation(ctx, OperationAuthority(authorAAuth), "requestEditorialReview",
 		createdA.Status.ContentID, savedA.Snapshot.Revision, savedA.Status.Version, reviewerID, "", "Please review")
 	must(err)
-	// Viewer cannot comment on the review.
-	if _, err := store.WriteReviewCommentOperation(ctx, OperationAuthority(viewerAuth), createdA.Status.ContentID,
-		savedA.Snapshot.Revision, uuid.New(), "Viewer note"); !errors.Is(err, ErrReviewForbidden) {
-		t.Fatalf("viewer commented on review: err=%v, want ErrReviewForbidden", err)
+	// A viewer reads the draft, so they may comment on its review, but not decide it.
+	viewed, err := store.WriteReviewCommentOperation(ctx, OperationAuthority(viewerAuth), createdA.Status.ContentID,
+		savedA.Snapshot.Revision, uuid.New(), "Viewer note")
+	must(err)
+	if viewed.Comment.AuthorID != viewerID {
+		t.Fatalf("viewer comment names %s", viewed.Comment.AuthorID)
+	}
+	if _, err := store.WriteReviewOperation(ctx, OperationAuthority(viewerAuth), "decideEditorialReview",
+		createdA.Status.ContentID, savedA.Snapshot.Revision, reviewReq.Review.Version, uuid.Nil, "approved", "Viewer"); err == nil {
+		t.Fatal("viewer decided a review")
+	}
+	// An author reads only their own drafts, and a translator only their languages.
+	for name, auth := range map[string]EditorialAuthority{"author": authorBAuth, "translator": frTranslatorAuth} {
+		if _, err := store.WriteReviewCommentOperation(ctx, OperationAuthority(auth), createdA.Status.ContentID,
+			savedA.Snapshot.Revision, uuid.New(), "Foreign note"); err == nil {
+			t.Fatalf("%s commented on a draft that they cannot read", name)
+		}
 	}
 	// Reviewer CAN comment & approve without publish!
 	if _, err := store.WriteReviewCommentOperation(ctx, OperationAuthority(reviewerAuth), createdA.Status.ContentID,

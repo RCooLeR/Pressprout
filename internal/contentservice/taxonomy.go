@@ -119,8 +119,8 @@ func (s Service) Taxonomy(ctx context.Context, a storage.OperationAuthority, raw
 	if !acc.CoversLocaleInGarden(storage.CapReadDraft, checkGarden, q.Locale) && !acc.Site(storage.CapTaxonomy) {
 		return TaxonomyResult{}, storage.ErrForbidden
 	}
-	if q.Counts && !proof.CanOperate {
-		return TaxonomyResult{}, &storage.CapabilityError{Capability: storage.CapTaxonomy, Part: "Counting the use of terms on the whole site"}
+	if q.Counts && !proof.CanOperate && !acc.Place(storage.CapTaxonomy, storage.PlaceIn(checkGarden)) {
+		return TaxonomyResult{}, &storage.CapabilityError{Capability: storage.CapTaxonomy, Part: "Counting the use of terms"}
 	}
 	data, err := ReadTaxonomyTerms(ctx, s.Store, a.SiteID, q)
 	if err != nil {

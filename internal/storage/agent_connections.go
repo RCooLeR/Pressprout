@@ -87,7 +87,7 @@ func ParseAgentScopes(names []string) (RoleCapabilities, error) {
 // narrowed to one language its language areas plus media (scoped by garden and
 // language/ownership limits on each media operation).
 func agentEligible(grant UserGrant) RoleCapabilities {
-	held := grant.Held() & areaCapabilities
+	held := delegableAreas(grant.Held())
 	if grant.Locale != "" {
 		held &= languageCapabilities | capMedia
 	}
@@ -680,7 +680,7 @@ func (s *Store) ReadAgentSession(ctx context.Context, a RemoteMCPAuthority) (Age
 			return err
 		}
 		out = AgentSession{ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Account: account, Locale: acc.locale(), DirectPublication: g.direct,
-			Scopes: capabilityNames(acc.held() & areaCapabilities), Access: acc, Epoch: g.epoch, Operations: set, ExpiresAt: deadline}
+			Scopes: capabilityNames(delegableAreas(acc.held()) & g.scopes), Access: acc, Epoch: g.epoch, Operations: set, ExpiresAt: deadline}
 		return nil
 	})
 	if err != nil {

@@ -89,7 +89,7 @@ func (s *Store) ReadPersonalKeyMCPSession(ctx context.Context, a EditorialAuthor
 			return err
 		}
 		expiry := minExpiry(record.policy.expires, grant.NextExpiry)
-		out.Locale, out.Capabilities, out.Access, out.Operations, out.ExpiresAt = locale, capabilityNames(record.policy.capabilities&grant.Held()), narrowed, set, expiry
+		out.Locale, out.Capabilities, out.Access, out.Operations, out.ExpiresAt = locale, capabilityNames(record.policy.capabilities&delegableAreas(grant.Held())), narrowed, set, expiry
 		s.noteIssuerPersonalKeyProof(ctx, tx, a, out.Access, expiry)
 		return nil
 	})

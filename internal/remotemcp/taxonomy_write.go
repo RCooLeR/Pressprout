@@ -19,6 +19,9 @@ func taxonomyWriteFields(op string) (map[string]any, []string) {
 	}
 	fields := map[string]any{"kind": map[string]any{"type": "string", "enum": []string{"category", "tag"}}, "locale": map[string]any{"type": "string"}, "label": map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"}, "description": map[string]any{"type": "string"}, "parent_id": map[string]any{"type": "string"}}
 	required := []string{"kind", "locale", "label", "slug"}
+	if op == "createTaxonomyTerm" {
+		fields["garden_id"] = map[string]any{"type": "string", "format": "uuid", "description": "Garden of the new term (list_gardens). Omit for the main garden."}
+	}
 	if op == "updateTaxonomyTerm" {
 		fields["term_id"] = map[string]any{"type": "string", "format": "uuid"}
 		fields["expected_state"] = map[string]any{"type": "object", "additionalProperties": false, "properties": map[string]any{"label": map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"}, "description": map[string]any{"type": "string"}, "parent_id": map[string]any{"type": "string", "format": "uuid"}}, "required": []string{"label", "slug", "description", "parent_id"}}
@@ -68,6 +71,9 @@ func (s *Server) taxonomyWriteTool(ctx context.Context, remote caller, op string
 	if err != nil {
 		if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 			return toolFailure("The term may have changed. Check current terms before retrying."), nil
+		}
+		if problem := knownReason(err); problem != nil {
+			return problem.result(), nil
 		}
 		return toolFailure("Taxonomy operation is unavailable or invalid."), nil
 	}

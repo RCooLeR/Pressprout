@@ -115,7 +115,8 @@ func TestEditorialReviewContract(t *testing.T) {
 	invalidComment.Body = "Conflicting retry"
 	_, err = store.AppendEditorialReviewComment(ctx, invalidComment)
 	want(err, ErrConflict)
-	invalidComment.RequestID, invalidComment.ActorID = uuid.New(), alternate
+	// Somebody who cannot read the draft cannot comment.
+	invalidComment.RequestID, invalidComment.ActorID = uuid.New(), wrongLocale
 	_, err = store.AppendEditorialReviewComment(ctx, invalidComment)
 	want(err, ErrReviewForbidden)
 	invalidComment.ActorID, invalidComment.Body = reviewer, "A reviewer's note"
@@ -138,6 +139,13 @@ func TestEditorialReviewContract(t *testing.T) {
 	must(err)
 	if len(commentPage) != 1 || commentPage[0].ID != reply.ID {
 		t.Fatal("wrong next page of review comments")
+	}
+	// Another reader of the draft can comment without being its reviewer.
+	invalidComment.RequestID, invalidComment.ActorID, invalidComment.Body = uuid.New(), alternate, "Another reader's note"
+	aside, err := store.AppendEditorialReviewComment(ctx, invalidComment)
+	must(err)
+	if aside.AuthorID != alternate {
+		t.Fatal("a reader's comment names another author")
 	}
 	status, err := store.ContentStatus(ctx, site, id)
 	must(err)

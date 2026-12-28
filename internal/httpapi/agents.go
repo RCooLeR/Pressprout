@@ -47,7 +47,7 @@ func agentFailure(w http.ResponseWriter, err error) {
 // agentConsent describes a pending agent request for the consent screen:
 // the scopes it asks for and which of them the account can give.
 func (a *API) agentConsent(w http.ResponseWriter, r *http.Request, p access.Principal, pending storage.RemoteMCPPending, client oauthserver.Client, session [32]byte) {
-	grant := storage.UserGrant{Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities}
+	grant := storage.UserGrant{UserID: p.UserID, Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities, Grants: p.Grants}
 	settings, err := a.store.AgentSettings(r.Context(), a.siteID)
 	if err != nil {
 		failure(w, err)

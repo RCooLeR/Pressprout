@@ -68,6 +68,11 @@ func TestAccessAnswerTable(t *testing.T) {
 		capPublish,
 		capMedia | capMenus | capSettings,
 	}
+	// The smaller rights that each of these scopes carries.
+	carried := map[RoleCapabilities]RoleCapabilities{
+		capContent | capSEO: capView | capOwnContent,
+		capPublish:          capView | capReview | capTrash,
+	}
 	capabilities := append(CapabilityNames(), string(CapReadDraft), string(CapPreview), "unknown")
 
 	// Reference legacy evaluator matching pre-refactor UserGrant.Allows / AllowsPublication.
@@ -91,7 +96,7 @@ func TestAccessAnswerTable(t *testing.T) {
 
 				wantHeld := grant.Held()
 				if scope != 0 {
-					wantHeld &= scope
+					wantHeld &= scope | carried[scope]
 				}
 				if !slices.Equal(acc.Capabilities(), capabilityNames(wantHeld)) {
 					t.Fatalf("capabilities mismatch for %+v scope=%d: got %v want %v", grant, scope, acc.Capabilities(), capabilityNames(wantHeld))

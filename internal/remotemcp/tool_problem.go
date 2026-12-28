@@ -48,6 +48,21 @@ func refusedInput(err error, general string) *toolProblem {
 	return inputProblem("", general)
 }
 
+// knownReason says why storage refused, when the reason is meant for the caller:
+// a field, a missing capability, or what stands in the way.
+func knownReason(err error) *toolProblem {
+	if field, ok := errors.AsType[*storage.FieldValidationError](err); ok {
+		return inputProblem("/"+field.FieldKey, field.Reason)
+	}
+	if missing, ok := errors.AsType[*storage.CapabilityError](err); ok {
+		return &toolProblem{Code: "forbidden", Retry: "ask_a_person", Message: missing.Error() + "."}
+	}
+	if reason := storage.RefusalReason(err); reason != "" {
+		return inputProblem("", reason)
+	}
+	return nil
+}
+
 func jsonDecodeProblem(err error, fallback string) *toolProblem {
 	if detail, ok := errors.AsType[*jsonv2.SemanticError](err); ok && detail.JSONPointer != "" {
 		field := string(detail.JSONPointer)

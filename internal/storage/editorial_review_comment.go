@@ -85,7 +85,7 @@ func (s *Store) appendEditorialReviewCommentTx(ctx context.Context, tx *sql.Tx, 
 	if err != nil {
 		return err
 	}
-	if !review.canComment(in.ActorID, acc) {
+	if !review.canComment(acc) {
 		return ErrReviewForbidden
 	}
 	query := s.bind(editorialCommentSelect + " AND c.request_id=?")
