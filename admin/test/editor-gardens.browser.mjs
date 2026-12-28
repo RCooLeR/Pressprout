@@ -67,6 +67,7 @@ function serve(context, state) {
     // ?garden=<key> or ?garden_id=<uuid>, as the server reads them.
     const asked = query.get("garden_id") ?? gardens.find(item => item.key === query.get("garden"))?.garden_id;
     const {account} = state;
+    if (query.has("garden_id") && !gardens.some(item => item.garden_id === asked)) return reply({title:"Invalid garden_id parameter."}, 400);
     if (path === "/api/v1/session") return reply({username:"ruslana", site_id:id(9), user_id:id(account.user), public_origin:"https://garden.example",
       site_languages:{default:"en", locales:languages[main]}, gardens, role:account.role, capabilities:account.capabilities, grants:account.grants ?? [],
       ai_composition:true});
@@ -115,7 +116,10 @@ function serve(context, state) {
       const changes = request.postDataJSON(), where = path === item + "/translations" ? state.article.garden_id : changes.garden_id ?? main;
       if (!account.reads.includes(where)) return reply({title:"This account cannot perform this action."}, 403);
       if (refused(changes, where)) return reply({title:"The submitted content is invalid."}, 422);
-      state.saved = {...state.article, ...changes, content_id:id(5), garden_id:where, path:undefined, version:1, draft_revision:1};
+      // The answer to a creation, field by field as the server sends it (TestTranslationCreationHTTPMCPContract compares it with a read).
+      state.saved = {content_id:id(5), type_id:changes.type_id ?? state.article.type_id, garden_id:where, locale:changes.locale, version:1, draft_revision:1,
+        generation:0, trashed:false, translation_group_id:id(6), title:changes.title, slug:changes.slug, body:changes.body, values:changes.values,
+        schema_version:1, term_ids:changes.term_ids, layout_key:""};
       state.writes.push({path, changes});
       return reply(state.saved, 201);
     }
@@ -317,7 +321,7 @@ test("each account keeps its own choice of garden in a shared browser", {timeout
 
 test("a translation keeps the terms of its garden and offers its languages", {timeout:120_000}, async () => {
   // Winter has no French name, so only the other terms go along. Cider is on the second page of the list.
-  const {browser, page, state, errors, categories, title, ticked, save} = await open("administrator", {term_ids:[id(21), id(23), id(24), id(26)]});
+  const {browser, page, state, errors, button, categories, tags, title, offered, ticked, save} = await open("administrator", {term_ids:[id(21), id(23), id(24), id(26)]});
   try {
     const select = page.getByRole("combobox", {name:"Article languages", exact:true});
     await select.locator('option[value="new:fr"]').waitFor({state:"attached"});
@@ -330,6 +334,21 @@ test("a translation keeps the terms of its garden and offers its languages", {ti
     await title.fill("L’automne au verger");
     await save("Create draft", "Translation draft created.");
     assert.deepEqual(state.writes.map(({changes}) => [changes.locale, changes.term_ids]), [["fr", [id(21), id(23), id(24)]]]);
+    // The editor goes on with the new edition without loading it again: its terms, new terms and uploads.
+    await page.getByRole("heading", {name:"New translation", exact:true}).waitFor({state:"detached"});
+    await categories.getByRole("checkbox", {name:"Pears", exact:true}).check();
+    assert.deepEqual(await offered(), ["Apples", "Cider", "Pears"]);
+    await tags.getByLabel("Tag name", {exact:true}).fill("Taille");
+    await button("Add tag", tags).and(page.locator(":enabled")).click();
+    await button("Remove tag: Taille", tags).waitFor();
+    await button("Set featured image").click();
+    const dialog = page.getByRole("dialog", {name:"Featured image", exact:true});
+    await dialog.getByRole("tab", {name:"Upload files", exact:true}).click();
+    await dialog.locator('input[type="file"]').setInputFiles({name:"verger.png", mimeType:"image/png", buffer:Buffer.from("picture")});
+    await button("verger.png", dialog).waitFor();
+    await button("Set featured image", dialog).click();
+    assert.deepEqual([state.created[0].garden_id, state.files[0].garden_id], [orchard, orchard]);
+    assert.equal(await page.getByText("Invalid garden_id parameter.").count(), 0);
     assert.deepEqual([...new Set(state.termReads)], [orchard]);
     assert.deepEqual(errors, []);
   } finally {await browser.close();}

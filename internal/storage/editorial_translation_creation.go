@@ -218,7 +218,7 @@ func (s *Store) CreateEditorialTranslation(ctx context.Context, a OperationAutho
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials
 		}
-		result = TranslationCreationResult{Status: ContentStatus{ContentID: snap.ContentID, TypeID: snap.TypeID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}, Snapshot: snap, Release: release}
+		result = TranslationCreationResult{Status: ContentStatus{ContentID: snap.ContentID, GardenID: snap.GardenID, TypeID: snap.TypeID, OwnerID: actor, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}, Snapshot: snap, Release: release}
 		return nil
 	})
 	if err != nil {

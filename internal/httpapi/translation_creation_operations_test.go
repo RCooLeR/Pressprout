@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -172,6 +173,15 @@ func TestTranslationCreationHTTPMCPContract(t *testing.T) {
 	for i, item := range articles {
 		if item.ContentID == uuid.Nil || item.Version != 1 || item.DraftRevision != 1 || item.PublishedRevision != nil || item.TypeID != typ || item.Title != "Supplied title" || item.LayoutKey != "feature" || len(item.Values) != 2 {
 			t.Fatal("translation receipt changed", i)
+		}
+	}
+	// The editor goes on with the answer to a creation, so it is what a read answers: garden, group and the rest.
+	for i, raw := range [][]byte{native.Body.Bytes(), machine.Body.Bytes(), tool} {
+		var created, read map[string]any
+		must(json.Unmarshal(raw, &created))
+		must(json.Unmarshal(desk("GET", "/api/v1/content/"+articles[i].ContentID.String(), session.Token, "", nil, 200).Body.Bytes(), &read))
+		if !reflect.DeepEqual(created, read) || articles[i].GardenID == uuid.Nil {
+			t.Fatalf("answer %d to a creation differs from a read:\ncreated %v\nread    %v", i, created, read)
 		}
 	}
 	if machine.Header().Get("Cache-Control") != "private, no-store" || machine.Header().Get("Location") == "" || machine.Header().Get("ETag") != `"1"` {

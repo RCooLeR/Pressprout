@@ -260,6 +260,12 @@ func TestGardensAccessContract(t *testing.T) {
 		body    any
 		want    int
 	}
+	var translated storage.ContentStatus
+	must(json.Unmarshal(deskCall(http.MethodPost, "/api/v1/content/"+patentsFix.item.ContentID.String()+"/translations", patentsPubTok, versionTag(patentsFix.item.Version),
+		map[string]any{"locale": "de", "source_revision": 1, "title": "Patents DE", "slug": "patents-de", "body": []any{}}, 201).Body.Bytes(), &translated))
+	if translated.GardenID != patents.GardenID {
+		t.Fatalf("a translation answers garden %s, want the garden of its source %s", translated.GardenID, patents.GardenID)
+	}
 	fromDate := time.Now().UTC().AddDate(0, 0, -7).Format("2006-01-02")
 	toDate := time.Now().UTC().AddDate(0, 0, 7).Format("2006-01-02")
 
