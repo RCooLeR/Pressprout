@@ -27,6 +27,7 @@ const terms = [
   {term_id:id(11), kind:"category", locale:"en", label:"Growing", slug:"growing", count:3},
   {term_id:id(12), kind:"category", locale:"en", label:"Seeds", slug:"seeds", parent_id:id(11), count:0},
   {term_id:id(13), kind:"tag", locale:"en", label:"Heirloom", slug:"heirloom", count:1},
+  {term_id:id(14), kind:"category", locale:"en", label:"Pears", slug:"pears", count:2, garden:"orchard"},
 ];
 
 function navigationStore() {
@@ -50,7 +51,7 @@ function navigationStore() {
   return {menus, assigned, locations};
 }
 
-async function openDesk(browser, {viewport = {width:1280, height:900}, language, styles = true, conflictOnce = false} = {}) {
+async function openDesk(browser, {viewport = {width:1280, height:900}, language, styles = true, conflictOnce = false, gardens} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const store = navigationStore();
   const writes = [];
@@ -70,7 +71,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     const body = method === "PUT" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
-    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
+    if (path === "/api/v1/session") return reply({...(gardens ? {gardens} : {}), username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
     if (path === "/api/v1/types") return reply({items:types});
     if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20, feed_items:20, feed_content:"links"});
     if (path === "/api/v1/content" && url.searchParams.has("page")) {
@@ -87,7 +88,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
       return reply({items:articles.filter(article => ids.includes(article.content_id)).map(({content_id, title, type_id, locale}) => ({content_id, title, type_id, locale}))});
     }
     if (path === "/api/v1/taxonomy/terms") {
-      return reply({items:terms.filter(term => term.kind === url.searchParams.get("kind") && term.locale === url.searchParams.get("locale"))});
+      const garden = url.searchParams.get("garden") ?? "main";
+      return reply({items:terms.filter(term => term.kind === url.searchParams.get("kind") && term.locale === url.searchParams.get("locale") && (term.garden ?? "main") === garden)});
     }
     const list = /^\/api\/v1\/navigation\/([^/]+)$/.exec(path);
     if (list) return reply({items:[...store.menus.values()].filter(menu => menu.locale === list[1]).sort((a, b) => a.key.localeCompare(b.key))
@@ -150,6 +152,29 @@ async function drag(page, label, target, {dx = 0, above = false} = {}) {
   await page.locator(".rc-sortable-tree-drop:not(.is-invalid)").waitFor();
   await page.mouse.up();
 }
+
+test("menus: a menu of another garden offers the categories of that garden", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const garden = (number, key, name) => ({garden_id:id(number), key, name, main:key === "main", address:key, full_address:key === "main" ? "/" : `/${key}`,
+      segments_before_language:0, state:"active", effective_state:"active", all_types:true, languages:{default:"en", locales:["en", "uk"]}});
+    const {page, writes, errors} = await openDesk(browser, {gardens:[garden(31, "main", "Main garden"), garden(32, "orchard", "Orchard")]});
+    await page.goto(origin + "/admin/menus?garden=orchard&menu=main");
+    await bar(page, "Contact").waitFor();
+    const sources = page.getByRole("region", {name:"Add menu items", exact:true});
+    await sources.getByRole("button", {name:"Categories", exact:true}).click();
+    await sources.getByRole("checkbox", {name:"Pears", exact:true}).check();
+    assert.equal(await sources.getByRole("checkbox", {name:"Growing", exact:true}).count(), 0);
+    await sources.getByRole("button", {name:"Add to menu", exact:true}).click();
+    // The new item knows its category, and the link to it stays in the garden.
+    await settings(page, "Pears").click();
+    assert.equal(await page.getByRole("link", {name:"Pears", exact:true}).getAttribute("href"), `/admin/taxonomies/category/${id(14)}?locale=en&garden=orchard`);
+    await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
+    await saved(page, /saved/i);
+    assert.equal(writes.find(write => write.method === "PUT").body.entries.at(-1).term_id, id(14));
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+});
 
 test("menus: select, add from every source, drag with depth, keyboard moves, settings and save", {timeout:120_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});

@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from "react";
 import type {FormEvent, KeyboardEvent} from "react";
 import type {ContentType} from "../../../api";
 import {TaxonomySelector} from "../../../taxonomy";
+import {ItemGardenProvider} from "../../../hooks/use-item-garden";
 import {useMessages} from "../../../desk-language";
 import {defaultPathTemplate} from "../../settings/permalinks";
 import {skippedMessage} from "./library-actions";
@@ -30,6 +31,7 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
   const [tag, setTag] = useState("");
   const locale = items[0].locale;
   const sameLanguage = items.every(item => item.locale === locale);
+  const garden = items.every(item => item.garden_id === items[0].garden_id) ? items[0].garden_id : undefined;
   const ready = action === "edit" ? !!target : sameLanguage && !!tag;
   const offerPublishUnpublished = (target === "published" || target === "private") && items.some(hasUnpublishedChanges);
 
@@ -70,7 +72,7 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
         </ul>
         <div className="ps-bulk-edit-fields">
           {action !== "edit" ? sameLanguage ?
-            <TaxonomySelector kind="tag" locale={locale} value={tag} change={setTag} disabled={busy}/> :
+            <ItemGardenProvider gardenID={garden}><TaxonomySelector kind="tag" locale={locale} value={tag} change={setTag} disabled={busy}/></ItemGardenProvider> :
             <p role="alert">{t("Select articles in one language to edit tags.")}</p> : <>
           <label className="ps-quick-field">{t("Status")}
             <select ref={statusField} className="rc-input" value={target} required onChange={event => setTarget(event.target.value as StatusTarget | "")}>

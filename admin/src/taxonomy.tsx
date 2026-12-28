@@ -2,6 +2,7 @@ import {useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {api, errorText} from "./api";
 import {useMessages} from "./desk-language";
+import {useItemGarden} from "./hooks/use-item-garden";
 import {taxonomyMessages} from "./taxonomy-messages";
 import {fieldMessages} from "./custom-field-messages";
 import {workspaceMessages} from "./workspace-messages";
@@ -19,23 +20,27 @@ interface SelectorProps {
 
 /** A single-term picker for one taxonomy (WordPress import mappings). */
 export function TaxonomySelector(props: SelectorProps & {kind: Kind}) {
-  return <MappingSelector key={`${props.locale}/${props.kind}`} {...props}/>;
+  const garden = useItemGarden();
+  return <MappingSelector key={`${garden}/${props.locale}/${props.kind}`} {...props}/>;
 }
 
 /** The article's Categories box: the category tree as checkboxes, and a new category with its parent. */
 export function CategoryBox(props: SelectorProps) {
-  return <CategorySelector key={`${props.locale}/category`} {...props}/>;
+  const garden = useItemGarden();
+  return <CategorySelector key={`${garden}/${props.locale}/category`} {...props}/>;
 }
 
 /** The article's Tags box: names separated by commas, assigned tags as removable chips. */
 export function TagBox(props: SelectorProps) {
-  return <TagSelector key={`${props.locale}/tag`} {...props}/>;
+  const garden = useItemGarden();
+  return <TagSelector key={`${garden}/${props.locale}/tag`} {...props}/>;
 }
 
 function useTerms({locale, value, disabled, change, kind, canCreate = false, single = false, limit, onBusy}: SelectorProps & {kind: Kind; single?: boolean}) {
   const t = useMessages(taxonomyMessages);
   const fields = useMessages(fieldMessages);
   const workspace = useMessages(workspaceMessages);
+  const garden = useItemGarden();
   const [expanded, setExpanded] = useState(!single);
   const [page, setPage] = useState<TermPage>({items: []});
   const [loading, setLoading] = useState(false);
@@ -55,7 +60,7 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
   }, [locale]);
   const currentValue = useRef(value);
   currentValue.current = value;
-  const source = `/taxonomy/terms?locale=${encodeURIComponent(locale)}&kind=${kind}`;
+  const source = `/taxonomy/terms?locale=${encodeURIComponent(locale)}&kind=${kind}${garden ? `&garden_id=${encodeURIComponent(garden)}` : ""}`;
   const selected = new Set(value.split(",").filter(Boolean));
   const full = limit !== undefined && selected.size >= limit;
   const labelText = workspace("Categories and tags");
@@ -98,7 +103,7 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
     finally {if (!controller.signal.aborted) setLoading(false);}
   }
 
-  // Locale/kind changes remount this panel. Searches filter the cached terms;
+  // Garden/locale/kind changes remount this panel. Searches filter the cached terms;
   // only an incomplete vocabulary needs another cursor request.
   useEffect(() => {
     if (expanded && locale && !loading && !problem && (!loaded || resolveAll && page.next)) {
@@ -125,7 +130,7 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
     setAdding(true); setProblem("");
     try {
       const term = await api<Term>("/taxonomy/terms", "POST", {locale, kind, label:label.trim(), slug:encodeURIComponent(slug.trim() || suggestTermSlug(label)),
-        ...(tree && parent ? {parent_id:parent} : {})});
+        ...(garden ? {garden_id:garden} : {}), ...(tree && parent ? {parent_id:parent} : {})});
       if (currentLocale.current !== locale) return;
       const created = {...term, parent_id:term.parent_id ?? (tree && parent ? parent : undefined)};
       setPage(previous => ({...previous, items:[...previous.items.filter(item => item.term_id !== created.term_id),created]}));
@@ -155,6 +160,7 @@ function CategorySelector(props: SelectorProps) {
 
 function TagSelector(props: SelectorProps) {
   const terms = useTerms({...props,kind:"tag"});
+  const garden = useItemGarden();
   const {t,label,setLabel,disabled,loading,assigned,toggle,query,matches,selected,known,page,remember} = terms;
   const [adding,setAdding] = useState(false);
   const [batchProblem,setBatchProblem] = useState("");
@@ -192,7 +198,8 @@ function TagSelector(props: SelectorProps) {
         }
         if (!term) {
           if (!props.canCreate) throw new Error(t("Choose an existing tag from the matching results."));
-          term = await api<Term>("/taxonomy/terms","POST",{locale:props.locale,kind:"tag",label:names[index],slug:encodeURIComponent(suggestTermSlug(names[index]))});
+          term = await api<Term>("/taxonomy/terms","POST",{locale:props.locale,kind:"tag",label:names[index],slug:encodeURIComponent(suggestTermSlug(names[index])),
+            ...(garden ? {garden_id:garden} : {})});
           if (currentLocale.current !== props.locale) return;
           available.set(normalized(term.label),term);
           remember(term);

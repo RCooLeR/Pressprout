@@ -187,12 +187,13 @@ export async function loadArticles(typeID: string, locale: string, order: Articl
   };
 }
 
-/** Every term of a taxonomy in a language, with published-article counts. */
-export async function loadTerms(kind: "category" | "tag", locale: string, signal?: AbortSignal): Promise<TermChoice[]> {
+/** Every term of a taxonomy that a garden has in a language, with published-article counts. */
+export async function loadTerms(kind: "category" | "tag", locale: string, signal?: AbortSignal, garden = ""): Promise<TermChoice[]> {
   const items: TermChoice[] = [];
   let after = "";
   do {
     const query = new URLSearchParams({locale, kind, limit: "100", counts: "1"});
+    if (garden && garden !== "all") query.set("garden", garden);
     if (after) query.set("after", after);
     const page = await api<Page<TermChoice>>(`/taxonomy/terms?${query}`, "GET", undefined, undefined, signal);
     items.push(...page.items);

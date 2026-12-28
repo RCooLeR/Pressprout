@@ -56,12 +56,14 @@ export function useTranslationGroup(article: Article | null) {
   return result?.key === key ? result.group : undefined;
 }
 
-export function LocaleSelector({article, group, canTranslate, canReadSiteLanguages, disabled, onOpen, onTranslate}: {
+export function LocaleSelector({article, group, canTranslate, canReadSiteLanguages, gardenKey, disabled, onOpen, onTranslate}: {
   article: Article;
   group: TranslationGroup | null | undefined;
   /** The reader may create translations in other languages. */
   canTranslate: boolean;
   canReadSiteLanguages: boolean;
+  /** The article's garden when it is not the main one: a garden has languages of its own. */
+  gardenKey?: string;
   disabled: boolean;
   onOpen: (id: string) => void;
   onTranslate: (locale?: string) => void;
@@ -73,10 +75,10 @@ export function LocaleSelector({article, group, canTranslate, canReadSiteLanguag
   useEffect(() => {
     if (!canTranslate || !canReadSiteLanguages) { setSiteLocales(undefined); return; }
     const request = new AbortController();
-    loadSiteLanguages(request.signal).then(languages => { if (!request.signal.aborted) setSiteLocales(languages.locales); },
+    loadSiteLanguages(request.signal, gardenKey).then(languages => { if (!request.signal.aborted) setSiteLocales(languages.locales); },
       () => { if (!request.signal.aborted) setSiteLocales(undefined); });
     return () => request.abort();
-  }, [canTranslate, canReadSiteLanguages]);
+  }, [canTranslate, canReadSiteLanguages, gardenKey]);
 
   const languageName = (tag: string) => {
     try { return new Intl.DisplayNames([deskLocale], {type: "language"}).of(tag) ?? tag; } catch { return tag; }

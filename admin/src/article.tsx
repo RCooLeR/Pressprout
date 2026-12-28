@@ -75,6 +75,8 @@ import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
 import {publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
 import {resolveActiveGarden} from "./desk/garden-switcher";
+import {ItemGardenProvider} from "./hooks/use-item-garden";
+import {SiteLocalesProvider} from "./hooks/use-site-locales";
 import {useDeskLocation} from "./desk/router";
 import {presenceMessages} from "./features/editor/presence/presence-messages";
 import {PresenceAvatars, PresenceContext, PresenceScope, TakeOverButton} from "./features/editor/presence/presence-ui";
@@ -219,11 +221,23 @@ function startingDraft(article: Article | null, preferredLocale: string, source:
     : draft;
 }
 
+/** Every category or tag that a garden has in a language, for the terms a translation takes from its source. */
+async function termIDsIn(kind: "category" | "tag", locale: string, gardenID: string | undefined, signal: AbortSignal): Promise<string[]> {
+  const ids: string[] = [];
+  const query = new URLSearchParams({locale, kind, limit: "100"});
+  if (gardenID) query.set("garden_id", gardenID);
+  for (;;) {
+    const page = await api<{items?: {term_id: string}[]; next?: string}>(`/taxonomy/terms?${query}`, "GET", undefined, undefined, signal);
+    ids.push(...(page.items ?? []).map(item => item.term_id));
+    if (!page.next || page.next === query.get("after")) return ids;
+    query.set("after", page.next);
+  }
+}
+
 /** A new translation's address: what the type's permalink template suggests, else the slug under the
  * language's prefix (none for the host's default language). */
-function translationPath(type: ContentType | undefined, locale: string, slug: string, session: Session) {
+function translationPath(type: ContentType | undefined, locale: string, slug: string, session: Session, main: string) {
   if (!locale || !slug) return "";
-  const main = session.site_languages?.default ?? "en";
   return suggestedArticlePath(type, locale, slug, session.site_dates?.time_zone, undefined, main) || (locale === main ? `/${slug}` : `/${locale}/${slug}`);
 }
 
@@ -329,11 +343,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const sourceSet = new Set(source.term_ids);
     const controller = new AbortController();
     Promise.all([
-      api<{items: {term_id: string}[]}>(`/taxonomy/terms?locale=${encodeURIComponent(draft.locale)}&kind=category&limit=100`, "GET", undefined, undefined, controller.signal).catch(() => ({items: []})),
-      api<{items: {term_id: string}[]}>(`/taxonomy/terms?locale=${encodeURIComponent(draft.locale)}&kind=tag&limit=100`, "GET", undefined, undefined, controller.signal).catch(() => ({items: []})),
+      termIDsIn("category", draft.locale, source.garden_id, controller.signal).catch(() => []),
+      termIDsIn("tag", draft.locale, source.garden_id, controller.signal).catch(() => []),
     ]).then(([cats, tags]) => {
       if (controller.signal.aborted) return;
-      const available = new Set([...(cats.items ?? []), ...(tags.items ?? [])].map(item => item.term_id));
+      const available = new Set([...cats, ...tags]);
       const matched = [...sourceSet].filter(id => available.has(id)).sort().join(",");
       if (matched) {
         setDraft(prev => prev.termIDs === "" ? {...prev, termIDs: matched} : prev);
@@ -445,7 +459,16 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const saveBlocked = translationBlocked || locked || stagingProposal || pendingBodySource;
   const location = useDeskLocation();
   const activeGarden = resolveActiveGarden(session, location.query).activeGarden;
-  const articleLanguages = siteLanguagesForGarden(session, article?.garden_id ?? activeGarden?.garden_id);
+  // An item stays in its garden, a translation joins its source, and a new item goes into the chosen garden, else the main one.
+  const gardenID = article?.garden_id ?? source?.garden_id ?? (activeGarden ?? session.gardens?.find(garden => garden.main))?.garden_id;
+  const articleLanguages = siteLanguagesForGarden(session, gardenID);
+  // Another garden has other terms: a new item that changes gardens starts without those of the first.
+  const termGarden = useRef(gardenID);
+  useEffect(() => {
+    if (termGarden.current === gardenID) return;
+    termGarden.current = gardenID;
+    if (!article && !source) setDraft(previous => ({...previous, termIDs: ""}));
+  }, [gardenID, article, source]);
   const publishBlocked = saveBlocked || dirty;
   const serverPublicURL = article?.public_url && /^https?:\/\//i.test(article.public_url) ? article.public_url : undefined;
   const publicURL = serverPublicURL || publicURLDisplay(session.public_origin, article?.path, articleLanguages);
@@ -1099,7 +1122,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         onChange={event => set("values", event.target.value)} disabled={!can(session, "content") || locked} />
     </>},
   ];
-  return <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>
+  return <ItemGardenProvider gardenID={gardenID}><SiteLocalesProvider locales={articleLanguages?.locales}>
+  <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>
   <section ref={editorRoot} className="ps-article-editor" aria-labelledby="article-heading">
     {launch && <ConfirmDialog title={t("Withdraw the current publication? Its draft history will remain available.")}
       cancelLabel={t("Cancel")} confirmLabel={t("Withdraw and cancel scheduled publication")} tone="danger"
@@ -1196,6 +1220,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
         <div className="ps-writing-column">
         {article && <LocaleSelector article={article} group={group} canTranslate={editableAcrossLocales} canReadSiteLanguages={can(session, "settings")}
+          gardenKey={session.gardens?.find(garden => garden.garden_id === article.garden_id && !garden.main)?.key}
           disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>
@@ -1213,7 +1238,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           <span className="ps-permalink-label">{t("Permalink")}</span>
           {article?.visibility === "public" && publicURL
             ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{serverPublicURL ? (() => { try { return decodeURI(serverPublicURL); } catch { return serverPublicURL; } })() : `${session.public_origin}${publicPathDisplay(article.path ?? "", articleLanguages)}`}</a>
-            : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
+            : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session, articleLanguages?.default ?? "en") : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
           <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
           {can(session, "content") && !locked && draft.title.trim() && <button type="button" className="ps-link-button" onClick={() => {
             const suggested = suggestSlugFromTitle(draft.title);
@@ -1298,7 +1323,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       </div>
     </div>
   </section>
-  </PresenceContext.Provider>;
+  </PresenceContext.Provider>
+  </SiteLocalesProvider></ItemGardenProvider>;
 }
 
 function PublicationSubscription({articleID}: {articleID: string}) {

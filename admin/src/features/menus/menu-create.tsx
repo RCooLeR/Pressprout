@@ -65,7 +65,7 @@ export function MenuCreate({garden = "", locale, menus, locations, types, presel
   };
 
   return <div className="ps-menus-columns">
-    <MenuSources locale={locale} types={types} disabled capacity={0} onAdd={() => undefined}/>
+    <MenuSources garden={garden} locale={locale} types={types} disabled capacity={0} onAdd={() => undefined}/>
     <form className="ps-menus-editor" aria-labelledby={`${id}-heading`} onSubmit={event => { event.preventDefault(); void create(); }}>
       <div className="ps-menus-editor-bar">
         <h2 id={`${id}-heading`} className="ps-menus-editor-title">{t("Create a new menu")}</h2>

@@ -2,6 +2,7 @@ import {useEffect, useId, useMemo, useRef, useState, useSyncExternalStore} from 
 import {api, errorText} from "./api";
 import type {ArticleLinkSummary, ArticleSummary, MediaVersion, ReferenceEditor} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {useItemGarden} from "./hooks/use-item-garden";
 import {MediaPreview} from "./media-preview";
 import {imagePickerMessages} from "./image-picker-messages";
 
@@ -121,7 +122,7 @@ type Results<T = ReferenceOption> = {items: T[]; next?: string};
 type ArticleFilter = {typeKey?: string; typeKeys?: readonly string[]; locale?: string};
 
 async function searchReferences(kind: ReferenceEditor, term: string, cursor: string | undefined, signal: AbortSignal,
-  publishedOnly: boolean, articleFilter?: ArticleFilter): Promise<Results> {
+  publishedOnly: boolean, articleFilter?: ArticleFilter, garden = ""): Promise<Results> {
   const params = new URLSearchParams({limit: "20"});
   if (kind === "article") {
     if (publishedOnly) params.set("state", "redirect-destinations");
@@ -136,6 +137,7 @@ async function searchReferences(kind: ReferenceEditor, term: string, cursor: str
     return {items: page.items.map(article => ({...articleOption(article), article})), next: page.next};
   }
   params.set("kind", kind);
+  if (garden) params.set("garden_id", garden);
   if (term) params.set("prefix", term);
   if (cursor) params.set("before", cursor);
   const page = await api<Results<MediaVersion>>(`/media/selections?${params}`, "GET", undefined, undefined, signal);
@@ -157,6 +159,7 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
 }) {
   const {locale} = useDeskLanguage();
   const t = useMessages(imagePickerMessages);
+  const garden = useItemGarden();
   const imagePicker = kind === "image";
   const searchID = useId();
   const [open, setOpen] = useState(autoOpen);
@@ -227,7 +230,7 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
     active.current = request;
     setBusy(true);
     try {
-      const page = await searchReferences(kind, term, after, request.signal, publishedOnly, articleFilter);
+      const page = await searchReferences(kind, term, after, request.signal, publishedOnly, articleFilter, garden);
       if (request.signal.aborted) return;
       setResults(previous => ({
         items: after ? [...(previous?.items ?? []), ...page.items] : page.items,

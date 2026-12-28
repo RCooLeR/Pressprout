@@ -8,6 +8,7 @@ import {writingError, WritingProblem} from "./ai-writing-notice";
 import type {WritingError} from "./ai-writing-notice";
 import type {Session, TypeSchema} from "./api";
 import {newID} from "./blocks";
+import {useItemGarden} from "./hooks/use-item-garden";
 import {recoveryAccount} from "./draft-recovery-store";
 import {isReusableSectionType} from "./sections";
 import {useWritingGuide} from "./writing-guides";
@@ -32,6 +33,7 @@ export function AIComposition(props: CompositionProps) {
 
 function CompositionReview({scope, session, draft, disabled, pendingBodySource, apply}: CompositionProps) {
   const t = useMessages(aiWritingMessages);
+  const garden = useItemGarden();
   const [brief, setBrief] = useState("");
   const [proposal, setProposal] = useState<{value:CompositionProposal; originalTitle:string}>();
   const [selectedTitle, setSelectedTitle] = useState(false);
@@ -72,7 +74,7 @@ function CompositionReview({scope, session, draft, disabled, pendingBodySource, 
     const originalTitle = live.current.draft.title;
     try {
       const payload = await api<unknown>("/content/ai-compose", "POST",
-        {...scope, brief:brief.trim(), writing_guide_version:writingGuide.version}, undefined,
+        {...scope, ...(garden ? {garden_id:garden} : {}), brief:brief.trim(), writing_guide_version:writingGuide.version}, undefined,
         AbortSignal.any([operation.controller.signal, AbortSignal.timeout(130_000)]));
       if (!fresh(operation)) throw new Error("The new article form changed. Request a new proposal.");
       setProposal({value:readCompositionProposal(payload, scope), originalTitle});

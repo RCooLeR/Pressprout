@@ -4,6 +4,7 @@ import type {Article} from "./api";
 import type {Design} from "./features/editor/fields/design-model";
 import {useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
+import {useItemGarden} from "./hooks/use-item-garden";
 
 const screenMessages = defineMessages("sections#screen", [
   "Linked revision {revision}",
@@ -51,6 +52,7 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
   locale: string; pinned?: SectionPin; disabled: boolean; link: (pin: SectionPin) => void; copy?: (body: SectionBody) => void;
 }) {
   const t = useMessages(screenMessages);
+  const garden = useItemGarden();
   const [open, setOpen] = useState(false);
   const [after, setAfter] = useState("");
   const [page, setPage] = useState<SectionChoices>({items:[]});
@@ -71,6 +73,7 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
     if (!open || !locale.trim()) return;
     const abort = new AbortController();
     const query = new URLSearchParams({locale});
+    if (garden) query.set("garden_id", garden);
     if (after) query.set("after", after);
     setPending(true); setProblem("");
     api<SectionChoices>(`/sections?${query}`, "GET", undefined, undefined, abort.signal).then(result => {
@@ -80,7 +83,7 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
       if (!abort.signal.aborted) setProblem(errorText(error));
     }).finally(() => {if (!abort.signal.aborted) setPending(false);});
     return () => abort.abort();
-  }, [open, locale, after]);
+  }, [open, locale, garden, after]);
   const choices = page.items.flatMap(item => item.latest_approved
     ? [item, {...item, ...item.latest_approved, approved:true}] : [item]);
   const key = (item: SectionChoice) => `${item.content_id}:${item.revision}`;
