@@ -74,6 +74,8 @@ type Service struct {
 	builtIn              *rendering.Renderer
 	moduleBlocks         rendering.ModuleBlocks
 	now                  func() time.Time
+	// Printer hands the pages to the site's own code. Nil keeps the theme's.
+	Printer *httpserver.PagePrinter
 }
 
 // New configures private previews of the selected site.

@@ -367,6 +367,46 @@ The importer compares the public schedule with its previous committed state. Whe
 
 Use `page.RenderedAt.In(kyiv)` for today's date and construct the next local midnight with `time.Date` in `Europe/Kyiv`. A local day can last 23 or 25 hours. Return that midnight as `ExpiresAt` and the snapshot's key and version in `Dependencies`. The [HTML cache](platform-services.md#caching) checks both before reusing the response. At midnight the wording changes even if the schedule stays the same. A real change during the day refreshes both editions on the next request. Neither clock depends on the last visit.
 
+### Pages printed by the site's own code
+
+A site with a design system or charts in Go can print its pages inside Pressprout, with [`host.RunWithHooks`](../pkg/host/host.go). It needs no second program in front. Pressprout still decides what is published, where it stands and who may see it. The theme renders the page as usual, and `Print` turns that output into the page to send. A theme for such a site can hand over its data as JSON, with the fields that its template chooses.
+
+```go
+hooks := pages.Hooks{
+    // The list of news is read again when something was published.
+    Handler: func(_ context.Context, site pages.Site, next http.Handler) (http.Handler, error) {
+        news.Client = &http.Client{Transport: pages.Transport(next)}
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            if err := news.Refresh(r.Context(), site); err != nil {
+                http.Error(w, "Please try again.", http.StatusServiceUnavailable)
+                return
+            }
+            if r.URL.Path == "/search/" {
+                news.Search(w, r)
+                return
+            }
+            next.ServeHTTP(w, r)
+        }), nil
+    },
+    Print: func(ctx context.Context, page pages.Page) (pages.Printed, error) {
+        html, version, err := news.Print(ctx, page)
+        return pages.Printed{HTML: html, ContentVersion: version}, err
+    },
+}
+return host.RunWithHooks(ctx, os.Args, os.Stdout, options, host.Hooks{Pages: hooks})
+```
+
+| Hook | What it does |
+| --- | --- |
+| `Print` | Gets each article page, password page and private preview with its `Kind`, identity, public address and the visitor's query. Returns the complete HTML. `Missing` answers 404. An error or a panic answers 503 and is logged. Keep `{{.Head}}` and the consent and measurement slots of the theme in the page. |
+| `Handler` | Wraps the public site once, for addresses of its own such as a search or its style sheets. It stands behind the address and IP rules and the maintenance mode. The desk, its API, agents and previews never pass it. |
+| `Site.ContentVersion` | Changes with every publication, withdrawal, move, menu, category, picture and site setting, also when the worker or another server made the change. It costs one small read. |
+| `pages.Raw` | Marks a request of the host's own code to `next`. Pages come as the theme rendered them, and the [public content API](public-content-api.md) answers even while its module is off for visitors. Send such requests with `pages.Transport`, which needs no network. |
+
+Pressprout [caches](platform-services.md#caching) a printed page like a page of the theme, until the page itself changes. If it shows lists, counts or menus, return the `ContentVersion` at which your code read them. The copy is then used until the next change. A version that lags behind is never kept. `Dependencies` and `ExpiresAt` work as for [page metadata](#custom-host-page-metadata). Pages with a query are never cached.
+
+`Print` must not request pages from the same server, because it holds one of the limited places for rendering. Read what it needs in `Handler` or in the background. Run private previews on the public origin if your pages load style sheets from an address of your own. Archives, term pages, the page for a missing address and the language chooser stay with the theme; `Handler` can answer or change them.
+
 ## Bilingual resource acceptance scenario
 
 Copy a saved [email section](platform-services.md#design-a-notification-email) into the English and Ukrainian publication notifications. Edit the Ukrainian copy and check that the English preview and the saved pattern stay unchanged.
@@ -391,6 +431,7 @@ Acceptance requires the following evidence.
 - A worker restart after commit can repeat outbox delivery without repeating local projection effects. External integrations demonstrate deduplication where supported and expose ambiguous delivery where it is not. No response mixes article and metadata revisions.
 - A draft, preview or unauthorized file URL never enters public cache, sitemap or language alternates. Range requests check the current public selection or the private grant according to the download policy.
 - With [custom host metadata](#custom-host-page-metadata), verify both locales in raw HTML, including a conditional request at local midnight and one after a source change. Check that the WebPage clock stays fixed across midnight and default hosts retain their original graph and validators. [HTTP tests](../internal/httpserver/page_metadata_test.go)
+- With [pages printed by the site's own code](#pages-printed-by-the-sites-own-code), a publication changes the lists on every other cached page with the next request, a failure answers 503 without details, and no visitor receives the output of `pages.Raw`. [HTTP tests](../internal/httpserver/page_printer_test.go), [site test](../internal/app/site_printed_pages_test.go)
 - Unpublish and permission revocation block delivery despite delayed cache/index workers. Restoring history neither resurrects a schedule nor bypasses current access policy.
 - A second instance that holds the page warm stops serving it on the first request after withdrawal, and a conditional request with the old validator does not receive 304. A menu edit and a sibling-locale publication each change the cached pages that declared that scope. A page that declared neither keeps its entry.
 - Publish one eligible resource version at a stable package URL. Verify that adding a replacement does not publish it. Switch versions explicitly and verify anonymous full and range responses at the same URL. Withdraw the link and confirm that a private grant still follows its own policy.

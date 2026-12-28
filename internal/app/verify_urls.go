@@ -135,7 +135,7 @@ func verifyURLsCommand(output io.Writer) *cli.Command {
 					versions[entry.ContentID] = item
 				}
 			}
-			handler, err := newSiteHandler(ctx, site, host, store, commandRegistry(c), siteConfig{public: origin.String(), themeDir: c.String("theme-dir"),
+			handler, err := newSiteHandler(ctx, site, host, store, commandRegistry(c), siteConfig{pages: commandPages(c), public: origin.String(), themeDir: c.String("theme-dir"),
 				themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),

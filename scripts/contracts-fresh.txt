@@ -7,6 +7,7 @@ app TestPublicFormHeadlessHTTPContract
 app TestPublicNavigationSiteContract
 app TestPublicTermContentSiteContract
 app TestPublicTermsSiteContract
+app TestSitePrintedPagesContract
 downloads TestGardensPublicMediaHTTP
 httpapi TestConsentOperationsHTTPMCPContract
 httpapi TestContentCollectionsHTTPMCPContract

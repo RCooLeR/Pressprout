@@ -23,6 +23,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/pkg/host/pages"
 )
 
 // Templates can style the preview with installed assets. Scripts, form
@@ -164,7 +165,9 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			return
 		}
-		writePreviewHTML(w, r, page.Locale, &body)
+		if s.print(ctx, w, r, pages.PreviewRow, page, &body) {
+			writePreviewHTML(w, r, page.Locale, &body)
+		}
 		return
 	}
 	var navigation []content.NavigationLink
@@ -311,10 +314,42 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
+	if !s.print(ctx, w, r, pages.Preview, page, &body) {
+		return
+	}
 	if len(page.UnpublishedLinks) > 0 {
 		injectUnpublishedLinkNotice(&body, page.UnpublishedLinks)
 	}
 	writePreviewHTML(w, r, page.Locale, &body)
+}
+
+// print lets the site's own code print the preview. False means that it wrote
+// an answer already.
+func (s *Service) print(ctx context.Context, w http.ResponseWriter, r *http.Request, kind pages.Kind, page storage.PreviewPage, body *bytes.Buffer) bool {
+	if !s.Printer.Active(ctx) {
+		return true
+	}
+	garden := page.GardenID
+	if garden == uuid.Nil {
+		garden = s.hostID
+	}
+	printed, err := s.Printer.Print(ctx, pages.Page{
+		Kind: kind, SiteID: s.siteID, HostID: garden, ContentID: page.ContentID, TypeKey: page.TypeKey,
+		Locale: page.Locale, Title: page.Title, Revision: page.Revision, Path: page.Path, Query: r.URL.Query(), HTML: body.Bytes(),
+	})
+	switch {
+	case errors.Is(err, httpserver.ErrPageMissing):
+		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+		return false
+	case err != nil:
+		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+		return false
+	}
+	*body = *bytes.NewBuffer(printed.HTML)
+	// The site's style sheets may hold small pictures of their own.
+	policy := w.Header().Get("Content-Security-Policy")
+	w.Header().Set("Content-Security-Policy", strings.Replace(policy, "img-src 'self';", "img-src 'self' data:;", 1))
+	return true
 }
 
 func injectUnpublishedLinkNotice(body *bytes.Buffer, links []storage.PreviewUnpublishedLink) {

@@ -80,7 +80,7 @@ func runQualitySweep(ctx context.Context, c *cli.Command, output io.Writer) erro
 		return err
 	}
 	defer store.Close()
-	handler, err := newSiteHandler(ctx, site, host, store, commandRegistry(c), siteConfig{public: origin.String(), themeDir: c.String("theme-dir"),
+	handler, err := newSiteHandler(ctx, site, host, store, commandRegistry(c), siteConfig{pages: commandPages(c), public: origin.String(), themeDir: c.String("theme-dir"),
 		themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir")})
 	if err != nil {
 		return err

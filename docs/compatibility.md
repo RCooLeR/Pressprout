@@ -404,6 +404,8 @@ Check [notification designs](platform-services.md#design-a-notification-email) w
 
 For [custom host page metadata](publishing.md#custom-host-page-metadata), check the [compiled host with a module](../internal/app/custom_module_host_integration_test.go) and [raw HTTP responses](../internal/httpserver/page_metadata_test.go). Cover unchanged output without overrides, escaped descriptions, independent WebPage and Article dates, optional sitemap dates and conditional requests across a local date or data change.
 
+For [pages printed by the site's own code](publishing.md#pages-printed-by-the-sites-own-code), run the [site test](../internal/app/site_printed_pages_test.go) on each engine.
+
 Verify [announcements](guides/platform-features.md#announcements) on each engine with the module off and on. Exercise dismissal, priority and schedule boundaries on cached pages and confirm the public response omits drafts.
 
 Check [announcement analytics](consent.md#announcement-events) before and after a receipt, after withdrawal and with a restricted destination. Test direct GA4, managed GTM delivery and an analytics container alone. Check that editing a message preserves counts and removing it deletes them.

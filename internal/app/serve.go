@@ -427,7 +427,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			var providerAnalytics *provideranalytics.Service
 			hooks, _ := c.Root().Metadata[metadataKey].(metadata.Hooks)
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				metadata: hooks,
+				metadata: hooks, pages: commandPages(c),
 				logs:     logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn }, onProviderAnalytics: func(pa *provideranalytics.Service) { providerAnalytics = pa },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,

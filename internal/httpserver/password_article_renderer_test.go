@@ -73,7 +73,7 @@ func TestProtectedArticleRenderAndMedia(t *testing.T) {
 			t.Fatalf("served rendition = %+v", rendition)
 		}
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}, nil)
 	path := "/uk/%D0%BD%D0%BE%D0%B2%D0%B8%D0%BD%D0%B8"
 	res := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, path+"?utm_source=test", nil)
