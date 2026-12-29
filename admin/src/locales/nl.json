@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} pagina('s) staan onder {old}. Ook verplaatsen naar {next}?",
     "Move them too": "Ook verplaatsen",
     "Dismiss": "Sluiten",
-    "Moved {count} descendant page(s) to {next}.": "{count} onderliggende pagina('s) verplaatst naar {next}."
+    "Moved {count} descendant page(s) to {next}.": "{count} onderliggende pagina('s) verplaatst naar {next}.",
+    "Duplicate": "Dupliceren",
+    "Save & preview": "Opslaan en voorvertonen",
+    "Copy link": "Link kopiëren",
+    "Link copied": "Link gekopieerd",
+    "Parent page": "Bovenliggende pagina",
+    "Outside page tree": "Buiten paginastructuur",
+    "Top-level page": "Pagina op hoogste niveau",
+    "Parent page updated.": "Bovenliggende pagina bijgewerkt."
   },
   "article-module-actions": {
     "Module actions": "Module acties",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Niet-gepubliceerde wijzigingen publiceren",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publiceer ook het nieuwste concept van geselecteerde gepubliceerde artikelen met niet-gepubliceerde wijzigingen.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Alleen artikelen zonder waarde voor één veld worden getoond."
+    "Only articles without a value for one field are shown.": "Alleen artikelen zonder waarde voor één veld worden getoond.",
+    "Duplicate": "Dupliceren",
+    "Duplicate “{title}”": "“{title}” dupliceren",
+    "Draft copy “{title}” created.": "Conceptkopie “{title}” gemaakt.",
+    "Open copy": "Kopie openen",
+    "Add category to drafts": "Categorie toevoegen aan concepten",
+    "Remove category from drafts": "Categorie verwijderen uit concepten",
+    "Select articles in one language to edit categories.": "Selecteer artikelen in één taal om categorieën te bewerken."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Definitief verwijderen",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Ik kon geen vertalingen opladen.",
     "Make revision {revision} public": "Revisie {revision} openbaar maken",
     "Make revision {revision} private": "Revisie {revision} privé maken",
-    "Publish draft revision {revision}": "Conceptrevisie {revision} publiceren"
+    "Publish draft revision {revision}": "Conceptrevisie {revision} publiceren",
+    "Reader password (optional)": "Lezerswachtwoord (optioneel)",
+    "At least 15 characters": "Minimaal 15 tekens"
   },
   "features/editor/fields/design": {
     "Content": "Inhoud",

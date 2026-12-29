@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "توجد {count} صفحة أسفل {old}. هل تريد نقلها أيضًا إلى {next}؟",
     "Move them too": "نقلها أيضًا",
     "Dismiss": "تجاهل",
-    "Moved {count} descendant page(s) to {next}.": "تم نقل {count} صفحة فرعية إلى {next}."
+    "Moved {count} descendant page(s) to {next}.": "تم نقل {count} صفحة فرعية إلى {next}.",
+    "Duplicate": "نسخ",
+    "Save & preview": "حفظ ومعاينة",
+    "Copy link": "نسخ الرابط",
+    "Link copied": "تم نسخ الرابط",
+    "Parent page": "الصفحة الأصل",
+    "Outside page tree": "خارج شجرة الصفحات",
+    "Top-level page": "صفحة بالمستوى الأعلى",
+    "Parent page updated.": "تم تحديث الصفحة الأصل."
   },
   "article-module-actions": {
     "Module actions": "- مايكروسوفت",
@@ -2244,7 +2252,14 @@
     "Publish unpublished changes": "نشر التغييرات غير المنشورة",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "انشر أيضاً أحدث مسودة للمقالات المنشورة المحددة التي تحتوي على تغييرات غير منشورة.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "تُعرض فقط المقالات التي لا تحتوي على قيمة لأحد الحقول."
+    "Only articles without a value for one field are shown.": "تُعرض فقط المقالات التي لا تحتوي على قيمة لأحد الحقول.",
+    "Duplicate": "نسخ",
+    "Duplicate “{title}”": "نسخ «{title}»",
+    "Draft copy “{title}” created.": "تم إنشاء مسودة نسخة «{title}».",
+    "Open copy": "فتح النسخة",
+    "Add category to drafts": "إضافة فئة إلى المسودات",
+    "Remove category from drafts": "إزالة فئة من المسودات",
+    "Select articles in one language to edit categories.": "اختر مقالات بلغة واحدة لتعديل الفئات."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",
@@ -2759,7 +2774,9 @@
     "Could not load translations.": "لا يمكن تحميل الترجمة.",
     "Make revision {revision} public": "جعل المراجعة {revision} عامة",
     "Make revision {revision} private": "جعل المراجعة {revision} خاصة",
-    "Publish draft revision {revision}": "نشر مراجعة المسودة {revision}"
+    "Publish draft revision {revision}": "نشر مراجعة المسودة {revision}",
+    "Reader password (optional)": "كلمة مرور القارئ (اختياري)",
+    "At least 15 characters": "15 حرفًا على الأقل"
   },
   "features/editor/fields/design": {
     "Content": "المحتوى",

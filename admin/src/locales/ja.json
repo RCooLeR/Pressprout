@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{old} の配下に {count} 件のページがあります。これらも {next} に移動しますか？",
     "Move them too": "まとめて移動",
     "Dismiss": "閉じる",
-    "Moved {count} descendant page(s) to {next}.": "{count} 件の下位ページを {next} に移動しました。"
+    "Moved {count} descendant page(s) to {next}.": "{count} 件の下位ページを {next} に移動しました。",
+    "Duplicate": "複製",
+    "Save & preview": "保存してプレビュー",
+    "Copy link": "リンクをコピー",
+    "Link copied": "リンクをコピーしました",
+    "Parent page": "親ページ",
+    "Outside page tree": "ページツリー外",
+    "Top-level page": "最上位ページ",
+    "Parent page updated.": "親ページを更新しました。"
   },
   "article-module-actions": {
     "Module actions": "モジュールアクション",
@@ -2219,7 +2227,14 @@
     "Publish unpublished changes": "未公開の変更も公開する",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "未公開の変更がある選択済みの公開記事についても、最新の下書きを公開します。",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "特定のフィールドに値がない記事だけを表示しています。"
+    "Only articles without a value for one field are shown.": "特定のフィールドに値がない記事だけを表示しています。",
+    "Duplicate": "複製",
+    "Duplicate “{title}”": "「{title}」を複製",
+    "Draft copy “{title}” created.": "下書きコピー「{title}」を作成しました。",
+    "Open copy": "コピーを開く",
+    "Add category to drafts": "下書きにカテゴリーを追加",
+    "Remove category from drafts": "下書きからカテゴリーを削除",
+    "Select articles in one language to edit categories.": "カテゴリーを編集するには同じ言語の記事を選択してください。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "完全に削除",
@@ -2729,7 +2744,9 @@
     "Could not load translations.": "翻訳は載せられません。",
     "Make revision {revision} public": "リビジョン {revision} を公開",
     "Make revision {revision} private": "リビジョン {revision} を非公開にする",
-    "Publish draft revision {revision}": "下書きのリビジョン {revision} を公開"
+    "Publish draft revision {revision}": "下書きのリビジョン {revision} を公開",
+    "Reader password (optional)": "閲覧用パスワード（任意）",
+    "At least 15 characters": "15文字以上"
   },
   "features/editor/fields/design": {
     "Content": "コンテンツ",

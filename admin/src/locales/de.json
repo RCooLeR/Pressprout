@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} Seite(n) liegen unter {old}. Auch nach {next} verschieben?",
     "Move them too": "Ebenfalls verschieben",
     "Dismiss": "Verwerfen",
-    "Moved {count} descendant page(s) to {next}.": "{count} untergeordnete Seite(n) nach {next} verschoben."
+    "Moved {count} descendant page(s) to {next}.": "{count} untergeordnete Seite(n) nach {next} verschoben.",
+    "Duplicate": "Duplizieren",
+    "Save & preview": "Speichern & Vorschau",
+    "Copy link": "Link kopieren",
+    "Link copied": "Link kopiert",
+    "Parent page": "Übergeordnete Seite",
+    "Outside page tree": "Außerhalb des Seitenbaums",
+    "Top-level page": "Seite oberster Ebene",
+    "Parent page updated.": "Übergeordnete Seite aktualisiert."
   },
   "article-module-actions": {
     "Module actions": "Modulaktionen",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Unveröffentlichte Änderungen veröffentlichen",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Auch den neuesten Entwurf ausgewählter veröffentlichter Artikel mit unveröffentlichten Änderungen veröffentlichen.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Die vorherige Adresse {path} wird bereits von einer anderen Seite verwendet. Öffnen Sie „Bearbeiten“, um einen neuen Pfad zu wählen.",
-    "Only articles without a value for one field are shown.": "Es werden nur Artikel ohne Wert für ein bestimmtes Feld angezeigt."
+    "Only articles without a value for one field are shown.": "Es werden nur Artikel ohne Wert für ein bestimmtes Feld angezeigt.",
+    "Duplicate": "Duplizieren",
+    "Duplicate “{title}”": "„{title}“ duplizieren",
+    "Draft copy “{title}” created.": "Entwurfskopie „{title}“ erstellt.",
+    "Open copy": "Kopie öffnen",
+    "Add category to drafts": "Kategorie zu Entwürfen hinzufügen",
+    "Remove category from drafts": "Kategorie aus Entwürfen entfernen",
+    "Select articles in one language to edit categories.": "Wählen Sie Artikel in einer Sprache aus, um Kategorien zu bearbeiten."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Endgültig löschen",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Die Übersetzungen konnten nicht geladen werden.",
     "Make revision {revision} public": "Revision {revision} öffentlich machen",
     "Make revision {revision} private": "Revision {revision} auf privat setzen",
-    "Publish draft revision {revision}": "Entwurfsrevision {revision} veröffentlichen"
+    "Publish draft revision {revision}": "Entwurfsrevision {revision} veröffentlichen",
+    "Reader password (optional)": "Lesepasswort (optional)",
+    "At least 15 characters": "Mindestens 15 Zeichen"
   },
   "features/editor/fields/design": {
     "Content": "Inhalt",

@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} страници се намират под {old}. Да ги преместим ли и тях в {next}?",
     "Move them too": "Премести и тях",
     "Dismiss": "Затвори",
-    "Moved {count} descendant page(s) to {next}.": "Преместени са {count} подстраници в {next}."
+    "Moved {count} descendant page(s) to {next}.": "Преместени са {count} подстраници в {next}.",
+    "Duplicate": "Дублиране",
+    "Save & preview": "Запазване и преглед",
+    "Copy link": "Копиране на връзката",
+    "Link copied": "Връзката е копирана",
+    "Parent page": "Родителска страница",
+    "Outside page tree": "Извън дървото на страниците",
+    "Top-level page": "Страница от най-високо ниво",
+    "Parent page updated.": "Родителската страница е обновена."
   },
   "article-module-actions": {
     "Module actions": "Модулни дейности",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Публикуване на непубликуваните промени",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Публикувайте и най-новата чернова на избраните публикувани статии с непубликувани промени.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Показват се само статии без стойност за едно поле."
+    "Only articles without a value for one field are shown.": "Показват се само статии без стойност за едно поле.",
+    "Duplicate": "Дублиране",
+    "Duplicate “{title}”": "Дублиране на „{title}“",
+    "Draft copy “{title}” created.": "Създадено е копие чернова „{title}“.",
+    "Open copy": "Отваряне на копието",
+    "Add category to drafts": "Добавяне на категория към черновите",
+    "Remove category from drafts": "Премахване на категория от черновите",
+    "Select articles in one language to edit categories.": "Изберете статии на един език, за да редактирате категориите."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Изтриване завинаги",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Не мога да превеждам преводи.",
     "Make revision {revision} public": "Редакция {revision} да стане публична",
     "Make revision {revision} private": "Редакция {revision} да стане частна",
-    "Publish draft revision {revision}": "Публикуване на редакция {revision} на черновата"
+    "Publish draft revision {revision}": "Публикуване на редакция {revision} на черновата",
+    "Reader password (optional)": "Парола за читатели (по избор)",
+    "At least 15 characters": "Поне 15 знака"
   },
   "features/editor/fields/design": {
     "Content": "Съдържание",

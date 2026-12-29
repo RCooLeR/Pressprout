@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} side(r) ligger under {old}. Flytte dem til {next} også?",
     "Move them too": "Flytt dem også",
     "Dismiss": "Avvis",
-    "Moved {count} descendant page(s) to {next}.": "Flyttet {count} underordnet(de) side(r) til {next}."
+    "Moved {count} descendant page(s) to {next}.": "Flyttet {count} underordnet(de) side(r) til {next}.",
+    "Duplicate": "Dupliser",
+    "Save & preview": "Lagre og forhåndsvis",
+    "Copy link": "Kopier lenke",
+    "Link copied": "Lenke kopiert",
+    "Parent page": "Overordnet side",
+    "Outside page tree": "Utenfor sidetreet",
+    "Top-level page": "Side på toppnivå",
+    "Parent page updated.": "Overordnet side oppdatert."
   },
   "article-module-actions": {
     "Module actions": "Modulaktiviteter",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Publiser upubliserte endringer",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publiser også det siste utkastet for valgte publiserte artikler som har upubliserte endringer.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Bare artikler uten verdi i ett felt vises."
+    "Only articles without a value for one field are shown.": "Bare artikler uten verdi i ett felt vises.",
+    "Duplicate": "Dupliser",
+    "Duplicate “{title}”": "Dupliser «{title}»",
+    "Draft copy “{title}” created.": "Utkastkopi «{title}» opprettet.",
+    "Open copy": "Åpne kopi",
+    "Add category to drafts": "Legg til kategori i utkast",
+    "Remove category from drafts": "Fjern kategori fra utkast",
+    "Select articles in one language to edit categories.": "Velg artikler på ett språk for å redigere kategorier."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slett permanent",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Kan ikke legge inn oversettelser.",
     "Make revision {revision} public": "Gjør versjon {revision} offentlig",
     "Make revision {revision} private": "Gjør versjon {revision} privat",
-    "Publish draft revision {revision}": "Publiser utkastversjon {revision}"
+    "Publish draft revision {revision}": "Publiser utkastversjon {revision}",
+    "Reader password (optional)": "Leserpassord (valgfritt)",
+    "At least 15 characters": "Minst 15 tegn"
   },
   "features/editor/fields/design": {
     "Content": "Innhold",

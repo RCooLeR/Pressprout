@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} עמודים נמצאים תחת {old}. להעביר גם אותם אל {next}?",
     "Move them too": "העבר גם אותם",
     "Dismiss": "סגור",
-    "Moved {count} descendant page(s) to {next}.": "{count} עמודי משנה הועברו אל {next}."
+    "Moved {count} descendant page(s) to {next}.": "{count} עמודי משנה הועברו אל {next}.",
+    "Duplicate": "שכפול",
+    "Save & preview": "שמירה ותצוגה מקדימה",
+    "Copy link": "העתקת קישור",
+    "Link copied": "הקישור הועתק",
+    "Parent page": "עמוד אב",
+    "Outside page tree": "מחוץ לעץ העמודים",
+    "Top-level page": "עמוד ברמה העליונה",
+    "Parent page updated.": "עמוד האב עודכן."
   },
   "article-module-actions": {
     "Module actions": "מודול פעילויות",
@@ -2229,7 +2237,14 @@
     "Publish unpublished changes": "פרסם שינויים שלא פורסמו",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "פרסם גם את הטיוטה העדכנית ביותר של מאמרים מפורסמים נבחרים שיש בהם שינויים שלא פורסמו.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "מוצגים רק מאמרים ללא ערך בשדה אחד."
+    "Only articles without a value for one field are shown.": "מוצגים רק מאמרים ללא ערך בשדה אחד.",
+    "Duplicate": "שכפול",
+    "Duplicate “{title}”": "שכפול «{title}»",
+    "Draft copy “{title}” created.": "נוצרה טיוטת עותק «{title}».",
+    "Open copy": "פתיחת העותק",
+    "Add category to drafts": "הוספת קטגוריה לטיוטות",
+    "Remove category from drafts": "הסרת קטגוריה מטיוטות",
+    "Select articles in one language to edit categories.": "יש לבחור מאמרים בשפה אחת כדי לערוך קטגוריות."
   },
   "features/content/trash-messages": {
     "Delete permanently": "מחיקה לצמיתות",
@@ -2741,7 +2756,9 @@
     "Could not load translations.": "לא יכולתי להוריד תרגום.",
     "Make revision {revision} public": "הפיכת גרסה {revision} לציבורית",
     "Make revision {revision} private": "הפיכת גרסה {revision} לפרטית",
-    "Publish draft revision {revision}": "פרסום גרסת הטיוטה {revision}"
+    "Publish draft revision {revision}": "פרסום גרסת הטיוטה {revision}",
+    "Reader password (optional)": "סיסמת קורא (אופציונלי)",
+    "At least 15 characters": "לפחות 15 תווים"
   },
   "features/editor/fields/design": {
     "Content": "תוכן",

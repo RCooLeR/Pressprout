@@ -146,6 +146,14 @@ export const articleMessages = defineMessages("article-messages", [
   "Move them too",
   "Dismiss",
   "Moved {count} descendant page(s) to {next}.",
+  "Duplicate",
+  "Save & preview",
+  "Copy link",
+  "Link copied",
+  "Parent page",
+  "Outside page tree",
+  "Top-level page",
+  "Parent page updated.",
 ]);
 
 export type ArticleMessage = keyof typeof articleMessages;

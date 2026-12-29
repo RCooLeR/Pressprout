@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} صفحه زیر {old} قرار دارند. آن‌ها نیز به {next} منتقل شوند؟",
     "Move them too": "آن‌ها را هم منتقل کن",
     "Dismiss": "بستن",
-    "Moved {count} descendant page(s) to {next}.": "{count} صفحه زیرمجموعه به {next} منتقل شد."
+    "Moved {count} descendant page(s) to {next}.": "{count} صفحه زیرمجموعه به {next} منتقل شد.",
+    "Duplicate": "تکثیر",
+    "Save & preview": "ذخیره و پیش‌نمایش",
+    "Copy link": "کپی پیوند",
+    "Link copied": "پیوند کپی شد",
+    "Parent page": "برگه والد",
+    "Outside page tree": "خارج از درخت برگه‌ها",
+    "Top-level page": "برگه سطح بالا",
+    "Parent page updated.": "برگه والد به‌روزرسانی شد."
   },
   "article-module-actions": {
     "Module actions": "مدل های فعالیت",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "انتشار تغییرات منتشرنشده",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "جدیدترین پیش‌نویس مطالب منتشرشده انتخاب‌شده را که تغییرات منتشرنشده دارند نیز منتشر کنید.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "فقط مقاله‌هایی نمایش داده می‌شوند که برای یک فیلد مقدار ندارند."
+    "Only articles without a value for one field are shown.": "فقط مقاله‌هایی نمایش داده می‌شوند که برای یک فیلد مقدار ندارند.",
+    "Duplicate": "تکثیر",
+    "Duplicate “{title}”": "تکثیر «{title}»",
+    "Draft copy “{title}” created.": "پیش‌نویس کپی «{title}» ساخته شد.",
+    "Open copy": "باز کردن کپی",
+    "Add category to drafts": "افزودن دسته به پیش‌نویس‌ها",
+    "Remove category from drafts": "حذف دسته از پیش‌نویس‌ها",
+    "Select articles in one language to edit categories.": "برای ویرایش دسته‌ها، نوشته‌هایی با یک زبان انتخاب کنید."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "نمی توان ترجمه ها را اضافه کرد.",
     "Make revision {revision} public": "عمومی کردن بازبینی {revision}",
     "Make revision {revision} private": "خصوصی کردن بازبینی {revision}",
-    "Publish draft revision {revision}": "انتشار بازبینی {revision} پیش‌نویس"
+    "Publish draft revision {revision}": "انتشار بازبینی {revision} پیش‌نویس",
+    "Reader password (optional)": "گذرواژه خواننده (اختیاری)",
+    "At least 15 characters": "دست‌کم ۱۵ نویسه"
   },
   "features/editor/fields/design": {
     "Content": "محتوا",

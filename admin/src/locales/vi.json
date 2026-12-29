@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "Có {count} trang nằm dưới {old}. Di chuyển chúng sang {next} luôn không?",
     "Move them too": "Di chuyển cả chúng",
     "Dismiss": "Bỏ qua",
-    "Moved {count} descendant page(s) to {next}.": "Đã di chuyển {count} trang con sang {next}."
+    "Moved {count} descendant page(s) to {next}.": "Đã di chuyển {count} trang con sang {next}.",
+    "Duplicate": "Nhân bản",
+    "Save & preview": "Lưu & xem trước",
+    "Copy link": "Sao chép liên kết",
+    "Link copied": "Đã sao chép liên kết",
+    "Parent page": "Trang cha",
+    "Outside page tree": "Ngoài cây trang",
+    "Top-level page": "Trang cấp cao nhất",
+    "Parent page updated.": "Đã cập nhật trang cha."
   },
   "article-module-actions": {
     "Module actions": "Module hành động",
@@ -2219,7 +2227,14 @@
     "Publish unpublished changes": "Xuất bản các thay đổi chưa xuất bản",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Đồng thời xuất bản bản nháp mới nhất của các bài viết đã xuất bản được chọn có thay đổi chưa xuất bản.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Chỉ hiển thị các bài viết không có giá trị ở một trường."
+    "Only articles without a value for one field are shown.": "Chỉ hiển thị các bài viết không có giá trị ở một trường.",
+    "Duplicate": "Nhân bản",
+    "Duplicate “{title}”": "Nhân bản “{title}”",
+    "Draft copy “{title}” created.": "Đã tạo bản nháp sao chép “{title}”.",
+    "Open copy": "Mở bản sao",
+    "Add category to drafts": "Thêm danh mục vào bản nháp",
+    "Remove category from drafts": "Xóa danh mục khỏi bản nháp",
+    "Select articles in one language to edit categories.": "Chọn các bài viết cùng một ngôn ngữ để chỉnh sửa danh mục."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Xóa vĩnh viễn",
@@ -2729,7 +2744,9 @@
     "Could not load translations.": "Không thể tải bản dịch.",
     "Make revision {revision} public": "Đặt bản sửa đổi {revision} ở chế độ công khai",
     "Make revision {revision} private": "Đặt bản sửa đổi {revision} ở chế độ riêng tư",
-    "Publish draft revision {revision}": "Xuất bản bản nháp của bản sửa đổi {revision}"
+    "Publish draft revision {revision}": "Xuất bản bản nháp của bản sửa đổi {revision}",
+    "Reader password (optional)": "Mật khẩu người đọc (tùy chọn)",
+    "At least 15 characters": "Ít nhất 15 ký tự"
   },
   "features/editor/fields/design": {
     "Content": "Nội dung",

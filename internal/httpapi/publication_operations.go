@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/google/uuid"
@@ -38,11 +39,28 @@ func (a *API) authorityPublication(w http.ResponseWriter, r *http.Request, autho
 			Path             string     `json:"path"`
 			Visibility       string     `json:"visibility"`
 			FirstPublishedAt *time.Time `json:"first_published_at"`
+			Password         string     `json:"password"`
 		}
 		if !decode(w, r, &body, 8<<10) {
 			return
 		}
 		input.Revision, input.Path, input.Visibility, input.FirstPublishedAt = body.Revision, body.Path, body.Visibility, body.FirstPublishedAt
+		if body.Password != "" {
+			if body.Visibility != "private" {
+				problem(w, http.StatusUnprocessableEntity, "private_publication_required", "Publication password can only be set for private publications.")
+				return
+			}
+			verifier, pErr := access.NewPasswordVerifier(body.Password)
+			if errors.Is(pErr, access.ErrPassword) {
+				problem(w, http.StatusBadRequest, "password-policy", "Use at least 15 characters and at most 1024 UTF-8 bytes.")
+				return
+			}
+			if pErr != nil {
+				failure(w, pErr)
+				return
+			}
+			input.PasswordVerifier = verifier
+		}
 	} else if authority.Kind == storage.EditorialSession && r.ContentLength != 0 {
 		input.Schedule = &storage.WithdrawalSchedule{}
 		if !decode(w, r, input.Schedule, 1024) {

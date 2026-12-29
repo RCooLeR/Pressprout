@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{old} 下有 {count} 个页面。是否也一并移动到 {next}？",
     "Move them too": "一并移动",
     "Dismiss": "忽略",
-    "Moved {count} descendant page(s) to {next}.": "已将 {count} 个子页面移动到 {next}。"
+    "Moved {count} descendant page(s) to {next}.": "已将 {count} 个子页面移动到 {next}。",
+    "Duplicate": "复制",
+    "Save & preview": "保存并预览",
+    "Copy link": "复制链接",
+    "Link copied": "已复制链接",
+    "Parent page": "父页面",
+    "Outside page tree": "页面树之外",
+    "Top-level page": "顶级页面",
+    "Parent page updated.": "已更新父页面。"
   },
   "article-module-actions": {
     "Module actions": "模块行动",
@@ -2219,7 +2227,14 @@
     "Publish unpublished changes": "发布未发布的更改",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "同时发布所选已发布文章中存在未发布更改的最新草稿。",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "仅显示某个字段没有值的文章。"
+    "Only articles without a value for one field are shown.": "仅显示某个字段没有值的文章。",
+    "Duplicate": "复制",
+    "Duplicate “{title}”": "复制“{title}”",
+    "Draft copy “{title}” created.": "已创建草稿副本“{title}”。",
+    "Open copy": "打开副本",
+    "Add category to drafts": "向草稿添加分类",
+    "Remove category from drafts": "从草稿移除分类",
+    "Select articles in one language to edit categories.": "请选择同一语言的文章以编辑分类。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "永久删除",
@@ -2729,7 +2744,9 @@
     "Could not load translations.": "无法加载翻译。",
     "Make revision {revision} public": "将版本 {revision} 设为公开",
     "Make revision {revision} private": "将版本 {revision} 设为私密",
-    "Publish draft revision {revision}": "发布草稿版本 {revision}"
+    "Publish draft revision {revision}": "发布草稿版本 {revision}",
+    "Reader password (optional)": "读者密码（可选）",
+    "At least 15 characters": "至少 15 个字符"
   },
   "features/editor/fields/design": {
     "Content": "内容",

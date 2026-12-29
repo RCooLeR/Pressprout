@@ -13,7 +13,7 @@ import {articleTitle} from "./library-columns";
 import {libraryMessages} from "./library-messages";
 
 export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel, onApply}: {
-  action: "edit" | "add-tag" | "remove-tag";
+  action: "edit" | "add-tag" | "remove-tag" | "add-category" | "remove-category";
   onTag: (tag: string) => void;
   items: readonly LibraryItem[];
   types: readonly ContentType[];
@@ -29,6 +29,7 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
   const [publishUnpublished, setPublishUnpublished] = useState(false);
 
   const [tag, setTag] = useState("");
+  const isCategory = action === "add-category" || action === "remove-category";
   const locale = items[0].locale;
   const sameLanguage = items.every(item => item.locale === locale);
   const garden = items.every(item => item.garden_id === items[0].garden_id) ? items[0].garden_id : undefined;
@@ -52,9 +53,14 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
       onCancel();
     }
   };
+  const headingKey = action === "edit" ? "Bulk edit"
+    : action === "add-tag" ? "Add tag to drafts"
+    : action === "remove-tag" ? "Remove tag from drafts"
+    : action === "add-category" ? "Add category to drafts"
+    : "Remove category from drafts";
   return <form className="ps-bulk-edit" aria-labelledby={legend} onSubmit={submit} onKeyDown={keyDown}>
     <fieldset disabled={busy}>
-      <legend id={legend}>{t(action === "edit" ? "Bulk edit" : action === "add-tag" ? "Add tag to drafts" : "Remove tag from drafts")}</legend>
+      <legend id={legend}>{t(headingKey)}</legend>
       <div className="ps-bulk-edit-grid">
         <ul className="ps-bulk-edit-items" aria-label={t("Selected articles")}>
           {items.map(item => <li key={item.content_id}>
@@ -72,8 +78,8 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
         </ul>
         <div className="ps-bulk-edit-fields">
           {action !== "edit" ? sameLanguage ?
-            <ItemGardenProvider gardenID={garden}><TaxonomySelector kind="tag" locale={locale} value={tag} change={setTag} disabled={busy}/></ItemGardenProvider> :
-            <p role="alert">{t("Select articles in one language to edit tags.")}</p> : <>
+            <ItemGardenProvider gardenID={garden}><TaxonomySelector kind={isCategory ? "category" : "tag"} locale={locale} value={tag} change={setTag} disabled={busy}/></ItemGardenProvider> :
+            <p role="alert">{t(isCategory ? "Select articles in one language to edit categories." : "Select articles in one language to edit tags.")}</p> : <>
           <label className="ps-quick-field">{t("Status")}
             <select ref={statusField} className="rc-input" value={target} required onChange={event => setTarget(event.target.value as StatusTarget | "")}>
               <option value="">{t("Choose a status")}</option>

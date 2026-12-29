@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} pagina/e si trovano sotto {old}. Spostarle anche in {next}?",
     "Move them too": "Sposta anche quelle",
     "Dismiss": "Chiudi",
-    "Moved {count} descendant page(s) to {next}.": "Spostate {count} pagine discendenti in {next}."
+    "Moved {count} descendant page(s) to {next}.": "Spostate {count} pagine discendenti in {next}.",
+    "Duplicate": "Duplica",
+    "Save & preview": "Salva e anteprima",
+    "Copy link": "Copia link",
+    "Link copied": "Link copiato",
+    "Parent page": "Pagina genitore",
+    "Outside page tree": "Fuori dall’albero delle pagine",
+    "Top-level page": "Pagina di primo livello",
+    "Parent page updated.": "Pagina genitore aggiornata."
   },
   "article-module-actions": {
     "Module actions": "Modulo di azione",
@@ -2229,7 +2237,14 @@
     "Publish unpublished changes": "Pubblica le modifiche non pubblicate",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Pubblica anche l'ultima bozza degli articoli pubblicati selezionati che hanno modifiche non pubblicate.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Sono mostrati solo gli articoli senza valore per un campo."
+    "Only articles without a value for one field are shown.": "Sono mostrati solo gli articoli senza valore per un campo.",
+    "Duplicate": "Duplica",
+    "Duplicate “{title}”": "Duplica «{title}»",
+    "Draft copy “{title}” created.": "Bozza duplicata «{title}» creata.",
+    "Open copy": "Apri copia",
+    "Add category to drafts": "Aggiungi categoria alle bozze",
+    "Remove category from drafts": "Rimuovi categoria dalle bozze",
+    "Select articles in one language to edit categories.": "Seleziona articoli in una sola lingua per modificare le categorie."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Elimina definitivamente",
@@ -2741,7 +2756,9 @@
     "Could not load translations.": "Non è possibile caricare le traduzioni.",
     "Make revision {revision} public": "Rendi pubblica la revisione {revision}",
     "Make revision {revision} private": "Rendi privata la revisione {revision}",
-    "Publish draft revision {revision}": "Pubblica la revisione {revision} della bozza"
+    "Publish draft revision {revision}": "Pubblica la revisione {revision} della bozza",
+    "Reader password (optional)": "Password lettore (facoltativa)",
+    "At least 15 characters": "Almeno 15 caratteri"
   },
   "features/editor/fields/design": {
     "Content": "Contenuto",
