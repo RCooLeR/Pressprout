@@ -71,6 +71,8 @@ func TestDownloadGardenMigrationContract(t *testing.T) {
 		_, err = store.db.ExecContext(ctx, store.bind("DELETE FROM "+table+" WHERE site_id=? AND package_id=?"), store.id(site), store.id(alone))
 		must(err)
 	}
+	// The refused downgrade stopped on its way, so the next one starts from the newest schema again.
+	must(Migrate(ctx, engine, dsn))
 	must(runDownRange(ctx, engine, dsn, coreSchemaVersion, 485))
 	must(Migrate(ctx, engine, dsn))
 	for pack, want := range map[uuid.UUID]uuid.UUID{onPage: north, onSite: host} {
