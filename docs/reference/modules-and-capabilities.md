@@ -33,27 +33,31 @@ Every Pressprout executable ships all 20 built-in modules (`internal/builtinmodu
 
 ---
 
-## 2. The 16 Role Capabilities × Built-in Roles Matrix
+## 2. The 20 Role Capabilities × 8 Built-in Roles Matrix
 
-Built-in roles have fixed capability sets (`internal/storage/roles.go`). Create **Custom Roles** (`custom:<slug>`) in **Users › Roles** to combine any subset of these 16 capabilities.
+Built-in roles have fixed capability sets (`internal/storage/roles.go`). Create **Custom Roles** (`custom:<slug>`) in **Users › Roles** to combine any subset of these 20 capabilities. Accounts may hold multiple scoped grants (`site_user_grants`) across gardens, languages, content types, and optional end dates.
 
-| Capability | Category | Language-Scoped? | OAuth Agent Scope? | `admin` | `editor` | `publisher` | `translator` | What It Permits |
-| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
-| `content` | Area | Yes | Yes | ✅ | ✅ | — | ✅ | Create, edit, and save drafts; manage revisions and translations. |
-| `seo` | Area | Yes | Yes | ✅ | ✅ | — | ✅ | Edit article SEO metadata, redirects, focus keywords, and SEO settings. |
-| `publish` | Area | Yes | Yes | ✅ | — | ✅ | — | Publish, unpublish, schedule, withdraw, and approve revisions. |
-| `media` | Area | No | Yes | ✅ | ✅ | — | — | Upload files, approve responsive renditions, edit media texts & rights. |
-| `menus` | Area | No | Yes | ✅ | — | — | — | Edit navigation menus and menu location bindings. |
-| `taxonomy` | Area | No | Yes | ✅ | ✅ | — | — | Create and manage taxonomies, terms, and term fields. |
-| `discussion` | Area | Yes | Yes | ✅ | ✅ | — | — | Moderate visitor comments and manage discussion policies (`discussion` module). |
-| `forms` | Area | Yes | Yes | ✅ | ✅ | — | — | Build forms, configure actions, and read submissions (`forms` module). |
-| `themes` | Area | No | Yes | ✅ | — | — | — | Use Visual Theme Designer, preview and activate installed themes. |
-| `analytics` | Area | No | Yes | ✅ | — | — | — | View built-in site statistics and 404 monitor (`analytics` module). |
-| `downloads` | Area | No | Yes | ✅ | — | — | — | Manage download packages, public links, terms, quotas, and grants (`downloads` module). |
-| `users` | Area | No | Yes | ✅ | — | — | — | Manage user accounts, custom roles, grants, and private profile fields. |
-| `settings` | Area | No | Yes | ✅ | — | — | — | Manage site settings, schemas, modules, security, queue, diagnostics, webhooks, mail, and backups. |
-| `agents` | Special | No | No | ✅ | — | — | — | Connect an AI agent over Remote MCP (`agents` module). Never delegable as an OAuth scope. |
-| `admin_bar` | Staff UX | No | No | ✅ | ✅ | ✅ | ✅ | Display the logged-in **Admin Bar** on public pages (quick edit, new, design, cache purge). |
-| `debug_bar` | Staff UX | No | No | ✅ | — | — | — | Toggle the **In-Page Debug Bar** and inspect live SQL/cache/error diagnostics for own requests. |
+| Capability | Category | Language-Scoped? | OAuth Agent Scope? | `admin` | `garden_admin` | `editor` | `publisher` | `translator` | `author` | `reviewer` | `viewer` | What It Permits |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | --- |
+| `content` | Area | Yes | Yes | ✅ | ✅ | ✅ | — | ✅ | — | — | — | Create, edit, and save drafts; manage revisions and translations (implies `own_content`, `view`). |
+| `seo` | Area | Yes | Yes | ✅ | ✅ | ✅ | — | ✅ | — | — | — | Edit article SEO metadata, redirects, focus keywords, and SEO settings (implies `view`). |
+| `publish` | Area | Yes | Yes | ✅ | ✅ | — | ✅ | — | — | — | — | Publish, unpublish, schedule, withdraw, and approve revisions (implies `review`, `trash`, `view`). |
+| `media` | Area | No | Yes | ✅ | ✅ | ✅ | — | — | ✅ | — | — | Upload files, approve responsive renditions, edit media texts & rights (garden-scoped). |
+| `menus` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Edit navigation menus and menu location bindings (garden-scoped). |
+| `taxonomy` | Area | No | Yes | ✅ | ✅ | ✅ | — | — | — | — | — | Create and manage taxonomies, terms, and term fields (garden-scoped). |
+| `discussion` | Area | Yes | Yes | ✅ | ✅ | ✅ | — | — | — | — | — | Moderate visitor comments and manage discussion policies (`discussion` module). |
+| `forms` | Area | Yes | Yes | ✅ | ✅ | ✅ | — | — | — | — | — | Build forms, configure actions, and read submissions (`forms` module). |
+| `themes` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Use Visual Theme Designer, preview and activate installed themes (site-wide for activation). |
+| `analytics` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | View built-in site statistics and 404 monitor (`analytics` module). |
+| `downloads` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Manage download packages, public links, terms, quotas, and grants (`downloads` module, garden-scoped). |
+| `users` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Manage user accounts, custom roles, grants, and private profile fields (garden-scoped for `garden_admin`). |
+| `settings` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Manage site settings, limits, gardens, schemas, modules, security, queue, diagnostics, webhooks, mail, and backups. |
+| `agents` | Special | No | No | ✅ | — | — | — | — | — | — | — | Connect an AI agent over Remote MCP (`agents` module). Never delegable as an OAuth scope. |
+| `admin_bar` | Staff UX | No | No | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Display the logged-in **Admin Bar** on public pages (quick edit, new, design, cache purge). |
+| `debug_bar` | Staff UX | No | No | ✅ | — | — | — | — | — | — | — | Toggle the **In-Page Debug Bar** and inspect live SQL/cache/error diagnostics for own requests. |
+| `view` | Granular | Yes | Via `content` | ✅ | ✅ | *(implied)* | *(implied)* | *(implied)* | — | ✅ | ✅ | Read and preview drafts within the grant's garden, language, and content type scope. |
+| `own_content` | Granular | Yes | Via `content` | ✅ | ✅ | *(implied)* | — | *(implied)* | ✅ | — | — | Create and edit only drafts owned by the acting account. |
+| `review` | Granular | Yes | Via `content` | ✅ | ✅ | — | *(implied)* | — | — | ✅ | — | Approve or request changes on editorial reviews without holding `publish` (implies `view`). |
+| `trash` | Granular | Yes | Via `content` | ✅ | ✅ | — | *(implied)* | — | — | — | — | Move unpublished drafts to Trash and restore from Trash; trashing live pages still requires `publish` (implies `view`). |
 
-> **Draft reading & preview rule:** Holding any of `content`, `seo`, or `publish` automatically grants draft read and private preview access within the user's language and type grants.
+> **Draft reading & preview rule:** Holding any of `content`, `seo`, `publish`, `view`, `review`, or `trash` grants draft read and private preview access within the grant's garden, language, and content type scope (`own_content` covers only the account's own drafts).

@@ -93,8 +93,9 @@ Exact wire schemas verified against `internal/content/blocks.go`,
 ```
 
 ### Strict Validation Rules
-- **Limits**: max `1000` blocks per doc, max `10000` rich-text runs, max `1000`
-  list items across a doc, max list nesting depth `8`.
+- **Limits**: default max `1000` blocks per doc (configurable up to `5000` in
+  **Settings › Limits**), max `10000` rich-text runs, max `1000` list items
+  across a doc, max list nesting depth `8`.
 - **UUIDs**: Every block `id` and every list item `id` must be a unique nonzero
   36-char UUID across the entire document.
 - **No `children`**: Standard v1 leaf blocks (`core.paragraph`, `core.heading`,

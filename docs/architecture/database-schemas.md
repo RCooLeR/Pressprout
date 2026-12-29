@@ -19,7 +19,7 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 - **Single-statement MySQL/MariaDB invariant**: Because MySQL and MariaDB implicitly commit DDL statements, every post-baseline migration file in `migrations/mysql/` and `migrations/mariadb/` contains **strictly one atomic DDL statement** (enforced automatically in CI by `TestMySQLMigrationsHaveOneStatement`).
 - **Automatic startup migrations**: `site init`, `serve`, and `worker` apply pending core and compiled-module migrations on startup (`--auto-migrate=true` by default), serialized via a database-level migration lock (`schema_migrations` for core, per-module history tables for compiled modules). Set `PRESSPROUT_AUTO_MIGRATE=false` in tightly controlled pipelines to run `pressprout migrate` separately.
 
-### Recent Schema Evolution (`000318` – `000385`)
+### Recent Schema Evolution (`000318` – `000493`)
 
 | Version(s) | Feature Area | Tables / Columns Added |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | `383` | Announcements | `site_announcements` holds the ordered messages for a site. A downgrade requires an empty list. |
 | `384` | Announcement analytics | `announcement_statistics` holds the action and browser counts for saved messages. A downgrade requires empty counters. |
 | `385` | Announcement history | `analytics_announcement_days` holds daily views, clicks and dismissals. A downgrade requires empty daily counters. |
+| `386`–`489` | Gardens, Multi-Grant Access, Redirects, Media & Workflows | `gardens` hierarchy (per-garden taxonomies, menus, page trees, site sections, options, reading settings, downloads, forms, media scoping), `site_user_grants` (multi-grant roles/gardens/locales/types/expiry + `view`/`own_content`/`review`/`trash`/`garden_admin`), external/prefix/fragment redirects, lossless WebP renditions, menu history audit, required-to-publish & retired/deleted fields, and transactional campaigns. |
 | `490`–`493` | Configurable Site Limits | `site_limits_settings` (versioned JSON limits document synced across serving processes), relaxed `reading_settings` CHECK bounds (`posts_per_page`/`feed_items` up to `500`), relaxed `agent_settings.connection_lifetime_hours` up to `8760` (365 days), and widened `page_tree.ancestry` (`VARCHAR(768)`) for configurable page-tree depth up to 20. |
 
 ---
@@ -218,7 +219,7 @@ Pressprout **never runs `ALTER TABLE` when an editor creates a content type or a
 
 | Table | Purpose |
 | --- | --- |
-| `site_users`, `site_roles`, `site_user_preferences`, `site_user_grant_changes`, `site_account_audit` | Local accounts, custom role bitmasks (16 capabilities), per-user preferences (e.g. Debug Bar toggle), grant change history, and account audit log. |
+| `site_users`, `site_roles`, `site_user_grants`, `site_user_preferences`, `site_user_grant_changes`, `site_account_audit` | Local accounts, custom role bitmasks (20 capabilities), multi-grant scoped access rows (gardens, languages, content types, expiry), per-user preferences (e.g. Debug Bar toggle), grant change history, and account audit log. |
 | `user_field_groups`, `user_field_editions` | Private structured profile fields attached to user accounts. |
 | `user_sessions`, `site_user_devices`, `sign_in_limits` | Cookie sessions, remembered devices, and brute-force sign-in throttling. |
 | `site_user_totp`, `site_user_recovery`, `site_user_recovery_codes`, `site_user_recovery_confirmations` | Encrypted TOTP authenticator secrets, backup codes, and signed password-reset workflows. |

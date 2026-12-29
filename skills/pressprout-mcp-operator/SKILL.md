@@ -44,7 +44,7 @@ configuring a client with a tight tool budget:
 Authentication choices:
 - **Interactive clients (Antigravity, Claude, Cursor, VS Code)**: OAuth 2.1 +
   PKCE. Cloud clients use allowlisted Client ID Metadata Documents in
-  **Settings › Agents**; local desktop/CLI clients can use opt-in Loopback-only
+  **AI & Agents › Agent settings**; local desktop/CLI clients can use opt-in Loopback-only
   RFC 7591 DCR (`POST /oauth/register`, strictly `127.0.0.1` / `[::1]` /
   `localhost`). For local plain HTTP development, start `pressprout serve` with
   `--remote-mcp-allow-loopback-http`.
@@ -96,7 +96,7 @@ Read [references/blocks-and-api.md](./references/blocks-and-api.md) whenever
 constructing raw block documents. Never violate these strict server rules:
 
 - Top-level object requires `"format": "pressprout.blocks"`, `"version": 1`,
-  and `"blocks": [...]` (max 1,000 blocks, max 10,000 rich-text runs).
+  and `"blocks": [...]` (default max 1,000 blocks, configurable up to 5,000 in **Settings › Limits**; max 10,000 rich-text runs).
 - **Every block `id` and every `core.list` item `id` must be a unique, valid
   36-character nonzero UUID.** Never reuse IDs or emit truncated UUIDs.
 - **Heading levels are `2` through `6` only** (`h1` is reserved for the article
@@ -118,10 +118,13 @@ constructing raw block documents. Never violate these strict server rules:
 Uploading an image file is NOT enough for it to appear on a public page or in
 the editor picker. Always complete all four steps:
 
-1. Upload the file and keep its `version_id`. For up to 2 MiB of original
-   bytes, call `upload_media` with `{name, data_base64}`. For larger local files
-   up to 128 MiB, use `upload_media_chunk` as described below. For public HTTP(S)
-   files up to 128 MiB that arrive within 20 seconds, use `import_media_from_url`.
+1. Upload the file and keep its `version_id`. For up to the site's MCP chunk
+   limit (4 MiB decoded by default, configurable up to 32 MiB in **Settings ›
+   Limits**), call `upload_media` with `{name, data_base64}`. For larger local
+   files up to the site's upload limit (128 MiB default), use
+   `upload_media_chunk` as described below. For public HTTP(S) files up to the
+   site's upload limit that arrive within the MCP request timeout (60 seconds
+   default), use `import_media_from_url`.
    The Desk endpoint is `POST /api/v1/media/files?name=<file>`.
 2. Share it with editors. Until then the file is private and a draft that uses
    it is refused (`set_media_editorial` with `{version_id, editorial: true}`, or
@@ -141,13 +144,18 @@ the editor picker. Always complete all four steps:
 For a multipart upload, generate a fresh UUID for `upload_id`. Repeat it with
 `name`, `total_bytes` and the complete file's hex `sha256` on every call.
 Start at byte `offset` 0 and send each part in `data_base64`, encoding at most
-2 MiB of bytes per part. Use the returned `next_offset` until `complete` is
-true. Keep the final `version_id`. If the final reply is lost, check
-`listMedia` before starting another upload.
+the site's MCP upload chunk limit (4 MiB default) per part. Use the returned
+`next_offset` until `complete` is true. Keep the final `version_id`. If the
+final reply is lost, check `listMedia` before starting another upload.
 
-To retrieve the original, call `read_media_file` with `version_id`. Decode
-each `data_base64` separately, append the bytes in order and pass `next_offset`
-as the next `offset` until `eof`. Check the file against `bytes` and `sha256`.
+To inspect a raster image visually, call `read_media_file` with `version_id`
+(`format="auto"` returns an MCP image preview up to 1024px when `offset` and
+`limit` are omitted). To retrieve the exact original bytes (required for raster
+images as well as non-image files), call `read_media_file` with `version_id`
+and `format="bytes"` (default read chunk limit 512 KiB, configurable in
+**Settings › Limits**). Decode each `data_base64` separately, append the bytes
+in order and pass `next_offset` as the next `offset` until `eof`. Check the
+file against `bytes` and `sha256`.
 
 SVG covers and diagrams are uploaded as `.svg` files, never rasterized first.
 Approval publishes a sanitized copy (no script, links, animation or external
@@ -186,7 +194,7 @@ the package again. To withdraw the link, use the latest revision and
 
 ## 5. Approval Inbox & Safety Discipline
 
-By default, 9 high-impact mutations queue into **Tools › Approval Inbox**
+By default, 9 high-impact mutations queue into **AI & Agents › Approval inbox**
 (`/admin/agents/requests`) instead of executing immediately:
 
 - **Article lifecycle (5)**: `publish`, `unpublish`, `schedule`,
@@ -203,10 +211,11 @@ Follow these guardrails:
   publish or mutate live state.
 - When a tool returns `{"status": "pending", "request_id": ...}`, **do not
   retry the same mutation** (retrying creates duplicate pending approvals).
-  Report the request ID, ask the user to approve it in **Tools › Approval
-  Inbox**, and check it with `get_approval_request` (pending, approved,
-  rejected, failed, expired). Requests expire after 7 days; a connection may
-  hold 50 waiting requests. An administrator can instead allow a connection to
+  Report the request ID, ask the user to approve it in **AI & Agents › Approval
+  inbox**, and check it with `get_approval_request` (pending, approved,
+  rejected, failed, expired). Requests expire after 7 days by default; a
+  connection may hold 200 waiting requests by default (both configurable in
+  **Settings › Limits**). An administrator can instead allow a connection to
   publish without approval.
 - To publish several pages, propose one campaign with `propose_campaign` instead
   of one `publish` request per page. A person decides once, and all pages go live

@@ -24,7 +24,7 @@ Remote MCP works **zero-config** out of the box whenever `--admin-origin` is set
 derives `issuer` (`<admin-origin>/oauth`) and `resource` (`<admin-origin>/mcp`) and mounts `/mcp`, `/oauth/*`,
 and the OAuth well-known discovery endpoints as soon as the `agents` built-in module is turned on in
 **Settings › Modules**. Add agent hosts (such as `claude.ai`, `chatgpt.com`, `cursor.com`, `vscode.dev`) in
-**Settings › Agents** and copy a ready-to-use client snippet from the **Quick-connect an AI client** card.
+**AI & Agents › Agent settings** and copy a ready-to-use client snippet from the **Quick-connect an AI client** card.
 
 Optionally, a deployment may still supply a JSON configuration file (`--remote-mcp-config-file`) to
 pre-register static OAuth clients or enable legacy shared-article grants:
@@ -57,7 +57,7 @@ The callback must use a different host from the Desk. Browsers share cookies acr
 For a development Desk on `localhost:8080`, use a callback on `127.0.0.1` or `[::1]`.
 The clients list may be empty: agents can also identify themselves with a
 [client ID metadata document](#agents-that-identify-themselves) the site fetches, or—when explicitly enabled
-in **Settings › Agents › Local client registration**—register via loopback-only RFC 7591 dynamic client
+in **AI & Agents › Agent settings › Local client registration**—register via loopback-only RFC 7591 dynamic client
 registration (`POST /oauth/register`).
 
 Every configuration offers the agent scopes, refresh tokens and client ID metadata documents; the
@@ -98,7 +98,7 @@ environment cannot replay writes against a restored copy. When starting a restor
 1. Check the current generation: `pressprout remote-mcp status --site-id <site-uuid>`
 2. Explicitly activate Remote MCP for the restored epoch:
    `pressprout remote-mcp configure --site-id <site-uuid> --expected-generation <generation> --config-file <path>`
-3. Restart `pressprout serve` and have users reconnect their AI clients in **Settings › Agents**.
+3. Restart `pressprout serve` and have users reconnect their AI clients in **AI & Agents › Connected agents**.
 
 ## Tool discovery
 
@@ -197,8 +197,8 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
 (personal keys receive reads and private draft-only tools, never public-affecting mutations):
 
 - **Editorial & Media workflows:** `get_article`, `save_article`, `create_preview_link`, `upload_media` (up to
-  the site's MCP chunk limit, 2 MiB decoded by default, configurable up to 32 MiB in **Settings › Limits**), `upload_media_chunk` (up to the site's upload limit, 128 MiB by default, in ordered parts), `read_media_file`
-  (original bytes by version, up to the configured read chunk limit, 2 MiB default), `import_media_from_url` (up to the site's upload limit over public http(s) within the configured MCP request timeout, 60 seconds default, private IPs/redirects refused; large-payload calls allow 4 concurrent slots per process by default, configurable up to 32),
+  the site's MCP chunk limit, 4 MiB decoded by default, configurable up to 32 MiB in **Settings › Limits**), `upload_media_chunk` (up to the site's upload limit, 128 MiB by default, in ordered parts), `read_media_file`
+  (returns an MCP image preview for raster images by default under `format="auto"`, or chunked original bytes with `format="bytes"` up to the configured read chunk limit, 512 KiB default), `import_media_from_url` (up to the site's upload limit over public http(s) within the configured MCP request timeout, 60 seconds default, private IPs/redirects refused; large-payload calls allow 4 concurrent slots per process by default, configurable up to 32),
   `create_image_generation` / `get_image_generation` / `cancel_image_generation` (only with media for the whole site), `set_media_editorial`,
   `set_featured_rendition`, `set_inline_rendition`, `set_public_video`, `get_video_companions`, `set_video_companions`
   ([public video](storage.md#public-video)), `list_media_version_usage`, `list_expiring_media_rights`,
@@ -256,7 +256,7 @@ deciding that a locale uses its built-in text.
 ### Opt-in loopback-only dynamic client registration
 
 Native desktop and CLI clients that do not yet support Client ID Metadata Documents can register at
-`POST /oauth/register` when an administrator turns on **Local client registration** in **Settings › Agents**
+`POST /oauth/register` when an administrator turns on **Local client registration** in **AI & Agents › Agent settings**
 (off by default; schemas 354–355). When enabled, `/.well-known/oauth-authorization-server/oauth` advertises
 `registration_endpoint`. Registration strictly enforces public PKCE-only clients
 (`token_endpoint_auth_method: "none"`), loopback redirect URIs only (`http://127.0.0.1`, `http://[::1]`, or

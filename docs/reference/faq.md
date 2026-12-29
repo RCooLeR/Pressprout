@@ -42,14 +42,14 @@ Yes by default (`--auto-migrate=true`). `site init`, `serve`, and `worker` acqui
 Yes — Pressprout was built with layered AI guardrails:
 - **OAuth 2.1 + S256 PKCE** with rotating refresh tokens and reuse detection.
 - **Per-call live role & scope intersection**: an agent can never exceed the consenting user's current capabilities or language scope.
-- **Approval Inbox (9 guarded operations)**: publishing, unpublishing, scheduling, cancelling a schedule, trashing an article, purging the HTML cache, saving the site design, creating a content type, and changing a content type schema automatically queue in **Tools › Approval Inbox** for human approval unless explicitly delegated.
+- **Approval Inbox (9 guarded operations)**: publishing, unpublishing, scheduling, cancelling a schedule, trashing an article, purging the HTML cache, saving the site design, creating a content type, and changing a content type schema automatically queue in **AI & Agents › Approval inbox** for human approval unless explicitly delegated.
 - **Activity history**. Tools › Audit log covers editorial changes and permanent deletions. For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.
 
 ### Do I have to send my content to a cloud LLM to use Editorial AI?
 No. Pressprout's built-in **AI Assistant** runs against your own local **Ollama** server (`--ai-text-model`), **Image Generation** runs against local **`stable-diffusion.cpp`**, and **Semantic Search** uses local embeddings in PostgreSQL or MariaDB. External cloud AI clients connect *only* if you explicitly enable the `agents` module and approve an OAuth connection.
 
-### What is `X-Pressprout-MCP-Profile`?
-Passing `X-Pressprout-MCP-Profile: editorial`, `builder`, or `ops` narrows the advertised MCP tool list from ~180+ tools down to the exact domain your client needs, keeping token overhead low and improving tool selection accuracy on smaller-context models.
+### What is `X-Pressprout-MCP-Profile` (or `?profile=`)?
+Passing `?profile=start` (recommended default for new agents: 17 core tools plus `find_tools` / `use_read_tool` / `use_write_tool`) or `X-Pressprout-MCP-Profile: editorial`, `builder`, or `ops` narrows the advertised MCP tool list from ~180+ tools down to the exact domain your client needs, keeping token overhead low and improving tool selection accuracy on smaller-context models.
 
 ---
 

@@ -43,7 +43,7 @@ flowchart TB
     end
 
     subgraph Persistence
-        SQL[(PostgreSQL / MySQL / MariaDB<br/>Schema 385)]
+        SQL[(PostgreSQL / MySQL / MariaDB<br/>Schema 493)]
         Files[(Private Files & Themes Dir)]
         LocalAI[Optional Local Ollama / SD.cpp]
     end
