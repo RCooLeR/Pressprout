@@ -55,7 +55,7 @@ type PublicationSchedule struct {
 	WindowPublicationEventID      *uuid.UUID `json:"window_publication_event_id,omitempty"`
 	campaignLaunch                bool
 	// Warnings name problems found when the schedule was saved, such as
-	// ScheduleCoverNotPrepared. They are not stored.
+	// ScheduleCoverNotPrepared and SchedulePicturesNotPrepared. They are not stored.
 	Warnings []string `json:"warnings,omitempty"`
 }
 
@@ -168,6 +168,10 @@ func (s *Store) PublicationScheduleGeneration(ctx context.Context, site, item uu
 // prepared public rendition, so the article would publish without it.
 const ScheduleCoverNotPrepared = "cover-not-prepared"
 
+// SchedulePicturesNotPrepared warns the same about a picture in the text, in a
+// gallery or in a reusable section.
+const SchedulePicturesNotPrepared = "content-pictures-not-prepared"
+
 // SchedulePublication registers or replaces the exact revision and parameters.
 // It checks the requester's current durable grant inside the write transaction.
 func (s *Store) SchedulePublication(ctx context.Context, in ScheduleInput) (PublicationSchedule, error) {
@@ -273,13 +277,11 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 		if err := s.checkScheduleRevision(ctx, tx, t, in.Revision); err != nil {
 			return PublicationSchedule{}, err
 		}
-		prepared, err := s.revisionCoverPrepared(ctx, tx, in.SiteID, in.ContentID, in.Revision)
+		pictures, err := s.unpreparedPictures(ctx, tx, in.SiteID, in.ContentID, in.Revision, Access{})
 		if err != nil {
 			return PublicationSchedule{}, err
 		}
-		if !prepared {
-			scheduled.Warnings = []string{ScheduleCoverNotPrepared}
-		}
+		scheduled.Warnings = scheduleWarnings(pictures)
 	}
 	if err := s.writeSchedule(ctx, tx, &scheduled); err != nil {
 		return PublicationSchedule{}, err

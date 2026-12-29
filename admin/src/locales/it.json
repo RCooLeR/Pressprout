@@ -6686,7 +6686,12 @@
     "Load more schedules to see the rest of this day.": "Carica altre pubblicazioni programmate per vedere il resto della giornata.",
     "Change time": "Cambia orario",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Cambia solo l’orario programmato. L’azione, la revisione, il percorso, la visibilità e l’ora di fine salvati restano invariati.",
-    "Withdrawal if publication succeeds": "Ritiro se la pubblicazione riesce"
+    "Withdrawal if publication succeeds": "Ritiro se la pubblicazione riesce",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Alcune immagini dell’articolo non sono preparate per il sito pubblico, quindi i visitatori non le vedranno. Preparale nella libreria multimediale prima dell’orario di pubblicazione.",
+    "Another page or garden uses the planned address.": "Un’altra pagina o un altro giardino usa l’indirizzo previsto.",
+    "This revision needed an approved review.": "Questa revisione richiedeva un’approvazione.",
+    "The planned revision is no longer available.": "La revisione prevista non è più disponibile.",
+    "The article no longer meets the rules for publication.": "L’articolo non rispetta più le regole di pubblicazione."
   },
   "schema-messages": {
     "text": "testo",
@@ -8308,5 +8313,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Alcune immagini non sono pronte per i visitatori",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "I visitatori non vedranno queste immagini finché qualcuno non le prepara per il sito pubblico:",
+    "Picture in the article": "Immagine nell’articolo",
+    "Picture without a visible name": "Immagine senza nome visibile",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Il tuo account non può prepararle tutte. Chiedi a qualcuno con i permessi per i media.",
+    "Prepare and continue": "Prepara e continua",
+    "Preparing…": "Preparazione…",
+    "Continue without them": "Continua senza",
+    "Could not prepare “{name}”.": "Impossibile preparare «{name}».",
+    "Visitors do not see these pictures yet: {names}.": "I visitatori non vedono ancora queste immagini: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "I visitatori non vedono ancora tutte le immagini di questi articoli: {titles}. Apri un articolo per prepararle.",
+    "Cancel": "Annulla",
+    "Featured image": "Immagine in evidenza"
   }
 }

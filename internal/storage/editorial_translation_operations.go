@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,6 +12,34 @@ import (
 type TranslationReadAccess struct {
 	Scope   EditorialScope
 	Release OperationRelease
+	Source  ContentStatus
+}
+
+// TranslatableLocales lists the languages of the garden in which the reader may
+// add a version of the article. It does not leave out the languages that have
+// one already, because the reader may be unable to see all of them.
+func (s *Store) TranslatableLocales(ctx context.Context, site uuid.UUID, acc Access, source ContentStatus) ([]string, error) {
+	layout, err := s.LanguageLayout(ctx, site, source.GardenID)
+	if err != nil {
+		return nil, err
+	}
+	var locales []string
+	for _, locale := range layout.Locales {
+		if acc.Item(CapContent, TargetFor(source.GardenID, locale, source.TypeID, acc.userID)) {
+			locales = append(locales, locale)
+		}
+	}
+	return locales, nil
+}
+
+// TranslatableLocales does the same for a credential, whose key may be limited
+// to one language.
+func (t TranslationReadAccess) TranslatableLocales(ctx context.Context) ([]string, error) {
+	locales, err := t.Release.store.TranslatableLocales(ctx, t.Release.authority.SiteID, t.Release.access, t.Source)
+	if err != nil || t.Release.key.id == uuid.Nil || t.Release.key.policy.locale == "" {
+		return locales, err
+	}
+	return slices.DeleteFunc(locales, func(locale string) bool { return locale != t.Release.key.policy.locale }), nil
 }
 
 // lockTranslationRead checks the exact per-call permission against the real
@@ -49,7 +78,7 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	}
 	scope := EditorialScope{SiteID: a.SiteID, Reach: reach}
 	release := OperationRelease{store: s, authority: a, operation: "listTranslations", access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: source, typ: current.TypeID, locale: current.Locale}
-	return TranslationReadAccess{Scope: scope, Release: release}, expiry, nil
+	return TranslationReadAccess{Scope: scope, Release: release, Source: current}, expiry, nil
 }
 func (s *Store) PrepareTranslationRead(ctx context.Context, a OperationAuthority, source uuid.UUID) (TranslationReadAccess, error) {
 	var result TranslationReadAccess

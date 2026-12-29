@@ -6671,7 +6671,12 @@
     "Load more schedules to see the rest of this day.": "Näet loppupäivän lataamalla lisää ajastuksia.",
     "Change time": "Muuta aikaa",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Vain ajastettu aika muuttuu. Tallennettu toiminto, versio, polku, näkyvyys ja päättymisaika pysyvät ennallaan.",
-    "Withdrawal if publication succeeds": "Peru julkaisu, jos julkaiseminen onnistuu"
+    "Withdrawal if publication succeeds": "Peru julkaisu, jos julkaiseminen onnistuu",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Osaa artikkelin kuvista ei ole valmisteltu julkista sivustoa varten, joten kävijät eivät näe niitä. Valmistele ne mediakirjastossa ennen julkaisuaikaa.",
+    "Another page or garden uses the planned address.": "Toinen sivu tai puutarha käyttää suunniteltua osoitetta.",
+    "This revision needed an approved review.": "Tämä versio olisi tarvinnut hyväksytyn tarkistuksen.",
+    "The planned revision is no longer available.": "Suunniteltu versio ei ole enää saatavilla.",
+    "The article no longer meets the rules for publication.": "Artikkeli ei enää täytä julkaisun sääntöjä."
   },
   "schema-messages": {
     "text": "Tekstiä",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Osa kuvista ei ole valmiina kävijöille",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Kävijät eivät näe näitä kuvia, ennen kuin joku valmistelee ne julkista sivustoa varten:",
+    "Picture in the article": "Kuva artikkelissa",
+    "Picture without a visible name": "Kuva ilman näkyvää nimeä",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Tilisi ei voi valmistella kaikkia. Pyydä apua henkilöltä, jolla on mediaoikeudet.",
+    "Prepare and continue": "Valmistele ja jatka",
+    "Preparing…": "Valmistellaan…",
+    "Continue without them": "Jatka ilman niitä",
+    "Could not prepare “{name}”.": "Kuvaa ”{name}” ei voitu valmistella.",
+    "Visitors do not see these pictures yet: {names}.": "Kävijät eivät vielä näe näitä kuvia: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Kävijät eivät vielä näe kaikkia näiden artikkelien kuvia: {titles}. Valmistele ne avaamalla artikkeli.",
+    "Cancel": "Peruuta",
+    "Featured image": "Artikkelikuva"
   }
 }

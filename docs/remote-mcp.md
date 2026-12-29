@@ -588,7 +588,7 @@ Module-field receipts recheck the exact compiled declarations and every relevant
 
 ## Translation discovery tool
 
-`listTranslations` is a separate exact per-call read; it takes `content_id` and optional `after` and `limit`, returning the native `{items,next?}` page. The current owner must be able to read the source, and the owner's language restriction applies to the source and siblings. This permission does not create or publish translations, and legacy selected-article permissions do not imply it. Responses are bounded and fenced against credential, owner and source changes before release.
+`listTranslations` is a separate exact per-call read; it takes `content_id` and optional `after` and `limit`, returning the native `{items,next?}` page. The first page also has `translatable_locales`, the languages of the garden in which the owner and the scopes of the connection may add a version; languages that have one already are included. The current owner must be able to read the source, and the owner's language restriction applies to the source and siblings. This permission does not create or publish translations, and legacy selected-article permissions do not imply it. Responses are bounded and fenced against credential, owner and source changes before release.
 
 ## Explicit publication tools
 
@@ -607,7 +607,7 @@ All three permissions require the owner's current menus capability without a lan
 
 ## Publication schedules
 
-`getSchedule`, `schedule` and `cancelSchedule` work on a target article and need the publish scope (a saved schedule whose cover has no prepared public rendition returns `"warnings":["cover-not-prepared"]`); from an agent connection without direct execution `schedule` and `cancelSchedule` become approval requests. The owner must currently be able to read and publish it, and the owner's language restriction applies. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
+`getSchedule`, `schedule` and `cancelSchedule` work on a target article and need the publish scope (a saved schedule returns `cover-not-prepared` or `content-pictures-not-prepared` in `warnings` when visitors would miss a picture; `publish` and a request for approval name each one in [`unprepared_pictures`](publishing.md)); from an agent connection without direct execution `schedule` and `cancelSchedule` become approval requests. The owner must currently be able to read and publish it, and the owner's language restriction applies. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
 
 A committed schedule retains the real owner's identity. At its due time the worker rechecks that owner's publication grant; later expiry or revocation of the key or delegated connection does not itself cancel the schedule. A lost commit acknowledgement or withheld write receipt means the schedule may have changed; read it before retrying.
 

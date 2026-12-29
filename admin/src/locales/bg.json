@@ -6671,7 +6671,12 @@
     "Load more schedules to see the rest of this day.": "Заредете още насрочени публикации, за да видите останалите събития за деня.",
     "Change time": "Промяна на часа",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Променя се само планираният час. Запазените действие, редакция, път, видимост и краен час остават същите.",
-    "Withdrawal if publication succeeds": "Оттегляне при успешно публикуване"
+    "Withdrawal if publication succeeds": "Оттегляне при успешно публикуване",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Някои изображения в статията не са подготвени за публичния сайт и посетителите няма да ги видят. Подгответе ги в медийната библиотека преди часа на публикуване.",
+    "Another page or garden uses the planned address.": "Друга страница или градина използва планирания адрес.",
+    "This revision needed an approved review.": "Тази редакция изискваше одобрена рецензия.",
+    "The planned revision is no longer available.": "Планираната редакция вече не е налична.",
+    "The article no longer meets the rules for publication.": "Статията вече не отговаря на правилата за публикуване."
   },
   "schema-messages": {
     "text": "текстът",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Някои изображения не са готови за посетителите",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Посетителите няма да виждат тези изображения, докато някой не ги подготви за публичния сайт:",
+    "Picture in the article": "Изображение в статията",
+    "Picture without a visible name": "Изображение без видимо име",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Вашият профил не може да подготви всички. Обърнете се към човек с права за медия.",
+    "Prepare and continue": "Подготви и продължи",
+    "Preparing…": "Подготвя се…",
+    "Continue without them": "Продължи без тях",
+    "Could not prepare “{name}”.": "„{name}“ не можа да бъде подготвено.",
+    "Visitors do not see these pictures yet: {names}.": "Посетителите още не виждат тези изображения: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Посетителите още не виждат всички изображения в тези статии: {titles}. Отворете статията, за да ги подготвите.",
+    "Cancel": "Отказ",
+    "Featured image": "Основно изображение"
   }
 }

@@ -6762,7 +6762,12 @@
     "Load more schedules to see the rest of this day.": "כדי לראות את המשך היום יש לטעון תזמונים נוספים.",
     "Change time": "שינוי השעה",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "רק השעה המתוזמנת משתנה. הפעולה שנשמרה, הגרסה, הנתיב, הנראות ושעת הסיום נשארים ללא שינוי.",
-    "Withdrawal if publication succeeds": "הסרה מפרסום אם הפרסום מצליח"
+    "Withdrawal if publication succeeds": "הסרה מפרסום אם הפרסום מצליח",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "חלק מהתמונות במאמר לא הוכנו לאתר הציבורי, ולכן המבקרים לא יראו אותן. הכינו אותן בספריית המדיה לפני מועד הפרסום.",
+    "Another page or garden uses the planned address.": "דף אחר או גן אחר משתמש בכתובת המתוכננת.",
+    "This revision needed an approved review.": "הגרסה הזו הייתה זקוקה לביקורת מאושרת.",
+    "The planned revision is no longer available.": "הגרסה המתוכננת אינה זמינה עוד.",
+    "The article no longer meets the rules for publication.": "המאמר כבר אינו עומד בכללי הפרסום."
   },
   "schema-messages": {
     "text": "טקסט",
@@ -8308,5 +8313,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "חלק מהתמונות אינן מוכנות למבקרים",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "המבקרים לא יראו את התמונות האלה עד שמישהו יכין אותן לאתר הציבורי:",
+    "Picture in the article": "תמונה במאמר",
+    "Picture without a visible name": "תמונה ללא שם גלוי",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "החשבון שלכם לא יכול להכין את כולן. פנו למי שיש לו הרשאות מדיה.",
+    "Prepare and continue": "הכנה והמשך",
+    "Preparing…": "בהכנה…",
+    "Continue without them": "המשך בלעדיהן",
+    "Could not prepare “{name}”.": "לא ניתן היה להכין את ”{name}“.",
+    "Visitors do not see these pictures yet: {names}.": "המבקרים עדיין לא רואים את התמונות האלה: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "המבקרים עדיין לא רואים את כל התמונות במאמרים האלה: {titles}. פתחו מאמר כדי להכין אותן.",
+    "Cancel": "ביטול",
+    "Featured image": "תמונה ראשית"
   }
 }

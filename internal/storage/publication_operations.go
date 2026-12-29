@@ -22,6 +22,8 @@ type PublicationOperationResult struct {
 	EventID        uuid.UUID
 	Revision       int64
 	Outcome        string
+	// Unprepared lists the pictures that the published page does not show.
+	Unprepared []UnpreparedPicture
 }
 type WithdrawalSchedule struct {
 	DraftScheduleGeneration *int64 `json:"draft_schedule_generation"`
@@ -191,6 +193,7 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		}
 		var event uuid.UUID
 		var revision int64
+		var unprepared []UnpreparedPicture
 		outcome := "content.published"
 		if op == "publish" {
 			publish := PublishInput{PublicationChange: change, HostID: in.HostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility}
@@ -208,6 +211,9 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 				return err
 			}
 			if err = s.notifyPublishedTx(ctx, tx, item, actor, false); err != nil {
+				return err
+			}
+			if unprepared, err = s.unpreparedPictures(ctx, tx, a.SiteID, in.ContentID, in.Revision, access.Release.access); err != nil {
 				return err
 			}
 			current.PublishedRevision, current.Path, current.Visibility = &item.Revision, &item.Path, &in.Visibility
@@ -265,7 +271,7 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials
 		}
-		result = PublicationOperationResult{Access: access, Snapshot: snap, RetainedFields: retained, ActiveFields: active, EventID: event, Revision: revision, Outcome: outcome}
+		result = PublicationOperationResult{Access: access, Snapshot: snap, RetainedFields: retained, ActiveFields: active, EventID: event, Revision: revision, Outcome: outcome, Unprepared: unprepared}
 		return nil
 	})
 	if err != nil {

@@ -6747,7 +6747,12 @@
     "Load more schedules to see the rest of this day.": "Günün geri kalanını görmek için daha fazla zamanlama yükleyin.",
     "Change time": "Saati değiştir",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Yalnızca planlanan saat değişir. Kaydedilen işlem, sürüm, yol, görünürlük ve bitiş saati aynı kalır.",
-    "Withdrawal if publication succeeds": "Yayın başarılı olursa yayından kaldırma"
+    "Withdrawal if publication succeeds": "Yayın başarılı olursa yayından kaldırma",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Yazıdaki bazı görseller herkese açık site için hazırlanmadı, bu yüzden ziyaretçiler onları görmeyecek. Yayın saatinden önce medya kitaplığında hazırlayın.",
+    "Another page or garden uses the planned address.": "Planlanan adresi başka bir sayfa veya bahçe kullanıyor.",
+    "This revision needed an approved review.": "Bu sürüm için onaylanmış bir inceleme gerekiyordu.",
+    "The planned revision is no longer available.": "Planlanan sürüm artık yok.",
+    "The article no longer meets the rules for publication.": "Yazı artık yayın kurallarını karşılamıyor."
   },
   "schema-messages": {
     "text": "Tekstiği",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Bazı görseller ziyaretçiler için hazır değil",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Biri bu görselleri herkese açık site için hazırlayana kadar ziyaretçiler onları görmez:",
+    "Picture in the article": "Yazıdaki görsel",
+    "Picture without a visible name": "Adı görünmeyen görsel",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Hesabınız hepsini hazırlayamaz. Medya yetkisi olan birine başvurun.",
+    "Prepare and continue": "Hazırla ve devam et",
+    "Preparing…": "Hazırlanıyor…",
+    "Continue without them": "Onlar olmadan devam et",
+    "Could not prepare “{name}”.": "“{name}” hazırlanamadı.",
+    "Visitors do not see these pictures yet: {names}.": "Ziyaretçiler bu görselleri henüz görmüyor: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Ziyaretçiler bu yazılardaki tüm görselleri henüz görmüyor: {titles}. Hazırlamak için yazıyı açın.",
+    "Cancel": "İptal",
+    "Featured image": "Öne çıkan görsel"
   }
 }

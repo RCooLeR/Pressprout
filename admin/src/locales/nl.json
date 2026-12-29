@@ -6671,7 +6671,12 @@
     "Load more schedules to see the rest of this day.": "Laad meer geplande acties om de rest van deze dag te zien.",
     "Change time": "Tijd wijzigen",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Alleen het geplande tijdstip verandert. De opgeslagen actie, revisie, het pad, de zichtbaarheid en de eindtijd blijven gelijk.",
-    "Withdrawal if publication succeeds": "Intrekking als de publicatie slaagt"
+    "Withdrawal if publication succeeds": "Intrekking als de publicatie slaagt",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Sommige afbeeldingen in het artikel zijn niet voorbereid voor de openbare site, dus bezoekers zien ze niet. Bereid ze voor in de mediabibliotheek vóór het publicatietijdstip.",
+    "Another page or garden uses the planned address.": "Een andere pagina of tuin gebruikt het geplande adres.",
+    "This revision needed an approved review.": "Deze revisie had een goedgekeurde beoordeling nodig.",
+    "The planned revision is no longer available.": "De geplande revisie is niet meer beschikbaar.",
+    "The article no longer meets the rules for publication.": "Het artikel voldoet niet meer aan de regels voor publicatie."
   },
   "schema-messages": {
     "text": "Tekst",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Sommige afbeeldingen zijn nog niet klaar voor bezoekers",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Bezoekers zien deze afbeeldingen pas als iemand ze voorbereidt voor de openbare site:",
+    "Picture in the article": "Afbeelding in het artikel",
+    "Picture without a visible name": "Afbeelding zonder zichtbare naam",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Je account kan ze niet allemaal voorbereiden. Vraag het iemand met mediarechten.",
+    "Prepare and continue": "Voorbereiden en doorgaan",
+    "Preparing…": "Voorbereiden…",
+    "Continue without them": "Doorgaan zonder deze afbeeldingen",
+    "Could not prepare “{name}”.": "‘{name}’ kon niet worden voorbereid.",
+    "Visitors do not see these pictures yet: {names}.": "Bezoekers zien deze afbeeldingen nog niet: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Bezoekers zien nog niet alle afbeeldingen van deze artikelen: {titles}. Open een artikel om ze voor te bereiden.",
+    "Cancel": "Annuleren",
+    "Featured image": "Uitgelichte afbeelding"
   }
 }

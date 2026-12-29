@@ -6671,7 +6671,12 @@
     "Load more schedules to see the rest of this day.": "Laden Sie weitere Planungen, um den Rest des Tages zu sehen.",
     "Change time": "Uhrzeit ändern",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Nur die geplante Uhrzeit ändert sich. Die gespeicherte Aktion, die Revision, der Pfad, die Sichtbarkeit und die Endzeit bleiben gleich.",
-    "Withdrawal if publication succeeds": "Zurückziehen, wenn die Veröffentlichung gelingt"
+    "Withdrawal if publication succeeds": "Zurückziehen, wenn die Veröffentlichung gelingt",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Einige Bilder im Artikel sind nicht für die öffentliche Website vorbereitet, daher sehen Besucher sie nicht. Bereiten Sie sie vor dem Veröffentlichungszeitpunkt in der Mediathek vor.",
+    "Another page or garden uses the planned address.": "Eine andere Seite oder ein anderer Garten verwendet die geplante Adresse.",
+    "This revision needed an approved review.": "Diese Revision brauchte eine genehmigte Prüfung.",
+    "The planned revision is no longer available.": "Die geplante Revision ist nicht mehr verfügbar.",
+    "The article no longer meets the rules for publication.": "Der Artikel erfüllt die Regeln für die Veröffentlichung nicht mehr."
   },
   "schema-messages": {
     "text": "Text",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Einige Bilder sind für Besucher noch nicht bereit",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Besucher sehen diese Bilder erst, wenn jemand sie für die öffentliche Website vorbereitet:",
+    "Picture in the article": "Bild im Artikel",
+    "Picture without a visible name": "Bild ohne sichtbaren Namen",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Ihr Konto kann nicht alle vorbereiten. Wenden Sie sich an jemanden mit Medienrechten.",
+    "Prepare and continue": "Vorbereiten und fortfahren",
+    "Preparing…": "Wird vorbereitet…",
+    "Continue without them": "Ohne diese Bilder fortfahren",
+    "Could not prepare “{name}”.": "„{name}“ konnte nicht vorbereitet werden.",
+    "Visitors do not see these pictures yet: {names}.": "Besucher sehen diese Bilder noch nicht: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Besucher sehen noch nicht alle Bilder dieser Artikel: {titles}. Öffnen Sie einen Artikel, um sie vorzubereiten.",
+    "Cancel": "Abbrechen",
+    "Featured image": "Beitragsbild"
   }
 }

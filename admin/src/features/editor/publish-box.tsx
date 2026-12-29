@@ -4,6 +4,7 @@ import {articleMessages} from "../../article-messages";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {PathSuggestion} from "../settings/path-suggestion";
 import {editorMessages} from "./editor-messages";
+import {UnpreparedPicturesNote} from "./unprepared-pictures";
 
 // The Publish box of the classic edit screen: save and preview on top, then one row each for
 // status, visibility (with the publication password of a private edition), address, schedule
@@ -97,6 +98,7 @@ export function PublishBox(props: PublishBoxProps) {
             <button type="button" disabled={locked} onClick={() => props.onRevokePreview(link.id)}>{t("Revoke preview link")}</button>
           </div>;
         })}
+        {props.currentPreview && !dirty && <UnpreparedPicturesNote key={props.currentPreview} contentID={article.content_id} revision={article.draft_revision}/>}
       </>}
       {!article && <p className="ps-muted ps-publish-hint">{e("Save the draft to preview, schedule or publish it.")}</p>}
       {!!article?.hidden_rich_text_fields?.length && <div className="ps-notice" role="alert">

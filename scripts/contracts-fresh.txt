@@ -45,3 +45,5 @@ httpapi TestRefusalReasonHTTPContract
 httpapi TestShortAgentAnswersContract
 httpapi TestGardenTermsContract
 httpapi TestDelegatedReadingContract
+httpapi TestUnpreparedPicturesHTTPContract
+httpapi TestTranslatableLanguagesContract

@@ -7,6 +7,7 @@ import {formatDeskDateTime} from "../../desk-time";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {useCapabilityLabel} from "../users/use-roles";
+import {PublicationCanceled, useUnpreparedPictures} from "../editor/unprepared-pictures";
 import {agentMessages} from "./agent-messages";
 
 type AgentConnection = {
@@ -184,6 +185,13 @@ export function AgentsScreen({session}: {session: Session}) {
   </main>;
 }
 
+/** The revision that the request would make public. */
+function publishedRevision(item: AgentRequest): number | undefined {
+  if (item.operation !== "publish" && item.operation !== "schedule") return undefined;
+  const {revision, action} = (item.arguments ?? {}) as {revision?: unknown; action?: unknown};
+  return typeof revision === "number" && action !== "withdraw" ? revision : undefined;
+}
+
 /** Publication, scheduling and trashing that agents asked for, waiting for a person. */
 export function AgentRequestsScreen() {
   const {locale} = useDeskLanguage();
@@ -195,6 +203,7 @@ export function AgentRequestsScreen() {
   const [next, setNext] = useState<string>();
   const [before, setBefore] = useState<string>();
   const [reasons, setReasons] = useState<Record<string, string>>({});
+  const pictures = useUnpreparedPictures();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [reload, setReload] = useState(0);
@@ -215,13 +224,15 @@ export function AgentRequestsScreen() {
     setBusy(true);
     setProblem("");
     try {
+      const revision = publishedRevision(item);
+      if (approve && revision) await pictures.check(item.content_id, revision);
       const result = await api<{status: string; outcome?: string}>(`/agents/requests/${encodeURIComponent(item.id)}/${approve ? "approve" : "reject"}`, "POST",
         approve ? {} : {reason: reasons[item.id] ?? ""});
       if (result.status === "unconfirmed") setProblem(t("Publication may have changed. Check the article before retrying."));
       if (result.status === "failed") setProblem(`${t("Failed")}: ${result.outcome ?? ""}`);
       setReload(value => value + 1);
     } catch (error) {
-      setProblem(errorText(error));
+      if (!(error instanceof PublicationCanceled)) setProblem(errorText(error));
     } finally {
       setBusy(false);
     }
@@ -241,6 +252,7 @@ export function AgentRequestsScreen() {
   const statusLabel = (id: AgentRequest["status"]) => ({pending: t("Pending"), unconfirmed: t("Result unconfirmed"), approved: t("Approved"), rejected: t("Rejected"), failed: t("Failed"), expired: t("Expired")})[id];
 
   return <main id="main" className="ps-main ps-users ps-agent-requests" lang={locale}>
+    {pictures.dialog}
     <ScreenHeader title={t("Approval inbox")}>
       {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
     </ScreenHeader>

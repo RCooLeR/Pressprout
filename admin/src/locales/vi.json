@@ -6732,7 +6732,12 @@
     "Load more schedules to see the rest of this day.": "Tải thêm lịch để xem phần còn lại của ngày này.",
     "Change time": "Đổi thời gian",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Chỉ thời gian đã lên lịch thay đổi. Thao tác, bản sửa đổi, đường dẫn, chế độ hiển thị và thời gian kết thúc đã lưu vẫn giữ nguyên.",
-    "Withdrawal if publication succeeds": "Gỡ bài nếu xuất bản thành công"
+    "Withdrawal if publication succeeds": "Gỡ bài nếu xuất bản thành công",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Một số ảnh trong bài viết chưa được chuẩn bị cho trang công khai, nên khách truy cập sẽ không thấy chúng. Hãy chuẩn bị ảnh trong thư viện phương tiện trước thời điểm xuất bản.",
+    "Another page or garden uses the planned address.": "Một trang hoặc khu vườn khác đang dùng địa chỉ đã lên lịch.",
+    "This revision needed an approved review.": "Bản sửa đổi này cần được duyệt trước.",
+    "The planned revision is no longer available.": "Bản sửa đổi đã lên lịch không còn nữa.",
+    "The article no longer meets the rules for publication.": "Bài viết không còn đáp ứng quy tắc xuất bản."
   },
   "schema-messages": {
     "text": "Text của",
@@ -8276,5 +8281,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Một số ảnh chưa sẵn sàng cho khách truy cập",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Khách truy cập sẽ không thấy các ảnh này cho đến khi có người chuẩn bị chúng cho trang công khai:",
+    "Picture in the article": "Ảnh trong bài viết",
+    "Picture without a visible name": "Ảnh không hiển thị tên",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Tài khoản của bạn không thể chuẩn bị tất cả. Hãy nhờ người có quyền quản lý phương tiện.",
+    "Prepare and continue": "Chuẩn bị và tiếp tục",
+    "Preparing…": "Đang chuẩn bị…",
+    "Continue without them": "Tiếp tục mà không có ảnh",
+    "Could not prepare “{name}”.": "Không thể chuẩn bị “{name}”.",
+    "Visitors do not see these pictures yet: {names}.": "Khách truy cập chưa thấy các ảnh này: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Khách truy cập chưa thấy hết ảnh của các bài viết này: {titles}. Hãy mở bài viết để chuẩn bị ảnh.",
+    "Cancel": "Hủy",
+    "Featured image": "Ảnh đại diện"
   }
 }

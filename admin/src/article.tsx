@@ -16,6 +16,7 @@ import type {BlockCanvasState} from "./blocks";
 import {Scheduling, instantLabel} from "./scheduling";
 import {readSchedule, type Schedule} from "./schedule-api";
 import {ConfirmDialog} from "./features/content/ui/confirm-dialog";
+import {PublicationCanceled, useUnpreparedPictures} from "./features/editor/unprepared-pictures";
 import {Redirects} from "./redirects";
 import type {RedirectChange} from "./redirects";
 import {FieldsEditor, flexibleRowChoices, initialFieldValues} from "./fields";
@@ -260,7 +261,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const t = useMessages(articleMessages);
   const newItem = useNewItemGarden(session);
   const newLocales = languageChoices(session, newItem.garden?.garden_id);
-  const preferredLocale = session.locale || (translationSource ? translationLocale ?? ""
+  const preferredLocale = (translationSource && translationLocale) || session.locale || (translationSource ? ""
     : newLocales.length && !newLocales.includes("en") ? newLocales[0] : "en");
   const [article, setArticle] = useState(initial);
   const [newFormID] = useState(newID);
@@ -690,7 +691,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     void liveSyncRef.current(event ?? undefined);
   }, [busy, pendingRecovery]);
   useEffect(() => { if (!conflict) setConflictActor(""); }, [conflict]);
+  const pictures = useUnpreparedPictures();
   const publishRevision = async (saved: Article) => {
+    await pictures.check(saved.content_id, saved.draft_revision);
     const previousPath = saved.path ?? "";
     const published = await api<Article>(`/content/${saved.content_id}/publication`, "POST",
       {revision: saved.draft_revision, path, visibility}, saved.version);
@@ -747,6 +750,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       }
       return true;
     } catch (error) {
+      if (error instanceof PublicationCanceled) {
+        if (saved) setMessage({text: "Draft saved.", dropped: saved.dropped_term_ids});
+        return false;
+      }
       reportProblem(errorText(error), saved ? "Draft saved." : undefined);
       if (error instanceof APIError && error.status === 412 && recoveryBase) {
         try {
@@ -1032,7 +1039,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   </>};
   // Keep incomplete free-text language tags in the draft until they can select a vocabulary.
   const termLocale = article || session.locale || canonicalLocale(draft.locale) ? draft.locale : "";
-  const termProps = {canCreate: can(session, "taxonomy"), locale: termLocale, value: draft.termIDs,
+  const articleGarden = session.gardens?.find(garden => garden.garden_id === gardenID);
+  const termProps = {canCreate: articleGarden ? !!articleGarden.manages_terms : can(session, "taxonomy"), locale: termLocale, value: draft.termIDs,
     disabled: !termLocale || !can(session, "content") || locked, limit: session.max_terms_per_revision, onBusy: setTermsBusy,
     change: (value: string) => set("termIDs", value)};
   const hiddenRichFields = useMemo(() => new Set(article?.hidden_rich_text_fields?.map(field => field.value_id) ?? []), [article?.hidden_rich_text_fields]);
@@ -1133,6 +1141,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   return <ItemGardenProvider gardenID={gardenID}><SiteLocalesProvider locales={articleLanguages?.locales}>
   <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>
   <section ref={editorRoot} className="ps-article-editor" aria-labelledby="article-heading">
+    {pictures.dialog}
     {launch && <ConfirmDialog title={t("Withdraw the current publication? Its draft history will remain available.")}
       cancelLabel={t("Cancel")} confirmLabel={t("Withdraw and cancel scheduled publication")} tone="danger"
       onCancel={() => setLaunch(undefined)}

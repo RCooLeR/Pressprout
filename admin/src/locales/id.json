@@ -6732,7 +6732,12 @@
     "Load more schedules to see the rest of this day.": "Muat jadwal lainnya untuk melihat sisa jadwal hari ini.",
     "Change time": "Ubah waktu",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Hanya waktu terjadwal yang berubah. Tindakan, revisi, jalur, visibilitas, dan waktu selesai yang disimpan tetap sama.",
-    "Withdrawal if publication succeeds": "Penarikan jika penerbitan berhasil"
+    "Withdrawal if publication succeeds": "Penarikan jika penerbitan berhasil",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Beberapa gambar dalam artikel belum disiapkan untuk situs publik, jadi pengunjung tidak akan melihatnya. Siapkan di pustaka media sebelum waktu terbit.",
+    "Another page or garden uses the planned address.": "Halaman atau taman lain memakai alamat yang direncanakan.",
+    "This revision needed an approved review.": "Revisi ini memerlukan tinjauan yang disetujui.",
+    "The planned revision is no longer available.": "Revisi yang direncanakan tidak tersedia lagi.",
+    "The article no longer meets the rules for publication.": "Artikel tidak lagi memenuhi aturan penerbitan."
   },
   "schema-messages": {
     "text": "Teks",
@@ -8276,5 +8281,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Beberapa gambar belum siap untuk pengunjung",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Pengunjung tidak akan melihat gambar ini sampai seseorang menyiapkannya untuk situs publik:",
+    "Picture in the article": "Gambar dalam artikel",
+    "Picture without a visible name": "Gambar tanpa nama yang terlihat",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Akun Anda tidak dapat menyiapkan semuanya. Mintalah kepada orang yang memiliki hak media.",
+    "Prepare and continue": "Siapkan dan lanjutkan",
+    "Preparing…": "Menyiapkan…",
+    "Continue without them": "Lanjutkan tanpa gambar ini",
+    "Could not prepare “{name}”.": "“{name}” tidak dapat disiapkan.",
+    "Visitors do not see these pictures yet: {names}.": "Pengunjung belum melihat gambar ini: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Pengunjung belum melihat semua gambar di artikel ini: {titles}. Buka artikel untuk menyiapkannya.",
+    "Cancel": "Batal",
+    "Featured image": "Gambar unggulan"
   }
 }

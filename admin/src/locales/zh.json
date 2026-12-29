@@ -6732,7 +6732,12 @@
     "Load more schedules to see the rest of this day.": "加载更多计划以查看当天的其余安排。",
     "Change time": "更改时间",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "仅更改计划时间。已保存的操作、修订版、路径、可见性和结束时间均保持不变。",
-    "Withdrawal if publication succeeds": "发布成功后撤回"
+    "Withdrawal if publication succeeds": "发布成功后撤回",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "文章中的部分图片尚未为公开网站准备好，访客将看不到它们。请在发布时间之前到媒体库中准备好。",
+    "Another page or garden uses the planned address.": "另一个页面或花园正在使用计划的地址。",
+    "This revision needed an approved review.": "此修订版需要先通过审阅。",
+    "The planned revision is no longer available.": "计划的修订版已不可用。",
+    "The article no longer meets the rules for publication.": "文章不再符合发布规则。"
   },
   "schema-messages": {
     "text": "文本",
@@ -8276,5 +8281,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "部分图片尚未准备好供访客查看",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "在有人为公开网站准备好以下图片之前，访客看不到它们：",
+    "Picture in the article": "文章中的图片",
+    "Picture without a visible name": "名称不可见的图片",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "您的账户无法准备全部图片。请联系拥有媒体权限的人员。",
+    "Prepare and continue": "准备并继续",
+    "Preparing…": "正在准备…",
+    "Continue without them": "不含这些图片继续",
+    "Could not prepare “{name}”.": "无法准备“{name}”。",
+    "Visitors do not see these pictures yet: {names}.": "访客暂时看不到这些图片：{names}。",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "访客暂时看不到以下文章的全部图片：{titles}。请打开文章进行准备。",
+    "Cancel": "取消",
+    "Featured image": "特色图片"
   }
 }

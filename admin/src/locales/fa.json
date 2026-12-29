@@ -6747,7 +6747,12 @@
     "Load more schedules to see the rest of this day.": "برای دیدن ادامهٔ این روز، زمان‌بندی‌های بیشتری بارگیری کنید.",
     "Change time": "تغییر زمان",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "فقط زمان برنامه‌ریزی‌شده تغییر می‌کند. اقدام ذخیره‌شده، بازبینی، مسیر، وضعیت نمایش و زمان پایان ثابت می‌مانند.",
-    "Withdrawal if publication succeeds": "لغو انتشار در صورت موفقیت انتشار"
+    "Withdrawal if publication succeeds": "لغو انتشار در صورت موفقیت انتشار",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "برخی تصویرهای مقاله برای سایت عمومی آماده نشده‌اند، بنابراین بازدیدکنندگان آن‌ها را نمی‌بینند. پیش از زمان انتشار، آن‌ها را در کتابخانهٔ رسانه آماده کنید.",
+    "Another page or garden uses the planned address.": "صفحه یا باغ دیگری از نشانی برنامه‌ریزی‌شده استفاده می‌کند.",
+    "This revision needed an approved review.": "این نسخه به بازبینی تأییدشده نیاز داشت.",
+    "The planned revision is no longer available.": "نسخهٔ برنامه‌ریزی‌شده دیگر در دسترس نیست.",
+    "The article no longer meets the rules for publication.": "مقاله دیگر شرایط انتشار را ندارد."
   },
   "schema-messages": {
     "text": "متن",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "برخی تصویرها برای بازدیدکنندگان آماده نیستند",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "تا وقتی کسی این تصویرها را برای سایت عمومی آماده نکند، بازدیدکنندگان آن‌ها را نمی‌بینند:",
+    "Picture in the article": "تصویر در مقاله",
+    "Picture without a visible name": "تصویر بدون نام قابل مشاهده",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "حساب شما نمی‌تواند همهٔ آن‌ها را آماده کند. از کسی که دسترسی رسانه دارد بخواهید.",
+    "Prepare and continue": "آماده‌سازی و ادامه",
+    "Preparing…": "در حال آماده‌سازی…",
+    "Continue without them": "ادامه بدون آن‌ها",
+    "Could not prepare “{name}”.": "«{name}» آماده نشد.",
+    "Visitors do not see these pictures yet: {names}.": "بازدیدکنندگان هنوز این تصویرها را نمی‌بینند: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "بازدیدکنندگان هنوز همهٔ تصویرهای این مقاله‌ها را نمی‌بینند: {titles}. برای آماده‌سازی، مقاله را باز کنید.",
+    "Cancel": "انصراف",
+    "Featured image": "تصویر شاخص"
   }
 }

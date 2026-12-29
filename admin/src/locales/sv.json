@@ -6747,7 +6747,12 @@
     "Load more schedules to see the rest of this day.": "Läs in fler schemalagda publiceringar för att se resten av dagen.",
     "Change time": "Ändra tid",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Endast den schemalagda tiden ändras. Sparad åtgärd, version, sökväg, synlighet och sluttid förblir oförändrade.",
-    "Withdrawal if publication succeeds": "Avpublicering om publiceringen lyckas"
+    "Withdrawal if publication succeeds": "Avpublicering om publiceringen lyckas",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "Vissa bilder i artikeln är inte förberedda för den offentliga webbplatsen, så besökare ser dem inte. Förbered dem i mediebiblioteket före publiceringstiden.",
+    "Another page or garden uses the planned address.": "En annan sida eller trädgård använder den planerade adressen.",
+    "This revision needed an approved review.": "Den här revisionen behövde en godkänd granskning.",
+    "The planned revision is no longer available.": "Den planerade revisionen finns inte längre.",
+    "The article no longer meets the rules for publication.": "Artikeln uppfyller inte längre reglerna för publicering."
   },
   "schema-messages": {
     "text": "Text är",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Vissa bilder är inte klara för besökare",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "Besökare ser inte de här bilderna förrän någon förbereder dem för den offentliga webbplatsen:",
+    "Picture in the article": "Bild i artikeln",
+    "Picture without a visible name": "Bild utan synligt namn",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Ditt konto kan inte förbereda alla. Be någon med mediebehörighet.",
+    "Prepare and continue": "Förbered och fortsätt",
+    "Preparing…": "Förbereder…",
+    "Continue without them": "Fortsätt utan dem",
+    "Could not prepare “{name}”.": "Det gick inte att förbereda ”{name}”.",
+    "Visitors do not see these pictures yet: {names}.": "Besökare ser inte de här bilderna än: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "Besökare ser inte alla bilder i de här artiklarna än: {titles}. Öppna en artikel för att förbereda dem.",
+    "Cancel": "Avbryt",
+    "Featured image": "Utvald bild"
   }
 }

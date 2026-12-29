@@ -6732,7 +6732,12 @@
     "Load more schedules to see the rest of this day.": "이날의 나머지 일정을 보려면 일정을 더 불러오세요.",
     "Change time": "시간 변경",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "예약 시각만 변경됩니다. 저장된 작업, 수정본, 경로, 공개 범위 및 종료 시각은 그대로 유지됩니다.",
-    "Withdrawal if publication succeeds": "게시 성공 시 게시 취소"
+    "Withdrawal if publication succeeds": "게시 성공 시 게시 취소",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "글의 일부 이미지가 공개 사이트용으로 준비되지 않아 방문자에게 보이지 않습니다. 발행 시간 전에 미디어 라이브러리에서 준비하세요.",
+    "Another page or garden uses the planned address.": "다른 페이지나 가든이 예정된 주소를 사용합니다.",
+    "This revision needed an approved review.": "이 리비전에는 승인된 검토가 필요했습니다.",
+    "The planned revision is no longer available.": "예정된 리비전을 더 이상 사용할 수 없습니다.",
+    "The article no longer meets the rules for publication.": "글이 더 이상 발행 조건을 충족하지 않습니다."
   },
   "schema-messages": {
     "text": "텍스트",
@@ -8276,5 +8281,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "일부 이미지가 방문자에게 보일 준비가 되지 않았습니다",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "누군가 공개 사이트용으로 준비할 때까지 방문자에게 다음 이미지가 보이지 않습니다:",
+    "Picture in the article": "글 안의 이미지",
+    "Picture without a visible name": "이름을 볼 수 없는 이미지",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "이 계정으로는 일부 이미지를 준비할 수 없습니다. 미디어 권한이 있는 사람에게 요청하세요.",
+    "Prepare and continue": "준비하고 계속",
+    "Preparing…": "준비 중…",
+    "Continue without them": "이미지 없이 계속",
+    "Could not prepare “{name}”.": "“{name}”을(를) 준비하지 못했습니다.",
+    "Visitors do not see these pictures yet: {names}.": "다음 이미지는 아직 방문자에게 보이지 않습니다: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "다음 글의 일부 이미지가 아직 방문자에게 보이지 않습니다: {titles}. 글을 열어 준비하세요.",
+    "Cancel": "취소",
+    "Featured image": "대표 이미지"
   }
 }

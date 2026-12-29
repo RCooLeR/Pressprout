@@ -329,8 +329,13 @@ func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw [
 	if err != nil {
 		return toolFailure("The approval request could not be created."), nil
 	}
-	return jsonResult(map[string]any{"status": "pending", "request_id": request.ID, "expires_at": request.ExpiresAt,
-		"message": "A person who holds the needed capability must approve this in the desk approval inbox. Check the outcome with get_approval_request."})
+	answer := map[string]any{"status": "pending", "request_id": request.ID, "expires_at": request.ExpiresAt,
+		"message": "A person who holds the needed capability must approve this in the desk approval inbox. Check the outcome with get_approval_request."}
+	if len(request.Unprepared) > 0 {
+		answer["unprepared_pictures"] = request.Unprepared
+		answer["warning"] = "Visitors will not see the unprepared pictures. Somebody with the media right has to prepare them for the public site first."
+	}
+	return jsonResult(answer)
 }
 
 // RunAgentRequest runs an approved inbox request with the approving person's

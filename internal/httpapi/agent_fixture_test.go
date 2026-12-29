@@ -115,6 +115,14 @@ func (s *agentSite) person(name string, grants ...storage.Grant) agentAccount {
 	return s.signIn(name, id)
 }
 
+// garden adds a garden under its key as the address.
+func (s *agentSite) garden(owner agentAccount, key string) uuid.UUID {
+	s.t.Helper()
+	created, err := s.store.CreateGarden(s.ctx, storage.CreateGardenInput{SiteID: s.installed.SiteID, ActorID: owner.id, Key: key, Name: key, Address: key, AllTypes: true})
+	s.must(err)
+	return created.GardenID
+}
+
 // page creates a draft of the built-in Page type.
 func (s *agentSite) page(owner, garden uuid.UUID, locale, slug string) storage.Snapshot {
 	s.t.Helper()

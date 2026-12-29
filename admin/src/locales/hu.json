@@ -6671,7 +6671,12 @@
     "Load more schedules to see the rest of this day.": "A nap hátralévő részének megtekintéséhez tölts be további ütemezéseket.",
     "Change time": "Időpont módosítása",
     "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Csak az ütemezett időpont változik. A mentett művelet, változat, útvonal, láthatóság és befejezési idő változatlan marad.",
-    "Withdrawal if publication succeeds": "Visszavonás sikeres közzététel esetén"
+    "Withdrawal if publication succeeds": "Visszavonás sikeres közzététel esetén",
+    "Some pictures in the article are not prepared for the public site, so visitors will not see them. Prepare them in the media library before the publication time.": "A cikk néhány képe nincs előkészítve a nyilvános oldalra, ezért a látogatók nem fogják látni őket. Készítse elő őket a médiatárban a közzététel időpontja előtt.",
+    "Another page or garden uses the planned address.": "A tervezett címet egy másik oldal vagy kert használja.",
+    "This revision needed an approved review.": "Ehhez a változathoz jóváhagyott lektorálás kellett volna.",
+    "The planned revision is no longer available.": "A tervezett változat már nem érhető el.",
+    "The article no longer meets the rules for publication.": "A cikk már nem felel meg a közzététel szabályainak."
   },
   "schema-messages": {
     "text": "szöveg",
@@ -8292,5 +8297,20 @@
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
     "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+  },
+  "features/editor/unprepared-pictures-messages": {
+    "Some pictures are not ready for visitors": "Néhány kép még nem áll készen a látogatók számára",
+    "Visitors will not see these pictures until somebody prepares them for the public site:": "A látogatók addig nem látják ezeket a képeket, amíg valaki elő nem készíti őket a nyilvános oldalra:",
+    "Picture in the article": "Kép a cikkben",
+    "Picture without a visible name": "Kép látható név nélkül",
+    "Your account cannot prepare all of them. Ask somebody with media rights.": "Az Ön fiókja nem tudja mindet előkészíteni. Kérjen meg valakit, akinek van médiajogosultsága.",
+    "Prepare and continue": "Előkészítés és folytatás",
+    "Preparing…": "Előkészítés…",
+    "Continue without them": "Folytatás nélkülük",
+    "Could not prepare “{name}”.": "A(z) „{name}” képet nem sikerült előkészíteni.",
+    "Visitors do not see these pictures yet: {names}.": "A látogatók még nem látják ezeket a képeket: {names}.",
+    "Visitors do not see all pictures of these articles yet: {titles}. Open an article to prepare them.": "A látogatók még nem látják e cikkek összes képét: {titles}. Az előkészítéshez nyissa meg a cikket.",
+    "Cancel": "Mégse",
+    "Featured image": "Kiemelt kép"
   }
 }
