@@ -12,25 +12,25 @@ Every Pressprout site with the **`agents`** module enabled exposes a standards-c
 https://your-site.example/mcp
 ```
 
-**Zero extra config file is required** — when `--admin-origin` is set, Pressprout automatically derives OAuth 2.1 metadata (`/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`) and enables safe agent management right inside **Settings › Agents** (`/admin/settings/agents`).
+**Zero extra config file is required** — when `--admin-origin` is set, Pressprout automatically derives OAuth 2.1 metadata (`/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`) and enables safe agent management right inside **AI & Agents › Agent settings** (`/admin/settings/agents`).
 
 ![Settings Agents and Remote MCP configuration](../assets/screenshots/desk-agents-mcp.png)
 
 ### How Authentication & Safety Work
 
-1. **OAuth 2.1 + S256 PKCE**: Agents never see your password. A consenting user signs into the Desk, reviews the exact scopes requested (drawn from the 13 area capabilities), chooses a connection lifetime (8 hours default, up to 30 days), and approves the connection.
+1. **OAuth 2.1 + S256 PKCE**: Agents never see your password. A consenting user signs into the Desk, reviews the exact scopes requested (drawn from the 13 area capabilities), chooses a connection lifetime (8 hours default, configurable up to 365 days in **AI & Agents › Agent settings**), and approves the connection.
 2. **Per-call live permission intersection**: Every single MCP tool call intersects the user's *current* role, their locale restrictions, and the connection's granted scopes. Revoking a user or signing out everywhere kills the agent connection immediately.
 3. **Rotating refresh tokens with reuse detection**: Any stolen/replayed refresh token revokes the entire token family automatically.
 4. **Allowed Clients & Opt-in Loopback DCR**:
-   - Cloud clients (`claude.ai`, `vscode.dev`, etc.) authenticate using allowlisted OAuth Client ID Metadata Documents configured in **Settings › Agents**.
-   - Enable [loopback registration](../remote-mcp.md#opt-in-loopback-only-dynamic-client-registration) in **Settings › Agents** for native clients. The public `POST /oauth/register` endpoint accepts callbacks on `127.0.0.1`, `[::1]` or `localhost` using a host different from the Desk. Registrations are provisional for ten minutes. Access requires user approval.
+   - Cloud clients (`claude.ai`, `vscode.dev`, etc.) authenticate using allowlisted OAuth Client ID Metadata Documents configured in **AI & Agents › Agent settings**.
+   - Enable [loopback registration](../remote-mcp.md#opt-in-loopback-only-dynamic-client-registration) in **AI & Agents › Agent settings** for native clients. The public `POST /oauth/register` endpoint accepts callbacks on `127.0.0.1`, `[::1]` or `localhost` using a host different from the Desk. Registrations are provisional for ten minutes. Access requires user approval.
 5. **Personal Integration Keys over MCP**: For headless automation scripts, send `Authorization: Bearer <personal-key>` directly to `/mcp` (scoped to reads and draft-only writes, max 30 days, never bypasses approval policies).
 
 ---
 
 ## 2. Human-in-the-Loop Approval Inbox (9 Guarded Operations)
 
-By default, an AI agent can **read**, **create drafts**, **save draft revisions**, **upload media**, and **analyze SEO/diagnostics**, while **high-impact live mutations** automatically queue into **Tools › Approval Inbox** (`/admin/agents/requests`) for one-click human approval or rejection:
+By default, an AI agent can **read**, **create drafts**, **save draft revisions**, **upload media**, and **analyze SEO/diagnostics**, while **high-impact live mutations** automatically queue into **AI & Agents › Approval inbox** (`/admin/agents/requests`) for one-click human approval or rejection:
 
 | Category | Guarded Operations in Approval Inbox |
 | --- | --- |
@@ -48,7 +48,7 @@ Site administrators can optionally grant direct-execution permission per connect
 ## 3. 180+ MCP Tools, 8 Resources, 5 Prompts & Tool Profiles
 
 ### Tool Profiles (`X-Pressprout-MCP-Profile`)
-Connect a new agent to `/mcp?profile=start`, the address that **Settings › Agents** shows. It sees the most used tools and finds the others with `find_tools`, which saves most of what a long tool list costs in every session. Use `/mcp` for the full catalog at once. To focus on writing, connect to `/mcp?profile=editorial`. Clients that support custom headers can also set `X-Pressprout-MCP-Profile`. The URL parameter takes precedence. Keep the OAuth resource at `/mcp`. The profile changes discovery for a connection and leaves account permissions unchanged.
+Connect a new agent to `/mcp?profile=start`, the address that **AI & Agents › Agent settings** shows. It sees the most used tools and finds the others with `find_tools`, which saves most of what a long tool list costs in every session. Use `/mcp` for the full catalog at once. To focus on writing, connect to `/mcp?profile=editorial`. Clients that support custom headers can also set `X-Pressprout-MCP-Profile`. The URL parameter takes precedence. Keep the OAuth resource at `/mcp`. The profile changes discovery for a connection and leaves account permissions unchanged.
 
 See [editing an article](../remote-mcp.md#editing-a-site-article) for an example that changes one field.
 
@@ -99,7 +99,7 @@ Add your Remote MCP server URL `https://your-site.example/mcp` in Connectors / I
 }
 ```
 
-For local development over plain HTTP on loopback, pass `--remote-mcp-allow-loopback-http` on `pressprout serve` and enable Loopback DCR in **Settings › Agents**.
+For local development over plain HTTP on loopback, pass `--remote-mcp-allow-loopback-http` on `pressprout serve` and enable Loopback DCR in **AI & Agents › Agent settings**.
 
 ---
 

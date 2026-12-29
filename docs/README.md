@@ -2,7 +2,7 @@
 
 Pressprout is an all-in-one, self-hosted publishing and content platform written in Go — shipping a single static executable, an embedded React/TypeScript publishing Desk, three-engine SQL support (PostgreSQL, MySQL, MariaDB), native AI and Remote MCP integration, built-in firewall and security controls, privacy-first analytics and regional consent, a durable SQL job queue, and a live developer diagnostics stack out of the box.
 
-> **Current baseline:** Core schema version `383` · Extension API `1.3.0` · Theme API `1.0.0` · 20 switchable built-in modules · 16 role capabilities · 30 Desk interface languages.
+> **Current baseline:** Core schema version `493` · Extension API `1.4.0` · Theme API `1.0.0` · 20 switchable built-in modules · 20 role capabilities across 8 built-in roles · 30 Desk interface languages.
 
 ---
 
@@ -25,7 +25,7 @@ Pressprout is an all-in-one, self-hosted publishing and content platform written
 ### Architecture & Internals
 - [Filesystem Layout](architecture/filesystem-layout.md) — Repository tree and production runtime directories (`--private-files-dir`, `--themes-dir`, `--backup-dir`, `--import-dir`, `--mail-secrets-dir`, Aegrail Gate state, GeoIP MMDB, and secret `*_FILE` discipline).
 - [Code Structure & Request Lifecycle](architecture/code-structure.md) — Accurate map of `cmd/`, `pkg/host`, `pkg/extension` (`1.4.0`), all `internal/*` packages by layer, the React/TypeScript Desk (`admin/src/features/*`), Mermaid request diagrams, invariants, and trust boundaries.
-- [Database Schemas & 3-Engine Storage](architecture/database-schemas.md) — PostgreSQL 17+, MySQL 8.4+, and MariaDB 11.4+ contract, schema `383`, baseline `000317` + single-statement DDL migrations, Mermaid ER diagrams, custom-field indexing, and a complete catalog of all 190+ tables by domain.
+- [Database Schemas & 3-Engine Storage](architecture/database-schemas.md) — PostgreSQL 17+, MySQL 8.4+, and MariaDB 11.4+ contract, schema `493`, baseline `000317` + single-statement DDL migrations, Mermaid ER diagrams, custom-field indexing, and a complete catalog of all 200+ tables by domain.
 
 ### Guides
 - [Quickstart](guides/quickstart.md) — Install locally in 5 minutes, initialize a site, run the bilingual demo, or deploy in a single container.
@@ -36,7 +36,7 @@ Pressprout is an all-in-one, self-hosted publishing and content platform written
 - [Custom Go Modules](guides/custom-modules.md) — Declarative packages vs compiled Go modules (`pkg/extension` `1.4.0`), `pressprout module scaffold`, custom host builds, migrations, projections, public aggregates, blocks, form actions, management APIs, admin extensions, durable `JobSpec` (including `MCPExpose`) and `ScheduleSpec`.
 - [AI & Remote MCP](guides/ai-and-mcp.md) — Zero-config Remote MCP (`/mcp`), OAuth 2.1 + PKCE, 180+ tools, 8 Resources, 5 Prompts, Tool Profiles, Approval Inbox (9 operations), opt-in loopback DCR, Compiled Module MCP Bridge, Stdio Editorial MCP, local Ollama editorial AI, image generation, and semantic vector search.
 - [Deployment & Operations](guides/deployment-and-operations.md) — Reverse proxy configs (Caddy, nginx), systemd & Docker Compose, backups & restore, rehearsed upgrades, maintenance mode, Aegrail Gate, GeoIP, mail providers, and observability (`/healthz`, `/readyz`, `/metrics`).
-- [Security & Access Control](guides/security-and-access.md) — Roles, 16 capabilities, scoped grants, TOTP 2FA, OIDC SSO, sessions/devices, personal integration keys, Aegrail Gate firewall, IP rules, and secret management.
+- [Security & Access Control](guides/security-and-access.md) — Roles, 20 capabilities, multi-grant scoped access, TOTP 2FA, OIDC SSO, sessions/devices, personal integration keys, Aegrail Gate firewall, IP rules, and secret management.
 - [WordPress & ACF Migration](guides/wordpress-migration.md) — WXR imports, ACF schema compilation and location matching, uploads, terms, menus, redirects, comments, and WordPress RSS/Atom feed compatibility.
 - [Troubleshooting & Diagnostics](guides/troubleshooting.md) — Practical playbooks using the Debug Bar, Request Diagnostics, Warning/Error Log, Queue inspector, HTML cache stats, and common operational fixes.
 
@@ -44,7 +44,7 @@ Pressprout is an all-in-one, self-hosted publishing and content platform written
 - [CLI Reference](reference/cli-reference.md) — Complete `pressprout` subcommand catalog and examples.
 - [Configuration & Environment Variables](reference/configuration.md) — Complete boot flags, `PRESSPROUT_*` variables, secret `*_FILE` options, and live Desk settings.
 - [API & Remote MCP Reference](reference/api-and-mcp.md) — Public Content API, Admin REST API, Personal Integration Keys, and Remote MCP tools, resources, prompts, and profiles.
-- [Built-in Modules & Capabilities Matrix](reference/modules-and-capabilities.md) — All 20 built-in modules and the 4 built-in roles × 16 capabilities matrix.
+- [Built-in Modules & Capabilities Matrix](reference/modules-and-capabilities.md) — All 20 built-in modules and the 8 built-in roles × 20 capabilities matrix.
 - [Frequently Asked Questions (FAQ)](reference/faq.md) — Answers on architecture, databases, themes, modules, AI/MCP, security, performance, and migration.
 - [Glossary](reference/glossary.md) — Core Pressprout terms and concepts.
 

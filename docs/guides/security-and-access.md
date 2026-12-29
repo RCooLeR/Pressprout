@@ -4,17 +4,21 @@ Pressprout ships with defense-in-depth built directly into the core executable: 
 
 ---
 
-## 1. Roles, 16 Capabilities & Scoped Grants
+## 1. Roles, 20 Capabilities & Multi-Grant Scoped Access
 
-Open **Users › Roles** (`/admin/users/roles`) to inspect built-in roles or create **Custom Roles** (`custom:<slug>`) combining any subset of the **16 role capabilities**.
+Open **Users › Roles** (`/admin/users/roles`) to inspect the **8 built-in roles** or create **Custom Roles** (`custom:<slug>`) combining any subset of the **20 role capabilities**.
 
 ![Users Roles and Capabilities Matrix](../assets/screenshots/desk-roles-capabilities.png)
 
 ### Built-in Roles
-- **Administrator (`admin`)**: Holds all 16 capabilities (`content`, `seo`, `publish`, `media`, `menus`, `taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users`, `settings`, `agents`, `admin_bar`, `debug_bar`).
+- **Administrator (`admin`)**: Holds all 20 capabilities (`content`, `seo`, `publish`, `media`, `menus`, `taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users`, `settings`, `agents`, `admin_bar`, `debug_bar`, `view`, `own_content`, `review`, `trash`) across the whole site.
+- **Garden Admin (`garden_admin`)**: Scoped to selected gardens (and their child gardens), holding all 13 area capabilities plus `admin_bar`, `view`, `own_content`, `review`, and `trash` within those gardens.
 - **Editor (`editor`)**: `content`, `seo`, `media`, `taxonomy`, `discussion`, `forms`, `admin_bar`.
-- **Publisher (`publisher`)**: `publish`, `admin_bar` (plus draft read/preview).
-- **Translator (`translator`)**: `content`, `seo`, `admin_bar` (typically paired with a single-locale grant such as `uk` or `de`).
+- **Publisher (`publisher`)**: `publish`, `admin_bar` (implies draft read/preview, review, and trash).
+- **Translator (`translator`)**: `content`, `seo`, `admin_bar` (typically paired with specific language grants such as `uk` or `de`).
+- **Author (`author`)**: `own_content`, `media`, `admin_bar` (creates and edits own drafts without editing others' drafts).
+- **Reviewer (`reviewer`)**: `view`, `review`, `admin_bar` (reads/previews drafts and approves or requests changes on reviews without publishing).
+- **Viewer (`viewer`)**: `view`, `admin_bar` (read-only draft and preview access).
 
 ### Scoped User Grants
 Beyond a user's role, site administrators can scope an account to **specific gardens** (automatically including child gardens), **specific languages**, and **specific content types** (e.g. a Japanese editor in a sub-garden can edit `ja` content and browse or upload media within that garden, while foreign gardens stay closed).
@@ -109,5 +113,5 @@ Pass `--aegrail-gate-state /var/lib/pressprout/aegrail/state.json` to `pressprou
 - **Personal Integration Keys (`api-keys` module)**: Users create scoped, expiring Bearer tokens (max 30 days for Remote MCP) for CI/CD jobs or scripts. Every key use is logged in `site_api_key_events`.
 - **Remote MCP OAuth 2.1 + Approval Inbox (`agents` module)**:
   - Requires `agents` capability on the user's role + site-level enablement + allowlisted client host (or opt-in loopback-only DCR).
-  - High-impact live mutations (`publish`, `unpublish`, `schedule`, `cancelSchedule`, `trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType`, `updateContentTypeSchema`) queue in **Tools › Approval Inbox** for explicit human review.
+  - High-impact live mutations (`publish`, `unpublish`, `schedule`, `cancelSchedule`, `trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType`, `updateContentTypeSchema`) queue in **AI & Agents › Approval inbox** for explicit human review.
 - **Secret `*_FILE` Discipline**: Every secret (DB DSN, recovery key, TOTP key, download grant key, OIDC secret, Ollama key, MaxMind license key) is read from a private file path (`0400`/`0600`) outside the repository and is never written into SQL, logs, traces, exports, or backups.

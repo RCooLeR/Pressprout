@@ -109,7 +109,7 @@ A stale `If-Match` returns 412 with the current version in `ETag`, and a revisio
 | `GET /.well-known/oauth-protected-resource` | RFC 9728 protected resource metadata pointing to `/mcp` and OAuth authorization server. |
 | `GET /.well-known/oauth-authorization-server` | OAuth 2.1 + S256 PKCE metadata (authorization, token, revocation, optional loopback `/oauth/register`). |
 | `POST /oauth/register` | Opt-in [loopback registration](../remote-mcp.md#opt-in-loopback-only-dynamic-client-registration). Use a different host from the Desk and complete consent within ten minutes. |
-| `POST /mcp` | Streamable HTTP MCP transport (supports optional `X-Pressprout-MCP-Profile: all\|editorial\|builder\|ops`). |
+| `POST /mcp` | Streamable HTTP MCP transport (supports optional `?profile=` or `X-Pressprout-MCP-Profile: start\|all\|editorial\|builder\|ops`). |
 
 ### Tool Families (~180+ Tools)
 
@@ -126,7 +126,7 @@ Tool names come in two forms. Catalogued site operations keep their Admin REST o
 | **Diagnostics, Queue & Ops** | `getSiteHealth`, `list_diagnostic_traces`, `list_diagnostic_logs`, `get_cache_stats`, `purge_cache`*, `list_audit_log`, `get_queue_overview`, `list_queue_jobs`, `retry_queue_job`, `run_scheduled_task_now`, `list_webhooks`, `create_webhook`, `test_webhook`, `get_mail_health`, `list_backups`, `create_backup`, `get_operational_settings` |
 | **Compiled Module Bridge** | One `module_<job_id>` tool (dots and hyphens become underscores) for every compiled module `JobSpec` with `MCPExpose: true` whose module is enabled, listed for site-wide `settings` grants. |
 
-*\* Tools marked with `*` run the operations `publish`, `unpublish`, `schedule`, `cancelSchedule`, `trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType` and `updateContentTypeSchema`. These queue in **Tools › Approval Inbox** for human approval unless direct execution is explicitly allowed for that connection. There is no MCP tool for theme activation, module switching, maintenance mode or security rules.*
+*\* Tools marked with `*` run the operations `publish`, `unpublish`, `schedule`, `cancelSchedule`, `trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType` and `updateContentTypeSchema`. These queue in **AI & Agents › Approval inbox** for human approval unless direct execution is explicitly allowed for that connection. There is no MCP tool for theme activation, module switching, maintenance mode or security rules.*
 
 ### Built-in MCP Resources (8)
 

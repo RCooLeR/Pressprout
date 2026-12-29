@@ -18,7 +18,7 @@ Single-session logout does not revoke an independent integration key. Recovery-a
 
 ## What a key may do
 
-A key's capabilities are the same 13 area capabilities as roles (see [Manage a teammate's site access](guides/security-and-access.md#1-roles-16-capabilities--scoped-grants)). The owner chooses them from their own; issuance refuses a capability the owner does not hold. Each machine operation needs one capability:
+A key's capabilities are the same 13 area capabilities as roles (see [Manage a teammate's site access](guides/security-and-access.md#1-roles-20-capabilities--multi-grant-scoped-access)). The owner chooses them from their own; issuance refuses a capability the owner does not hold. Each machine operation needs one capability:
 
 | Capability | Operations |
 |---|---|

@@ -22,7 +22,7 @@ Inspect sampled public request traces (`--trace-every 16` by default; configurab
 ![Tools Diagnostics Request Traces](../assets/screenshots/desk-diagnostics.png)
 
 ### C. Overview › Site Health (`/admin/overview`)
-Quickly surfaces database engine & schema version (`372`), active theme, built-in modules needing server flags (`needs server configuration`), failed background jobs, mail delivery issues, and crawler readiness warnings.
+Quickly surfaces database engine & schema version (`493`), active theme, built-in modules needing server flags (`needs server configuration`), failed background jobs, mail delivery issues, and crawler readiness warnings.
 
 ### D. Ask an AI Agent via Remote MCP
 Connected operators with `settings` scope can run the built-in **`site-health-check`** MCP prompt — your AI client reads `pressprout://site/overview`, `pressprout://diagnostics/logs`, `pressprout://queue/overview`, HTML cache stats, and mail health in one pass and reports concrete fixes.
@@ -51,15 +51,15 @@ Connected operators with `settings` scope can run the built-in **`site-health-ch
   3. Inspect failed jobs and attempt error details in **Tools › Queue › Jobs** and click **Retry**.
 
 ### Remote MCP client cannot connect or gets OAuth errors
-- **Cause**: Either the `agents` module is off, the user's role lacks the `agents` capability, the client host is not in **Settings › Agents › Allowed clients**, or a local client needs Loopback DCR enabled.
+- **Cause**: Either the `agents` module is off, the user's role lacks the `agents` capability, the client host is not in **AI & Agents › Agent settings › Allowed clients**, or a local client needs Loopback DCR enabled.
 - **Fix**:
   1. Verify `agents` (and its dependency `api-keys`) are enabled in **Settings › Modules**.
   2. Verify the user's role holds `agents` in **Users › Roles**.
-  3. In **Settings › Agents**, add the client's metadata host (e.g. `claude.ai`, `vscode.dev`) or enable **Local loopback dynamic client registration** for desktop/CLI clients. For local HTTP development, start `serve` with `--remote-mcp-allow-loopback-http`.
+  3. In **AI & Agents › Agent settings**, add the client's metadata host (e.g. `claude.ai`, `vscode.dev`) or enable **Local loopback dynamic client registration** for desktop/CLI clients. For local HTTP development, start `serve` with `--remote-mcp-allow-loopback-http`.
 
 ### `pressprout check` or startup fails on schema version / migration lock
 - **Cause**: Previous migration was interrupted, or binary expects a newer core schema than the database (when `PRESSPROUT_AUTO_MIGRATE=false`).
-- **Fix**: Run `pressprout check` to see the exact DB schema version vs required version (`372`). Run `pressprout migrate` to apply pending core and compiled-module migrations safely.
+- **Fix**: Run `pressprout check` to see the exact DB schema version vs required version (`493`). Run `pressprout migrate` to apply pending core and compiled-module migrations safely.
 
 ### MySQL / MariaDB connection fails on startup
 - **Cause**: DSN omitted the database name or `parseTime=true`.
