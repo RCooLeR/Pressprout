@@ -183,10 +183,14 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 	}); ok {
 		modules = reader.Modules(ctx)
 	}
+	previewHost := page.GardenID
+	if previewHost == uuid.Nil {
+		previewHost = s.hostID
+	}
 	if reader, ok := s.store.(interface {
 		PageTreeContext(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (storage.SiteSectionPlacement, *content.PageTreeView, *content.SiteSectionView, error)
 	}); ok {
-		placement, view, sectionView, err := reader.PageTreeContext(ctx, s.siteID, s.hostID, page.ContentID)
+		placement, view, sectionView, err := reader.PageTreeContext(ctx, s.siteID, previewHost, page.ContentID)
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 			return
@@ -194,14 +198,14 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		trail.PageTree, trail.SiteSection = view, sectionView
 		tree, section, sectionLayout = previewPageTree(s.publicOrigin, view), previewSection(s.publicOrigin, sectionView), placement.Layout
 	}
-	breadcrumbs, err := httpserver.PreviewBreadcrumbs(ctx, s.store, s.siteID, s.hostID, s.publicOrigin, trail)
+	breadcrumbs, err := httpserver.PreviewBreadcrumbs(ctx, s.store, s.siteID, previewHost, s.publicOrigin, trail)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 		return
 	}
 	entry := renderer.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, sectionLayout)
 	if key := renderer.NavigationMenu(entry); key != "" {
-		menu, err := s.store.PublicNavigation(ctx, s.siteID, s.hostID, page.Locale, key)
+		menu, err := s.store.PublicNavigation(ctx, s.siteID, previewHost, page.Locale, key)
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 			return
@@ -213,7 +217,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		var source storage.PublicPage
 		source.ContentID, source.Locale, source.Fields = page.ContentID, page.Locale, page.Fields
 		var err error
-		collections, err = httpserver.ArticleCollections(ctx, s.store, s.siteID, s.hostID, s.publicOrigin, s.privateFilesDir == "", source, queries)
+		collections, err = httpserver.ArticleCollections(ctx, s.store, s.siteID, previewHost, s.publicOrigin, s.privateFilesDir == "", source, queries)
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 			return

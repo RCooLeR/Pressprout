@@ -842,18 +842,16 @@ func (s *Store) setManagedSiteUserGrants(ctx context.Context, siteID, actorID, u
 		if err := s.requireManagedAccount(ctx, tx, siteID, actor, userID); err != nil {
 			return err
 		}
-		for _, g := range clean {
-			if err := s.requireManagedRole(ctx, tx, siteID, actor, g.Role); err != nil {
-				return err
-			}
+		if err := s.requireGrantTargetsTx(ctx, tx, siteID, clean); err != nil {
+			return err
+		}
+		if err := s.requireManagedGrants(ctx, tx, siteID, actor, clean); err != nil {
+			return err
 		}
 		if userHoldsUnrestrictedAdmin(currentGrants) && !userHoldsUnrestrictedAdmin(clean) {
 			if err := s.requireOtherAdministrator(ctx, tx, site, user); err != nil {
 				return err
 			}
-		}
-		if err := s.requireGrantTargetsTx(ctx, tx, siteID, clean); err != nil {
-			return err
 		}
 		if err := s.advanceAccess(ctx, tx, siteID, false); err != nil {
 			return err

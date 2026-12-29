@@ -299,11 +299,23 @@ func (a *API) updateGarden(w http.ResponseWriter, r *http.Request, p access.Prin
 			problem(w, http.StatusForbidden, "forbidden", "Updating gardens requires site settings access or garden theme access for look settings.")
 			return
 		}
-		if (in.Navigation != nil && *in.Navigation == storage.SiteSectionNavigationMenu) || (in.MenuKey != nil && strings.TrimSpace(*in.MenuKey) != "") {
-			if !p.Access.Place(access.Menus, storage.PlaceIn(id)) {
-				problem(w, http.StatusForbidden, "forbidden", "Selecting a saved menu for a garden requires menus access.")
-				return
-			}
+		current, err := a.store.Garden(r.Context(), a.siteID, id)
+		if err != nil {
+			gardenMutationFailure(w, err)
+			return
+		}
+		nextNav := current.Navigation
+		if in.Navigation != nil {
+			nextNav = strings.TrimSpace(*in.Navigation)
+		}
+		nextMenu := current.MenuKey
+		if in.MenuKey != nil {
+			nextMenu = strings.TrimSpace(*in.MenuKey)
+		}
+		menuChanged := nextNav != current.Navigation || nextMenu != current.MenuKey
+		if menuChanged && !p.Access.Place(access.Menus, storage.PlaceIn(id)) {
+			problem(w, http.StatusForbidden, "forbidden", "Changing a garden's navigation menu binding requires menus access.")
+			return
 		}
 	}
 	if in.ExpectedVersion == nil || *in.ExpectedVersion < 1 {
@@ -593,6 +605,10 @@ func (a *API) copyGarden(w http.ResponseWriter, r *http.Request, p access.Princi
 		PublishCopies          bool      `json:"publish_copies"`
 	}
 	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	if in.PublishCopies && !p.Access.Site(access.Publish) {
+		problem(w, http.StatusForbidden, "forbidden", "Publishing copies while copying a garden requires site-wide publishing access.")
 		return
 	}
 	result, err := a.store.CopyGarden(r.Context(), storage.CopyGardenInput{

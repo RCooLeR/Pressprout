@@ -87,16 +87,36 @@ func (s *Store) userAdministrator(ctx context.Context, tx *sql.Tx, siteID, actor
 	return grant, err
 }
 
-// manages reports whether an actor holding the users capability may hand out,
-// change or take away a role: an administrator manages every role; anyone
-// else only roles within their own capabilities, never the administrator role.
-// An agent acting for an administrator is held to its granted scopes, which
-// never include agents.
+// manages reports whether an actor holding the users capability site-wide may
+// hand out, change or take away a role: an unrestricted administrator manages
+// every role; anyone else only roles within the capabilities of their own
+// site-wide users-bearing grant(s), never the administrator role.
 func manages(actor Access, role string, bits RoleCapabilities) bool {
 	if actor.isUnrestrictedAdmin() {
 		return true
 	}
-	return role != "admin" && effectiveCapabilities(bits)&^effectiveCapabilities(actor.held()) == 0
+	return role != "admin" && effectiveCapabilities(bits)&^actor.siteManagedCapabilities() == 0
+}
+
+// requireManagedGrants refuses any proposed grant that is not dominated in
+// capabilities, garden/locale/type scope, and end-date bound by a single active
+// CapUsers grant of actor.
+func (s *Store) requireManagedGrants(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, actor UserGrant, grants []Grant) error {
+	if actor.Access().isUnrestrictedAdmin() {
+		return nil
+	}
+	hydrated, err := s.hydrateCandidateGrantsTx(ctx, tx, siteID, grants)
+	if err != nil {
+		return err
+	}
+	now := s.now().UTC()
+	actorGrants := actor.Access().Grants()
+	for _, g := range hydrated {
+		if !actorCoversGrant(actorGrants, g, now) {
+			return ErrForbidden
+		}
+	}
+	return nil
 }
 
 // requireManagedRole refuses a built-in or custom role the actor may not manage.
@@ -122,7 +142,8 @@ func (s *Store) requireManagedRole(ctx context.Context, tx *sql.Tx, siteID uuid.
 	return nil
 }
 
-// requireManagedAccount refuses an account holding any grant the actor may not manage.
+// requireManagedAccount refuses an account holding any active grant the actor
+// does not dominate in capabilities, scope, and end-date bound.
 func (s *Store) requireManagedAccount(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, actor UserGrant, userID uuid.UUID) error {
 	if actor.Access().isUnrestrictedAdmin() {
 		return nil
@@ -135,13 +156,14 @@ func (s *Store) requireManagedAccount(ctx context.Context, tx *sql.Tx, siteID uu
 	if !exists {
 		return ErrNotFound
 	}
-	grants, _, err := s.loadUserGrants(ctx, tx, siteID, userID, false, s.now().UTC())
+	now := s.now().UTC()
+	grants, _, err := s.loadUserGrants(ctx, tx, siteID, userID, false, now)
 	if err != nil {
 		return err
 	}
-	acc := actor.Access()
+	actorGrants := actor.Access().Grants()
 	for _, g := range grants {
-		if !manages(acc, g.Role, g.Held()) {
+		if !actorCoversGrant(actorGrants, g, now) {
 			return ErrForbidden
 		}
 	}
@@ -575,10 +597,8 @@ func (s *Store) createManagedSiteUser(ctx context.Context, a EditorialAuthority,
 		if err := s.requireGrantTargetsTx(ctx, tx, siteID, clean); err != nil {
 			return err
 		}
-		for _, g := range clean {
-			if err := s.requireManagedRole(ctx, tx, siteID, actor, g.Role); err != nil {
-				return err
-			}
+		if err := s.requireManagedGrants(ctx, tx, siteID, actor, clean); err != nil {
+			return err
 		}
 		if err := s.createSiteUserWithGrantsTx(ctx, tx, siteID, userID, username, verifier, clean, false); err != nil {
 			return err

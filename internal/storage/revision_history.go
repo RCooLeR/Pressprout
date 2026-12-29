@@ -104,6 +104,7 @@ func (s *Store) EditorialRevision(ctx context.Context, scope EditorialScope, id 
 // RestoreRevisionInput identifies the retained source and current draft token.
 type RestoreRevisionInput struct {
 	Scope               EditorialScope
+	Access              *Access
 	ContentID, EditorID uuid.UUID
 	AgentName           string
 	Revision            int64
@@ -163,6 +164,7 @@ func (s *Store) restoreRevisionFrom(ctx context.Context, tx *sql.Tx, in RestoreR
 		LayoutKey: &snapshot.LayoutKey, Values: snapshot.Values, TermIDs: snapshot.TermIDs,
 		FeaturedImageVersionID: &featuredImage, attribution: &snapshot.Attribution,
 		ReferenceScope:          &in.Scope,
+		Access:                  in.Access,
 		restoredModuleOverrides: snapshot.ModuleOverrides}, body, snapshot.SharedEditionID, true)
 	restored.DroppedTermIDs = dropped
 	return restored, err

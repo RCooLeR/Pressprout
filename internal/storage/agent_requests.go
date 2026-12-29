@@ -329,17 +329,38 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 		where := "r.site_id=?"
 		args := []any{s.id(a.SiteID)}
 		acc := grant.Access()
-		canSeeSite := acc.Site(CapPublish) || acc.Site(CapSettings) || acc.Site(CapThemes)
-		if !canSeeSite {
-			reach := acc.Reach(CapPublish)
+		// Scope visibility per operation capability to match allowsAgentRequest
+		// so a themes-only user cannot read unpublished draft titles from
+		// publish/settings requests, while trash/publish managers see requests
+		// they are authorized to decide.
+		visClauses := []string{"r.actor_id=?"}
+		visArgs := []any{s.id(a.ActorID)}
+		if acc.Site(CapThemes) {
+			visClauses = append(visClauses, "r.operation='saveSiteDesign'")
+		}
+		if acc.Site(CapSettings) {
+			visClauses = append(visClauses, "r.operation IN ('purgeCache','createContentType','updateContentTypeSchema')")
+		}
+		addArticleOpVis := func(opsSQL string, need Capability) {
+			reach := acc.Reach(need)
 			if reach.Empty() {
-				where += " AND r.actor_id=?"
-				args = append(args, s.id(a.ActorID))
-			} else if clause, reachArgs := s.reachWhereCols(reach, "i.garden_id", "COALESCE(i.locale,r.locale)", "i.type_id", "i.owner_id"); clause != "" {
-				where += " AND (" + clause + " OR r.actor_id=?)"
-				args = append(args, append(reachArgs, s.id(a.ActorID))...)
+				return
+			}
+			if acc.Site(need) {
+				visClauses = append(visClauses, "r.operation IN ("+opsSQL+")")
+				return
+			}
+			if clause, reachArgs := s.reachWhereCols(reach, "i.garden_id", "COALESCE(i.locale,r.locale)", "i.type_id", "i.owner_id"); clause != "" {
+				visClauses = append(visClauses, "(r.operation IN ("+opsSQL+") AND i.garden_id IS NOT NULL AND "+clause+")")
+				visArgs = append(visArgs, reachArgs...)
+			} else {
+				visClauses = append(visClauses, "(r.operation IN ("+opsSQL+") AND i.garden_id IS NOT NULL)")
 			}
 		}
+		addArticleOpVis("'publish','unpublish','schedule','cancelSchedule'", CapPublish)
+		addArticleOpVis("'trashArticle'", CapTrash)
+		where += " AND (" + strings.Join(visClauses, " OR ") + ")"
+		args = append(args, visArgs...)
 		if status == "pending" {
 			where += " AND r.status='pending' AND r.expires_at>?"
 			args = append(args, now)

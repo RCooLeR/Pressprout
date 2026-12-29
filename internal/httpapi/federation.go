@@ -309,16 +309,20 @@ func (a *API) finishFederation(w http.ResponseWriter, r *http.Request) {
 		identity = exchanged.Identity
 		claimsID = &exchanged
 		mapping := cf.GroupMapping()
-		roles := mapping.ResolveRoles(exchanged.Groups)
+		groupRoles := mapping.ResolveGroupRoles(exchanged.Groups)
+		initialRoles := mapping.ResolveRoles(exchanged.Groups)
+		syncExisting := len(mapping.GroupRoles) > 0
 		allowCreate := mapping.DomainAllowed(exchanged.Email, exchanged.EmailVerified)
-		if len(roles) > 0 {
+		if syncExisting || (allowCreate && len(initialRoles) > 0) {
 			_, _, syncErr := a.store.SyncFederatedAccount(r.Context(), storage.FederatedProvisionInput{
-				SiteID:      a.siteID,
-				Issuer:      exchanged.Issuer,
-				Subject:     exchanged.Subject,
-				Email:       exchanged.Email,
-				Roles:       roles,
-				AllowCreate: allowCreate,
+				SiteID:       a.siteID,
+				Issuer:       exchanged.Issuer,
+				Subject:      exchanged.Subject,
+				Email:        exchanged.Email,
+				Roles:        groupRoles,
+				InitialRoles: initialRoles,
+				SyncExisting: syncExisting,
+				AllowCreate:  allowCreate,
 			})
 			if syncErr != nil && !errors.Is(syncErr, storage.ErrNotFound) {
 				denied()

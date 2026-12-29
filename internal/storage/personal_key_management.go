@@ -80,8 +80,13 @@ func (s *Store) lockPersonalKeyManager(ctx context.Context, tx *sql.Tx, a Editor
 	if err != nil {
 		return personalKeyManager{}, err
 	}
-	if administrative && !grant.Access().Site(CapUsers) {
-		return personalKeyManager{}, ErrForbidden
+	if administrative {
+		if !grant.Access().Site(CapUsers) {
+			return personalKeyManager{}, ErrForbidden
+		}
+		if err := s.requireManagedAccount(ctx, tx, a.SiteID, grant, owner); err != nil {
+			return personalKeyManager{}, ErrForbidden
+		}
 	}
 	result.grant = grant
 	result.expiry = expiry

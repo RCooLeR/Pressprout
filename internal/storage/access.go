@@ -227,6 +227,27 @@ func (a Access) held() RoleCapabilities {
 	return union
 }
 
+// siteManagedCapabilities returns the union of effective capabilities held on
+// site-wide (all gardens, all languages, all content types) grants that also
+// include CapUsers. Scoped grants such as garden_admin cannot escalate a
+// site-wide user manager's manageable capabilities.
+func (a Access) siteManagedCapabilities() RoleCapabilities {
+	if a.isUnrestrictedAdmin() {
+		return allCapabilities
+	}
+	var union RoleCapabilities
+	for _, g := range a.grants {
+		if !g.nonEmpty() || !g.AllGardens || !g.AllLocales || !g.AllTypes {
+			continue
+		}
+		eff := a.grantEffectiveHeld(g)
+		if eff&capUsers != 0 {
+			union |= eff
+		}
+	}
+	return union
+}
+
 // Grants returns a copy of the active grants backing a.
 func (a Access) Grants() []Grant {
 	return cloneGrants(a.grants)

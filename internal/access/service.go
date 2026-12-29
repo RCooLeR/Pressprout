@@ -276,13 +276,20 @@ func (s *Service) SignInWithFederatedAssurance(ctx context.Context, siteID uuid.
 }
 
 func clientAddress(value string) string {
+	var addr netip.Addr
 	if endpoint, err := netip.ParseAddrPort(value); err == nil {
-		return endpoint.Addr().Unmap().WithZone("").String()
+		addr = endpoint.Addr().Unmap().WithZone("")
+	} else if parsed, err := netip.ParseAddr(value); err == nil {
+		addr = parsed.Unmap().WithZone("")
+	} else {
+		return ""
 	}
-	if address, err := netip.ParseAddr(value); err == nil {
-		return address.Unmap().WithZone("").String()
+	// Normalize IPv6 client addresses to /64 so rotating interface IDs within
+	// a single /64 allocation cannot bypass per-source or account+source limits.
+	if addr.Is6() {
+		return netip.PrefixFrom(addr, 64).Masked().String()
 	}
-	return ""
+	return addr.String()
 }
 
 func (s *Service) issueSession(save func([sha256.Size]byte, time.Time) error) (Session, error) {

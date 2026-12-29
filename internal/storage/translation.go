@@ -257,6 +257,40 @@ func (s *Store) readSharedValues(ctx context.Context, tx *sql.Tx, target transla
 	return decodeFieldValues(raw)
 }
 
+func (s *Store) requireSharedFieldAccess(ctx context.Context, tx *sql.Tx, target translationTarget, gardenID uuid.UUID, access *Access) error {
+	if access == nil {
+		return nil
+	}
+	rows, qErr := tx.QueryContext(ctx, s.bind(`SELECT locale,owner_id FROM content_items
+		WHERE site_id=? AND translation_group_id=? AND trashed=FALSE`),
+		s.id(target.siteID), s.id(target.groupID))
+	if qErr != nil {
+		return qErr
+	}
+	type groupMember struct {
+		locale  string
+		ownerID uuid.UUID
+	}
+	var members []groupMember
+	for rows.Next() {
+		var m groupMember
+		if scanErr := rows.Scan(&m.locale, &m.ownerID); scanErr != nil {
+			rows.Close()
+			return scanErr
+		}
+		members = append(members, m)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	for _, m := range members {
+		if !access.Item(CapContent, TargetFor(gardenID, m.locale, target.typeID, m.ownerID)) {
+			return ErrSharedFieldsForbidden
+		}
+	}
+	return nil
+}
+
 func (s *Store) persistSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapshot, target translationTarget,
 	gardenID, ownerID uuid.UUID, access *Access, fields []FieldDefinition, policies map[uuid.UUID]string, priorRevision int64, edition uuid.UUID) error {
 	sharedDefs := sharedDefinitions(fields, policies)
@@ -270,6 +304,20 @@ func (s *Store) persistSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snap
 		edition, err = s.writeSharedEdition(ctx, tx, snap, target, gardenID, ownerID, access, sharedDefs, policies, priorRevision)
 		if err != nil {
 			return err
+		}
+	} else if access != nil && priorRevision > 0 {
+		// Reusing an earlier shared edition (e.g., via revision restore) that
+		// differs from the current draft's shared edition modifies shared fields.
+		var prior uuid.UUID
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT edition_id FROM revision_shared_editions
+			WHERE content_id=? AND revision=?`), s.id(snap.ContentID), priorRevision).Scan(&prior)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if errors.Is(err, sql.ErrNoRows) || prior != edition {
+			if err := s.requireSharedFieldAccess(ctx, tx, target, gardenID, access); err != nil {
+				return err
+			}
 		}
 	}
 	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO revision_shared_editions(content_id,revision,edition_id) VALUES (?,?,?)`),
@@ -362,32 +410,8 @@ func (s *Store) writeSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapsh
 	// all sites. Leaving shared values unchanged (or empty when no prior shared
 	// edition existed after schema evolution) does not require EveryLanguage.
 	if access != nil && (hadPrior || len(values) > 0) {
-		rows, qErr := tx.QueryContext(ctx, s.bind(`SELECT locale,owner_id FROM content_items
-			WHERE site_id=? AND translation_group_id=? AND trashed=FALSE`),
-			s.id(target.siteID), s.id(target.groupID))
-		if qErr != nil {
-			return uuid.Nil, qErr
-		}
-		type groupMember struct {
-			locale  string
-			ownerID uuid.UUID
-		}
-		var members []groupMember
-		for rows.Next() {
-			var m groupMember
-			if scanErr := rows.Scan(&m.locale, &m.ownerID); scanErr != nil {
-				rows.Close()
-				return uuid.Nil, scanErr
-			}
-			members = append(members, m)
-		}
-		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		if err := s.requireSharedFieldAccess(ctx, tx, target, gardenID, access); err != nil {
 			return uuid.Nil, err
-		}
-		for _, m := range members {
-			if !access.Item(CapContent, TargetFor(gardenID, m.locale, target.typeID, m.ownerID)) {
-				return uuid.Nil, ErrSharedFieldsForbidden
-			}
 		}
 	}
 	id, err := s.newID()

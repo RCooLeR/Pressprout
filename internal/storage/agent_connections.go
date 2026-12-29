@@ -83,24 +83,65 @@ func ParseAgentScopes(names []string) (RoleCapabilities, error) {
 	return bits, nil
 }
 
-// agentEligible is what a grant can give an agent: its areas, and for a grant
-// narrowed to one language its language areas plus media (scoped by garden and
-// language/ownership limits on each media operation).
-func agentEligible(grant UserGrant) RoleCapabilities {
-	held := delegableAreas(grant.Held())
-	if grant.Locale != "" {
-		held &= languageCapabilities | capMedia
+// agentGrantsOf filters a user's grants to only those carrying the agents
+// capability (or unrestricted admin). Grants without CapAgents are never
+// delegated to an OAuth agent connection.
+func agentGrantsOf(grant UserGrant) UserGrant {
+	if grant.Grants == nil {
+		if grant.Held()&capAgents == 0 {
+			return UserGrant{UserID: grant.UserID}
+		}
+		return grant
 	}
-	return held
+	var filtered []Grant
+	for _, g := range grant.Grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		if g.isUnrestrictedAdmin() || effectiveCapabilities(g.Held())&capAgents != 0 {
+			filtered = append(filtered, g)
+		}
+	}
+	if len(filtered) == 0 {
+		return UserGrant{UserID: grant.UserID, Grants: []Grant{}}
+	}
+	return buildUserGrant(grant.UserID, filtered, grant.NextExpiry)
+}
+
+// agentEligible is what a grant can give an agent: its areas from grants that
+// hold CapAgents, and for a grant narrowed to one language its language areas
+// plus media (scoped by garden and language/ownership limits on each media operation).
+func agentEligible(grant UserGrant) RoleCapabilities {
+	ag := agentGrantsOf(grant)
+	if ag.Grants == nil {
+		held := delegableAreas(ag.Held())
+		if ag.Locale != "" {
+			held &= languageCapabilities | capMedia
+		}
+		return held
+	}
+	var union RoleCapabilities
+	for _, g := range ag.Grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		h := delegableAreas(g.Held())
+		if !g.AllLocales {
+			h &= languageCapabilities | capMedia
+		}
+		union |= h
+	}
+	return union
 }
 
 // AgentEligibleScopes names the scopes a grant may give an agent, or nothing
-// when the grant lacks the agents capability.
+// when no active grant holds the agents capability.
 func AgentEligibleScopes(grant UserGrant) []string {
-	if grant.Held()&capAgents == 0 {
+	ag := agentGrantsOf(grant)
+	if ag.Held()&capAgents == 0 {
 		return []string{}
 	}
-	return capabilityNames(agentEligible(grant))
+	return capabilityNames(agentEligible(ag))
 }
 
 func validAgentClientName(name string) bool {
@@ -635,8 +676,8 @@ func (s *Store) lockAgentConnection(ctx context.Context, tx *sql.Tx, a RemoteMCP
 	if err := s.checkAgentRow(ctx, tx, a.SiteID, r, grant, a.Generation, a.Configuration, now); err != nil {
 		return Access{}, time.Time{}, agentGrant{}, err
 	}
-	acc := grant.Access().narrowCapabilities(r.scopes)
-	deadline := minRemoteDeadline(r.accessExpires.Time.UTC(), r.expires)
+	acc := agentGrantsOf(grant).Access().narrowCapabilities(r.scopes)
+	deadline := minExpiry(minRemoteDeadline(r.accessExpires.Time.UTC(), r.expires), grant.NextExpiry)
 	s.noteIssuerAgentProof(ctx, tx, a, acc, deadline, r.epoch.UUID)
 	return acc, deadline, agentGrant{id: r.id, actor: r.actor, epoch: r.epoch.UUID, client: r.name, scopes: r.scopes, direct: r.direct, expires: deadline}, nil
 }
@@ -849,6 +890,9 @@ func (s *Store) RevokeAgentConnection(ctx context.Context, a EditorialAuthority,
 			if !grant.Access().Site(CapUsers) {
 				return ErrNotFound
 			}
+			if err := s.requireManagedAccount(ctx, tx, a.SiteID, grant, owner); err != nil {
+				return ErrForbidden
+			}
 			reason = AgentRevokedByOperator
 		}
 		if !revoked.Valid {
@@ -877,6 +921,27 @@ func (s *Store) SetAgentDirectPublication(ctx context.Context, a EditorialAuthor
 		}
 		if !grant.Access().Site(CapUsers) || !grant.Access().Site(CapPublish) {
 			return ErrForbidden
+		}
+		var owner uuid.UUID
+		var scopes RoleCapabilities
+		err = tx.QueryRowContext(ctx, s.bind("SELECT actor_id,capabilities FROM agent_connections WHERE site_id=? AND connection_id=? AND revoked_at IS NULL AND expires_at>? FOR UPDATE"),
+			s.id(a.SiteID), s.id(id), s.now().UTC()).Scan(&owner, &scopes)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if err := s.requireManagedAccount(ctx, tx, a.SiteID, grant, owner); err != nil {
+			return ErrForbidden
+		}
+		if direct {
+			if scopes&capSettings != 0 && !grant.Access().Site(CapSettings) {
+				return ErrForbidden
+			}
+			if scopes&capThemes != 0 && !grant.Access().Site(CapThemes) {
+				return ErrForbidden
+			}
 		}
 		result, err := tx.ExecContext(ctx, s.bind("UPDATE agent_connections SET direct_publication=? WHERE site_id=? AND connection_id=? AND revoked_at IS NULL AND expires_at>?"), direct, s.id(a.SiteID), s.id(id), s.now().UTC())
 		if err != nil {

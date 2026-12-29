@@ -241,19 +241,20 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 		ordered := orderArticlesForCopy(articles, groupSources, sectionType)
 		createdGroups := make(map[uuid.UUID]bool, len(groupMap))
 		createdSnaps := make(map[uuid.UUID]Snapshot, len(ordered))
+		publishRevisions := make(map[uuid.UUID]int64, len(ordered))
 
-		for _, item := range ordered {
-			snap, err := s.readRevision(ctx, tx, item.contentID, item.typeID, item.draftRevision)
+		prepareCopiedRevision := func(item copyArticleRow, rev int64) (Snapshot, revisionBody, []FieldValue, *uuid.UUID, []uuid.UUID, map[string]*int64, error) {
+			snap, err := s.readRevision(ctx, tx, item.contentID, item.typeID, rev)
 			if err != nil {
-				return err
+				return Snapshot{}, revisionBody{}, nil, nil, nil, nil, err
 			}
 			rewrittenBody, err := rewriteBodyForGardenCopy(snap.Body, contentMap, mediaMap, srcPolicy, dstPolicy, srcPublishedPaths)
 			if err != nil {
-				return err
+				return Snapshot{}, revisionBody{}, nil, nil, nil, nil, err
 			}
 			body, err := s.prepareRevisionBody(rewrittenBody)
 			if err != nil {
-				return err
+				return Snapshot{}, revisionBody{}, nil, nil, nil, nil, err
 			}
 			values := rewriteFieldValuesForCopy(snap.Values, contentMap, mediaMap)
 			var featured *uuid.UUID
@@ -264,9 +265,9 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 				}
 				featured = &fv
 			}
-			srcTerms, err := s.readRevisionTermsForGarden(ctx, tx, in.SiteID, sourceSlot, item.contentID, item.draftRevision)
+			srcTerms, err := s.readRevisionTermsForGarden(ctx, tx, in.SiteID, sourceSlot, item.contentID, rev)
 			if err != nil {
-				return err
+				return Snapshot{}, revisionBody{}, nil, nil, nil, nil, err
 			}
 			var copiedTerms []uuid.UUID
 			for _, tid := range srcTerms {
@@ -274,7 +275,6 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 					copiedTerms = append(copiedTerms, mapped)
 				}
 			}
-
 			var modOverrides map[string]*int64
 			if len(snap.ModuleOverrides) > 0 {
 				modOverrides = make(map[string]*int64, len(snap.ModuleOverrides))
@@ -282,6 +282,43 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 					val := v
 					modOverrides[k] = &val
 				}
+			}
+			return snap, body, values, featured, copiedTerms, modOverrides, nil
+		}
+
+		for _, item := range ordered {
+			// Determine whether a distinct earlier live/approved revision must be
+			// created as revision 1 so we never publish or approve unreviewed draft edits.
+			var baseRev int64
+			var approveSectionBase bool
+			if in.PublishCopies {
+				if pub, ok := publishedMap[item.contentID]; ok && pub.visibility == "public" {
+					baseRev = pub.revision
+				}
+			}
+			if item.typeID == sectionType {
+				var approvedRev sql.NullInt64
+				if err := tx.QueryRowContext(ctx, s.bind(`SELECT MAX(revision) FROM section_public_approvals WHERE site_id=? AND content_id=?`),
+					s.id(in.SiteID), s.id(item.contentID)).Scan(&approvedRev); err != nil {
+					return err
+				}
+				if approvedRev.Valid && approvedRev.Int64 > 0 {
+					approveSectionBase = true
+					if baseRev == 0 {
+						baseRev = approvedRev.Int64
+					}
+				}
+			}
+			firstRev := item.draftRevision
+			hasSecondDraft := false
+			if baseRev > 0 && baseRev != item.draftRevision {
+				firstRev = baseRev
+				hasSecondDraft = true
+			}
+
+			snap, body, values, featured, copiedTerms, modOverrides, err := prepareCopiedRevision(item, firstRev)
+			if err != nil {
+				return err
 			}
 
 			newGroupID := groupMap[item.groupID]
@@ -322,24 +359,50 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 			if err != nil {
 				return err
 			}
-			createdSnaps[item.contentID] = createdSnap
-			result.ArticlesCopied++
-
-			// If this is a reusable section that was approved in the source garden, approve revision 1 in the copy!
-			if item.typeID == sectionType {
-				var wasApproved bool
-				if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM section_public_approvals WHERE site_id=? AND content_id=?)`),
-					s.id(in.SiteID), s.id(item.contentID)).Scan(&wasApproved); err != nil {
-					return err
-				}
-				if wasApproved {
-					if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO section_public_approvals
-						(site_id,content_id,revision,publisher_id,approved_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,FALSE)`),
-						s.id(in.SiteID), s.id(newContentID), createdSnap.Revision, s.id(in.ActorID), now, s.id(newGardenID)); err != nil {
-						return err
-					}
+			if in.PublishCopies {
+				if pub, ok := publishedMap[item.contentID]; ok && pub.visibility == "public" {
+					publishRevisions[item.contentID] = createdSnap.Revision
 				}
 			}
+			// Approve only the exact revision that was approved in the source garden.
+			if approveSectionBase {
+				if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO section_public_approvals
+					(site_id,content_id,revision,publisher_id,approved_at,garden_id,all_gardens) VALUES (?,?,?,?,?,?,FALSE)`),
+					s.id(in.SiteID), s.id(newContentID), createdSnap.Revision, s.id(in.ActorID), now, s.id(newGardenID)); err != nil {
+					return err
+				}
+			}
+			// If the source article has newer unpublished draft edits ahead of
+			// the published/approved revision, copy them as unpublished revision 2.
+			if hasSecondDraft {
+				draftSnap, draftBody, draftValues, draftFeatured, draftTerms, _, err := prepareCopiedRevision(item, item.draftRevision)
+				if err != nil {
+					return err
+				}
+				var featuredVal uuid.UUID
+				if draftFeatured != nil {
+					featuredVal = *draftFeatured
+				}
+				saveIn := SaveDraftInput{
+					ContentID:               newContentID,
+					TypeID:                  item.typeID,
+					EditorID:                in.ActorID,
+					ExpectedVersion:         createdSnap.Version,
+					Title:                   draftSnap.Title,
+					Slug:                    draftSnap.Slug,
+					LayoutKey:               &draftSnap.LayoutKey,
+					Values:                  draftValues,
+					TermIDs:                 draftTerms,
+					FeaturedImageVersionID:  &featuredVal,
+					restoredModuleOverrides: draftSnap.ModuleOverrides,
+				}
+				createdSnap, err = s.saveDraftWithEdition(ctx, tx, saveIn, draftBody, uuid.Nil, false)
+				if err != nil {
+					return err
+				}
+			}
+			createdSnaps[item.contentID] = createdSnap
+			result.ArticlesCopied++
 		}
 		result.GroupsCopied = len(createdGroups)
 
@@ -381,6 +444,10 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 					continue
 				}
 				snap := createdSnaps[item.contentID]
+				pubRev := publishRevisions[item.contentID]
+				if pubRev == 0 {
+					pubRev = snap.Revision
+				}
 				pubIn := PublishInput{
 					PublicationChange: PublicationChange{
 						SiteID:          in.SiteID,
@@ -389,7 +456,7 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 						ExpectedVersion: snap.Version,
 					},
 					HostID:     newGardenID,
-					Revision:   snap.Revision,
+					Revision:   pubRev,
 					Path:       pub.path,
 					Visibility: "public",
 				}
@@ -711,6 +778,7 @@ type copyArticleRow struct {
 type copyPublishedRow struct {
 	path       string
 	visibility string
+	revision   int64
 }
 
 func (s *Store) loadGardenArticlesForCopyTx(ctx context.Context, tx *sql.Tx, siteID, sourceGardenID uuid.UUID) ([]copyArticleRow, map[uuid.UUID]uuid.UUID, map[uuid.UUID]copyPublishedRow, error) {
@@ -743,7 +811,7 @@ func (s *Store) loadGardenArticlesForCopyTx(ctx context.Context, tx *sql.Tx, sit
 		return nil, nil, nil, err
 	}
 
-	pubRows, err := tx.QueryContext(ctx, s.bind(`SELECT content_id,canonical_path,visibility FROM published_items WHERE site_id=? AND host_id=?`),
+	pubRows, err := tx.QueryContext(ctx, s.bind(`SELECT content_id,canonical_path,visibility,revision FROM published_items WHERE site_id=? AND host_id=?`),
 		s.id(siteID), s.id(sourceGardenID))
 	if err != nil {
 		return nil, nil, nil, err
@@ -752,7 +820,7 @@ func (s *Store) loadGardenArticlesForCopyTx(ctx context.Context, tx *sql.Tx, sit
 	for pubRows.Next() {
 		var cid uuid.UUID
 		var pr copyPublishedRow
-		if err := pubRows.Scan(&cid, &pr.path, &pr.visibility); err != nil {
+		if err := pubRows.Scan(&cid, &pr.path, &pr.visibility, &pr.revision); err != nil {
 			pubRows.Close()
 			return nil, nil, nil, err
 		}

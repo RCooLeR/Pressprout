@@ -594,9 +594,23 @@ func (s *Store) setGardenUserGrants(ctx context.Context, siteID, actorID, garden
 		if err != nil {
 			return err
 		}
+		// Prevent a garden admin from mutating (and thereby invalidating
+		// sessions, keys, and agent connections of) an unrestricted site admin.
+		if userHoldsUnrestrictedAdmin(currentGrants) && !actor.Access().isUnrestrictedAdmin() {
+			return ErrForbidden
+		}
 		// Rule 4: replace only grants lying completely in managed subtree and
 		// covered by actor; preserve all other grants untouched.
 		managed, preserved := partitionGardenGrants(actor.Grants, currentGrants, subtree, now)
+		// Also prevent a garden-scoped admin from toggling grants on a site-wide
+		// operator who has no existing access in this garden (cross-user DoS).
+		if len(managed) == 0 && len(preserved) > 0 && !actor.Access().Site(CapUsers) {
+			for _, pg := range preserved {
+				if pg.AllGardens {
+					return ErrForbidden
+				}
+			}
+		}
 		finalGrants := make([]Grant, 0, len(preserved)+len(clean))
 		finalGrants = append(finalGrants, preserved...)
 		finalGrants = append(finalGrants, clean...)
@@ -821,6 +835,9 @@ func (s *Store) CheckUserArticleAccess(ctx context.Context, siteID, actorID, use
 			// Explain own-content mismatch clearly when the user holds Author/own_content.
 			if (capNeed == CapReadDraft || capNeed == CapPreview || capNeed == CapContent) && out.OwnerID != userID {
 				for _, e := range active {
+					if !e.visible {
+						continue
+					}
 					if effectiveCapabilities(e.grant.Held())&capOwnContent != 0 &&
 						e.grant.coversGarden(out.GardenID) && e.grant.coversLocale(out.Locale) && e.grant.coversType(out.TypeID) {
 						res.Reason = "not_owner"

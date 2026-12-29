@@ -147,7 +147,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				Locale       string    `json:"locale"`
 				State        string    `json:"state"`
 				Rule         string    `json:"rule"`
@@ -172,6 +172,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			items, err := s.Store.ContentQualityFindings(ctx, storage.QualityQuery{
 				SiteID: s.Site, ActorID: live.ActorID, After: in.After, Limit: limit + 1,
 				CredentialLocale: live.Locale,
+				Access:           &live.Access,
 				Locale:           in.Locale, State: in.State, Rule: in.Rule, AssignedToMe: in.AssignedToMe,
 			})
 			if err != nil {
