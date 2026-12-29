@@ -688,7 +688,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 		})
 	}
 
-	if modules.On(builtinmodules.Downloads) && grant.Access.Site(storage.CapDownloads) {
+	if modules.On(builtinmodules.Downloads) && grant.Access.AnyPlace(storage.CapDownloads) {
 		s.registerDownloadEdits(server, c, grant)
 		server.AddTool(&mcp.Tool{
 			Name:        "list_download_packages",
@@ -722,11 +722,15 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Invalid status filter."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Site(storage.CapDownloads) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
-				return toolFailure("Download reports require a site-wide downloads grant."), nil
+			if err != nil || !live.Access.AnyPlace(storage.CapDownloads) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
+				return toolFailure("Download reports require an unrestricted downloads grant for a garden."), nil
+			}
+			gardens, err := s.Store.DownloadGardens(ctx, s.Site, live.Access)
+			if err != nil {
+				return toolFailure("Could not list download packages."), nil
 			}
 			page, err := s.Store.QueryDownloadPackages(ctx, s.Site, storage.DownloadPackageQuery{
-				Status: in.Status, Search: in.Search, After: in.After, Limit: in.Limit, Newest: in.Order == "newest",
+				Status: in.Status, Search: in.Search, After: in.After, Limit: in.Limit, Newest: in.Order == "newest", Gardens: gardens,
 			})
 			if err != nil {
 				return toolFailure("Could not list download packages."), nil
@@ -749,8 +753,8 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Provide package_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Site(storage.CapDownloads) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
-				return toolFailure("Download package inspection requires a site-wide downloads grant."), nil
+			if err != nil || !s.managesDownload(ctx, live, in.PackageID) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
+				return toolFailure(downloadsForbidden), nil
 			}
 			return s.downloadDetail(ctx, in.PackageID)
 		})
@@ -778,8 +782,8 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Invalid date window: " + err.Error()), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Site(storage.CapDownloads) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
-				return toolFailure("Download statistics require a site-wide downloads grant."), nil
+			if err != nil || !s.managesDownload(ctx, live, in.PackageID) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
+				return toolFailure(downloadsForbidden), nil
 			}
 			report, err := s.Store.DownloadPackageStatistics(ctx, s.Site, in.PackageID, from, until)
 			if err != nil {

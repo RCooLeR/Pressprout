@@ -262,7 +262,7 @@ func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID
 // belongs to Downloads and pins the version, so its creator must be able to
 // manage it there as well as read the file here.
 func (a *API) mediaPackage(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) || !downloadOperator(w, p) {
+	if !operatorMediaManageAny(w, p) || !downloadOperator(w, p) {
 		return
 	}
 	var in struct {
@@ -276,9 +276,13 @@ func (a *API) mediaPackage(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !decode(w, r, &in, 6*storage.MaxDownloadTermsBytes+(8<<10)) {
 		return
 	}
-	id, err := a.store.CreateDownloadPackage(r.Context(), storage.DownloadPackageInput{
+	input := storage.DownloadPackageInput{
 		SiteID: a.siteID, Versions: []uuid.UUID{in.VersionID}, Label: in.Label, Quota: in.Quota, Terms: in.Terms,
-		DownloadLimit: in.DownloadLimit, AccountDownloadLimit: in.AccountDownloadLimit})
+		DownloadLimit: in.DownloadLimit, AccountDownloadLimit: in.AccountDownloadLimit}
+	if !a.mayCreateDownload(w, r, p, &input) || !operatorMediaManageGarden(w, p, input.GardenID) {
+		return
+	}
+	id, err := a.store.CreateDownloadPackage(r.Context(), input)
 	if err != nil {
 		failure(w, err)
 		return

@@ -11,6 +11,7 @@ export type DownloadState = "active" | "expired" | "revoked";
 export const downloadStates: readonly DownloadState[] = ["active", "expired", "revoked"];
 
 export interface DownloadSummary {
+  garden_id?: string;
   package_id: string;
   label: string;
   grant_quota: Count;
@@ -119,6 +120,7 @@ export interface LogPage extends Page<DownloadLogEntry> {from: string; until: st
 
 export interface NewDownload {
   label: string;
+  garden_id?: string;
   version_ids: string[];
   terms?: string;
   quota?: Count;
@@ -154,10 +156,10 @@ export function query(values: Readonly<Record<string, string | number | undefine
 const packages = "/downloads/packages";
 const one = (id: string) => `${packages}/${encodeURIComponent(id)}`;
 
-export const listDownloads = (filter: {status?: DownloadState | ""; s?: string; after?: string; limit: number}, signal?: AbortSignal) =>
+export const listDownloads = (filter: {status?: DownloadState | ""; s?: string; after?: string; limit: number; garden_id?: string}, signal?: AbortSignal) =>
   api<Page<DownloadSummary>>(packages + query({...filter, order: "newest"}), "GET", undefined, undefined, signal);
-export const countDownloads = (signal?: AbortSignal) =>
-  api<DownloadCounts>(packages + "/counts", "GET", undefined, undefined, signal);
+export const countDownloads = (gardenID?: string, signal?: AbortSignal) =>
+  api<DownloadCounts>(packages + "/counts" + query({garden_id: gardenID}), "GET", undefined, undefined, signal);
 export const readDownload = (id: string, signal?: AbortSignal) =>
   api<DownloadDetail>(one(id), "GET", undefined, undefined, signal);
 export const createDownload = (input: NewDownload) =>

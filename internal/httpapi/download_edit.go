@@ -82,10 +82,7 @@ func (a *API) downloadDetailResponse(detail storage.DownloadPackageDetail) downl
 }
 
 func (a *API) setPublicDownload(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok || !noQuery(w, r) {
 		return
 	}
@@ -123,10 +120,7 @@ func (a *API) setPublicDownload(w http.ResponseWriter, r *http.Request, p access
 // downloadLabel renames a download. A stale revision answers 412 with the
 // current package, as the password and terms editors do.
 func (a *API) downloadLabel(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok || !noQuery(w, r) {
 		return
 	}
@@ -179,10 +173,7 @@ func readDownloadLimits(w http.ResponseWriter, r *http.Request) (storage.Downloa
 // downloadLimitImpact counts what new limits would stop, for the confirmation
 // the desk shows before saving them. It changes nothing.
 func (a *API) downloadLimitImpact(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok || !noQuery(w, r) {
 		return
 	}
@@ -201,10 +192,7 @@ func (a *API) downloadLimitImpact(w http.ResponseWriter, r *http.Request, p acce
 // downloadLimits saves the grant quota, download limits and expiry, and
 // reports what the change did to active grants.
 func (a *API) downloadLimits(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok || !noQuery(w, r) {
 		return
 	}
@@ -249,10 +237,7 @@ func versionPathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 // downloadVersionNotes replaces a bound version's changelog notes. Recipients
 // read them on the download's terms page.
 func (a *API) downloadVersionNotes(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -290,10 +275,7 @@ func (a *API) downloadVersionNotes(w http.ResponseWriter, r *http.Request, p acc
 // removeDownloadPackageFile removes or archives an inactive version and returns
 // the package.
 func (a *API) removeDownloadPackageFile(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -324,10 +306,7 @@ type DownloadGrantIssue struct {
 // request with the same idempotency key recovers the same grant and token
 // while it is valid, without spending quota again.
 func (a *API) issueDownloadGrant(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok || !noQuery(w, r) {
 		return
 	}

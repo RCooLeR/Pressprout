@@ -61,3 +61,4 @@ TestWordPressImportItemTypesContract
 TestScheduleGardenAddressContract
 TestUnpreparedPicturesContract
 TestGardenRedirectDowngradeContract
+TestDownloadGardenMigrationContract

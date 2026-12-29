@@ -176,10 +176,6 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exec(`INSERT INTO download_packages (site_id,package_id,label,generation,grant_quota,grants_issued,revoked)
-		VALUES (1,2,'retained',1,0,0,FALSE)`)
-	exec(`INSERT INTO download_audit (site_id,audit_id,package_id,event_name,range_requested,occurred_at)
-		VALUES (1,3,2,'retained',FALSE,UTC_TIMESTAMP())`)
 	scripts, err := loadCoreUpMigrations(engine)
 	if err != nil {
 		t.Fatal(err)
@@ -193,6 +189,10 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 		}
 	}
 	below()
+	exec(`INSERT INTO download_packages (site_id,package_id,label,generation,grant_quota,grants_issued,revoked)
+		VALUES (1,2,'retained',1,0,0,FALSE)`)
+	exec(`INSERT INTO download_audit (site_id,audit_id,package_id,event_name,range_requested,occurred_at)
+		VALUES (1,3,2,'retained',FALSE,UTC_TIMESTAMP())`)
 	// Check the 365 CREATE definition before the captions migration extends it.
 	down, err := coreMigrations.ReadFile("migrations/" + string(engine) + "/000376_video_captions.down.sql")
 	if err != nil {

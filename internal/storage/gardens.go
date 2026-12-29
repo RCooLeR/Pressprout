@@ -1131,6 +1131,14 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 		if hasSectionApprovals {
 			return fmt.Errorf("%w: garden still contains approved reusable sections", ErrConflict)
 		}
+		var hasDownloads bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM download_packages WHERE site_id=? AND garden_id=?)`),
+			s.id(siteID), s.id(gardenID)).Scan(&hasDownloads); err != nil {
+			return err
+		}
+		if hasDownloads {
+			return fmt.Errorf("%w: garden still contains downloads (including revoked ones)", ErrConflict)
+		}
 		var hasRedirects bool
 		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM external_redirects WHERE site_id=? AND target_garden_id=? AND active=TRUE)`),
 			s.id(siteID), s.id(gardenID)).Scan(&hasRedirects); err != nil {

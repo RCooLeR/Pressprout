@@ -43,6 +43,9 @@ type PrivateFileVersion struct {
 // ContentID restricts entitlement to the currently published public generation.
 type DownloadPackageInput struct {
 	SiteID, ContentID    uuid.UUID
+	// GardenID is where the package belongs. Without it, the garden follows from
+	// the page or the files.
+	GardenID             uuid.UUID
 	Versions             []uuid.UUID
 	Label                string
 	Terms                string
@@ -71,6 +74,7 @@ type DownloadAsset struct {
 }
 
 type downloadPolicy struct {
+	gardenID uuid.UUID
 	publicVersion         uuid.NullUUID
 	contentID             uuid.UUID
 	publicationGeneration int64
@@ -215,9 +219,13 @@ func (s *Store) CreateDownloadPackage(ctx context.Context, in DownloadPackageInp
 			}
 			generation = current
 		}
+		garden, err := s.chooseDownloadGarden(ctx, tx, in)
+		if err != nil {
+			return err
+		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO download_packages
-			(site_id,package_id,label,content_id,publication_generation,expires_at,generation,grant_quota,grants_issued,revoked,download_limit,account_download_limit)
-			VALUES (?,?,?,?,?,?,1,?,0,false,?,?)`), s.id(in.SiteID), s.id(id), in.Label, s.nullableID(in.ContentID), generation, expires, in.Quota,
+			(site_id,package_id,garden_id,label,content_id,publication_generation,expires_at,generation,grant_quota,grants_issued,revoked,download_limit,account_download_limit)
+			VALUES (?,?,?,?,?,?,?,1,?,0,false,?,?)`), s.id(in.SiteID), s.id(id), s.id(garden), in.Label, s.nullableID(in.ContentID), generation, expires, in.Quota,
 			in.DownloadLimit, in.AccountDownloadLimit)
 		if err != nil {
 			return err
@@ -261,9 +269,9 @@ func (s *Store) lockDownloadPolicy(ctx context.Context, tx *sql.Tx, siteID, pack
 	var p downloadPolicy
 	var content uuid.NullUUID
 	var publication sql.NullInt64
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT content_id,publication_generation,generation,expires_at,grant_quota,grants_issued,revoked,terms_version,download_limit,account_download_limit,public_version_id
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,content_id,publication_generation,generation,expires_at,grant_quota,grants_issued,revoked,terms_version,download_limit,account_download_limit,public_version_id
 		FROM download_packages WHERE site_id=? AND package_id=? FOR UPDATE`), s.id(siteID), s.id(packageID)).
-		Scan(&content, &publication, &p.generation, &p.expires, &p.quota, &p.issued, &p.revoked, &p.termsVersion, &p.downloadLimit, &p.accountDownloadLimit, &p.publicVersion)
+		Scan(&p.gardenID, &content, &publication, &p.generation, &p.expires, &p.quota, &p.issued, &p.revoked, &p.termsVersion, &p.downloadLimit, &p.accountDownloadLimit, &p.publicVersion)
 	if errors.Is(err, sql.ErrNoRows) {
 		return downloadPolicy{}, ErrNotFound
 	}

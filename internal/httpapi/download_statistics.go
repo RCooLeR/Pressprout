@@ -11,17 +11,16 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-// Package labels and issuance totals cover the whole site. A grant limited to
-// one edition or locale cannot authorize these operational reads.
+// Package labels and issuance totals belong to a garden. A grant limited to
+// one content type or locale cannot authorize these operational reads.
 func (a *API) downloadReports(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Site(access.Downloads) {
-		problem(w, http.StatusForbidden, "forbidden", "Download reports require a site operator.")
+	if !downloadOperator(w, p) {
 		return
 	}
 	list := r.PathValue("id") == ""
 	keys := []string{"from", "until"}
 	if list {
-		keys = []string{"after", "limit", "status", "s", "order"}
+		keys = []string{"after", "limit", "status", "s", "order", "garden_id"}
 	}
 	query, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
@@ -49,8 +48,12 @@ func (a *API) downloadReports(w http.ResponseWriter, r *http.Request, p access.P
 			problem(w, http.StatusBadRequest, "query", "Filter downloads by active, expired or revoked.")
 			return
 		}
+		gardens, ok := a.downloadGardens(w, r, p, query.Get("garden_id"))
+		if !ok {
+			return
+		}
 		page, err := a.store.QueryDownloadPackages(r.Context(), p.SiteID, storage.DownloadPackageQuery{
-			Status: status, Search: query.Get("s"), After: after, Limit: limit, Newest: order == "newest"})
+			Status: status, Search: query.Get("s"), After: after, Limit: limit, Newest: order == "newest", Gardens: gardens})
 		if err != nil {
 			failure(w, err)
 			return
@@ -58,7 +61,7 @@ func (a *API) downloadReports(w http.ResponseWriter, r *http.Request, p access.P
 		writeJSON(w, http.StatusOK, page)
 		return
 	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}

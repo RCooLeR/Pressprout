@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/csv"
 	"errors"
 	"net/http"
@@ -17,15 +18,83 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-// The Downloads desk endpoints share the reports' rule: packages, grants and
-// the audit cover the whole site, so only an unrestricted site operator may
-// read or change them. None of them returns a token, a digest or an account.
+// A download belongs to a garden, and so do its grants and its audit. Whoever
+// holds an unrestricted downloads grant there may read and change them; for
+// everybody else it does not exist. None of these endpoints returns a token, a
+// digest or an account.
 
 func downloadOperator(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Access.Site(access.Downloads) {
-		problem(w, http.StatusForbidden, "forbidden", "Downloads require a site operator.")
+	if !p.Access.AnyPlace(access.Downloads) {
+		problem(w, http.StatusForbidden, "forbidden", "Downloads require an unrestricted downloads grant for a garden.")
 		return false
 	}
+	return true
+}
+
+// downloadPackageID reads the package of the address, which has to belong to a
+// garden whose downloads the account manages.
+func (a *API) downloadPackageID(w http.ResponseWriter, r *http.Request, p access.Principal) (uuid.UUID, bool) {
+	return a.ownDownload(w, r, p, a.store.DownloadPackageGarden)
+}
+
+func (a *API) ownDownload(w http.ResponseWriter, r *http.Request, p access.Principal, garden func(context.Context, uuid.UUID, uuid.UUID) (uuid.UUID, error)) (uuid.UUID, bool) {
+	if !downloadOperator(w, p) {
+		return uuid.Nil, false
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return uuid.Nil, false
+	}
+	owner, err := garden(r.Context(), p.SiteID, id)
+	if err == nil && !p.Access.Place(access.Downloads, storage.PlaceIn(owner)) {
+		err = storage.ErrNotFound
+	}
+	if err != nil {
+		failure(w, err)
+		return uuid.Nil, false
+	}
+	return id, true
+}
+
+// downloadGardens lists the gardens whose downloads the account manages, or the
+// one that the request names.
+func (a *API) downloadGardens(w http.ResponseWriter, r *http.Request, p access.Principal, named string) ([]uuid.UUID, bool) {
+	if !downloadOperator(w, p) {
+		return nil, false
+	}
+	gardens, err := a.store.DownloadGardens(r.Context(), p.SiteID, p.Access)
+	if err != nil {
+		failure(w, err)
+		return nil, false
+	}
+	if named == "" {
+		return gardens, true
+	}
+	garden, err := uuid.Parse(named)
+	if err != nil || garden == uuid.Nil {
+		problem(w, http.StatusBadRequest, "query", "Supply the garden as a UUID.")
+		return nil, false
+	}
+	if gardens != nil && !slices.Contains(gardens, garden) {
+		failure(w, storage.ErrNotFound)
+		return nil, false
+	}
+	return []uuid.UUID{garden}, true
+}
+
+// mayCreateDownload checks the right in the garden in which the package will be.
+func (a *API) mayCreateDownload(w http.ResponseWriter, r *http.Request, p access.Principal, input *storage.DownloadPackageInput) bool {
+	garden, err := a.store.DownloadGardenFor(r.Context(), *input)
+	if err != nil {
+		failure(w, err)
+		return false
+	}
+	if !p.Access.Place(access.Downloads, storage.PlaceIn(garden)) {
+		// Not 403: the account manages other downloads and can choose another garden.
+		problem(w, http.StatusUnprocessableEntity, "download-garden", "This download would belong to a garden whose downloads your account does not manage. Choose files of your garden.")
+		return false
+	}
+	input.GardenID = garden
 	return true
 }
 
@@ -73,11 +142,12 @@ func (a *API) createDownloadPackage(w http.ResponseWriter, r *http.Request, p ac
 		AccountDownloadLimit int64       `json:"account_download_limit"`
 		ExpiresAt            *time.Time  `json:"expires_at"`
 		ContentID            uuid.UUID   `json:"content_id"`
+		GardenID             uuid.UUID   `json:"garden_id"`
 	}
 	if !decode(w, r, &in, 6*storage.MaxDownloadTermsBytes+(16<<10)) {
 		return
 	}
-	input := storage.DownloadPackageInput{SiteID: p.SiteID, ContentID: in.ContentID, Versions: in.VersionIDs, Label: in.Label,
+	input := storage.DownloadPackageInput{SiteID: p.SiteID, ContentID: in.ContentID, GardenID: in.GardenID, Versions: in.VersionIDs, Label: in.Label,
 		Terms: in.Terms, Quota: in.Quota, DownloadLimit: in.DownloadLimit, AccountDownloadLimit: in.AccountDownloadLimit}
 	if in.ExpiresAt != nil {
 		if in.ExpiresAt.IsZero() {
@@ -85,6 +155,13 @@ func (a *API) createDownloadPackage(w http.ResponseWriter, r *http.Request, p ac
 			return
 		}
 		input.ExpiresAt = *in.ExpiresAt
+	}
+	if len(input.Versions) == 0 {
+		failure(w, storage.ErrInvalid)
+		return
+	}
+	if !a.mayCreateDownload(w, r, p, &input) {
+		return
 	}
 	id, err := a.store.CreateDownloadPackage(r.Context(), input)
 	if err != nil {
@@ -98,13 +175,15 @@ func (a *API) createDownloadPackage(w http.ResponseWriter, r *http.Request, p ac
 }
 
 func (a *API) downloadPackageCounts(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
+	query, ok := downloadQuery(w, r, "garden_id")
+	if !ok {
 		return
 	}
-	if _, ok := downloadQuery(w, r); !ok {
+	gardens, ok := a.downloadGardens(w, r, p, query.Get("garden_id"))
+	if !ok {
 		return
 	}
-	counts, err := a.store.CountDownloadPackages(r.Context(), p.SiteID)
+	counts, err := a.store.CountDownloadPackages(r.Context(), p.SiteID, gardens)
 	if err != nil {
 		failure(w, err)
 		return
@@ -113,10 +192,7 @@ func (a *API) downloadPackageCounts(w http.ResponseWriter, r *http.Request, p ac
 }
 
 func (a *API) downloadPackage(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -127,10 +203,7 @@ func (a *API) downloadPackage(w http.ResponseWriter, r *http.Request, p access.P
 }
 
 func (a *API) addDownloadPackageFile(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -156,10 +229,7 @@ func (a *API) addDownloadPackageFile(w http.ResponseWriter, r *http.Request, p a
 }
 
 func (a *API) revokeDownloadPackage(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -175,10 +245,7 @@ func (a *API) revokeDownloadPackage(w http.ResponseWriter, r *http.Request, p ac
 }
 
 func (a *API) downloadPackageGrants(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -224,10 +291,7 @@ func downloadLimit(w http.ResponseWriter, query url.Values, fallback int) (int, 
 }
 
 func (a *API) revokeDownloadGrant(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.ownDownload(w, r, p, a.store.DownloadGrantGarden)
 	if !ok {
 		return
 	}
@@ -245,10 +309,7 @@ func (a *API) revokeDownloadGrant(w http.ResponseWriter, r *http.Request, p acce
 // downloadPassword reads or sets a package password. The response never carries
 // the verifier or its signing key, only whether a password is set and the policy version.
 func (a *API) downloadPassword(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -312,10 +373,7 @@ func (a *API) downloadPassword(w http.ResponseWriter, r *http.Request, p access.
 // downloadDaily counts completed transfers per UTC day. Without bounds it
 // covers the last seven whole UTC days, today included.
 func (a *API) downloadDaily(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}
@@ -383,13 +441,15 @@ func downloadLogRequest(w http.ResponseWriter, r *http.Request, page bool) (stor
 }
 
 func (a *API) downloadLog(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
+	gardens, ok := a.downloadGardens(w, r, p, "")
+	if !ok {
 		return
 	}
 	q, ok := downloadLogRequest(w, r, true)
 	if !ok {
 		return
 	}
+	q.Gardens = gardens
 	page, err := a.store.DownloadLog(r.Context(), p.SiteID, q)
 	if err != nil {
 		failure(w, err)
@@ -416,13 +476,15 @@ func optionalText[T any](value *T, format func(T) string) string {
 // downloadLogCSV exports every log entry of the filters, newest first. Like the
 // 404 report it finishes the file before sending headers, one export at a time.
 func (a *API) downloadLogCSV(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !downloadOperator(w, p) {
+	gardens, ok := a.downloadGardens(w, r, p, "")
+	if !ok {
 		return
 	}
 	q, ok := downloadLogRequest(w, r, false)
 	if !ok {
 		return
 	}
+	q.Gardens = gardens
 	if !a.downloadLogExport.CompareAndSwap(false, true) {
 		w.Header().Set("Retry-After", "1")
 		problem(w, http.StatusServiceUnavailable, "export-busy", "A download log export is already in progress. Try again shortly.")

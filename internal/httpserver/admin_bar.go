@@ -330,7 +330,7 @@ func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Prin
 		Settings:    p.Access.Site(access.Settings),
 		Analytics:   mods.On(builtinmodules.Analytics) && p.Access.Place(access.Analytics, storage.WholeSite),
 		Forms:       mods.On(builtinmodules.Forms) && p.Access.Anywhere(access.Forms),
-		Downloads:   mods.On(builtinmodules.Downloads) && p.Access.Site(access.Downloads),
+		Downloads:   mods.On(builtinmodules.Downloads) && p.Access.AnyPlace(access.Downloads),
 		Discussion:  mods.On(builtinmodules.Discussion) && p.Access.Anywhere(access.Discussion),
 		Diagnostics: p.CanUseDebugBar(),
 	}

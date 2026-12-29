@@ -4,7 +4,10 @@ import {FormActions, FormTable, FormTableRow, Notice, ScreenHeader} from "@rcool
 import {errorText} from "../../api";
 import type {MediaVersion, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {GardenSelect, useNewItemGarden} from "../../desk/garden-switcher";
 import {deskHref, navigate} from "../../desk/router";
+import {ItemGardenProvider} from "../../hooks/use-item-garden";
+import {gardensMessages} from "../settings/gardens-messages";
 import {downloadTermsMessages, termsWithinLimit} from "../../download-terms";
 import {packageLimitKeys, packageLimitMessages, packageLimits, parsePackageLimit} from "../../download-limits";
 import type {PackageLimit} from "../../download-limits";
@@ -24,6 +27,9 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
   const t = useMessages(downloadsMessages);
   const tt = useMessages(downloadTermsMessages);
   const tl = useMessages(packageLimitMessages);
+  const tg = useMessages(gardensMessages);
+  const item = useNewItemGarden(session);
+  const gardenID = item.garden?.garden_id;
   const {locale} = useDeskLanguage();
   const help = useId();
   const [label, setLabel] = useState("");
@@ -39,7 +45,9 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
   const today = dayOf(Date.now());
   const expiryInvalid = through !== "" && (!expiryAfterDay(through) || through < today);
   const dirty = label !== "" || files.length > 0 || terms !== "" || Object.values(limits).some(Boolean) || through !== "";
-  const ready = label.trim() !== "" && files.length > 0 && !termsTooLong && !limitsInvalid && !expiryInvalid;
+  // A download holds files of its garden or shared ones, so another garden starts without files.
+  useEffect(() => { setFiles([]); }, [gardenID]);
+  const ready = (item.gardens.length < 2 || !!gardenID) && label.trim() !== "" && files.length > 0 && !termsTooLong && !limitsInvalid && !expiryInvalid;
   useEffect(() => { onDirty(dirty && !busy); }, [dirty, busy, onDirty]);
   useEffect(() => { onBusy(busy); }, [busy, onBusy]);
   useEffect(() => () => { onDirty(false); onBusy(false); }, [onDirty, onBusy]);
@@ -47,7 +55,7 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !ready) return;
-    const input: NewDownload = {label: label.trim(), version_ids: files.map(file => file.version_id), terms: terms.trim() ? terms : undefined,
+    const input: NewDownload = {label: label.trim(), garden_id: gardenID, version_ids: files.map(file => file.version_id), terms: terms.trim() ? terms : undefined,
       expires_at: through ? expiryAfterDay(through) : undefined};
     for (const key of packageLimitKeys) {
       const value = parsePackageLimit(limits[key] ?? "");
@@ -75,6 +83,9 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
         <FormTableRow label={t("Title")} description={t("Shown in the desk and the log; readers see the file name.")}>
           {control => <input {...control} type="text" required maxLength={255} value={label} disabled={busy} onChange={event => setLabel(event.target.value)}/>}
         </FormTableRow>
+        {item.gardens.length > 1 && <FormTableRow label={tg("Garden")}>
+          {() => <GardenSelect item={item} disabled={busy}/>}
+        </FormTableRow>}
         <FormTableRow label={t("Files")} group description={t("Each file version becomes a version of this download. Grants name one of them.")}>
           {() => <div className="ps-dl-picked">
             {files.length > 0 && <ul>{files.map(file => <li key={file.version_id}>
@@ -110,12 +121,12 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
         <a className="rc-button" href={deskHref("downloads")}>{t("Cancel")}</a>
       </FormActions>
     </form>
-    {picking && <MediaPicker session={session} kind="file" multiple limit={maxFiles - files.length} reviewExcess title={t("Files for the download")} confirmLabel={t("Use these files")}
+    {picking && <ItemGardenProvider gardenID={gardenID}><MediaPicker session={session} kind="file" multiple limit={maxFiles - files.length} reviewExcess title={t("Files for the download")} confirmLabel={t("Use these files")}
       disabledIDs={new Set(files.map(file => file.version_id))}
       onSelect={picks => {
         setPicking(false);
         setFiles(previous => [...previous, ...picks.map(pick => pick.version).filter(version => !previous.some(file => file.version_id === version.version_id))]);
         setLabel(previous => previous || picks[0]?.version.name || "");
-      }} onClose={() => setPicking(false)}/>}
+      }} onClose={() => setPicking(false)}/></ItemGardenProvider>}
   </main>;
 }

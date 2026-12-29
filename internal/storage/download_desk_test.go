@@ -208,7 +208,7 @@ func TestDownloadDeskContract(t *testing.T) {
 			t.Fatalf("invalid query %+v: %v", invalid, err)
 		}
 	}
-	counts, err := store.CountDownloadPackages(ctx, contractSite)
+	counts, err := store.CountDownloadPackages(ctx, contractSite, nil)
 	check(err)
 	if counts != (DownloadPackageCounts{All: 5, Active: 3, Expired: 1, Revoked: 1}) {
 		t.Fatalf("counts %+v", counts)

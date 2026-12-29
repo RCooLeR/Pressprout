@@ -11,13 +11,9 @@ import (
 )
 
 // Receipts count acceptances for a whole package. As with delivery reports,
-// a grant scoped to an article or locale cannot read this site-wide history.
+// a grant scoped to a content type or locale cannot read them.
 func (a *API) downloadTerms(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Access.Site(access.Downloads) {
-		problem(w, http.StatusForbidden, "forbidden", "Download terms require a site operator.")
-		return
-	}
-	id, ok := pathID(w, r)
+	id, ok := a.downloadPackageID(w, r, p)
 	if !ok {
 		return
 	}

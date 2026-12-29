@@ -78,3 +78,47 @@ test("Add new download reports a refused create and keeps the form", {timeout: 6
     await browser.close();
   }
 });
+
+test("a download goes into the chosen garden, and the list names the gardens it shows", {timeout: 90_000}, async () => {
+  const garden = (number, key, name) => ({garden_id: id(number), key, name, main: key === "", address: key, full_address: "/" + key, segments_before_language: 0,
+    state: "open", effective_state: "open", all_types: true, languages: {default: "en", locales: ["en"]}});
+  const [main, north] = [garden(801, "", "Main garden"), garden(802, "north", "North")];
+  const {browser, page, errors, data, requests} = await openDesk({extra: (route, url) => {
+    if (url.pathname !== "/api/v1/session") return false;
+    void route.fulfill({json: {username: "operator", role: "admin", site_id: id(98), user_id: id(99), public_origin: "https://public.example", gardens: [main, north],
+      grants: [{role: "admin", all_gardens: true, all_locales: true}], capabilities: ["content", "media", "downloads", "settings"]}});
+    return true;
+  }});
+  try {
+    data.packages[0].garden_id = north.garden_id;
+    data.packages[1].garden_id = main.garden_id;
+    await page.goto(origin + "/admin/downloads");
+    await page.getByRole("row").filter({hasText: "Field guide"}).getByText("North", {exact: true}).waitFor();
+    await page.getByRole("row").filter({hasText: "Planting calendar"}).getByText("Main garden", {exact: true}).waitFor();
+
+    await page.goto(origin + "/admin/downloads/new");
+    const pick = async () => {
+      await page.getByRole("button", {name: "Choose files from the media library"}).click();
+      const picker = page.getByRole("dialog", {name: "Files for the download"});
+      await picker.getByRole("button", {name: "seed-list.csv", exact: true}).click();
+      await picker.getByRole("button", {name: "Use these files"}).click();
+      await picker.waitFor({state: "detached"});
+    };
+    await pick();
+    await page.locator(".ps-download-new select").first().selectOption(north.garden_id);
+    // Files of the other garden do not go along.
+    await page.getByRole("button", {name: "Remove seed-list.csv"}).waitFor({state: "detached"});
+    await pick();
+    assert.ok(requests.some(line => line.includes("/media/") && line.includes("garden_id=" + north.garden_id)), "the picker lists files of the garden");
+    await page.getByRole("button", {name: "Create download"}).click();
+    await page.waitForURL(url => url.pathname === "/admin/downloads/" + id(50));
+    assert.equal(data.created.garden_id, north.garden_id);
+
+    // With one garden chosen, the list asks for it alone and repeats no name.
+    await page.goto(origin + "/admin/downloads?garden=north");
+    await page.getByRole("row").filter({hasText: "Field guide"}).waitFor();
+    assert.ok(requests.some(line => line.startsWith("GET /api/v1/downloads/packages?") && line.includes("garden_id=" + north.garden_id)));
+    assert.equal(await page.getByRole("row").getByText("North", {exact: true}).count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

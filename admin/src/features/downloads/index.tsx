@@ -8,17 +8,17 @@ import {DownloadsList} from "./downloads-list";
 import {downloadsMessages} from "./downloads-messages";
 
 // Downloads, in the Download Monitor layout: All downloads with state views, Add new, the edit
-// screen with versions, terms, grants, statistics and access boxes, and the download log. Every
-// screen needs a site-wide operator, as the endpoints do. Owner session: Downloads.
+// screen with versions, terms, grants, statistics and access boxes, and the download log. A
+// download belongs to a garden: the screens show those that the account manages.
 export const downloadsFeature = defineDeskFeature({
   key: "downloads",
   module: "downloads",
   screens: [
     // downloads lists the packages; downloads/<id> edits one, as users/<id> edits an account.
     {id: "downloads", path: "downloads", prefix: true, title: deskMessage(workspaceMessages, "Downloads"), visible: session => can(session, "downloads"),
-      render: ({rest, session, location, setDirty, setBusy, close}) => rest
+      render: ({rest, session, location, setDirty, setBusy, close, activeGarden}) => rest
         ? <DownloadEdit key={rest} id={rest} session={session} location={location} onDirty={setDirty} onBusy={setBusy} close={close}/>
-        : <DownloadsList location={location} onBusy={setBusy} close={close}/>},
+        : <DownloadsList session={session} gardenID={activeGarden?.garden_id} location={location} onBusy={setBusy} close={close}/>},
     {id: "download-new", path: "downloads/new", title: deskMessage(downloadsMessages, "Add new download"), visible: session => can(session, "downloads"),
       render: ({session, setDirty, setBusy, close}) => <DownloadNew session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     {id: "download-log", path: "downloads/logs", title: deskMessage(downloadsMessages, "Download log"), visible: session => can(session, "downloads"),
