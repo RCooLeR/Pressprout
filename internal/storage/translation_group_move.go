@@ -165,8 +165,16 @@ func (s *Store) MoveArticleTranslationGroup(ctx context.Context, in MoveTranslat
 				if inTree && !in.Access.Place(CapContent, PlaceIn(gardenID)) {
 					return ErrForbidden
 				}
-				if _, err := s.detachPageTreeNode(ctx, tx, in.SiteID, oldGroupID); err != nil {
-					return err
+				if inTree {
+					if err := s.lockPageTree(ctx, tx, in.SiteID, -1); err != nil {
+						return err
+					}
+					if _, err := s.detachPageTreeNode(ctx, tx, in.SiteID, oldGroupID); err != nil {
+						return err
+					}
+					if _, err := s.advancePageTree(ctx, tx, in.SiteID); err != nil {
+						return err
+					}
 				}
 			}
 		}
@@ -179,7 +187,8 @@ func (s *Store) MoveArticleTranslationGroup(ctx context.Context, in MoveTranslat
 			return err
 		}
 
-		// Keep old translation_groups.source_content_id pointing to a remaining member when applicable.
+		// Keep old translation_groups.source_content_id pointing to a remaining member,
+		// or carry over shared_field_editions and delete the emptied translation_groups row.
 		if len(oldRemaining) > 0 {
 			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE translation_groups SET source_content_id=?
 				WHERE site_id=? AND translation_group_id=? AND source_content_id=?`),
@@ -187,10 +196,21 @@ func (s *Store) MoveArticleTranslationGroup(ctx context.Context, in MoveTranslat
 				return err
 			}
 		} else {
-			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE translation_groups SET source_content_id=NULL
+			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE shared_field_editions SET translation_group_id=?
+				WHERE site_id=? AND translation_group_id=? AND type_id=?`),
+				s.id(targetGroupID), s.id(in.SiteID), s.id(oldGroupID), s.id(typeID)); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM translation_groups
 				WHERE site_id=? AND translation_group_id=?`), s.id(in.SiteID), s.id(oldGroupID)); err != nil {
 				return err
 			}
+		}
+		if err := s.advanceDependency(ctx, tx, in.SiteID, "alternates", oldGroupID.String()); err != nil {
+			return err
+		}
+		if err := s.advanceDependency(ctx, tx, in.SiteID, "alternates", targetGroupID.String()); err != nil {
+			return err
 		}
 
 		status, err = s.contentStatus(ctx, tx, in.SiteID, in.ContentID)

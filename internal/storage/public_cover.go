@@ -120,7 +120,7 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 			}
 		}
 		if table != "public_inline_media" {
-			return nil
+			return s.advanceSettingsGeneration(ctx, tx, site)
 		}
 		if rendition == nil {
 			removed, err := rows.RowsAffected()

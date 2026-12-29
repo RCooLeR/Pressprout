@@ -52,7 +52,7 @@ func PrivateImagePreview(ctx context.Context, dir string, source storage.Private
 // PrivateImagePreviewWithLimits behaves like PrivateImagePreview while applying
 // the site's configured upload, megapixel, and JPEG quality limits.
 func PrivateImagePreviewWithLimits(ctx context.Context, dir string, source storage.PrivateFileVersion, limits storage.LimitsSettings) ([]byte, error) {
-	if err := admitImageDecodeWithLimit(ctx, source, max(MaxFileBytes, limits.MaxUploadBytes()), false); err != nil {
+	if err := admitImageDecodeWithLimit(ctx, source, MaxConfigurableFileBytes, false); err != nil {
 		return nil, err
 	}
 	defer func() { <-featuredDecodes }()

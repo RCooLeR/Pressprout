@@ -28,16 +28,20 @@ type discussionFeedReader interface {
 	ListPublicDiscussionFeed(context.Context, uuid.UUID, uuid.UUID, string, int) ([]storage.PublicDiscussionFeedItem, error)
 }
 
-func discussionCollectionFeedURL(origin url.URL, locale string) string {
+func discussionCollectionFeedURLInGarden(origin url.URL, prefix, locale string) string {
 	tail := discussionCollectionFeed
 	if locale != "" {
 		tail = discussionLocalizedFeeds + locale + ".rss"
 	}
-	link, ok := seo.AbsoluteURL(origin, DiscussionPrefix+tail)
+	link, ok := seo.AbsoluteURL(origin, prefix+DiscussionPrefix+tail)
 	if !ok {
 		return ""
 	}
 	return link.String()
+}
+
+func discussionCollectionFeedURL(origin url.URL, locale string) string {
+	return discussionCollectionFeedURLInGarden(origin, "", locale)
 }
 
 func (h *discussionHandler) serveDiscussionCollectionFeed(w http.ResponseWriter, r *http.Request, tail string) {
@@ -67,17 +71,19 @@ func (h *discussionHandler) serveDiscussionCollectionFeed(w http.ResponseWriter,
 		publicReadError(w, r, err)
 		return
 	}
-	recent, _ := seo.AbsoluteURL(h.origin, recentDiscussionPath)
+	policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
+	prefix := policyGardenPrefix(policy)
+	recent, _ := seo.AbsoluteURL(h.origin, prefix+recentDiscussionPath)
 	channel := rssChannel{Title: recentDiscussionTitle, Link: recent.String(), Language: locale}
 	if locale != "" {
-		channel.Link = collectionURL(h.origin, locale, "archive")
+		channel.Link = gardenCollectionURL(h.origin, policy, locale, "archive")
 	}
 	if locale != "" {
 		channel.Title = publicText(locale, recentDiscussionTitle)
 	}
 	channel.Description = channel.Title
 	for _, comment := range rows {
-		channel.Items = append(channel.Items, discussionRSSItem(h.origin, comment.ContentID, comment.ID, recentCommentGUID(comment),
+		channel.Items = append(channel.Items, discussionRSSItemInGarden(h.origin, prefix, comment.ContentID, comment.ID, recentCommentGUID(comment),
 			recentCommentTitle(comment), comment.Body, comment.CreatedAt))
 	}
 	writeDiscussionRSS(w, r, channel)
@@ -99,7 +105,9 @@ func (h *discussionHandler) serveDiscussionFeed(w http.ResponseWriter, r *http.R
 		publicReadError(w, r, err)
 		return
 	}
-	link, _ := seo.AbsoluteURL(h.origin, discussionPath(id))
+	policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
+	prefix := policyGardenPrefix(policy)
+	link, _ := seo.AbsoluteURL(h.origin, prefix+discussionPath(id))
 	channel := rssChannel{Title: thread.Title, Link: link.String(),
 		Description: thread.Title, Language: thread.Locale}
 	for _, comment := range thread.Comments {
@@ -107,7 +115,7 @@ func (h *discussionHandler) serveDiscussionFeed(w http.ResponseWriter, r *http.R
 		if title == "" {
 			title = thread.Title
 		}
-		channel.Items = append(channel.Items, discussionRSSItem(h.origin, id, comment.ID, comment.ID, title, comment.Body, comment.CreatedAt))
+		channel.Items = append(channel.Items, discussionRSSItemInGarden(h.origin, prefix, id, comment.ID, comment.ID, title, comment.Body, comment.CreatedAt))
 	}
 	writeDiscussionRSS(w, r, channel)
 }
@@ -126,7 +134,11 @@ func allowDiscussionRead(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func discussionRSSItem(origin url.URL, edition, comment, guid uuid.UUID, title, body string, createdAt time.Time) rssItem {
-	link, _ := seo.AbsoluteURL(origin, discussionCommentPath(edition, comment))
+	return discussionRSSItemInGarden(origin, "", edition, comment, guid, title, body, createdAt)
+}
+
+func discussionRSSItemInGarden(origin url.URL, prefix string, edition, comment, guid uuid.UUID, title, body string, createdAt time.Time) rssItem {
+	link, _ := seo.AbsoluteURL(origin, prefix+discussionCommentPath(edition, comment))
 	return rssItem{
 		Title: title, Link: link.String(), GUID: rssGUID{Value: guid.URN()},
 		PubDate: createdAt.UTC().Format(time.RFC1123Z),

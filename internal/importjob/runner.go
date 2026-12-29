@@ -241,6 +241,12 @@ func (r *Runner) importJob(ctx context.Context, job storage.ImportJob, phase *at
 			return nil, errors.New("could not open the private files directory")
 		}
 		defer private.Close()
+		attachGarden := opts.HostID
+		if mapping.Garden != "" {
+			if g, gErr := r.cfg.Store.GardenByKey(ctx, r.cfg.SiteID, mapping.Garden); gErr == nil {
+				attachGarden = g.GardenID
+			}
+		}
 		opts.FeaturedImages, opts.InlineImages = true, true
 		opts.ImportAttachment = func(ctx context.Context, externalID int64, relative string) (storage.PrivateFileVersion, bool, error) {
 			file, err := openUpload(uploads, relative)
@@ -248,7 +254,7 @@ func (r *Runner) importJob(ctx context.Context, job storage.ImportJob, phase *at
 				return storage.PrivateFileVersion{}, false, err
 			}
 			defer file.Close()
-			version, created, err := downloads.ImportWordPressAttachment(ctx, private, r.cfg.Store, r.cfg.SiteID, mapping.SourceKey, externalID, path.Base(relative), file)
+			version, created, err := downloads.ImportWordPressAttachmentToGarden(ctx, private, r.cfg.Store, r.cfg.SiteID, attachGarden, mapping.SourceKey, externalID, path.Base(relative), file)
 			return version, created, withoutPaths(err)
 		}
 	}

@@ -172,6 +172,12 @@ func (w *compressResponseWriter) WriteHeader(status int) {
 	if w.wroteHeader {
 		return
 	}
+	// Forward 1xx informational responses (except 101 Switching Protocols)
+	// without locking in final response headers or disabling compression.
+	if status >= 100 && status <= 199 && status != http.StatusSwitchingProtocols {
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
 	w.wroteHeader = true
 	w.status = status
 	h := w.Header()
@@ -283,6 +289,7 @@ func (w *compressResponseWriter) startGzip(extra []byte) (int, error) {
 	w.mode = compressGzip
 	h := w.Header()
 	h.Del("Content-Length")
+	h.Del("Accept-Ranges")
 	weakenETag(h)
 	h.Set("Content-Encoding", "gzip")
 	w.ResponseWriter.WriteHeader(w.status)

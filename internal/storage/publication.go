@@ -614,8 +614,18 @@ func (s *Store) restoreRetainedRoutes(ctx context.Context, tx *sql.Tx, item Publ
 	if err := rows.Close(); err != nil {
 		return err
 	}
+	hostRoot, err := s.hostIsRootTx(ctx, tx, item.SiteID, item.HostID)
+	if err != nil {
+		return err
+	}
 	for _, r := range retained {
 		if r.path == item.Path {
+			continue
+		}
+		if IsReservedPathForHost(r.path, hostRoot) {
+			continue
+		}
+		if err := s.checkGardenAddressClaimTx(ctx, tx, item.SiteID, item.HostID, r.path); err != nil {
 			continue
 		}
 		claimed, err := s.archiveClaimsPathForHost(ctx, tx, item.SiteID, item.HostID, r.path)
@@ -639,8 +649,8 @@ func (s *Store) restoreRetainedRoutes(ctx context.Context, tx *sql.Tx, item Publ
 			return err
 		}
 	}
-	_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM retained_article_routes WHERE content_id=? AND site_id=?`),
-		s.id(item.ContentID), s.id(item.SiteID))
+	_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM retained_article_routes WHERE content_id=? AND site_id=? AND host_id=?`),
+		s.id(item.ContentID), s.id(item.SiteID), s.id(item.HostID))
 	return err
 }
 

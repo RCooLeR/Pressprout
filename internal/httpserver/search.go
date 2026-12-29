@@ -15,6 +15,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
@@ -177,7 +178,8 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 			}
 		}
 	}
-	return h.serveSearchWithAction(ctx, w, r, locale, collectionURL(h.origin, locale, kind))
+	policy := h.addressPolicyOrDefault(ctx)
+	return h.serveSearchWithAction(ctx, w, r, locale, gardenCollectionURL(h.origin, policy, locale, kind))
 }
 
 func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.ResponseWriter, r *http.Request, locale, actionURL string) bool {
@@ -198,7 +200,8 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 		}
 		page.SiteTitle, page.Tagline = profile.SiteTitle, profile.Tagline
 	}
-	page.Action, page.Archive = actionURL, collectionURL(h.origin, locale, "archive")
+	policy := h.addressPolicyOrDefault(ctx)
+	page.Action, page.Archive = actionURL, gardenCollectionURL(h.origin, policy, locale, "archive")
 	page.HybridAvailable = h.hybridSearch != nil
 	if policy, ok := h.hybridSearch.(interface {
 		HybridEnabled(context.Context, uuid.UUID, uuid.UUID) (bool, error)
@@ -311,11 +314,11 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 		if fallback := h.activeSearchFallback(); r.Method == http.MethodGet && query.after == nil && len(items) == 0 &&
 			fallback != "" && fallback != locale {
 			page.AlternateLocale = fallback
-			altAction := collectionURL(h.origin, fallback, "search")
+			altAction := gardenCollectionURL(h.origin, policy, fallback, "search")
 			bases := readPermalinkBases(ctx, h.lookup, h.siteID)
 			if bases.SearchBase != "" {
-				if policy, err := h.addressPolicy(ctx); err == nil {
-					altAction = cleanSearchURL(h.origin, policy, bases, fallback)
+				if p, err := h.addressPolicy(ctx); err == nil {
+					altAction = cleanSearchURL(h.origin, p, bases, fallback)
 				}
 			}
 			page.AlternateURL = searchResultsURL(altAction, query.text, query.limit, "", query.hybrid)
@@ -375,5 +378,10 @@ func (h *publicHandler) writeSearch(ctx context.Context, w http.ResponseWriter, 
 
 func archiveSearchLink(page *rendering.ArchivePage, origin url.URL) {
 	page.SearchURL = collectionURL(origin, page.Locale, "search")
+	page.SearchLabel = searchLabels(page.Locale).Title
+}
+
+func archiveSearchLinkWithPolicy(page *rendering.ArchivePage, origin url.URL, policy address.Policy) {
+	page.SearchURL = gardenCollectionURL(origin, policy, page.Locale, "search")
 	page.SearchLabel = searchLabels(page.Locale).Title
 }

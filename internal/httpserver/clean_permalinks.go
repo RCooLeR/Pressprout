@@ -44,7 +44,7 @@ func cleanTermURL(origin url.URL, policy address.Policy, bases storage.Permalink
 		base = bases.TagBase
 	}
 	if base == "" {
-		if link, ok := seo.AbsoluteURL(origin, content.TaxonomyArchivePath(locale, kind, slug)); ok {
+		if link, ok := seo.AbsoluteURL(origin, policyGardenPrefix(policy)+content.TaxonomyArchivePath(locale, kind, slug)); ok {
 			return link.String()
 		}
 		return ""
@@ -54,18 +54,18 @@ func cleanTermURL(origin url.URL, policy address.Policy, bases storage.Permalink
 
 func cleanSearchURL(origin url.URL, policy address.Policy, bases storage.PermalinkBases, locale string) string {
 	if bases.SearchBase == "" {
-		return collectionURL(origin, locale, "search")
+		return gardenCollectionURL(origin, policy, locale, "search")
 	}
 	return languageURL(origin, policy, locale, "/"+bases.SearchBase)
 }
 
 func cleanFeedURL(origin url.URL, policy address.Policy, bases storage.PermalinkBases, locale, kind string) string {
 	if bases.FeedBase == "" {
-		return collectionURL(origin, locale, kind)
+		return gardenCollectionURL(origin, policy, locale, kind)
 	}
 	ext := strings.TrimPrefix(kind, "feed.")
 	if ext == kind || (ext != "rss" && ext != "atom") {
-		return collectionURL(origin, locale, kind)
+		return gardenCollectionURL(origin, policy, locale, kind)
 	}
 	return languageURL(origin, policy, locale, "/"+bases.FeedBase+"."+ext)
 }

@@ -305,7 +305,7 @@ func (s *Store) importWordPressItem(ctx context.Context, tx *sql.Tx, in WordPres
 	if err := s.verifyWordPressAuthor(ctx, tx, draft.SiteID, in.Attribution.AuthorID); err != nil {
 		return result, err
 	}
-	if err := s.verifyWordPressTermTargets(ctx, tx, draft.SiteID, draft.Locale, in.TermTargets); err != nil {
+	if err := s.verifyWordPressTermTargets(ctx, tx, draft.SiteID, draft.GardenID, draft.Locale, in.TermTargets); err != nil {
 		return result, err
 	}
 	var desiredFeatured *uuid.UUID

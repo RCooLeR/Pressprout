@@ -59,21 +59,26 @@ func prepareImage(ctx context.Context, dir string, store *storage.Store, site, v
 	if source.ContentType == svgsanitize.MediaType {
 		return prepareSVG(ctx, dir, store, site, version, source, approve)
 	}
-	if err := admitImageDecodeWithLimit(ctx, source, max(MaxFileBytes, limits.MaxUploadBytes()), true); err != nil {
+	if err := admitImageDecodeWithLimit(ctx, source, MaxConfigurableFileBytes, true); err != nil {
+		return err
+	}
+	data, width, height, mediaType, err := func() ([]byte, int, int, string, error) {
+		defer func() { <-featuredDecodes }()
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			return nil, 0, 0, "", err
+		}
+		defer root.Close()
+		return privateImageRenditionWithLimits(ctx, root, source, limits.MaxImageEdgePx, limits.MaxImagePixels(), limits.ImageQuality)
+	}()
+	if err != nil {
 		return err
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		<-featuredDecodes
 		return err
 	}
 	defer root.Close()
-	data, width, height, mediaType, err := privateImageRenditionWithLimits(ctx, root, source, limits.MaxImageEdgePx, limits.MaxImagePixels(), limits.ImageQuality)
-	// The decode slot covers verification and rendering, not staging or approval.
-	<-featuredDecodes
-	if err != nil {
-		return err
-	}
 	blob, err := stageBlobWithLimit(ctx, root, "", bytes.NewReader(data), max(MaxFileBytes, limits.MaxUploadBytes()))
 	if err != nil {
 		return err

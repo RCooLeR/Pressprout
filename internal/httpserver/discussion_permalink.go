@@ -38,17 +38,18 @@ func (h *discussionHandler) serveDiscussionComment(w http.ResponseWriter, r *htt
 		return
 	}
 	policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
+	prefix := policyGardenPrefix(policy)
 	article, ok := policy.PublicURL(h.origin, thread.Path)
 	if !ok {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	item, err := publicDiscussionItem(id, thread.Comment, thread.Locale, thread.Open && h.submitter != nil)
+	item, err := publicDiscussionItemInGarden(prefix, id, thread.Comment, thread.Locale, thread.Open && h.submitter != nil)
 	if err != nil {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	threadURL, _ := seo.AbsoluteURL(h.origin, discussionPath(id))
+	threadURL, _ := seo.AbsoluteURL(h.origin, prefix+discussionPath(id))
 	canonical, _ := seo.AbsoluteURL(h.origin, item.URL)
 	h.writeDiscussion(ctx, w, r, http.StatusOK, rendering.DiscussionPage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: thread.Locale, Title: thread.Title, Open: thread.Open, ArticleURL: article.String(),
@@ -60,12 +61,16 @@ func (h *discussionHandler) serveDiscussionComment(w http.ResponseWriter, r *htt
 // A permalink can survive pagination. Its reply form posts to the edition's
 // ordinary submission endpoint, which rechecks publication and parent status.
 func publicDiscussionItem(id uuid.UUID, comment storage.PublicDiscussionComment, locale string, canReply bool) (rendering.DiscussionItem, error) {
+	return publicDiscussionItemInGarden("", id, comment, locale, canReply)
+}
+
+func publicDiscussionItemInGarden(prefix string, id uuid.UUID, comment storage.PublicDiscussionComment, locale string, canReply bool) (rendering.DiscussionItem, error) {
 	item := rendering.DiscussionItem{
-		ID: comment.ID.String(), URL: discussionCommentPath(id, comment.ID), AuthorName: comment.AuthorName,
+		ID: comment.ID.String(), URL: prefix + discussionCommentPath(id, comment.ID), AuthorName: comment.AuthorName,
 		Body: comment.Body, Kind: string(comment.Kind), CreatedAt: comment.CreatedAt.UTC(),
 	}
 	if comment.ParentID != uuid.Nil {
-		item.ParentURL = discussionCommentPath(id, comment.ParentID)
+		item.ParentURL = prefix + discussionCommentPath(id, comment.ParentID)
 		item.ParentID, item.ParentAuthor = comment.ParentID.String(), comment.ParentAuthor
 	}
 	if canReply {
@@ -73,6 +78,7 @@ func publicDiscussionItem(id uuid.UUID, comment storage.PublicDiscussionComment,
 		if err != nil {
 			return rendering.DiscussionItem{}, err
 		}
+		form.Action = prefix + discussionPath(id)
 		form.Locale = locale
 		item.ReplyForm = form
 	}

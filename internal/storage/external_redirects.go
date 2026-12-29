@@ -200,7 +200,10 @@ func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.
 	if err != nil {
 		return ExternalRedirect{}, err
 	}
-	if targetGarden == nil && target == source {
+	// Strip #fragment before checking self-redirection: HTTP clients never send
+	// fragments to the server, so /foo -> /foo#top would cause an infinite loop.
+	targetNoFrag, _, _ := strings.Cut(target, "#")
+	if targetGarden == nil && targetNoFrag == source {
 		return ExternalRedirect{}, fmt.Errorf("%w: redirect target cannot match source", ErrInvalid)
 	}
 	now := s.now().UTC().Truncate(time.Microsecond)
@@ -221,6 +224,28 @@ func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.
 		UpdatedBy:      actorPtr,
 	}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		checkPath := strings.TrimSuffix(source, "/*")
+		if err := s.checkGardenAddressClaimTx(ctx, tx, site, host, checkPath); err != nil {
+			return err
+		}
+		if targetGarden != nil {
+			var state string
+			lock := " FOR SHARE"
+			if s.engine != PostgreSQL {
+				lock = " LOCK IN SHARE MODE"
+			}
+			gErr := tx.QueryRowContext(ctx, s.bind(`SELECT state FROM gardens WHERE site_id=? AND garden_id=?`+lock),
+				s.id(site), s.id(*targetGarden)).Scan(&state)
+			if errors.Is(gErr, sql.ErrNoRows) {
+				return ErrNotFound
+			}
+			if gErr != nil {
+				return gErr
+			}
+			if state == GardenStateSeparate {
+				return fmt.Errorf("%w: target garden uses its own domain; enter its full https:// address instead", ErrInvalid)
+			}
+		}
 		var oldTarget string
 		var oldGarden uuid.NullUUID
 		var oldStatus int
@@ -496,6 +521,15 @@ func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUI
 	err = tx.QueryRowContext(ctx, s.bind(exactSQL), s.id(site), s.id(host), path).Scan(&target, &garden, &status)
 	diagnostics.SQL(ctx, "public_external_redirect_exact", exactSQL, started)
 	if err == nil {
+		if garden.Valid && garden.UUID != uuid.Nil {
+			open, oErr := s.isGardenOpenTx(ctx, tx, site, garden.UUID)
+			if oErr != nil {
+				return ResolvedExternalRedirect{}, oErr
+			}
+			if !open {
+				return ResolvedExternalRedirect{}, ErrNotFound
+			}
+		}
 		if err := tx.Commit(); err != nil {
 			return ResolvedExternalRedirect{}, err
 		}
@@ -528,6 +562,15 @@ func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUI
 	}
 	if err != nil {
 		return ResolvedExternalRedirect{}, err
+	}
+	if garden.Valid && garden.UUID != uuid.Nil {
+		open, oErr := s.isGardenOpenTx(ctx, tx, site, garden.UUID)
+		if oErr != nil {
+			return ResolvedExternalRedirect{}, oErr
+		}
+		if !open {
+			return ResolvedExternalRedirect{}, ErrNotFound
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return ResolvedExternalRedirect{}, err

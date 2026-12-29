@@ -1148,8 +1148,12 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 		if hasRedirects {
 			return fmt.Errorf("%w: redirect rules of other gardens lead into this garden", ErrConflict)
 		}
-		// Clean up garden-scoped settings, menus, sections, option overrides, and empty structures (statistics are retained as history).
+		// Clean up garden-scoped routes/redirects, settings, menus, sections, option overrides, and empty structures (statistics are retained as history).
 		for _, stmt := range []string{
+			`DELETE FROM routes WHERE site_id=? AND host_id=?`,
+			`DELETE FROM retained_article_routes WHERE site_id=? AND host_id=?`,
+			`DELETE FROM external_redirects WHERE site_id=? AND host_id=?`,
+			`DELETE FROM pattern_redirects WHERE site_id=? AND host_id=?`,
 			`DELETE FROM navigation_menus WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM navigation_menu_audit WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM site_sections WHERE site_id=? AND garden_id=?`,

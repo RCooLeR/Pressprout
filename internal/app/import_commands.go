@@ -257,13 +257,22 @@ func applyWordPressImport(ctx context.Context, c *cli.Command, output io.Writer)
 			return errors.New("could not open the destination private files directory")
 		}
 		defer private.Close()
+		attachGarden := opts.GardenID
+		if attachGarden == uuid.Nil && mapping.Garden != "" {
+			if g, gErr := store.GardenByKey(ctx, opts.SiteID, mapping.Garden); gErr == nil {
+				attachGarden = g.GardenID
+			}
+		}
+		if attachGarden == uuid.Nil {
+			attachGarden = opts.HostID
+		}
 		opts.ImportAttachment = func(ctx context.Context, externalID int64, relativePath string) (storage.PrivateFileVersion, bool, error) {
 			file, err := openWordPressUpload(uploads, relativePath)
 			if err != nil {
 				return storage.PrivateFileVersion{}, false, err
 			}
 			defer file.Close()
-			version, created, err := downloads.ImportWordPressAttachmentToGarden(ctx, private, store, opts.SiteID, opts.GardenID, mapping.SourceKey, externalID, path.Base(relativePath), file)
+			version, created, err := downloads.ImportWordPressAttachmentToGarden(ctx, private, store, opts.SiteID, attachGarden, mapping.SourceKey, externalID, path.Base(relativePath), file)
 			return version, created, withoutLocalPath(err)
 		}
 	}

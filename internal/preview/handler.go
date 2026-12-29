@@ -83,14 +83,22 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 	}
 	var version uuid.UUID
 	var placement string
-	var svg bool
+	var mediaType string
 	if hasAsset {
 		var stem string
 		placement, stem, _ = strings.Cut(asset, "/")
-		versionID, suffixOK := strings.CutSuffix(stem, ".jpg")
-		if !suffixOK {
-			versionID, svg = strings.CutSuffix(stem, ".svg")
-			suffixOK = svg
+		var versionID string
+		var suffixOK bool
+		switch {
+		case strings.HasSuffix(stem, ".jpg"):
+			versionID, suffixOK = strings.TrimSuffix(stem, ".jpg"), true
+			mediaType = content.JPEGRendition
+		case strings.HasSuffix(stem, ".webp"):
+			versionID, suffixOK = strings.TrimSuffix(stem, ".webp"), true
+			mediaType = content.WebPRendition
+		case strings.HasSuffix(stem, ".svg"):
+			versionID, suffixOK = strings.TrimSuffix(stem, ".svg"), true
+			mediaType = content.SVGRendition
 		}
 		var err error
 		version, err = uuid.Parse(versionID)
@@ -107,7 +115,7 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	if hasAsset {
-		s.serveImage(ctx, w, r, digest, version, placement, svg)
+		s.serveImage(ctx, w, r, digest, version, placement, mediaType)
 		return
 	}
 	page, err := s.store.PreviewPage(ctx, s.siteID, s.hostID, digest, s.now().UTC())
@@ -122,7 +130,7 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 	s.servePage(ctx, w, r, page, PathPrefix+token+"/")
 }
 
-func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http.Request, digest [32]byte, version uuid.UUID, placement string, svg bool) {
+func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http.Request, digest [32]byte, version uuid.UUID, placement, mediaType string) {
 	lookup := s.store.PreviewFeaturedRendition
 	if placement == inlineSegment {
 		lookup = s.store.PreviewInlineRendition
@@ -130,7 +138,7 @@ func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http
 		lookup = s.store.PreviewGalleryRendition
 	}
 	asset, err := lookup(ctx, s.siteID, digest, version, s.now().UTC())
-	if errors.Is(err, storage.ErrNotFound) || (err == nil && (!authorized(asset.User, storage.TargetFor(asset.GardenID, asset.Locale, asset.TypeID, asset.OwnerID)) || svg != (asset.Rendition.MediaType == content.SVGRendition))) {
+	if errors.Is(err, storage.ErrNotFound) || (err == nil && (!authorized(asset.User, storage.TargetFor(asset.GardenID, asset.Locale, asset.TypeID, asset.OwnerID)) || asset.Rendition.MediaType != mediaType)) {
 		http.NotFound(w, r)
 		return
 	}

@@ -48,8 +48,9 @@ func GrantCredentials(key []byte, siteID, packageID uuid.UUID, idempotency strin
 	return grantEncoding.EncodeToString(raw), hex.EncodeToString(request[:]), hex.EncodeToString(digest[:]), nil
 }
 
-// HandlerOptions configures optional blob mirroring and signed-link redemption.
+// HandlerOptions configures optional blob mirroring, signed-link redemption, and host scoping.
 type HandlerOptions struct {
+	HostID  uuid.UUID
 	Mirror  *S3Mirror
 	LinkKey []byte
 }
@@ -111,7 +112,7 @@ func newHandlerWithOptions(siteID uuid.UUID, origin string, store entitlements, 
 	if err = root.Close(); err != nil {
 		return nil, err
 	}
-	handler := &downloadHandler{siteID: siteID, origin: base, store: store, dir: privateDir, mirror: opts.Mirror, linkKey: slices.Clone(opts.LinkKey), passwordSlots: make(chan struct{}, 4)}
+	handler := &downloadHandler{siteID: siteID, hostID: opts.HostID, origin: base, store: store, dir: privateDir, mirror: opts.Mirror, linkKey: slices.Clone(opts.LinkKey), passwordSlots: make(chan struct{}, 4)}
 	return httpserver.AtOrigin(base, handler, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		downloadError(w, r, http.StatusNotFound)
 	})), nil
@@ -119,6 +120,7 @@ func newHandlerWithOptions(siteID uuid.UUID, origin string, store entitlements, 
 
 type downloadHandler struct {
 	siteID        uuid.UUID
+	hostID        uuid.UUID
 	origin        *url.URL
 	store         entitlements
 	dir           string
@@ -128,6 +130,9 @@ type downloadHandler struct {
 }
 
 func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if h.hostID != uuid.Nil {
+		r = r.WithContext(storage.WithServingHost(r.Context(), h.hostID))
+	}
 	privateHeaders(w)
 	suffix, found := strings.CutPrefix(r.URL.Path, PathPrefix)
 	suffix, public := strings.CutPrefix(suffix, "public/")

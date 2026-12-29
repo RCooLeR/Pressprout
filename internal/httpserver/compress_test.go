@@ -219,4 +219,55 @@ func TestCompressMiddleware(t *testing.T) {
 			t.Fatalf("identity 304 missing Vary: Accept-Encoding")
 		}
 	})
+
+	t.Run("strips Accept-Ranges when compressing and forwards 1xx headers", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		var hints []int
+		h := CompressMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Add("Link", "</app.css>; rel=preload; as=style")
+			w.WriteHeader(http.StatusEarlyHints)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Accept-Ranges", "bytes")
+			w.Header().Set("Content-Length", strconv.Itoa(len(largeJSON)))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(largeJSON))
+		}))
+		req := httptest.NewRequest(http.MethodGet, "https://public.example/api", nil)
+		req.Header.Set("Accept-Encoding", "gzip")
+		h.ServeHTTP(&earlyHintsWriter{ResponseRecorder: rec, hints: &hints}, req)
+		if len(hints) != 1 || hints[0] != http.StatusEarlyHints {
+			t.Fatalf("expected 103 Early Hints forwarded, got %v", hints)
+		}
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected final status 200 after 103, got %d", rec.Code)
+		}
+		if rec.Header().Get("Content-Encoding") != "gzip" {
+			t.Fatalf("expected gzip after 103 Early Hints, got ce=%q", rec.Header().Get("Content-Encoding"))
+		}
+		if rec.Header().Get("Accept-Ranges") != "" {
+			t.Fatalf("Accept-Ranges leaked on gzip response: %q", rec.Header().Get("Accept-Ranges"))
+		}
+		gr, err := gzip.NewReader(rec.Body)
+		if err != nil {
+			t.Fatalf("gzip.NewReader: %v", err)
+		}
+		raw, err := io.ReadAll(gr)
+		_ = gr.Close()
+		if err != nil || string(raw) != largeJSON {
+			t.Fatalf("decompressed body mismatch: err=%v len=%d want=%d", err, len(raw), len(largeJSON))
+		}
+	})
+}
+
+type earlyHintsWriter struct {
+	*httptest.ResponseRecorder
+	hints *[]int
+}
+
+func (w *earlyHintsWriter) WriteHeader(code int) {
+	if code >= 100 && code <= 199 && code != http.StatusSwitchingProtocols {
+		*w.hints = append(*w.hints, code)
+		return
+	}
+	w.ResponseRecorder.WriteHeader(code)
 }

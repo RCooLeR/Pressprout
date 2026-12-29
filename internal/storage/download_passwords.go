@@ -213,8 +213,10 @@ func (s *Store) DownloadGrantPassword(ctx context.Context, site, grant uuid.UUID
 		}
 		var verifier sql.NullString
 		var key []byte
+		gardenSQL, gardenArgs := s.downloadGardenEligibleSQL(ctx)
+		qArgs := append([]any{s.id(site), s.id(grant), digest, now, now}, gardenArgs...)
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT g.package_id,g.expires_at,COALESCE(pw.version,0),pw.verifier,pw.signing_key`+
-			downloadGrantJoin+downloadPasswordJoin+downloadGrantEligible), s.id(site), s.id(grant), digest, now, now).
+			downloadGrantJoin+downloadPasswordJoin+downloadGrantEligible+gardenSQL), qArgs...).
 			Scan(&policy.PackageID, &policy.ExpiresAt, &policy.version, &verifier, &key)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound

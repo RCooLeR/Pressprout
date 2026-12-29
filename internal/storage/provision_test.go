@@ -83,4 +83,11 @@ func TestMySQLCatalogCheckEscapedDelimiters(t *testing.T) {
 	if normalizedCheck(mysqlCatalogCheck(actual)) == normalizedCheck(strings.ReplaceAll(want, "'scalar'", "'SCALAR'")) {
 		t.Fatal("catalog decoding lost literal case")
 	}
+
+	// MySQL 000491 BETWEEN ... AND ... deparsed with extra parentheses around BETWEEN.
+	betweenActual := `((json_type(` + "`locales`" + `) = _utf8mb4\'ARRAY\') and (json_length(` + "`locales`" + `) between 1 and 100))`
+	betweenWant := `json_type(locales) = 'ARRAY' AND json_length(locales) BETWEEN 1 AND 100`
+	if normalizedCheck(mysqlCatalogCheck(betweenActual)) != normalizedCheck(betweenWant) {
+		t.Fatalf("BETWEEN check mismatch:\ngot:  %s\nwant: %s", normalizedCheck(mysqlCatalogCheck(betweenActual)), normalizedCheck(betweenWant))
+	}
 }

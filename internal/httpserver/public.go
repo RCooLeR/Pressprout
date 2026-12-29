@@ -631,7 +631,8 @@ func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.Pub
 	if archiveTitle == "" {
 		archiveTitle = articleArchiveTitle(page.Locale)
 	}
-	breadcrumbs := []seo.Breadcrumb{{Name: archiveTitle, URL: collectionURL(h.origin, page.Locale, "archive")}}
+	policy := h.addressPolicyOrDefault(ctx)
+	breadcrumbs := []seo.Breadcrumb{{Name: archiveTitle, URL: gardenCollectionURL(h.origin, policy, page.Locale, "archive")}}
 	// A trail built from the page tree or a site section starts at the language's homepage. Other
 	// articles keep the archive start, and their render needs no Reading settings read.
 	var homePath string
@@ -645,7 +646,6 @@ func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.Pub
 			breadcrumbs[0].URL = homeURL
 		}
 	}
-	policy := h.addressPolicyOrDefault(ctx)
 	pagePublicPath, _ := policy.PublicPath(page.Path)
 	var homePublicPath string
 	if homePath != "" {
@@ -670,7 +670,7 @@ func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.Pub
 		}
 	}
 	if _, typed := h.collections.(typedCollectionReader); typed && !structured && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
-		typeURL := collectionURL(h.origin, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
+		typeURL := gardenCollectionURL(h.origin, policy, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
 		// A moved archive links to its slug; a type without an archive has no step.
 		if archive, hasResolver, err := h.typeArchive(ctx, page.TypeID); hasResolver {
 			if err != nil && !errors.Is(err, storage.ErrNotFound) {
@@ -875,12 +875,13 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		// Like featured images, SEO images need this node's private file store.
 		metadata.SocialImageURL, metadata.OrganizationLogoURL = seo.SiteImageURLs(h.origin, page.SEOSettings)
 	}
+	pagePolicy := h.addressPolicyOrDefault(ctx)
 	var breadcrumbs []seo.Breadcrumb
 	if h.collections != nil {
 		metadata.Collection = seo.CollectionLinks{
-			Archive: collectionURL(h.origin, page.Locale, "archive"),
-			RSS:     collectionURL(h.origin, page.Locale, "feed.rss"),
-			Atom:    collectionURL(h.origin, page.Locale, "feed.atom"),
+			Archive: gardenCollectionURL(h.origin, pagePolicy, page.Locale, "archive"),
+			RSS:     gardenCollectionURL(h.origin, pagePolicy, page.Locale, "feed.rss"),
+			Atom:    gardenCollectionURL(h.origin, pagePolicy, page.Locale, "feed.atom"),
 		}
 		breadcrumbs, err = h.articleBreadcrumbs(ctx, page, canonical, layout, layoutLoaded)
 		if err != nil {
@@ -915,7 +916,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	}
 	var discussionURL string
 	if page.HasDiscussion {
-		discussionURL = discussionPath(page.ContentID)
+		discussionURL = policyGardenPrefix(pagePolicy) + discussionPath(page.ContentID)
 	}
 	var languagesURL string
 	if h.articleLanguages != nil && !override.NoIndex && translations != nil {

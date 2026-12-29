@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -282,9 +283,24 @@ func (s *Store) MoveContentToGarden(ctx context.Context, in GardenMoveInput) (Ga
 				s.id(in.TargetGardenID), s.id(in.SiteID), s.id(item.contentID)); err != nil {
 				return err
 			}
-			// Clear posts-page assignment if the moved page was the source garden's posts page.
+			// Keep attached download packages aligned with the moved article's garden.
+			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_packages SET garden_id=? WHERE site_id=? AND content_id=?`),
+				s.id(in.TargetGardenID), s.id(in.SiteID), s.id(item.contentID)); err != nil {
+				return err
+			}
+			// Taxonomies are per-garden; drop source-garden term assignments so
+			// subsequent draft saves in the destination garden remain valid.
+			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM term_assignments WHERE site_id=? AND content_id=?`),
+				s.id(in.SiteID), s.id(item.contentID)); err != nil {
+				return err
+			}
+			// Clear posts-page and static homepage assignments if the moved page
+			// was configured in the source garden's reading settings.
 			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM reading_posts_pages WHERE site_id=? AND host_id=? AND content_id=?`),
 				s.id(in.SiteID), s.id(item.sourceGardenID), s.id(item.contentID)); err != nil {
+				return err
+			}
+			if err := s.clearMovedReadingHomepageTx(ctx, tx, in.SiteID, item.sourceGardenID, item.contentID); err != nil {
 				return err
 			}
 
@@ -670,7 +686,8 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 		newlyPlaced := len(plan.groupIDs) - len(plan.placedGroups)
 		if newlyPlaced > 0 {
 			var existingCount int
-			if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=?`), s.id(in.SiteID)).Scan(&existingCount); err != nil {
+			if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=? AND garden_id=?`),
+				s.id(in.SiteID), s.id(in.TargetGardenID)).Scan(&existingCount); err != nil {
 				return plan, err
 			}
 			if existingCount+newlyPlaced > limits.MaxPageTreeNodes {
@@ -1006,6 +1023,97 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 			}
 		}
 
+		// Block move if any attached download package contains unshared files
+		// owned by another garden (since download_packages.garden_id moves with
+		// the article and packages may not hold unshared foreign-garden files).
+		var unsharedDownloadFiles bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (
+			SELECT 1 FROM download_packages p
+			JOIN download_package_files f ON f.site_id=p.site_id AND f.package_id=p.package_id AND NOT f.archived
+			JOIN private_file_versions v ON v.site_id=f.site_id AND v.version_id=f.version_id
+			WHERE p.site_id=? AND p.content_id=? AND NOT v.all_gardens AND v.garden_id<>?)`),
+			s.id(in.SiteID), s.id(rec.contentID), s.id(in.TargetGardenID)).Scan(&unsharedDownloadFiles); err != nil {
+			return plan, err
+		}
+		if unsharedDownloadFiles {
+			plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
+				Code:      "download_files_unshared",
+				GroupID:   rec.groupID,
+				ContentID: rec.contentID,
+				Locale:    rec.locale,
+				Message:   "An attached download package uses unshared files from another garden. Share those files across all gardens or detach the package before moving.",
+			})
+		}
+
+		// Validate retargeted pending schedule paths so moving does not leave
+		// schedules pointing at invalid or colliding destination addresses.
+		if rec.hasSchedule {
+			schedRows, err := tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM publication_schedules
+				WHERE site_id=? AND content_id=? AND state='pending'`), s.id(in.SiteID), s.id(rec.contentID))
+			if err != nil {
+				return plan, err
+			}
+			var schedPaths []string
+			for schedRows.Next() {
+				var p string
+				if err := schedRows.Scan(&p); err != nil {
+					schedRows.Close()
+					return plan, err
+				}
+				schedPaths = append(schedPaths, p)
+			}
+			if err := errors.Join(schedRows.Err(), schedRows.Close()); err != nil {
+				return plan, err
+			}
+			override := in.PathOverrides[rec.contentID]
+			for _, sp := range schedPaths {
+				var proposed string
+				var pathErr error
+				if override != "" {
+					proposed, pathErr = normalizePath(override)
+				} else {
+					_, rest := srcLayout.LocaleOf(sp)
+					rest = withoutPathPrefix(rest, in.RemovePathPrefix)
+					proposed, pathErr = normalizePath(plan.targetLayout.Path(rec.locale, rest))
+				}
+				switch {
+				case pathErr != nil || !plan.targetLayout.Fits(proposed, rec.locale):
+					plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
+						Code:         "schedule_path_invalid",
+						GroupID:      rec.groupID,
+						ContentID:    rec.contentID,
+						Locale:       rec.locale,
+						ProposedPath: proposed,
+						Message:      fmt.Sprintf("Pending schedule path %q does not match language %s in the target garden.", proposed, rec.locale),
+					})
+				case IsReservedPathForHost(proposed, plan.targetGarden.Main || plan.targetGarden.State == GardenStateSeparate):
+					plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
+						Code:         "schedule_path_invalid",
+						GroupID:      rec.groupID,
+						ContentID:    rec.contentID,
+						Locale:       rec.locale,
+						ProposedPath: proposed,
+						Message:      fmt.Sprintf("Pending schedule path %q is reserved by Pressprout.", proposed),
+					})
+				default:
+					conflictMsg, err := s.checkTargetGardenPathConflictTx(ctx, tx, in.SiteID, in.TargetGardenID, rec.contentID, proposed)
+					if err != nil {
+						return plan, err
+					}
+					if conflictMsg != "" {
+						plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
+							Code:         "schedule_path_conflict",
+							GroupID:      rec.groupID,
+							ContentID:    rec.contentID,
+							Locale:       rec.locale,
+							ProposedPath: proposed,
+							Message:      conflictMsg,
+						})
+					}
+				}
+			}
+		}
+
 		plan.preview.Items = append(plan.preview.Items, itemPrev)
 	}
 
@@ -1098,4 +1206,46 @@ func (s *Store) retargetPendingSchedulesTx(ctx context.Context, tx *sql.Tx, site
 		updated++
 	}
 	return updated, nil
+}
+
+// clearMovedReadingHomepageTx clears any static homepage or posts-page pointer
+// referencing movedContentID in sourceHostID's reading_settings JSON.
+func (s *Store) clearMovedReadingHomepageTx(ctx context.Context, tx *sql.Tx, siteID, sourceHostID, movedContentID uuid.UUID) error {
+	var raw []byte
+	var version int64
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT locales,version FROM reading_settings WHERE site_id=? AND host_id=? FOR UPDATE`),
+		s.id(siteID), s.id(sourceHostID)).Scan(&raw, &version)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var locales []HomepageLocale
+	if err := json.Unmarshal(raw, &locales); err != nil {
+		return nil
+	}
+	changed := false
+	for i := range locales {
+		if locales[i].ContentID != nil && *locales[i].ContentID == movedContentID {
+			locales[i].ContentID = nil
+			changed = true
+		}
+		if locales[i].PostsPageID != nil && *locales[i].PostsPageID == movedContentID {
+			locales[i].PostsPageID = nil
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	encoded, err := json.Marshal(locales)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE reading_settings SET locales=?,version=version+1 WHERE site_id=? AND host_id=?`),
+		string(encoded), s.id(siteID), s.id(sourceHostID)); err != nil {
+		return err
+	}
+	return s.advanceSettingsGeneration(ctx, tx, siteID)
 }
