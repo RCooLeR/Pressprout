@@ -3703,7 +3703,21 @@
     "Share with all gardens": "すべてのガーデンと共有する",
     "Restrict to this garden": "このガーデンに制限する",
     "File shared with all gardens.": "ファイルをすべてのガーデンと共有しました。",
-    "File restricted to its owning garden.": "ファイルを所属ガーデンに制限しました。"
+    "File restricted to its owning garden.": "ファイルを所属ガーデンに制限しました。",
+    "Search by file name, alt text, or caption…": "ファイル名、代替テキスト、またはキャプションで検索…",
+    "Private": "非公開",
+    "Keep uploaded files private (do not share or prepare for public pages)": "アップロードしたファイルを非公開のままにする（編集者への共有や公開ページ用の準備を行わない）",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "最大ファイルサイズ: {limit} MiB。画像は自動的に編集者へ共有され、公開ページ用に準備されます。",
+    "Uploaded privately because public image preparation did not finish:": "公開画像の準備が完了しなかったため、非公開でアップロードされました:",
+    "Ready for public pages": "公開ページで使用可能",
+    "Not prepared for public pages": "公開ページ用に未準備",
+    "Allow on public pages": "公開ページで許可する",
+    "Remove from public pages": "公開ページから削除する",
+    "Image prepared for public pages.": "画像を公開ページ用に準備しました。",
+    "Public image removed from pages.": "公開画像をページから削除しました。",
+    "Separate cover and inline controls": "カバー画像と本文画像の個別設定",
+    "Switch articles to this version": "記事をこのバージョンに切り替える",
+    "Technical details": "技術詳細"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "メディア権利編集者",

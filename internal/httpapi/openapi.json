@@ -13819,6 +13819,100 @@
         }
       }
     },
+    "/media/versions/{id}/public-image": {
+      "put": {
+        "operationId": "setPublicImage",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "media",
+          "credential": "cookie_session",
+          "scope": "media",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Prepare or revoke both featured and inline public image renditions for one media version",
+        "description": "Enables or withdraws both public featured and inline renditions in one request. Unrestricted garden media managers may enable or withdraw (with publishing rights when live); language- or type-scoped media accounts may enable renditions on their own uploads that are not used outside their access limits.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current featured and inline rendition approvals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "featured_rendition",
+                    "inline_rendition"
+                  ],
+                  "properties": {
+                    "featured_rendition": {
+                      "type": "boolean"
+                    },
+                    "inline_rendition": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The original cannot become a public image.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/media/versions/{id}/inline-rendition": {
       "put": {
         "operationId": "setInlineRendition",

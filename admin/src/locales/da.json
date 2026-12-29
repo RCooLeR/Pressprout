@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Del med alle haver",
     "Restrict to this garden": "Begræns til denne have",
     "File shared with all gardens.": "Fil delt med alle haver.",
-    "File restricted to its owning garden.": "Fil begrænset til sin egen have."
+    "File restricted to its owning garden.": "Fil begrænset til sin egen have.",
+    "Search by file name, alt text, or caption…": "Søg efter filnavn, alt-tekst eller billedtekst…",
+    "Private": "Privat",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Hold uploadede filer private (del ikke eller forbered til offentlige sider)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Maksimal filstørrelse: {limit} MiB. Billeder deles automatisk med redaktører og forberedes til offentlige sider.",
+    "Uploaded privately because public image preparation did not finish:": "Uploadet privat, fordi forberedelsen af det offentlige billede ikke blev fuldført:",
+    "Ready for public pages": "Klar til offentlige sider",
+    "Not prepared for public pages": "Ikke forberedt til offentlige sider",
+    "Allow on public pages": "Tillad på offentlige sider",
+    "Remove from public pages": "Fjern fra offentlige sider",
+    "Image prepared for public pages.": "Billede forberedt til offentlige sider.",
+    "Public image removed from pages.": "Offentligt billede fjernet fra sider.",
+    "Separate cover and inline controls": "Separate indstillinger for forside- og tekstbillede",
+    "Switch articles to this version": "Skift artikler til denne version",
+    "Technical details": "Tekniske detaljer"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Redaktør af medierettigheder",

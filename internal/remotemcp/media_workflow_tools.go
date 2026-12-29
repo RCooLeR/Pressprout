@@ -227,14 +227,14 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 						if inline {
 							kind = "inline"
 						}
-						if err := s.Store.AuthorizeMediaPublicRendition(ctx, s.Site, in.VersionID, live.Access, kind, *in.Enabled); err != nil {
+						if err := s.Store.AuthorizeMediaPublicRenditionAs(ctx, s.Site, in.VersionID, live.ActorID, live.Access, kind, *in.Enabled); err != nil {
 							if errors.Is(err, storage.ErrNotFound) {
 								return toolFailure("Media version not found."), nil
 							}
 							if !*in.Enabled {
 								return toolFailure("Withdrawing a public image rendition requires an unrestricted media grant for its garden, and publishing rights when a live page shows it."), nil
 							}
-							return toolFailure("Approving a public image rendition requires an unrestricted media grant covering all languages and content types of its garden."), nil
+							return toolFailure("Approving a public image rendition requires an unrestricted media grant for its garden, or it must be your own upload unused outside your access limits."), nil
 						}
 						if *in.Enabled {
 							if inline {

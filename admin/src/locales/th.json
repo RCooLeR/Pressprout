@@ -3703,7 +3703,21 @@
     "Share with all gardens": "แชร์กับทุกสวน",
     "Restrict to this garden": "จำกัดเฉพาะสวนนี้",
     "File shared with all gardens.": "แชร์ไฟล์กับทุกสวนแล้ว",
-    "File restricted to its owning garden.": "จำกัดไฟล์ไว้เฉพาะสวนเจ้าของแล้ว"
+    "File restricted to its owning garden.": "จำกัดไฟล์ไว้เฉพาะสวนเจ้าของแล้ว",
+    "Search by file name, alt text, or caption…": "ค้นหาตามชื่อไฟล์ ข้อความสำรอง หรือคำบรรยาย…",
+    "Private": "ส่วนตัว",
+    "Keep uploaded files private (do not share or prepare for public pages)": "เก็บไฟล์ที่อัปโหลดเป็นส่วนตัว (ไม่แชร์หรือเตรียมสำหรับหน้าสาธารณะ)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "ขนาดไฟล์สูงสุด: {limit} MiB รูปภาพจะถูกแชร์กับบรรณาธิการและเตรียมสำหรับหน้าสาธารณะโดยอัตโนมัติ",
+    "Uploaded privately because public image preparation did not finish:": "อัปโหลดเป็นส่วนตัวเนื่องจากการเตรียมภาพสาธารณะไม่เสร็จสมบูรณ์:",
+    "Ready for public pages": "พร้อมสำหรับหน้าสาธารณะ",
+    "Not prepared for public pages": "ยังไม่ได้เตรียมสำหรับหน้าสาธารณะ",
+    "Allow on public pages": "อนุญาตบนหน้าสาธารณะ",
+    "Remove from public pages": "นำออกจากหน้าสาธารณะ",
+    "Image prepared for public pages.": "เตรียมรูปภาพสำหรับหน้าสาธารณะแล้ว",
+    "Public image removed from pages.": "นำรูปภาพสาธารณะออกจากหน้าแล้ว",
+    "Separate cover and inline controls": "ตัวควบคุมแยกสำหรับภาพปกและภาพในเนื้อหา",
+    "Switch articles to this version": "สลับบทความไปใช้เวอร์ชันนี้",
+    "Technical details": "รายละเอียดทางเทคนิค"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "ผู้เขียนสิทธิสื่อ",

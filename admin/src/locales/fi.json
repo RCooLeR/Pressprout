@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Jaa kaikille osioille",
     "Restrict to this garden": "Rajoita tähän osioon",
     "File shared with all gardens.": "Tiedosto on jaettu kaikille osioille.",
-    "File restricted to its owning garden.": "Tiedosto on rajoitettu omaan osioonsa."
+    "File restricted to its owning garden.": "Tiedosto on rajoitettu omaan osioonsa.",
+    "Search by file name, alt text, or caption…": "Hae tiedostonimellä, vaihtoehtoisella tekstillä tai kuvatekstillä…",
+    "Private": "Yksityinen",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Pidä ladatut tiedostot yksityisinä (älä jaa äläkä valmistele julkisille sivuille)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Tiedoston enimmäiskoko: {limit} MiB. Kuvat jaetaan toimittajille ja valmistellaan julkisille sivuille automaattisesti.",
+    "Uploaded privately because public image preparation did not finish:": "Ladattu yksityisesti, koska julkisen kuvan valmistelu ei onnistunut:",
+    "Ready for public pages": "Valmis julkisille sivuille",
+    "Not prepared for public pages": "Ei valmisteltu julkisille sivuille",
+    "Allow on public pages": "Salli julkisilla sivuilla",
+    "Remove from public pages": "Poista julkisilta sivuilta",
+    "Image prepared for public pages.": "Kuva valmisteltu julkisille sivuille.",
+    "Public image removed from pages.": "Julkinen kuva poistettu sivuilta.",
+    "Separate cover and inline controls": "Erilliset kansikuvan ja tekstikuvan säätimet",
+    "Switch articles to this version": "Vaihda artikkelit tähän versioon",
+    "Technical details": "Tekniset tiedot"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Median oikeuksien toimittaja",

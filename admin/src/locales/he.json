@@ -3715,7 +3715,21 @@
     "Share with all gardens": "שתף עם כל הגנים",
     "Restrict to this garden": "הגבל לגן זה",
     "File shared with all gardens.": "הקובץ שותף עם כל הגנים.",
-    "File restricted to its owning garden.": "הקובץ הוגבל לגן שלו."
+    "File restricted to its owning garden.": "הקובץ הוגבל לגן שלו.",
+    "Search by file name, alt text, or caption…": "חיפוש לפי שם קובץ, טקסט חלופי או כיתוב…",
+    "Private": "פרטי",
+    "Keep uploaded files private (do not share or prepare for public pages)": "שמירת קבצים שהועלו כפרטיים (ללא שיתוף או הכנה לעמודים ציבוריים)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "גודל קובץ מרבי: {limit} MiB. תמונות משותפות עם עורכים ומוכנות אוטומטית לעמודים ציבוריים.",
+    "Uploaded privately because public image preparation did not finish:": "הועלה כפרטי מכיוון שהכנת התמונה הציבורית לא הושלמה:",
+    "Ready for public pages": "מוכן לעמודים ציבוריים",
+    "Not prepared for public pages": "לא הוכן לעמודים ציבוריים",
+    "Allow on public pages": "לאפשר בעמודים ציבוריים",
+    "Remove from public pages": "הסרה מעמודים ציבוריים",
+    "Image prepared for public pages.": "התמונה הוכנה לעמודים ציבוריים.",
+    "Public image removed from pages.": "התמונה הציבורית הוסרה מהעמודים.",
+    "Separate cover and inline controls": "בקרות נפרדות לתמונת שער ותמונה מוטמעת",
+    "Switch articles to this version": "החלפת מאמרים לגרסה זו",
+    "Technical details": "פרטים טכניים"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "עורך זכויות התקשורת",

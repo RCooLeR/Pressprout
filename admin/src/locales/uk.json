@@ -3721,7 +3721,21 @@
     "Share with all gardens": "Поділитися з усіма садами",
     "Restrict to this garden": "Обмежити цим садом",
     "File shared with all gardens.": "Файл відкрито для всіх садів.",
-    "File restricted to its owning garden.": "Файл обмежено власним садом."
+    "File restricted to its owning garden.": "Файл обмежено власним садом.",
+    "Search by file name, alt text, or caption…": "Пошук за назвою файлу, альтернативним текстом або підписом…",
+    "Private": "Приватний",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Зберігати завантажені файли приватними (не ділитися з редакторами й не готувати для публічних сторінок)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Максимальний розмір файлу: {limit} МіБ. Зображення автоматично стають доступними редакторам і готуються для публічних сторінок.",
+    "Uploaded privately because public image preparation did not finish:": "Завантажено приватно, оскільки не вдалося підготувати публічне зображення:",
+    "Ready for public pages": "Готово для публічних сторінок",
+    "Not prepared for public pages": "Не підготовлено для публічних сторінок",
+    "Allow on public pages": "Дозволити на публічних сторінках",
+    "Remove from public pages": "Прибрати з публічних сторінок",
+    "Image prepared for public pages.": "Зображення підготовлено для публічних сторінок.",
+    "Public image removed from pages.": "Публічне зображення прибрано зі сторінок.",
+    "Separate cover and inline controls": "Окремі налаштування обкладинки та вбудованого зображення",
+    "Switch articles to this version": "Перевести статті на цю версію",
+    "Technical details": "Технічні деталі"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Редактор прав на медіафайл",

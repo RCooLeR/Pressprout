@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Сподели с всички градини",
     "Restrict to this garden": "Ограничи до тази градина",
     "File shared with all gardens.": "Файлът е споделен с всички градини.",
-    "File restricted to its owning garden.": "Файлът е ограничен до своята градина."
+    "File restricted to its owning garden.": "Файлът е ограничен до своята градина.",
+    "Search by file name, alt text, or caption…": "Търсене по име на файл, алтернативен текст или надпис…",
+    "Private": "Частен",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Запазване на качените файлове частни (без споделяне и подготовка за публични страници)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Максимален размер на файла: {limit} MiB. Изображенията се споделят с редакторите и се подготвят автоматично за публични страници.",
+    "Uploaded privately because public image preparation did not finish:": "Качено като частно, защото подготовката на публичното изображение не завърши:",
+    "Ready for public pages": "Готово за публични страници",
+    "Not prepared for public pages": "Не е подготвено за публични страници",
+    "Allow on public pages": "Разреши на публични страници",
+    "Remove from public pages": "Премахни от публични страници",
+    "Image prepared for public pages.": "Изображението е подготвено за публични страници.",
+    "Public image removed from pages.": "Публичното изображение е премахнато от страниците.",
+    "Separate cover and inline controls": "Отделни настройки за корица и вградено изображение",
+    "Switch articles to this version": "Превключи статиите към тази версия",
+    "Technical details": "Технически подробности"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Редактор на медийни права",

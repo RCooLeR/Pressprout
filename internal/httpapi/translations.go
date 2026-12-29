@@ -104,7 +104,7 @@ func (a *API) unpreparedPictures(w http.ResponseWriter, r *http.Request, p acces
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	items, err := a.store.UnpreparedPictures(r.Context(), a.siteID, status.ContentID, revision, p.Access)
+	items, err := a.store.UnpreparedPicturesForActor(r.Context(), a.siteID, status.ContentID, p.UserID, revision, p.Access)
 	if err != nil {
 		failure(w, err)
 		return

@@ -3703,7 +3703,21 @@
     "Share with all gardens": "Chia sẻ với tất cả khu vườn",
     "Restrict to this garden": "Giới hạn trong khu vườn này",
     "File shared with all gardens.": "Tệp đã được chia sẻ với tất cả khu vườn.",
-    "File restricted to its owning garden.": "Tệp đã được giới hạn trong khu vườn sở hữu."
+    "File restricted to its owning garden.": "Tệp đã được giới hạn trong khu vườn sở hữu.",
+    "Search by file name, alt text, or caption…": "Tìm theo tên tệp, văn bản thay thế hoặc chú thích…",
+    "Private": "Riêng tư",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Giữ tệp tải lên ở chế độ riêng tư (không chia sẻ hoặc chuẩn bị cho trang công khai)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Kích thước tệp tối đa: {limit} MiB. Hình ảnh được tự động chia sẻ với biên tập viên và chuẩn bị cho trang công khai.",
+    "Uploaded privately because public image preparation did not finish:": "Đã tải lên ở chế độ riêng tư vì không thể hoàn tất chuẩn bị ảnh công khai:",
+    "Ready for public pages": "Sẵn sàng cho trang công khai",
+    "Not prepared for public pages": "Chưa chuẩn bị cho trang công khai",
+    "Allow on public pages": "Cho phép trên trang công khai",
+    "Remove from public pages": "Gỡ khỏi trang công khai",
+    "Image prepared for public pages.": "Đã chuẩn bị hình ảnh cho trang công khai.",
+    "Public image removed from pages.": "Đã gỡ hình ảnh công khai khỏi các trang.",
+    "Separate cover and inline controls": "Điều khiển riêng cho ảnh bìa và ảnh nội tuyến",
+    "Switch articles to this version": "Chuyển bài viết sang phiên bản này",
+    "Technical details": "Chi tiết kỹ thuật"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Media Rights Editor (Tài liệu truyền thông)",

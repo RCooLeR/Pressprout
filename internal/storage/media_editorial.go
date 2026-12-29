@@ -48,6 +48,18 @@ func literalMediaPrefix(prefix string) string {
 	return strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(prefix) + "%"
 }
 
+func literalMediaContains(term string) string {
+	return "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(strings.ToLower(term)) + "%"
+}
+
+// mediaSearchPredicate matches a case-insensitive substring against file name,
+// localized alt text, caption, or image description.
+const mediaSearchPredicate = ` AND (LOWER(v.display_name) LIKE ? ESCAPE '!'
+	OR EXISTS (SELECT 1 FROM media_texts mt WHERE mt.site_id=v.site_id AND mt.version_id=v.version_id
+		AND (LOWER(mt.alt) LIKE ? ESCAPE '!' OR LOWER(mt.caption) LIKE ? ESCAPE '!'))
+	OR EXISTS (SELECT 1 FROM image_descriptions idesc WHERE idesc.site_id=v.site_id AND idesc.version_id=v.version_id
+		AND LOWER(idesc.description) LIKE ? ESCAPE '!'))`
+
 // EditorialMediaVersions pages picker metadata by descending version UUID.
 // File includes images, while image selects versions detected as images.
 func (s *Store) EditorialMediaVersions(ctx context.Context, siteID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
@@ -61,12 +73,13 @@ func (s *Store) EditorialMediaVersionsForGarden(ctx context.Context, siteID, gar
 }
 
 func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, siteID, gardenID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
-	return s.editorialMediaVersionsForAccess(ctx, q, siteID, gardenID, before, limit, prefix, kind, includePrivate, nil)
+	return s.editorialMediaVersionsForAccess(ctx, q, siteID, gardenID, before, limit, prefix, "", kind, includePrivate, nil)
 }
 
-func (s *Store) editorialMediaVersionsForAccess(ctx context.Context, q revisionReader, siteID, gardenID, before uuid.UUID, limit int, prefix, kind string, allPrivate bool, privateGardens []uuid.UUID) ([]EditorialMediaVersion, error) {
+func (s *Store) editorialMediaVersionsForAccess(ctx context.Context, q revisionReader, siteID, gardenID, before uuid.UUID, limit int, prefix, search, kind string, allPrivate bool, privateGardens []uuid.UUID) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || limit < 1 || limit > MaxEditorialSummaryIDs+1 ||
 		(prefix != "" && (!fileText(prefix, 255) || strings.ContainsAny(prefix, "/\\"))) ||
+		(search != "" && (!fileText(search, 255) || strings.ContainsAny(search, "/\\"))) ||
 		(kind != "" && kind != "file" && kind != "image" && kind != "video") {
 		return nil, ErrInvalid
 	}
@@ -94,6 +107,11 @@ func (s *Store) editorialMediaVersionsForAccess(ctx context.Context, q revisionR
 		// Escape SQL pattern characters so every supplied character is literal.
 		query += " AND display_name LIKE ? ESCAPE '!'"
 		args = append(args, literalMediaPrefix(prefix))
+	}
+	if search != "" {
+		like := literalMediaContains(search)
+		query += mediaSearchPredicate
+		args = append(args, like, like, like, like)
 	}
 	if kind == "video" {
 		query += " AND EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id)"

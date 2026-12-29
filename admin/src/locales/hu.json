@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Megosztás minden kerttel",
     "Restrict to this garden": "Korlátozás erre a kertre",
     "File shared with all gardens.": "A fájl minden kerttel meg van osztva.",
-    "File restricted to its owning garden.": "A fájl a saját kertjére van korlátozva."
+    "File restricted to its owning garden.": "A fájl a saját kertjére van korlátozva.",
+    "Search by file name, alt text, or caption…": "Keresés fájlnév, alternatív szöveg vagy képaláírás alapján…",
+    "Private": "Privát",
+    "Keep uploaded files private (do not share or prepare for public pages)": "A feltöltött fájlok maradjanak privátak (ne ossza meg és ne készítse elő nyilvános oldalakra)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Maximális fájlméret: {limit} MiB. A képek automatikusan megosztásra kerülnek a szerkesztőkkel és előkészülnek a nyilvános oldalakra.",
+    "Uploaded privately because public image preparation did not finish:": "Privátként feltöltve, mert a nyilvános kép előkészítése nem fejeződött be:",
+    "Ready for public pages": "Kész a nyilvános oldalakra",
+    "Not prepared for public pages": "Nincs előkészítve nyilvános oldalakra",
+    "Allow on public pages": "Engedélyezés nyilvános oldalakon",
+    "Remove from public pages": "Eltávolítás nyilvános oldalakról",
+    "Image prepared for public pages.": "A kép előkészítve a nyilvános oldalakra.",
+    "Public image removed from pages.": "A nyilvános kép eltávolítva az oldalakról.",
+    "Separate cover and inline controls": "Külön borító- és beágyazott kép vezérlők",
+    "Switch articles to this version": "Cikkek átállítása erre a verzióra",
+    "Technical details": "Technikai részletek"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Média jogok szerkesztője",

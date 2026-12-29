@@ -178,7 +178,7 @@ func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Princi
 			return
 		}
 	}
-	a.uploadMediaInGarden(w, r, fileID, targetGarden, p.UserID)
+	a.uploadMediaInGarden(w, r, fileID, targetGarden, p)
 }
 
 func mediaPage(query url.Values) (int, uuid.UUID, error) {
@@ -206,10 +206,20 @@ func validMediaName(name string) bool {
 }
 
 func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorID uuid.UUID) {
-	a.uploadMediaInGarden(w, r, fileID, a.hostID, actorID)
+	a.uploadMediaInGarden(w, r, fileID, a.hostID, access.Principal{UserID: actorID})
 }
 
-func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID, gardenID, actorID uuid.UUID) {
+func isAutoReadyImageType(contentType string) bool {
+	switch strings.ToLower(contentType) {
+	case "image/jpeg", "image/png", "image/gif", "image/webp", svgsanitize.MediaType:
+		return true
+	default:
+		return false
+	}
+}
+
+func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID, gardenID uuid.UUID, p access.Principal) {
+	actorID := p.UserID
 	if a.privateFilesDir == "" {
 		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
 		return
@@ -224,6 +234,21 @@ func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID
 	if len(query["name"]) != 1 || !validMediaName(name) {
 		problem(w, http.StatusUnprocessableEntity, "invalid-filename", "Provide a filename without directory separators.")
 		return
+	}
+	autoReady := false
+	if query.Has("ready") {
+		if len(query["ready"]) != 1 {
+			problem(w, http.StatusBadRequest, "query", "Use ready=1 or ready=0.")
+			return
+		}
+		switch query.Get("ready") {
+		case "1", "true":
+			autoReady = true
+		case "0", "false", "":
+		default:
+			problem(w, http.StatusBadRequest, "query", "Use ready=1 or ready=0.")
+			return
+		}
 	}
 	limits := a.store.Limits()
 	maxUploadBytes := limits.MaxUploadBytes()
@@ -259,7 +284,40 @@ func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID
 		return
 	}
 	w.Header().Set("Location", "/api/v1/media/files/"+version.FileID.String()+"/versions")
-	writeJSON(w, http.StatusCreated, version)
+	if !autoReady {
+		writeJSON(w, http.StatusCreated, version)
+		return
+	}
+	type readyUploadResponse struct {
+		storage.PrivateFileVersion
+		Editorial         bool   `json:"editorial"`
+		FeaturedRendition bool   `json:"featured_rendition"`
+		InlineRendition   bool   `json:"inline_rendition"`
+		ReadyWarning      string `json:"ready_warning,omitempty"`
+	}
+	resp := readyUploadResponse{PrivateFileVersion: version}
+	if err := a.store.SetMediaEditorial(r.Context(), a.siteID, version.ID, true); err == nil {
+		resp.Editorial = true
+	}
+	if isAutoReadyImageType(version.ContentType) &&
+		a.store.AuthorizeMediaPublicRenditionAs(r.Context(), a.siteID, version.ID, actorID, p.Access, "featured", true) == nil &&
+		a.store.AuthorizeMediaPublicRenditionAs(r.Context(), a.siteID, version.ID, actorID, p.Access, "inline", true) == nil {
+		var warnings []string
+		if fErr := downloads.PrepareFeaturedImage(r.Context(), a.privateFilesDir, a.store, a.siteID, version.ID); fErr == nil {
+			resp.FeaturedRendition = true
+		} else {
+			warnings = append(warnings, fErr.Error())
+		}
+		if iErr := downloads.PrepareInlineImage(r.Context(), a.privateFilesDir, a.store, a.siteID, version.ID); iErr == nil {
+			resp.InlineRendition = true
+		} else if len(warnings) == 0 || warnings[0] != iErr.Error() {
+			warnings = append(warnings, iErr.Error())
+		}
+		if len(warnings) > 0 {
+			resp.ReadyWarning = strings.Join(warnings, " ")
+		}
+	}
+	writeJSON(w, http.StatusCreated, resp)
 }
 
 // mediaPackage creates a download package from the media library. The package

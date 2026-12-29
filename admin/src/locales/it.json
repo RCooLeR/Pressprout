@@ -3715,7 +3715,21 @@
     "Share with all gardens": "Condividi con tutti i giardini",
     "Restrict to this garden": "Limita a questo giardino",
     "File shared with all gardens.": "File condiviso con tutti i giardini.",
-    "File restricted to its owning garden.": "File limitato al proprio giardino."
+    "File restricted to its owning garden.": "File limitato al proprio giardino.",
+    "Search by file name, alt text, or caption…": "Cerca per nome file, testo alternativo o didascalia…",
+    "Private": "Privato",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Mantieni privati i file caricati (non condividere né preparare per le pagine pubbliche)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Dimensione massima del file: {limit} MiB. Le immagini vengono condivise con i redattori e preparate automaticamente per le pagine pubbliche.",
+    "Uploaded privately because public image preparation did not finish:": "Caricato come privato perché la preparazione dell'immagine pubblica non è stata completata:",
+    "Ready for public pages": "Pronta per le pagine pubbliche",
+    "Not prepared for public pages": "Non preparata per le pagine pubbliche",
+    "Allow on public pages": "Consenti sulle pagine pubbliche",
+    "Remove from public pages": "Rimuovi dalle pagine pubbliche",
+    "Image prepared for public pages.": "Immagine preparata per le pagine pubbliche.",
+    "Public image removed from pages.": "Immagine pubblica rimossa dalle pagine.",
+    "Separate cover and inline controls": "Controlli separati per immagine in evidenza e in linea",
+    "Switch articles to this version": "Aggiorna gli articoli a questa versione",
+    "Technical details": "Dettagli tecnici"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Redattore dei diritti dei media",

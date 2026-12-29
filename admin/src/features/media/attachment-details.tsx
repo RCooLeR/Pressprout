@@ -16,7 +16,7 @@ import {MediaPackageForm} from "./media-package";
 import {useThumbnail} from "./media-thumbnail";
 import {MediaThumbnail} from "./media-thumbnail";
 import {VideoCompanionsEditor, type VideoPreview} from "./video-companions";
-import {deleteMediaFile, fileSize, isImage, isVideo, readFileVersions, renditionImageTypes, setEditorial, setMediaGardenSharing, setPublicVideo, setRendition, uploadLimit, uploadMediaFile} from "./media-api";
+import {deleteMediaFile, fileSize, isImage, isVideo, readFileVersions, renditionImageTypes, setEditorial, setMediaGardenSharing, setPublicImage, setPublicVideo, setRendition, uploadLimit, uploadMediaFile} from "./media-api";
 import type {LibraryItem, RenditionKind, VideoSubtitles} from "./media-api";
 import {detailTabs} from "./library-query";
 import type {DetailTab} from "./library-query";
@@ -90,6 +90,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
   const [loadProblem, setLoadProblem] = useState("");
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
+  const [replacedNotice, setReplacedNotice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const {territory, onDirty} = props;
@@ -160,6 +161,12 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
     setNotice(kind === "featured" ? (prepared ? t("Public featured image prepared.") : t("Public featured image revoked."))
       : (prepared ? t("Public inline image prepared.") : t("Public inline image revoked.")));
   });
+  const publicImage = (target: LibraryItem) => act(async () => {
+    const enable = !(target.featured_rendition && target.inline_rendition);
+    const receipt = await setPublicImage(target.version_id, enable);
+    update({...target, ...receipt});
+    setNotice(enable ? t("Image prepared for public pages.") : t("Public image removed from pages."));
+  });
   const remove = () => {
     if (!item || !window.confirm(t("You are about to permanently delete {name} and all its versions. This cannot be undone.", {name}))) return;
     void act(async () => {
@@ -175,12 +182,20 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
 
   const maxUploadMiB = props.session.limits?.max_upload_mib ?? Math.round(uploadLimit / (1024 * 1024));
   const maxUploadBytes = maxUploadMiB * 1024 * 1024;
-  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {fileID, onProgress, signal}), {
+  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {
+    fileID,
+    ready: Boolean(newest?.editorial || newest?.featured_rendition || newest?.inline_rendition),
+    onProgress,
+    signal,
+  }), {
     concurrency: 1, maxBytes: maxUploadBytes,
     tooLarge: () => t("This file is larger than the {limit} MiB upload limit.", {limit: maxUploadMiB}),
     errorText: error => errorText(error),
     onUploaded: version => {
-      setNotice(t("Replacement version uploaded with the previous version's texts and rights."));
+      setNotice(version.ready_warning
+        ? `${t("Replacement version uploaded with the previous version's texts and rights.")} ${version.ready_warning}`
+        : t("Replacement version uploaded with the previous version's texts and rights."));
+      setReplacedNotice(Boolean(attached));
       setVersions(undefined);
       setAttempt(value => value + 1);
       props.onReplaced();
@@ -217,7 +232,10 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
           </nav>
           <div className="ps-media-details-pane">
             {problem && <p className="ps-notice" role="alert"><span lang="en">{problem}</span></p>}
-            {notice && <p className="ps-notice ps-success" role="status">{notice}</p>}
+            {notice && <p className="ps-notice ps-success" role="status">{notice}{replacedNotice && <>{" "}
+              <button type="button" className="ps-link-button" onClick={() => { setReplacedNotice(false); props.onTab("usage"); }}>
+                {t("Switch articles to this version")}
+              </button></>}</p>}
             {tab === "details" && <>
               {!isNewest && <p className="ps-notice">{t("You are looking at an older version.")} <a href={props.hrefFor({version: ""})}
                 onClick={event => { event.preventDefault(); props.onVersion(""); }}>{t("Show the newest version")}</a></p>}
@@ -226,15 +244,18 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                 <dt>{t("File name")}</dt><dd>{name}</dd>
                 <dt>{t("File type")}</dt><dd>{item.detected_type}</dd>
                 <dt>{t("File size")}</dt><dd>{fileSize(item.bytes, locale)}</dd>
-                <dt>{t("Version")}</dt><dd><code>{item.version_id}</code></dd>
                 <dt>{t("Sharing")}</dt><dd><span className={"ps-media-chip" + (item.editorial ? "" : " is-muted")}>
-                  {item.editorial ? t("Shared with editors") : t("Operator only")}</span></dd>
+                  {item.editorial ? t("Shared with editors") : t("Private")}</span></dd>
                 {multiGarden && <><dt>{t("Garden")}</dt><dd>{owningGardenName || "—"}{item.all_gardens && <> · <span className="ps-media-chip">{t("Shared with all gardens")}</span></>}</dd></>}
                 {renditionImageTypes.has(item.detected_type) && <><dt>{t("Public images")}</dt><dd>
-                  {item.featured_rendition ? t("Featured image prepared") : t("Featured image not prepared")}
-                  {" · "}{item.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}</dd></>}
+                  {item.featured_rendition && item.inline_rendition ? t("Ready for public pages")
+                    : !item.featured_rendition && !item.inline_rendition ? t("Not prepared for public pages")
+                      : `${item.featured_rendition ? t("Featured image prepared") : t("Featured image not prepared")} · ${item.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}`}</dd></>}
                 <dt>{t("Usage")}</dt><dd>{attached === undefined ? "—" : attached ? t("Used by an article, a download package or a video") : t("Unattached")}</dd>
               </dl>
+              <details className="ps-muted"><summary>{t("Technical details")}</summary>
+                <dl className="ps-media-facts"><dt>{t("Version")}</dt><dd><code>{item.version_id}</code></dd></dl>
+              </details>
               <MediaTextsEditor onDirty={forms.texts} key={item.version_id} versionID={item.version_id} image={isImage(item)}
                 languages={item.all_gardens ? allLanguageChoices(session) : languageChoices(session, item.garden_id)}/>
               {isVideo(item) && <VideoCompanionsEditor onPreview={setPreview} key={"companions:" + item.version_id} versionID={item.version_id} session={session} locale={locale} onDirty={forms.companions}/>}
@@ -249,13 +270,23 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                   {item.all_gardens ? t("Restrict to this garden") : t("Share with all gardens")}</button>}
                 {isVideo(item) && <button type="button" disabled={busy} onClick={() => void playback(item)}>
                   {item.public_video ? t("Revoke public playback") : t("Allow public playback")}</button>}
-                {(["featured", "inline"] as const).map(kind => (item[`${kind}_rendition`] || renditionImageTypes.has(item.detected_type)) &&
-                  <button key={kind} type="button" disabled={busy} onClick={() => void rendition(item, kind)}>
-                    {kind === "featured" ? (item.featured_rendition ? t("Revoke public featured image") : t("Prepare public featured image"))
-                      : (item.inline_rendition ? t("Revoke public inline image") : t("Prepare public inline image"))}
-                  </button>)}
+                {(item.featured_rendition || item.inline_rendition || renditionImageTypes.has(item.detected_type)) &&
+                  <button type="button" disabled={busy} onClick={() => void publicImage(item)}>
+                    {item.featured_rendition && item.inline_rendition ? t("Remove from public pages") : t("Allow on public pages")}
+                  </button>}
                 <button type="button" className="is-danger" disabled={busy} onClick={remove}>{t("Delete permanently")}</button>
               </div>
+              {(item.featured_rendition || item.inline_rendition || renditionImageTypes.has(item.detected_type)) &&
+                <details className="ps-muted" open={item.featured_rendition !== item.inline_rendition}>
+                  <summary>{t("Separate cover and inline controls")}</summary>
+                  <div className="ps-media-links">
+                    {(["featured", "inline"] as const).map(kind => (item[`${kind}_rendition`] || renditionImageTypes.has(item.detected_type)) &&
+                      <button key={kind} type="button" disabled={busy} onClick={() => void rendition(item, kind)}>
+                        {kind === "featured" ? (item.featured_rendition ? t("Revoke public featured image") : t("Prepare public featured image"))
+                          : (item.inline_rendition ? t("Revoke public inline image") : t("Prepare public inline image"))}
+                      </button>)}
+                  </div>
+                </details>}
               {isVideo(item) && !item.public_video && <p className="ps-muted">{t("Visitors can download the original MP4 when a public page uses this version.")}</p>}
             </>}
             {tab === "versions" && <section aria-label={t("Version history")}>
@@ -265,7 +296,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                   <span className="ps-muted">{version.created_at ? new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(version.created_at)) : ""}
                     {" · "}<code>{version.version_id}</code>{newest?.version_id === version.version_id ? " · " + t("Newest") : ""}</span>
                   <span className="ps-media-row">
-                    <span className={"ps-media-chip" + (version.editorial ? "" : " is-muted")}>{version.editorial ? t("Shared with editors") : t("Operator only")}</span>
+                    <span className={"ps-media-chip" + (version.editorial ? "" : " is-muted")}>{version.editorial ? t("Shared with editors") : t("Private")}</span>
                     {version.version_id !== item.version_id && <button type="button" className="rc-button"
                       onClick={() => props.onVersion(version.version_id === newest?.version_id ? "" : version.version_id)}>{t("Show this version")}</button>}
                     <button type="button" className="rc-button" disabled={busy} onClick={() => void share(version)}>

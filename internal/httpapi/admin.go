@@ -399,6 +399,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/editorial", api.auth(api.setMediaEditorial))
 	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/featured-rendition", api.auth(api.setFeaturedRendition))
 	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/inline-rendition", api.auth(api.setInlineRendition))
+	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/public-image", api.auth(api.setPublicImage))
 	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/public-video", api.auth(api.setPublicVideo))
 	api.mux.HandleFunc("GET /api/v1/media/versions/{id}/video-companions", api.auth(api.videoCompanions))
 	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/video-companions", api.auth(api.videoCompanions))

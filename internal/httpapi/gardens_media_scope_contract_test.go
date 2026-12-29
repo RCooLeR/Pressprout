@@ -288,10 +288,12 @@ func TestGardensMediaScopeContract(t *testing.T) {
 	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/description", koTok, `"0"`, map[string]any{"description": "Own upload description"}, 200)
 	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/editorial", koTok, "", map[string]any{"editorial": true}, 200)
 	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/editorial", koTok, "", map[string]any{"editorial": false}, 200)
-	// Rights, public renditions, and sharing still require all languages & types of the garden.
+	// Rights and garden sharing require all languages & types of the garden.
+	// Scoped uploaders may enable public renditions on their own unused uploads, but cannot withdraw them.
 	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/rights", koTok, `"0"`, map[string]any{"credit": "me"}, 403)
-	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/featured-rendition", koTok, "", map[string]any{"enabled": true}, 403)
-	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/inline-rendition", koTok, "", map[string]any{"enabled": true}, 403)
+	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/featured-rendition", koTok, "", map[string]any{"enabled": true}, 200)
+	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/inline-rendition", koTok, "", map[string]any{"enabled": true}, 200)
+	desk(http.MethodPut, "/api/v1/media/versions/"+koOwnUnused.ID.String()+"/featured-rendition", koTok, "", map[string]any{"enabled": false}, 403)
 	desk(http.MethodPut, "/api/v1/media/files/"+koOwnUnused.FileID.String()+"/sharing", koTok, "", map[string]any{"all_gardens": true}, 403)
 	// Replace and delete own unused upload: allowed.
 	upload("/api/v1/media/files/"+koOwnUnused.FileID.String()+"/versions?name=ko-own-v2.png", koTok, color.RGBA{91, 11, 11, 255}, 201)
