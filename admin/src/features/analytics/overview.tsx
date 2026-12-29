@@ -1,4 +1,5 @@
 import {PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {canSiteWide} from "../../api";
 import type {Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
@@ -51,7 +52,7 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
         <StatTile label={t("Site searches")} value={format.count(data.totals.searches)}
           detail={t("{count} without results", {count: format.count(data.totals.empty_searches)})}/>
         <StatTile label={t("404 errors")} value={data.to < data.retention.not_found_from ? "—" : format.count(data.totals.not_found)}
-          detail={<>{data.from < data.retention.not_found_from && <span>{data.to < data.retention.not_found_from ? t("404 history has expired for this period.") : t("404 counts cover {from} to {to}.", {from: data.retention.not_found_from, to: data.to})} </span>}<a href={deskHref("analytics/not-found")}>{data.not_found_monitor ? t("Open the 404 report") : t("The 404 monitor is off")}</a></>}/>
+          detail={<>{data.from < data.retention.not_found_from && <span>{data.to < data.retention.not_found_from ? t("404 history has expired for this period.") : t("404 counts cover {from} to {to}.", {from: data.retention.not_found_from, to: data.to})} </span>}<a href={deskHref(canSiteWide(session, "seo") ? "tools/404" : "analytics/not-found")}>{data.not_found_monitor ? t("Open the 404 report") : t("The 404 monitor is off")}</a></>}/>
       </div>
       <PostBox title={t("Views per day")} className="ps-an-box">
         <BarChart days={format.days(data.days, day => [day.views, day.listing_views])}

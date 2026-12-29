@@ -1,10 +1,11 @@
 import {useEffect, useState} from "react";
-import {FormActions, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {errorText} from "../../api";
+import {FormActions, FormTable, FormTableRow, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {api, can, errorText} from "../../api";
 import type {ContentType, MediaVersion, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../desk/router";
+import {operationsMessages} from "../settings/operations-messages";
 import {useVersionedForm} from "../settings/ui/use-versioned-form";
 import {draftIssues, emptyTypeDraft, fingerprint, hasIssues, isVersionConflict, loadImageSummaries, problemType, siteSEORequest, toDraft, toSettings} from "./seo-api";
 import type {DraftIssues, SEODraft, SiteSEOReceipt, TypeDraft, VerificationService} from "./seo-api";
@@ -144,5 +145,86 @@ export function SEOSettings({session, types, tab, onDirty, onBusy}: {
         <button type="button" className="rc-button" onClick={form.takeLatest}>{t("Use saved settings")}</button>
       </div>
     </PostBox>}
+    {tab === "general" && can(session, "settings") && <GoogleNewsSitemapBox/>}
   </main>;
+}
+
+interface NewsOpsSettings {
+  trusted_proxies: string;
+  client_ip_header: string;
+  news_publication_name: string;
+  search_fallback_locale: string;
+  content_fallback_locale: string;
+  trace_every: number;
+  trace_retention_minutes: number;
+  backup_allow_download: boolean;
+  maintenance_mode?: boolean;
+  maintenance_message?: string;
+  public_content_security_policy?: string;
+  version: number;
+}
+
+function GoogleNewsSitemapBox() {
+  const to = useMessages(operationsMessages);
+  const t = useMessages(seoMessages);
+  const [saved, setSaved] = useState<NewsOpsSettings>();
+  const [pubName, setPubName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{tone: "success" | "error"; text: string}>();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<{settings: NewsOpsSettings}>("/settings/operations", "GET", undefined, undefined, controller.signal).then(resp => {
+      if (!controller.signal.aborted && resp?.settings) {
+        setSaved(resp.settings);
+        setPubName(resp.settings.news_publication_name ?? "");
+      }
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  if (!saved) return null;
+  const dirty = pubName !== (saved.news_publication_name ?? "");
+  const saveNews = async () => {
+    if (!dirty || busy) return;
+    setBusy(true);
+    setStatus(undefined);
+    try {
+      const resp = await api<{settings: NewsOpsSettings}>("/settings/operations", "PUT", {
+        expected_version: saved.version,
+        trusted_proxies: saved.trusted_proxies,
+        client_ip_header: saved.client_ip_header,
+        news_publication_name: pubName,
+        search_fallback_locale: saved.search_fallback_locale,
+        content_fallback_locale: saved.content_fallback_locale,
+        trace_every: saved.trace_every,
+        trace_retention_minutes: saved.trace_retention_minutes,
+        backup_allow_download: saved.backup_allow_download,
+        maintenance_mode: Boolean(saved.maintenance_mode),
+        maintenance_message: saved.maintenance_message ?? "",
+        public_content_security_policy: saved.public_content_security_policy ?? "",
+      });
+      setSaved(resp.settings);
+      setPubName(resp.settings.news_publication_name ?? "");
+      setStatus({tone: "success", text: to("Operational settings saved and applied live.")});
+    } catch (err) {
+      setStatus({tone: "error", text: errorText(err)});
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <PostBox title={to("Google News publication name")} className="ps-seo-news-box">
+    {status && <Notice tone={status.tone} inline><p>{status.text}</p></Notice>}
+    <FormTable>
+      <FormTableRow label={to("Google News publication name")} description={to("When set, serves the Google News sitemap for core Posts under this exact publication name. Leave empty to keep it off.")}>
+        {control => <input {...control} type="text" maxLength={120} className="form-control" style={{maxWidth: "24rem"}}
+          placeholder="Example Daily" value={pubName} disabled={busy}
+          onChange={event => setPubName(event.target.value)}/>}
+      </FormTableRow>
+    </FormTable>
+    <FormActions>
+      <button type="button" className="rc-button" disabled={busy || !dirty} onClick={() => void saveNews()}>{t("Save changes")}</button>
+    </FormActions>
+  </PostBox>;
 }

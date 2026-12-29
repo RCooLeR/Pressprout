@@ -4218,7 +4218,8 @@
     "Menu language": "Menu ngôn ngữ",
     "Pages without a menu in their language show no navigation links.": "Các trang không có trình đơn cùng ngôn ngữ sẽ không hiển thị liên kết điều hướng.",
     "Position {position}.": "Vị trí {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Cây trang đã thay đổi. Hãy xem lại cài đặt kế thừa đã cập nhật trước khi lưu lại."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Cây trang đã thay đổi. Hãy xem lại cài đặt kế thừa đã cập nhật trước khi lưu lại.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Khu vực trang thay đổi bố cục, màu sắc và điều hướng cho một nhánh trang trong vườn hiện tại. Để tách ngôn ngữ hoặc quyền hạn, hãy dùng Vườn."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Tác tử đã kết nối",
@@ -4318,7 +4319,8 @@
     "Publication may have changed. Check the article before retrying.": "Bài đã xuất bản có thể đã thay đổi. Kiểm tra bài viết trước khi thử lại.",
     "Show full value": "Hiện toàn bộ giá trị",
     "Campaigns waiting for a decision": "Chiến dịch đang chờ quyết định",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Với địa chỉ này, tác nhân thấy trước các công cụ dùng nhiều nhất và tìm các công cụ khác khi cần. Để có ngay danh sách đầy đủ, hãy dùng {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Với địa chỉ này, tác nhân thấy trước các công cụ dùng nhiều nhất và tìm các công cụ khác khi cần. Để có ngay danh sách đầy đủ, hãy dùng {address}.",
+    "Article-share clients": "Ứng dụng chia sẻ bài viết"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Ứng dụng đã kết nối",
@@ -5151,7 +5153,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Bản sao chưa xuất bản bắt đầu dưới dạng bản nháp. Liên kết nội bộ, menu, cây trang, phân loại và media riêng của khu vườn được nhân bản sang khu vườn mới.",
     "Garden copied ({articles} articles, {menus} menus).": "Đã sao chép khu vườn ({articles} bài viết, {menus} menu).",
     "Leave out this start of the address": "Bỏ phần đầu này của địa chỉ",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Dành cho mục mà khu vườn sẽ tiếp quản địa chỉ sau này: với {prefix}, trang {before} trở thành {after} trong khu vườn."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Dành cho mục mà khu vườn sẽ tiếp quản địa chỉ sau này: với {prefix}, trang {before} trở thành {after} trong khu vườn.",
+    "Gardens (Sub-sites)": "Vườn (Trang phụ)",
+    "Choose a menu": "Chọn một trình đơn",
+    "For different styling inside one garden, use Site sections.": "Để có giao diện khác trong cùng một vườn, hãy dùng Khu vực trang.",
+    "Viewing languages for garden: {name}": "Đang xem ngôn ngữ cho vườn: {name}",
+    "Viewing redirects for garden: {name}": "Đang xem chuyển hướng cho vườn: {name}",
+    "Manage gardens…": "Quản lý vườn…"
   },
   "features/settings/limits-messages": {
     "Limits": "Giới hạn",
@@ -5698,7 +5706,21 @@
     "Confirm address": "Xác nhận địa chỉ",
     "Resend code": "Gửi lại mã",
     "Cancel address change": "Hủy thay đổi địa chỉ",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Thông báo của trang được gửi đến địa chỉ này. Khi bật thông báo, bạn phải xác nhận địa chỉ mới trước khi địa chỉ đó có thể nhận thông báo."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Thông báo của trang được gửi đến địa chỉ này. Khi bật thông báo, bạn phải xác nhận địa chỉ mới trước khi địa chỉ đó có thể nhận thông báo.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Quản lý ngôn ngữ, mã URL và tiêu đề trang trong cài đặt Ngôn ngữ.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Cấu hình ngôn ngữ, ngôn ngữ mặc định, mã địa chỉ URL ngắn, tiêu đề trang, khẩu hiệu và ngôn ngữ dự phòng.",
+    "Choose homepages and posts pages in Reading settings.": "Chọn trang chủ và trang bài viết trong cài đặt Đọc.",
+    "Configured languages": "Ngôn ngữ đã cấu hình",
+    "Default language": "Ngôn ngữ mặc định",
+    "The default language is served at /. Every other language is served at /<code>/.": "Ngôn ngữ mặc định được phục vụ tại /. Mọi ngôn ngữ khác được phục vụ tại /<code>/.",
+    "Languages & site profiles": "Ngôn ngữ & hồ sơ trang",
+    "Default": "Mặc định",
+    "URL address code": "Mã địa chỉ URL",
+    "Remove language": "Xóa ngôn ngữ",
+    "Add language": "Thêm ngôn ngữ",
+    "Enter a supported language tag, such as en or uk.": "Nhập thẻ ngôn ngữ được hỗ trợ, ví dụ en hoặc uk.",
+    "This language is already configured.": "Ngôn ngữ này đã được cấu hình.",
+    "Language fallbacks": "Ngôn ngữ dự phòng"
   },
   "features/settings/tools-messages": {
     "Import": "nhập khẩu",
@@ -5969,7 +5991,18 @@
     "This address is already in use. Choose a different source path.": "Địa chỉ này đang được sử dụng. Chọn đường dẫn nguồn khác.",
     "All listed paths are hidden by the bot filter.": "Bộ lọc bot đang ẩn tất cả đường dẫn trong danh sách.",
     "Next 100 paths": "100 đường dẫn tiếp theo",
-    "Previous 100 paths": "100 đường dẫn trước"
+    "Previous 100 paths": "100 đường dẫn trước",
+    "External & custom redirects": "Chuyển hướng ngoài & tùy chỉnh",
+    "Save external redirect": "Lưu chuyển hướng ngoài",
+    "External redirect saved.": "Đã lưu chuyển hướng ngoài.",
+    "External redirect removed.": "Đã xóa chuyển hướng ngoài.",
+    "Source path": "Đường dẫn nguồn",
+    "Target URL or path": "URL hoặc đường dẫn đích",
+    "Target garden (optional)": "Vườn đích (tùy chọn)",
+    "Current garden or external URL": "Vườn hiện tại hoặc URL ngoài",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Hỗ trợ đường dẫn chính xác (/old), tiền tố (/old/*), #đoạn, URL https:// bên ngoài và đích giữa các vườn.",
+    "No external or custom redirects.": "Chưa có chuyển hướng ngoài hoặc tùy chỉnh.",
+    "Remove the external redirect {source}?": "Xóa chuyển hướng ngoài {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomy",
@@ -6330,7 +6363,9 @@
     "Review restore to default": "Xem lại việc khôi phục mặc định",
     "Save or discard changes before activating a release.": "Lưu hoặc bỏ thay đổi trước khi kích hoạt bản phát hành.",
     "View release {version}": "Xem bản phát hành {version}",
-    "Reinstall this exact release to roll back.": "Cài đặt lại đúng bản phát hành này để khôi phục phiên bản."
+    "Reinstall this exact release to roll back.": "Cài đặt lại đúng bản phát hành này để khôi phục phiên bản.",
+    "Save & publish": "Lưu & xuất bản",
+    "Save draft for preview": "Lưu bản nháp để xem trước"
   },
   "features/types/types-messages": {
     "All types": "Tất cả loại",

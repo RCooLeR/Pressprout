@@ -4248,7 +4248,8 @@
     "Menu language": "Menu Jazyk",
     "Pages without a menu in their language show no navigation links.": "Na stránkách bez nabídky v jejich jazyce se nezobrazují navigační odkazy.",
     "Position {position}.": "Pozice {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Strom stránek se změnil. Před dalším uložením zkontrolujte aktualizovaná zděděná nastavení."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Strom stránek se změnil. Před dalším uložením zkontrolujte aktualizovaná zděděná nastavení.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Sekce webu mění rozvržení, barvy a navigaci větve stránek v aktuální zahradě. Pro oddělené jazyky nebo oprávnění použijte Zahrady."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Připojení agenti",
@@ -4348,7 +4349,8 @@
     "Publication may have changed. Check the article before retrying.": "Publikace se mohla změnit. Před dalším pokusem zkontrolujte článek.",
     "Show full value": "Zobrazit celou hodnotu",
     "Campaigns waiting for a decision": "Kampaně čekající na rozhodnutí",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "S touto adresou agent nejprve uvidí nejpoužívanější nástroje a ostatní si najde, když je potřebuje. Celý seznam najednou nabízí {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "S touto adresou agent nejprve uvidí nejpoužívanější nástroje a ostatní si najde, když je potřebuje. Celý seznam najednou nabízí {address}.",
+    "Article-share clients": "Klienti sdílení článků"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Připojené aplikace",
@@ -5181,7 +5183,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Nepublikované kopie začínají jako koncepty. Interní odkazy, nabídky, strom stránek, taxonomie a média zahrady se naklonují do nové zahrady.",
     "Garden copied ({articles} articles, {menus} menus).": "Zahrada zkopírována ({articles} článků, {menus} nabídek).",
     "Leave out this start of the address": "Vynechat tento začátek adresy",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Pro sekci, jejíž adresu zahrada později převezme: s {prefix} se ze stránky {before} stane v zahradě {after}."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Pro sekci, jejíž adresu zahrada později převezme: s {prefix} se ze stránky {before} stane v zahradě {after}.",
+    "Gardens (Sub-sites)": "Zahrady (Podweby)",
+    "Choose a menu": "Vyberte nabídku",
+    "For different styling inside one garden, use Site sections.": "Pro jiný vzhled uvnitř jedné zahrady použijte Sekce webu.",
+    "Viewing languages for garden: {name}": "Zobrazení jazyků pro zahradu: {name}",
+    "Viewing redirects for garden: {name}": "Zobrazení přesměrování pro zahradu: {name}",
+    "Manage gardens…": "Spravovat zahrady…"
   },
   "features/settings/limits-messages": {
     "Limits": "Limity",
@@ -5728,7 +5736,21 @@
     "Confirm address": "Potvrdit adresu",
     "Resend code": "Znovu odeslat kód",
     "Cancel address change": "Zrušit změnu adresy",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Na tuto adresu se odesílají oznámení webu. Pokud jsou oznámení zapnutá, musíte novou adresu před jejich příjmem potvrdit."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Na tuto adresu se odesílají oznámení webu. Pokud jsou oznámení zapnutá, musíte novou adresu před jejich příjmem potvrdit.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Spravujte jazyky, kódy URL a názvy webu v nastavení jazyků.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Nastavte jazyky, výchozí jazyk, krátké kódy URL, názvy webu, podtitulky a záložní jazyky.",
+    "Choose homepages and posts pages in Reading settings.": "Vyberte domovské stránky a stránky příspěvků v nastavení čtení.",
+    "Configured languages": "Nastavené jazyky",
+    "Default language": "Výchozí jazyk",
+    "The default language is served at /. Every other language is served at /<code>/.": "Výchozí jazyk je dostupný na /. Každý další jazyk je dostupný na /<code>/.",
+    "Languages & site profiles": "Jazyky a profily webu",
+    "Default": "Výchozí",
+    "URL address code": "Kód adresy URL",
+    "Remove language": "Odebrat jazyk",
+    "Add language": "Přidat jazyk",
+    "Enter a supported language tag, such as en or uk.": "Zadejte podporovaný kód jazyka, například en nebo uk.",
+    "This language is already configured.": "Tento jazyk je již nastaven.",
+    "Language fallbacks": "Záložní jazyky"
   },
   "features/settings/tools-messages": {
     "Import": "dovozu",
@@ -5999,7 +6021,18 @@
     "This address is already in use. Choose a different source path.": "Tato adresa se již používá. Zvolte jinou zdrojovou cestu.",
     "All listed paths are hidden by the bot filter.": "Filtr robotů skrývá všechny cesty v seznamu.",
     "Next 100 paths": "Dalších 100 cest",
-    "Previous 100 paths": "Předchozích 100 cest"
+    "Previous 100 paths": "Předchozích 100 cest",
+    "External & custom redirects": "Externí a vlastní přesměrování",
+    "Save external redirect": "Uložit externí přesměrování",
+    "External redirect saved.": "Externí přesměrování uloženo.",
+    "External redirect removed.": "Externí přesměrování odstraněno.",
+    "Source path": "Zdrojová cesta",
+    "Target URL or path": "Cílová adresa URL nebo cesta",
+    "Target garden (optional)": "Cílová zahrada (volitelné)",
+    "Current garden or external URL": "Aktuální zahrada nebo externí URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Podporuje přesné cesty (/old), prefixy (/old/*), #fragmenty, externí https:// adresy a cíle v jiných zahradách.",
+    "No external or custom redirects.": "Žádná externí ani vlastní přesměrování.",
+    "Remove the external redirect {source}?": "Odstranit externí přesměrování {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomické",
@@ -6360,7 +6393,9 @@
     "Review restore to default": "Zkontrolovat obnovení výchozího nastavení",
     "Save or discard changes before activating a release.": "Před aktivací vydání změny uložte nebo zahoďte.",
     "View release {version}": "Zobrazit vydání {version}",
-    "Reinstall this exact release to roll back.": "Pro návrat k této verzi znovu nainstalujte přesně toto vydání."
+    "Reinstall this exact release to roll back.": "Pro návrat k této verzi znovu nainstalujte přesně toto vydání.",
+    "Save & publish": "Uložit a publikovat",
+    "Save draft for preview": "Uložit koncept pro náhled"
   },
   "features/types/types-messages": {
     "All types": "Všechny typy",

@@ -9,6 +9,7 @@ import {deskHref} from "../../desk/router";
 import {useCapabilityLabel} from "../users/use-roles";
 import {PublicationCanceled, useUnpreparedPictures} from "../editor/unprepared-pictures";
 import {agentMessages} from "./agent-messages";
+import {ArticleShareClientsPanel} from "./screen";
 
 type AgentConnection = {
   id: string; actor_id: string; account?: string; client_id: string; client_name: string; redirect_uri: string; scopes: string[];
@@ -106,7 +107,7 @@ function MCPSetupCard() {
 }
 
 /** The connections of the signed-in user and, for a user manager, every connection on the site. */
-export function AgentsScreen({session}: {session: Session}) {
+export function AgentsScreen({session, tab = "agents"}: {session: Session; tab?: "agents" | "clients"}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(agentMessages);
   const labels = useAdminPatternLabels();
@@ -152,6 +153,11 @@ export function AgentsScreen({session}: {session: Session}) {
     <ScreenHeader title={t("Connected agents")}>
       {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
     </ScreenHeader>
+    <NavTabs label={t("Connected agents")} items={[
+      {key: "agents", label: t("Connected agents"), href: deskHref("agents"), current: tab === "agents"},
+      {key: "clients", label: t("Article-share clients"), href: deskHref("agents", {tab: "clients"}), current: tab === "clients"},
+    ]}/>
+    {tab === "clients" ? <ArticleShareClientsPanel/> : <>
     <ListTable<AgentConnection> label={all ? t("All connections on this site") : t("Your connections")} rows={items} rowKey={item => item.id}
       labels={labels.listTable} empty={t("No agent is connected.")}
       filters={manager ? <label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem"}}>
@@ -184,6 +190,7 @@ export function AgentsScreen({session}: {session: Session}) {
       ]}/>
     {next && <FormActions><button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button></FormActions>}
     <MCPSetupCard/>
+    </>}
   </main>;
 }
 

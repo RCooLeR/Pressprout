@@ -98,4 +98,10 @@ export const gardensMessages = defineMessages("features/settings/gardens", [
   "Publish copied articles that were published in the source garden",
   "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
   "Garden copied ({articles} articles, {menus} menus).",
+  "Gardens (Sub-sites)",
+  "Choose a menu",
+  "For different styling inside one garden, use Site sections.",
+  "Viewing languages for garden: {name}",
+  "Viewing redirects for garden: {name}",
+  "Manage gardens…",
 ]);

@@ -4228,7 +4228,8 @@
     "Menu language": "Språk Menu",
     "Pages without a menu in their language show no navigation links.": "Sider uten meny på sitt språk viser ingen navigasjonslenker.",
     "Position {position}.": "Posisjon {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Sidetreet er endret. Se gjennom de oppdaterte arvede innstillingene før du lagrer på nytt."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Sidetreet er endret. Se gjennom de oppdaterte arvede innstillingene før du lagrer på nytt.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Nettstedsseksjoner endrer oppsett, farger og navigasjon for en sidegren i gjeldende hage. Bruk Hager for separate språk eller tillatelser."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Tilkoblede agenter",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "Publiseringen kan være endret. Kontroller artikkelen før du prøver igjen.",
     "Show full value": "Vis hele verdien",
     "Campaigns waiting for a decision": "Kampanjer som venter på en avgjørelse",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Med denne adressen ser agenten først de mest brukte verktøyene og finner resten ved behov. Bruk {address} for å få hele listen med en gang."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Med denne adressen ser agenten først de mest brukte verktøyene og finner resten ved behov. Bruk {address} for å få hele listen med en gang.",
+    "Article-share clients": "Artikkeldelingsklienter"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Tilkoblede apper",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Upubliserte kopier starter som utkast. Interne lenker, menyer, sidetre, taksonomier og hagespesifikke medier klones til den nye hagen.",
     "Garden copied ({articles} articles, {menus} menus).": "Hage kopiert ({articles} artikler, {menus} menyer).",
     "Leave out this start of the address": "Utelat denne starten på adressen",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "For en seksjon der hagen senere overtar adressen: med {prefix} blir siden {before} til {after} i hagen."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "For en seksjon der hagen senere overtar adressen: med {prefix} blir siden {before} til {after} i hagen.",
+    "Gardens (Sub-sites)": "Hager (Undernettsteder)",
+    "Choose a menu": "Velg en meny",
+    "For different styling inside one garden, use Site sections.": "For ulik utforming i én hage, bruk Nettstedsseksjoner.",
+    "Viewing languages for garden: {name}": "Viser språk for hagen: {name}",
+    "Viewing redirects for garden: {name}": "Viser omdirigeringer for hagen: {name}",
+    "Manage gardens…": "Administrer hager…"
   },
   "features/settings/limits-messages": {
     "Limits": "Grenser",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Bekreft adresse",
     "Resend code": "Send koden på nytt",
     "Cancel address change": "Avbryt adresseendring",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meldinger fra nettstedet sendes til denne adressen. Når varsler er aktivert, må en ny adresse bekreftes før den mottar meldinger."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meldinger fra nettstedet sendes til denne adressen. Når varsler er aktivert, må en ny adresse bekreftes før den mottar meldinger.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Administrer språk, URL-koder og nettstedstitler i språkinnstillingene.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Konfigurer språk, standardspråk, korte URL-adressekoder, nettstedstitler, slagord og reservespråk.",
+    "Choose homepages and posts pages in Reading settings.": "Velg forsider og innleggssider i leseinnstillingene.",
+    "Configured languages": "Konfigurerte språk",
+    "Default language": "Standardspråk",
+    "The default language is served at /. Every other language is served at /<code>/.": "Standardspråket vises på /. Alle andre språk vises på /<code>/.",
+    "Languages & site profiles": "Språk og nettstedsprofiler",
+    "Default": "Standard",
+    "URL address code": "URL-adressekode",
+    "Remove language": "Fjern språk",
+    "Add language": "Legg til språk",
+    "Enter a supported language tag, such as en or uk.": "Skriv inn en støttet språkkode, som en eller uk.",
+    "This language is already configured.": "Dette språket er allerede konfigurert.",
+    "Language fallbacks": "Reservespråk"
   },
   "features/settings/tools-messages": {
     "Import": "Import av",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Adressen er allerede i bruk. Velg en annen kildesti.",
     "All listed paths are hidden by the bot filter.": "Botfilteret skjuler alle banene på listen.",
     "Next 100 paths": "Neste 100 baner",
-    "Previous 100 paths": "Forrige 100 baner"
+    "Previous 100 paths": "Forrige 100 baner",
+    "External & custom redirects": "Eksterne og egendefinerte omdirigeringer",
+    "Save external redirect": "Lagre ekstern omdirigering",
+    "External redirect saved.": "Ekstern omdirigering lagret.",
+    "External redirect removed.": "Ekstern omdirigering fjernet.",
+    "Source path": "Kildesti",
+    "Target URL or path": "Mål-URL eller sti",
+    "Target garden (optional)": "Målhage (valgfritt)",
+    "Current garden or external URL": "Gjeldende hage eller ekstern URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Støtter eksakte stier (/old), prefikser (/old/*), #fragmenter, eksterne https://-adresser og mål på tvers av hager.",
+    "No external or custom redirects.": "Ingen eksterne eller egendefinerte omdirigeringer.",
+    "Remove the external redirect {source}?": "Fjerne den eksterne omdirigeringen {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomier",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Se gjennom tilbakestilling til standard",
     "Save or discard changes before activating a release.": "Lagre eller forkast endringer før du aktiverer en utgivelse.",
     "View release {version}": "Vis versjon {version}",
-    "Reinstall this exact release to roll back.": "Installer akkurat denne versjonen på nytt for å gå tilbake til den."
+    "Reinstall this exact release to roll back.": "Installer akkurat denne versjonen på nytt for å gå tilbake til den.",
+    "Save & publish": "Lagre og publiser",
+    "Save draft for preview": "Lagre utkast for forhåndsvisning"
   },
   "features/types/types-messages": {
     "All types": "Alle typer",

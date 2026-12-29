@@ -4228,7 +4228,8 @@
     "Menu language": "Μηνιαίο γλώσσα",
     "Pages without a menu in their language show no navigation links.": "Οι σελίδες χωρίς μενού στη γλώσσα τους δεν εμφανίζουν συνδέσμους πλοήγησης.",
     "Position {position}.": "Θέση {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Το δέντρο σελίδων άλλαξε. Ελέγξτε τις ενημερωμένες ρυθμίσεις που κληρονομήθηκαν πριν αποθηκεύσετε ξανά."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Το δέντρο σελίδων άλλαξε. Ελέγξτε τις ενημερωμένες ρυθμίσεις που κληρονομήθηκαν πριν αποθηκεύσετε ξανά.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Οι ενότητες ιστότοπου αλλάζουν διάταξη, χρώματα και πλοήγηση για έναν κλάδο σελίδων εντός του τρέχοντος κήπου. Για ξεχωριστές γλώσσες ή δικαιώματα, χρησιμοποιήστε Κήπους."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Συνδεδεμένοι πράκτορες",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "Η δημοσίευση ίσως άλλαξε. Ελέγξτε το άρθρο πριν δοκιμάσετε ξανά.",
     "Show full value": "Προβολή πλήρους τιμής",
     "Campaigns waiting for a decision": "Καμπάνιες που περιμένουν απόφαση",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Με αυτή τη διεύθυνση ο πράκτορας βλέπει πρώτα τα πιο χρησιμοποιούμενα εργαλεία και βρίσκει τα υπόλοιπα όταν τα χρειάζεται. Για ολόκληρη τη λίστα αμέσως, χρησιμοποιήστε {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Με αυτή τη διεύθυνση ο πράκτορας βλέπει πρώτα τα πιο χρησιμοποιούμενα εργαλεία και βρίσκει τα υπόλοιπα όταν τα χρειάζεται. Για ολόκληρη τη λίστα αμέσως, χρησιμοποιήστε {address}.",
+    "Article-share clients": "Πελάτες κοινής χρήσης άρθρων"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Συνδεδεμένες εφαρμογές",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Τα μη δημοσιευμένα αντίγραφα ξεκινούν ως πρόχειρα. Εσωτερικοί σύνδεσμοι, μενού, δέντρο σελίδων, ταξινομίες και μέσα του κήπου κλωνοποιούνται στον νέο κήπο.",
     "Garden copied ({articles} articles, {menus} menus).": "Ο κήπος αντιγράφηκε ({articles} άρθρα, {menus} μενού).",
     "Leave out this start of the address": "Παράλειψη αυτής της αρχής της διεύθυνσης",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Για ενότητα της οποίας τη διεύθυνση θα πάρει αργότερα ο κήπος: με {prefix}, η σελίδα {before} γίνεται {after} στον κήπο."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Για ενότητα της οποίας τη διεύθυνση θα πάρει αργότερα ο κήπος: με {prefix}, η σελίδα {before} γίνεται {after} στον κήπο.",
+    "Gardens (Sub-sites)": "Κήποι (Υποϊστότοποι)",
+    "Choose a menu": "Επιλέξτε μενού",
+    "For different styling inside one garden, use Site sections.": "Για διαφορετική εμφάνιση εντός ενός κήπου, χρησιμοποιήστε Ενότητες ιστότοπου.",
+    "Viewing languages for garden: {name}": "Προβολή γλωσσών για τον κήπο: {name}",
+    "Viewing redirects for garden: {name}": "Προβολή ανακατευθύνσεων για τον κήπο: {name}",
+    "Manage gardens…": "Διαχείριση κήπων…"
   },
   "features/settings/limits-messages": {
     "Limits": "Όρια",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Επιβεβαίωση διεύθυνσης",
     "Resend code": "Επαναποστολή κωδικού",
     "Cancel address change": "Ακύρωση αλλαγής διεύθυνσης",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Οι ειδοποιήσεις του ιστότοπου αποστέλλονται σε αυτή τη διεύθυνση. Όταν είναι ενεργές, πρέπει να επιβεβαιώσετε κάθε νέα διεύθυνση για να τις λαμβάνει."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Οι ειδοποιήσεις του ιστότοπου αποστέλλονται σε αυτή τη διεύθυνση. Όταν είναι ενεργές, πρέπει να επιβεβαιώσετε κάθε νέα διεύθυνση για να τις λαμβάνει.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Διαχειριστείτε γλώσσες, κωδικούς URL και τίτλους ιστότοπου στις ρυθμίσεις γλωσσών.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Ρυθμίστε γλώσσες, προεπιλεγμένη γλώσσα, σύντομους κωδικούς URL, τίτλους ιστότοπου, υπότιτλους και εφεδρικές γλώσσες.",
+    "Choose homepages and posts pages in Reading settings.": "Επιλέξτε αρχικές σελίδες και σελίδες άρθρων στις ρυθμίσεις ανάγνωσης.",
+    "Configured languages": "Ρυθμισμένες γλώσσες",
+    "Default language": "Προεπιλεγμένη γλώσσα",
+    "The default language is served at /. Every other language is served at /<code>/.": "Η προεπιλεγμένη γλώσσα προβάλλεται στο /. Κάθε άλλη γλώσσα στο /<code>/.",
+    "Languages & site profiles": "Γλώσσες και προφίλ ιστότοπου",
+    "Default": "Προεπιλογή",
+    "URL address code": "Κωδικός διεύθυνσης URL",
+    "Remove language": "Αφαίρεση γλώσσας",
+    "Add language": "Προσθήκη γλώσσας",
+    "Enter a supported language tag, such as en or uk.": "Εισαγάγετε μια υποστηριζόμενη ετικέτα γλώσσας, όπως en ή uk.",
+    "This language is already configured.": "Αυτή η γλώσσα έχει ήδη ρυθμιστεί.",
+    "Language fallbacks": "Εφεδρικές γλώσσες"
   },
   "features/settings/tools-messages": {
     "Import": "Εισαγωγές",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Αυτή η διεύθυνση χρησιμοποιείται ήδη. Επιλέξτε άλλη διαδρομή προέλευσης.",
     "All listed paths are hidden by the bot filter.": "Το φίλτρο ρομπότ κρύβει όλες τις διαδρομές της λίστας.",
     "Next 100 paths": "Επόμενες 100 διαδρομές",
-    "Previous 100 paths": "Προηγούμενες 100 διαδρομές"
+    "Previous 100 paths": "Προηγούμενες 100 διαδρομές",
+    "External & custom redirects": "Εξωτερικές και προσαρμοσμένες ανακατευθύνσεις",
+    "Save external redirect": "Αποθήκευση εξωτερικής ανακατεύθυνσης",
+    "External redirect saved.": "Η εξωτερική ανακατεύθυνση αποθηκεύτηκε.",
+    "External redirect removed.": "Η εξωτερική ανακατεύθυνση αφαιρέθηκε.",
+    "Source path": "Διαδρομή προέλευσης",
+    "Target URL or path": "URL ή διαδρομή προορισμού",
+    "Target garden (optional)": "Κήπος προορισμού (προαιρετικό)",
+    "Current garden or external URL": "Τρέχων κήπος ή εξωτερικό URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Υποστηρίζει ακριβείς διαδρομές (/old), προθέματα (/old/*), #τμήματα, εξωτερικά https:// URL και στόχους μεταξύ κήπων.",
+    "No external or custom redirects.": "Δεν υπάρχουν εξωτερικές ή προσαρμοσμένες ανακατευθύνσεις.",
+    "Remove the external redirect {source}?": "Αφαίρεση της εξωτερικής ανακατεύθυνσης {source};"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Ταξινόμηση",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Έλεγχος επαναφοράς στην προεπιλογή",
     "Save or discard changes before activating a release.": "Αποθηκεύστε ή απορρίψτε τις αλλαγές πριν ενεργοποιήσετε μια έκδοση.",
     "View release {version}": "Προβολή έκδοσης {version}",
-    "Reinstall this exact release to roll back.": "Εγκαταστήστε ξανά ακριβώς αυτή την έκδοση για επαναφορά."
+    "Reinstall this exact release to roll back.": "Εγκαταστήστε ξανά ακριβώς αυτή την έκδοση για επαναφορά.",
+    "Save & publish": "Αποθήκευση και δημοσίευση",
+    "Save draft for preview": "Αποθήκευση πρόχειρου για προεπισκόπηση"
   },
   "features/types/types-messages": {
     "All types": "Όλοι οι τύποι",

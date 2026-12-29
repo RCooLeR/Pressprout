@@ -7,9 +7,12 @@ import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {isReusableSectionType} from "../../sections";
 import {copyGarden, createGarden, deleteGarden, deleteGardenFormerAddress, listGardensWithTheme, updateGarden} from "./gardens-api";
 import type {GardenDetail} from "./gardens-api";
+import {loadMenus} from "../menus/menus-api";
+import type {MenuSummary} from "../menus/menus-api";
 import type {SectionNavigation, SectionTheme} from "../pages/pages-api";
 import {gardensMessages} from "./gardens-messages";
 import {publicPathDisplay} from "./permalinks";
+import {deskHref} from "../../desk/router";
 
 function slugifyGarden(raw: string): string {
   return raw
@@ -48,6 +51,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
 
   const [gardens, setGardens] = useState<GardenDetail[]>([]);
   const [theme, setTheme] = useState<SectionTheme>();
+  const [savedMenus, setSavedMenus] = useState<MenuSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -111,8 +115,12 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
       setLoadFailed(true);
       setLoading(false);
     });
+    loadMenus(siteDefaultLocale, controller.signal).then(
+      menus => { if (!controller.signal.aborted) setSavedMenus(menus); },
+      () => undefined,
+    );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, siteDefaultLocale]);
 
   const parentCandidates = useMemo(
     () => gardens.filter(g => !g.main && !g.parent_garden_id && g.state !== "separate"),
@@ -409,8 +417,16 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
         )}
       </FormTableRow>
       {curNav === "menu" && (
-        <FormTableRow label={t("Menu key")}>
-          {control => <input {...control} type="text" maxLength={48} spellCheck={false} value={curMenu} onChange={e => setCurMenu(e.target.value)} />}
+        <FormTableRow label={t("Saved menu")}>
+          {control => savedMenus.length > 0 ? (
+            <select {...control} className="form-select" value={curMenu} onChange={e => setCurMenu(e.target.value)}>
+              <option value="">{t("Choose a menu")}</option>
+              {savedMenus.map(menu => <option key={menu.key} value={menu.key}>{menu.name} ({menu.key})</option>)}
+              {curMenu && !savedMenus.some(menu => menu.key === curMenu) && <option value={curMenu}>{curMenu}</option>}
+            </select>
+          ) : (
+            <input {...control} type="text" maxLength={48} spellCheck={false} value={curMenu} onChange={e => setCurMenu(e.target.value)} />
+          )}
         </FormTableRow>
       )}
     </>
@@ -418,8 +434,9 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
 
   return (
     <main id="main" className="ps-main ps-settings-screen" lang={locale}>
-      <ScreenHeader title={t("Gardens")} />
-      <p className="ps-screen-lead">{t("Gardens divide one site into independent sections with their own public address prefix, languages, home page, archives, and page tree.")}</p>
+      <ScreenHeader title={t("Gardens (Sub-sites)")} />
+      <p className="ps-screen-lead">{t("Gardens divide one site into independent sections with their own public address prefix, languages, home page, archives, and page tree.")}{" "}
+        <a href={deskHref("pages/sections")}>{t("For different styling inside one garden, use Site sections.")}</a></p>
       {notice && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setNotice("")}>{notice}</Notice>}
       {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
 

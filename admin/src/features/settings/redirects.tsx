@@ -1,33 +1,44 @@
 import {useEffect, useId, useState} from "react";
 import {ListTable, NavTabs, Notice, Pagination, ScreenHeader} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
+import type {GardenSummary} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {DestinationSearch} from "./destination-search";
-import {isStale, listPrefixRedirects, listRedirects, redirectStatuses, removeArticleRedirect, removePrefixRedirect,
-  saveArticleRedirect, savePrefixRedirect, statusLabels} from "./redirects-api";
-import type {Destination, PrefixRedirect, PrefixRedirectPage, SiteRedirect, SiteRedirectPage} from "./redirects-api";
+import {gardensMessages} from "./gardens-messages";
+import {isStale, listExternalRedirects, listPrefixRedirects, listRedirects, redirectStatuses, removeArticleRedirect, removeExternalRedirect, removePrefixRedirect,
+  saveArticleRedirect, saveExternalRedirect, savePrefixRedirect, statusLabels} from "./redirects-api";
+import type {Destination, ExternalRedirect, ExternalRedirectPage, PrefixRedirect, PrefixRedirectPage, SiteRedirect, SiteRedirectPage} from "./redirects-api";
 import {toolsMessages} from "./tools-messages";
 
 type Message = keyof typeof toolsMessages;
 type Feedback = {tone: "success" | "error" | "warning"; message: Message; detail?: string};
-type View = "article" | "prefix";
+type View = "article" | "prefix" | "external";
 
-// Tools › Redirects: every exact article redirect on this site, and the prefix rules that move a
-// whole section. An article redirect follows its article when the article moves.
-export function RedirectsScreen({view, onOpenArticle, onBusy}: {view: View; onOpenArticle: (id: string) => void; onBusy: (busy: boolean) => void}) {
+// SEO › Redirects: article redirects, same-language prefix redirects, and external/custom/cross-garden redirects.
+export function RedirectsScreen({view, garden, gardens = [], onOpenArticle, onBusy}: {
+  view: View; garden?: GardenSummary; gardens?: readonly GardenSummary[];
+  onOpenArticle: (id: string) => void; onBusy: (busy: boolean) => void;
+}) {
   const t = useMessages(toolsMessages);
+  const tg = useMessages(gardensMessages);
   const {locale} = useDeskLanguage();
+  const subGarden = garden && !garden.main ? garden : undefined;
+  const gardenKey = subGarden?.key ?? "";
   return <main id="main" className="ps-main ps-tools-screen ps-redirects-tool" lang={locale}>
     <ScreenHeader title={t("Redirects")}>
       <p className="ps-screen-lead">{t("Every redirect on this site. An article redirect sends one old path to an article and follows it when the article moves; a prefix redirect moves a whole section.")}</p>
+      {subGarden && <Notice tone="info"><p>{tg("Viewing redirects for garden: {name}", {name: subGarden.name})}</p></Notice>}
     </ScreenHeader>
     <NavTabs label={t("Redirect kinds")} items={[
       {key: "article", label: t("Article redirects"), href: deskHref("tools/redirects"), current: view === "article"},
       {key: "prefix", label: t("Prefix redirects"), href: deskHref("tools/redirects", {view: "prefix"}), current: view === "prefix"},
+      {key: "external", label: t("External & custom redirects"), href: deskHref("tools/redirects", {view: "external"}), current: view === "external"},
     ]}/>
-    {view === "article" ? <ArticleRedirects onOpenArticle={onOpenArticle} onBusy={onBusy}/> : <PrefixRedirects onBusy={onBusy}/>}
+    {view === "article" ? <ArticleRedirects key={`a:${gardenKey}`} gardenKey={gardenKey} onOpenArticle={onOpenArticle} onBusy={onBusy}/>
+      : view === "prefix" ? <PrefixRedirects key={`p:${gardenKey}`} gardenKey={gardenKey} onBusy={onBusy}/>
+      : <ExternalRedirects key={`e:${gardenKey}`} gardenKey={gardenKey} gardens={gardens} onBusy={onBusy}/>}
   </main>;
 }
 
@@ -47,7 +58,7 @@ function FeedbackNotice({feedback, onDismiss}: {feedback?: Feedback; onDismiss: 
   </Notice>;
 }
 
-function ArticleRedirects({onOpenArticle, onBusy}: {onOpenArticle: (id: string) => void; onBusy: (busy: boolean) => void}) {
+function ArticleRedirects({gardenKey, onOpenArticle, onBusy}: {gardenKey: string; onOpenArticle: (id: string) => void; onBusy: (busy: boolean) => void}) {
   const t = useMessages(toolsMessages);
   const labels = useAdminPatternLabels();
   const ids = useId();
@@ -72,7 +83,7 @@ function ArticleRedirects({onOpenArticle, onBusy}: {onOpenArticle: (id: string) 
   useEffect(() => () => onBusy(false), [onBusy]);
   useEffect(() => {
     const controller = new AbortController();
-    listRedirects(after, applied, controller.signal).then(
+    listRedirects(after, applied, controller.signal, gardenKey).then(
       value => { if (!controller.signal.aborted) setLoaded({key, page: value}); },
       error => { if (!controller.signal.aborted) setLoaded({key, failed: errorText(error)}); });
     return () => controller.abort();
@@ -175,7 +186,7 @@ function ArticleRedirects({onOpenArticle, onBusy}: {onOpenArticle: (id: string) 
   </>;
 }
 
-function PrefixRedirects({onBusy}: {onBusy: (busy: boolean) => void}) {
+function PrefixRedirects({gardenKey, onBusy}: {gardenKey: string; onBusy: (busy: boolean) => void}) {
   const t = useMessages(toolsMessages);
   const labels = useAdminPatternLabels();
   const ids = useId();
@@ -194,7 +205,7 @@ function PrefixRedirects({onBusy}: {onBusy: (busy: boolean) => void}) {
   useEffect(() => () => onBusy(false), [onBusy]);
   useEffect(() => {
     const controller = new AbortController();
-    listPrefixRedirects(after, controller.signal).then(
+    listPrefixRedirects(after, controller.signal, gardenKey).then(
       value => { if (!controller.signal.aborted) setLoaded({key, page: value}); },
       error => { if (!controller.signal.aborted) setLoaded({key, failed: errorText(error)}); });
     return () => controller.abort();
@@ -221,7 +232,7 @@ function PrefixRedirects({onBusy}: {onBusy: (busy: boolean) => void}) {
     <FeedbackNotice feedback={feedback} onDismiss={() => setFeedback(undefined)}/>
     <form className="ps-redirect-form" aria-label={t("Save prefix redirect")} onSubmit={event => {
       event.preventDefault();
-      void mutate(() => savePrefixRedirect({source: draft.source.trim(), target: draft.target.trim(), status: draft.status}, draft.version), "Prefix redirect saved.");
+      void mutate(() => savePrefixRedirect({source: draft.source.trim(), target: draft.target.trim(), status: draft.status}, draft.version, gardenKey), "Prefix redirect saved.");
     }}>
       <div className="ps-redirect-field">
         <label htmlFor={`${ids}-source`}>{t("Source prefix")}</label>
@@ -254,13 +265,124 @@ function PrefixRedirects({onBusy}: {onBusy: (busy: boolean) => void}) {
         {key: "remove", label: t("Remove"), tone: "danger", ariaLabel: t("Remove {source}", {source: row.source}), disabled: pending,
           onSelect: () => {
             if (window.confirm(t("Remove the prefix redirect {source}?", {source: row.source}))) {
-              void mutate(() => removePrefixRedirect(row.source, row.version), "Prefix redirect removed.");
+              void mutate(() => removePrefixRedirect(row.source, row.version, gardenKey), "Prefix redirect removed.");
             }
           }},
       ]}
       columns={[
         {key: "source", header: t("Source"), primary: true, render: row => <code lang="en">{row.source}</code>},
         {key: "target", header: t("Target"), render: row => <code lang="en">{row.target}</code>},
+        {key: "status", header: t("Status"), render: row => row.status},
+      ]}/>
+  </>;
+}
+
+function ExternalRedirects({gardenKey, gardens, onBusy}: {gardenKey: string; gardens: readonly GardenSummary[]; onBusy: (busy: boolean) => void}) {
+  const t = useMessages(toolsMessages);
+  const labels = useAdminPatternLabels();
+  const ids = useId();
+  const [cursors, setCursors] = useState<string[]>([""]);
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<{key: string; page?: ExternalRedirectPage; failed?: string}>();
+  const [feedback, setFeedback] = useState<Feedback>();
+  const [pending, setPending] = useState(false);
+  const [draft, setDraft] = useState({source: "", target: "", targetGardenID: "", status: 301, version: 0});
+  const after = cursors[cursors.length - 1];
+  const key = JSON.stringify([gardenKey, after, attempt]);
+  const current = loaded?.key === key ? loaded : undefined;
+  const page = current?.page;
+
+  useEffect(() => { onBusy(pending); }, [pending, onBusy]);
+  useEffect(() => () => onBusy(false), [onBusy]);
+  useEffect(() => {
+    const controller = new AbortController();
+    listExternalRedirects(after, controller.signal, gardenKey).then(
+      value => { if (!controller.signal.aborted) setLoaded({key, page: value}); },
+      error => { if (!controller.signal.aborted) setLoaded({key, failed: errorText(error)}); });
+    return () => controller.abort();
+  }, [key, after, gardenKey]);
+
+  async function mutate(action: () => Promise<unknown>, success: Message) {
+    setPending(true);
+    setFeedback(undefined);
+    try {
+      await action();
+      setFeedback({tone: "success", message: success});
+      setDraft({source: "", target: "", targetGardenID: "", status: 301, version: 0});
+    } catch (error) {
+      setFeedback(isStale(error) ? {tone: "warning", message: "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes."}
+        : {tone: "error", message: "Could not save the redirect.", detail: errorText(error)});
+    } finally {
+      setPending(false);
+      setCursors([""]);
+      setAttempt(value => value + 1);
+    }
+  }
+
+  const gardenName = (id?: string) => gardens.find(g => g.garden_id === id)?.name;
+
+  return <>
+    <FeedbackNotice feedback={feedback} onDismiss={() => setFeedback(undefined)}/>
+    <form className="ps-redirect-form" aria-label={t("Save external redirect")} onSubmit={event => {
+      event.preventDefault();
+      void mutate(() => saveExternalRedirect({
+        source: draft.source.trim(),
+        target: draft.target.trim(),
+        target_garden_id: draft.targetGardenID || undefined,
+        status: draft.status,
+      }, draft.version, gardenKey), "External redirect saved.");
+    }}>
+      <div className="ps-redirect-field">
+        <label htmlFor={`${ids}-ext-source`}>{t("Source path")}</label>
+        <input id={`${ids}-ext-source`} className="form-control" value={draft.source} required placeholder="/promo or /legacy/*"
+          readOnly={draft.version > 0} disabled={pending} aria-describedby={`${ids}-ext-help`}
+          onChange={event => setDraft({...draft, source: event.target.value})}/>
+      </div>
+      <div className="ps-redirect-field">
+        <label htmlFor={`${ids}-ext-target`}>{t("Target URL or path")}</label>
+        <input id={`${ids}-ext-target`} className="form-control" value={draft.target} required placeholder="https://example.com/offer or /guide#faq"
+          disabled={pending} aria-describedby={`${ids}-ext-help`}
+          onChange={event => setDraft({...draft, target: event.target.value})}/>
+      </div>
+      {gardens.length > 1 && <div className="ps-redirect-field">
+        <label htmlFor={`${ids}-ext-garden`}>{t("Target garden (optional)")}</label>
+        <select id={`${ids}-ext-garden`} className="form-select" value={draft.targetGardenID} disabled={pending}
+          onChange={event => setDraft({...draft, targetGardenID: event.target.value})}>
+          <option value="">{t("Current garden or external URL")}</option>
+          {gardens.map(g => <option key={g.garden_id} value={g.garden_id}>{g.name} ({g.full_address})</option>)}
+        </select>
+      </div>}
+      <div className="ps-redirect-field">
+        <label htmlFor={`${ids}-ext-status`}>{t("Status")}</label>
+        <StatusSelect id={`${ids}-ext-status`} value={draft.status} onChange={value => setDraft({...draft, status: value})} disabled={pending}/>
+      </div>
+      <div className="ps-redirect-submit">
+        <button type="submit" className="ps-primary btn btn-primary" disabled={pending || !draft.source.trim() || !draft.target.trim()}>{t("Save external redirect")}</button>
+        {draft.version > 0 && <button type="button" className="rc-button" onClick={() => setDraft({source: "", target: "", targetGardenID: "", status: 301, version: 0})}>{t("Cancel")}</button>}
+      </div>
+      <p id={`${ids}-ext-help`} className="rc-form-description ps-redirect-help">{t("Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.")}</p>
+    </form>
+    <ListTable<ExternalRedirect> label={t("External & custom redirects")} rows={page?.items ?? []} rowKey={row => row.source} labels={labels.listTable}
+      loading={!current} empty={t("No external or custom redirects.")}
+      problem={current?.failed && <Notice tone="error" inline>{t("Could not load the redirects.")} <span lang="en">{current.failed}</span></Notice>}
+      pagination={{page: cursors.length, hasNext: !!page?.next, labels: labels.paginationLabels, disabled: !current,
+        onPage: target => setCursors(previous => target > previous.length && page?.next ? [...previous, page.next] : previous.slice(0, Math.max(1, target)))}}
+      rowActions={row => [
+        {key: "edit", label: t("Edit"), ariaLabel: t("Edit {source}", {source: row.source}), disabled: pending,
+          onSelect: () => setDraft({source: row.source, target: row.target, targetGardenID: row.target_garden_id ?? "", status: row.status, version: row.version})},
+        {key: "remove", label: t("Remove"), tone: "danger", ariaLabel: t("Remove {source}", {source: row.source}), disabled: pending,
+          onSelect: () => {
+            if (window.confirm(t("Remove the external redirect {source}?", {source: row.source}))) {
+              void mutate(() => removeExternalRedirect(row.source, row.version, gardenKey), "External redirect removed.");
+            }
+          }},
+      ]}
+      columns={[
+        {key: "source", header: t("Source"), primary: true, render: row => <code lang="en">{row.source}</code>},
+        {key: "target", header: t("Target"), render: row => <>
+          <code lang="en">{row.target}</code>
+          {row.target_garden_id && gardenName(row.target_garden_id) && <span className="ps-badge" style={{marginLeft: "0.4rem"}}>{gardenName(row.target_garden_id)}</span>}
+        </>},
         {key: "status", header: t("Status"), render: row => row.status},
       ]}/>
   </>;

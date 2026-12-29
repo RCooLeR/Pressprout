@@ -4228,7 +4228,8 @@
     "Menu language": "زبان Menu",
     "Pages without a menu in their language show no navigation links.": "صفحه‌هایی که به زبان خود فهرست ندارند، پیوندهای پیمایش را نشان نمی‌دهند.",
     "Position {position}.": "جایگاه {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "درخت صفحه‌ها تغییر کرده است. پیش از ذخیرهٔ دوباره تنظیمات ارثی به‌روز‌شده را بررسی کنید."
+    "The page tree changed. Review the updated inherited settings before saving again.": "درخت صفحه‌ها تغییر کرده است. پیش از ذخیرهٔ دوباره تنظیمات ارثی به‌روز‌شده را بررسی کنید.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "بخش‌های سایت چیدمان، رنگ‌ها و ناوبری شاخه‌ای از برگه‌ها را درون باغچه فعلی تغییر می‌دهند. برای زبان‌ها یا مجوزهای جداگانه، از باغچه‌ها استفاده کنید."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "عامل‌های متصل",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "ممکن است وضعیت انتشار تغییر کرده باشد. پیش از تلاش دوباره مقاله را بررسی کنید.",
     "Show full value": "نمایش مقدار کامل",
     "Campaigns waiting for a decision": "کارزارهای در انتظار تصمیم",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "با این نشانی، عامل ابتدا پرکاربردترین ابزارها را می‌بیند و بقیه را هنگام نیاز پیدا می‌کند. برای دریافت یکجای فهرست کامل از {address} استفاده کنید."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "با این نشانی، عامل ابتدا پرکاربردترین ابزارها را می‌بیند و بقیه را هنگام نیاز پیدا می‌کند. برای دریافت یکجای فهرست کامل از {address} استفاده کنید.",
+    "Article-share clients": "کلاینت‌های اشتراک‌گذاری نوشته"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "برنامه‌های متصل",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "کپی‌های منتشرنشده به‌عنوان پیش‌نویس آغاز می‌شوند. پیوندهای داخلی، منوها، درخت صفحات، رده‌بندی‌ها و رسانه‌های اختصاصی باغ در باغ جدید شبیه‌سازی می‌شوند.",
     "Garden copied ({articles} articles, {menus} menus).": "باغ کپی شد ({articles} مقاله، {menus} منو).",
     "Leave out this start of the address": "حذف این بخش از ابتدای نشانی",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "برای بخشی که باغ بعداً نشانی آن را می‌گیرد: با {prefix}، صفحهٔ {before} در باغ به {after} تبدیل می‌شود."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "برای بخشی که باغ بعداً نشانی آن را می‌گیرد: با {prefix}، صفحهٔ {before} در باغ به {after} تبدیل می‌شود.",
+    "Gardens (Sub-sites)": "باغچه‌ها (زیرسایت‌ها)",
+    "Choose a menu": "انتخاب فهرست",
+    "For different styling inside one garden, use Site sections.": "برای سبک متفاوت درون یک باغچه، از بخش‌های سایت استفاده کنید.",
+    "Viewing languages for garden: {name}": "نمایش زبان‌ها برای باغچه: {name}",
+    "Viewing redirects for garden: {name}": "نمایش تغییرمسیرها برای باغچه: {name}",
+    "Manage gardens…": "مدیریت باغچه‌ها…"
   },
   "features/settings/limits-messages": {
     "Limits": "محدودیت‌ها",
@@ -5708,7 +5716,21 @@
     "Confirm address": "تأیید نشانی",
     "Resend code": "ارسال دوبارهٔ کد",
     "Cancel address change": "لغو تغییر نشانی",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "اعلان‌های سایت به این نشانی فرستاده می‌شوند. وقتی اعلان‌ها فعال‌اند، نشانی جدید باید پیش از دریافت اعلان تأیید شود."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "اعلان‌های سایت به این نشانی فرستاده می‌شوند. وقتی اعلان‌ها فعال‌اند، نشانی جدید باید پیش از دریافت اعلان تأیید شود.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "زبان‌ها، کدهای نشانی URL و عنوان‌های سایت را در تنظیمات زبان‌ها مدیریت کنید.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "زبان‌ها، زبان پیش‌فرض، کدهای کوتاه نشانی URL، عنوان‌ها، شعارها و زبان‌های جایگزین را پیکربندی کنید.",
+    "Choose homepages and posts pages in Reading settings.": "صفحه‌های اصلی و صفحه‌های نوشته‌ها را در تنظیمات خواندن انتخاب کنید.",
+    "Configured languages": "زبان‌های پیکربندی‌شده",
+    "Default language": "زبان پیش‌فرض",
+    "The default language is served at /. Every other language is served at /<code>/.": "زبان پیش‌فرض در / ارائه می‌شود. هر زبان دیگر در /<code>/ ارائه می‌شود.",
+    "Languages & site profiles": "زبان‌ها و نمایه‌های سایت",
+    "Default": "پیش‌فرض",
+    "URL address code": "کد نشانی URL",
+    "Remove language": "حذف زبان",
+    "Add language": "افزودن زبان",
+    "Enter a supported language tag, such as en or uk.": "یک برچسب زبان پشتیبانی‌شده مانند en یا uk وارد کنید.",
+    "This language is already configured.": "این زبان قبلاً پیکربندی شده است.",
+    "Language fallbacks": "زبان‌های جایگزین"
   },
   "features/settings/tools-messages": {
     "Import": "واردات",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "این نشانی در حال استفاده است. مسیر مبدأ دیگری انتخاب کنید.",
     "All listed paths are hidden by the bot filter.": "فیلتر ربات‌ها همهٔ مسیرهای فهرست را پنهان کرده است.",
     "Next 100 paths": "100 مسیر بعدی",
-    "Previous 100 paths": "100 مسیر قبلی"
+    "Previous 100 paths": "100 مسیر قبلی",
+    "External & custom redirects": "تغییرمسیرهای خارجی و سفارشی",
+    "Save external redirect": "ذخیره تغییرمسیر خارجی",
+    "External redirect saved.": "تغییرمسیر خارجی ذخیره شد.",
+    "External redirect removed.": "تغییرمسیر خارجی حذف شد.",
+    "Source path": "مسیر مبدأ",
+    "Target URL or path": "نشانی URL یا مسیر مقصد",
+    "Target garden (optional)": "باغچه مقصد (اختیاری)",
+    "Current garden or external URL": "باغچه فعلی یا نشانی URL خارجی",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "از مسیرهای دقیق (/old)، پیشوندها (/old/*)، #بخش‌ها، نشانی‌های https:// خارجی و مقصدهای بین باغچه‌ها پشتیبانی می‌کند.",
+    "No external or custom redirects.": "هیچ تغییرمسیر خارجی یا سفارشی وجود ندارد.",
+    "Remove the external redirect {source}?": "تغییرمسیر خارجی {source} حذف شود؟"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "تاکسی ها",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "بررسی بازگردانی به حالت پیش‌فرض",
     "Save or discard changes before activating a release.": "پیش از فعال کردن نسخه، تغییرات را ذخیره کنید یا کنار بگذارید.",
     "View release {version}": "مشاهدهٔ انتشار {version}",
-    "Reinstall this exact release to roll back.": "برای بازگشت، دقیقاً همین نسخه را دوباره نصب کنید."
+    "Reinstall this exact release to roll back.": "برای بازگشت، دقیقاً همین نسخه را دوباره نصب کنید.",
+    "Save & publish": "ذخیره و انتشار",
+    "Save draft for preview": "ذخیره پیش‌نویس برای پیش‌نمایش"
   },
   "features/types/types-messages": {
     "All types": "همه نوع",

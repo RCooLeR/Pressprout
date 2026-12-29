@@ -4268,7 +4268,8 @@
     "Menu language": "لغة Menu",
     "Pages without a menu in their language show no navigation links.": "لا تعرض الصفحات روابط تنقّل إذا لم تتوفر قائمة بلغتها.",
     "Position {position}.": "الموضع {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "تغيرت شجرة الصفحات. راجع الإعدادات الموروثة المحدثة قبل الحفظ مجددًا."
+    "The page tree changed. Review the updated inherited settings before saving again.": "تغيرت شجرة الصفحات. راجع الإعدادات الموروثة المحدثة قبل الحفظ مجددًا.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "تغيّر أقسام الموقع التخطيط والألوان والتنقل لفرع من الصفحات داخل الحديقة الحالية. للغات أو الصلاحيات المنفصلة، استخدم الحدائق."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "الوكلاء المتصلون",
@@ -4368,7 +4369,8 @@
     "Publication may have changed. Check the article before retrying.": "ربما تغير النشر. تحقق من المقالة قبل إعادة المحاولة.",
     "Show full value": "عرض القيمة كاملة",
     "Campaigns waiting for a decision": "حملات تنتظر قرارًا",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "بهذا العنوان يرى الوكيل أولًا الأدوات الأكثر استخدامًا ويعثر على البقية عند الحاجة. للحصول على القائمة الكاملة دفعة واحدة، استخدم {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "بهذا العنوان يرى الوكيل أولًا الأدوات الأكثر استخدامًا ويعثر على البقية عند الحاجة. للحصول على القائمة الكاملة دفعة واحدة، استخدم {address}.",
+    "Article-share clients": "عملاء مشاركة المقالات"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "العملاء المتصلون",
@@ -5201,7 +5203,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "تبدأ النسخ غير المنشورة كمسودات. يتم استنساخ الروابط الداخلية والقوائم وشجرة الصفحات والتصنيفات ووسائط الحديقة إلى الحديقة الجديدة.",
     "Garden copied ({articles} articles, {menus} menus).": "تم نسخ الحديقة ({articles} مقالات، {menus} قوائم).",
     "Leave out this start of the address": "حذف بداية العنوان هذه",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "لقسم ستأخذ الحديقة عنوانه لاحقًا: مع {prefix} تصبح الصفحة {before} في الحديقة {after}."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "لقسم ستأخذ الحديقة عنوانه لاحقًا: مع {prefix} تصبح الصفحة {before} في الحديقة {after}.",
+    "Gardens (Sub-sites)": "الحدائق (مواقع فرعية)",
+    "Choose a menu": "اختر قائمة",
+    "For different styling inside one garden, use Site sections.": "للتنسيق المختلف داخل حديقة واحدة، استخدم أقسام الموقع.",
+    "Viewing languages for garden: {name}": "عرض اللغات للحديقة: {name}",
+    "Viewing redirects for garden: {name}": "عرض عمليات إعادة التوجيه للحديقة: {name}",
+    "Manage gardens…": "إدارة الحدائق…"
   },
   "features/settings/limits-messages": {
     "Limits": "الحدود",
@@ -5748,7 +5756,21 @@
     "Confirm address": "تأكيد العنوان",
     "Resend code": "إعادة إرسال الرمز",
     "Cancel address change": "إلغاء تغيير العنوان",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "تُرسل إشعارات الموقع إلى هذا العنوان. عند تفعيل الإشعارات، يجب تأكيد أي عنوان جديد قبل أن يتلقاها."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "تُرسل إشعارات الموقع إلى هذا العنوان. عند تفعيل الإشعارات، يجب تأكيد أي عنوان جديد قبل أن يتلقاها.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "أدِر اللغات ورموز عناوين URL وعناوين الموقع في إعدادات اللغات.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "اضبط اللغات واللغة الافتراضية ورموز عناوين URL المختصرة وعناوين الموقع والوصف واللغات الاحتياطية.",
+    "Choose homepages and posts pages in Reading settings.": "اختر الصفحات الرئيسية وصفحات المقالات في إعدادات القراءة.",
+    "Configured languages": "اللغات المُعدّة",
+    "Default language": "اللغة الافتراضية",
+    "The default language is served at /. Every other language is served at /<code>/.": "تُعرض اللغة الافتراضية على /. وتُعرض كل لغة أخرى على /<code>/.",
+    "Languages & site profiles": "اللغات وملفات تعريف الموقع",
+    "Default": "افتراضي",
+    "URL address code": "رمز عنوان URL",
+    "Remove language": "إزالة اللغة",
+    "Add language": "إضافة لغة",
+    "Enter a supported language tag, such as en or uk.": "أدخل وسم لغة مدعومًا، مثل en أو uk.",
+    "This language is already configured.": "هذه اللغة مُعدّة بالفعل.",
+    "Language fallbacks": "اللغات الاحتياطية"
   },
   "features/settings/tools-messages": {
     "Import": "التصدير",
@@ -6019,7 +6041,18 @@
     "This address is already in use. Choose a different source path.": "هذا العنوان مستخدم بالفعل. اختر مسار مصدر آخر.",
     "All listed paths are hidden by the bot filter.": "يخفي مرشح الروبوتات كل المسارات المدرجة.",
     "Next 100 paths": "المسارات الـ100 التالية",
-    "Previous 100 paths": "المسارات الـ100 السابقة"
+    "Previous 100 paths": "المسارات الـ100 السابقة",
+    "External & custom redirects": "عمليات إعادة التوجيه الخارجية والمخصصة",
+    "Save external redirect": "حفظ إعادة التوجيه الخارجية",
+    "External redirect saved.": "تم حفظ إعادة التوجيه الخارجية.",
+    "External redirect removed.": "تمت إزالة إعادة التوجيه الخارجية.",
+    "Source path": "مسار المصدر",
+    "Target URL or path": "عنوان URL أو المسار الهدف",
+    "Target garden (optional)": "الحديقة الهدف (اختياري)",
+    "Current garden or external URL": "الحديقة الحالية أو عنوان URL خارجي",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "يدعم المسارات الدقيقة (/old) والبادئات (/old/*) والمقاطع (#fragment) وعناوين https:// الخارجية والأهداف عبر الحدائق.",
+    "No external or custom redirects.": "لا توجد عمليات إعادة توجيه خارجية أو مخصصة.",
+    "Remove the external redirect {source}?": "إزالة إعادة التوجيه الخارجية {source}؟"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "تقييمات",
@@ -6380,7 +6413,9 @@
     "Review restore to default": "مراجعة الاستعادة إلى الوضع الافتراضي",
     "Save or discard changes before activating a release.": "احفظ التغييرات أو تجاهلها قبل تفعيل إصدار.",
     "View release {version}": "عرض الإصدار {version}",
-    "Reinstall this exact release to roll back.": "أعد تثبيت هذا الإصدار بعينه للرجوع إليه."
+    "Reinstall this exact release to roll back.": "أعد تثبيت هذا الإصدار بعينه للرجوع إليه.",
+    "Save & publish": "حفظ ونشر",
+    "Save draft for preview": "حفظ المسودة للمعاينة"
   },
   "features/types/types-messages": {
     "All types": "جميع أنواع",

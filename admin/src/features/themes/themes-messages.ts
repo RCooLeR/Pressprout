@@ -244,4 +244,6 @@ export const themesMessages = defineMessages("features/themes/themes-messages", 
   "Enter a number with px, rem, em, ch, ex, vw, vh or %.",
   "Enter font families separated by commas; quote names with spaces.",
   "Choose one of the options.",
+  "Save & publish",
+  "Save draft for preview",
 ]);

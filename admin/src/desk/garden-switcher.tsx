@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {can} from "../api";
 import type {GardenSummary, Session} from "../api";
 import {useMessages} from "../desk-language";
 import {gardensMessages} from "../features/settings/gardens-messages";
@@ -109,6 +110,10 @@ export function GardenSwitcher({session, location}: {session: Session; location:
   if (gardens.length <= 1) return null;
   const {gardenKey} = resolveActiveGarden(session, location.query);
   const onChange = (nextKey: string) => {
+    if (nextKey === "__manage__") {
+      navigate(deskHref("settings/gardens"));
+      return;
+    }
     writeStoredGarden(session, nextKey);
     const params = new URLSearchParams(location.query);
     if (nextKey === "all") params.delete("garden");
@@ -130,6 +135,7 @@ export function GardenSwitcher({session, location}: {session: Session; location:
         {gardens.map(g => (
           <option key={g.garden_id} value={g.key}>{gardenLabel(g, t("Main"))}</option>
         ))}
+        {can(session, "settings") && <option value="__manage__">{t("Manage gardens…")}</option>}
       </select>
     </label>
   );

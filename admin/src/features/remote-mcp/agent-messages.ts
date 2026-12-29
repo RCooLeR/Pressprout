@@ -95,4 +95,5 @@ export const agentMessages = defineMessages("features/remote-mcp/agent-messages"
   "Local client registration",
   "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
   "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+  "Article-share clients",
 ] as const);

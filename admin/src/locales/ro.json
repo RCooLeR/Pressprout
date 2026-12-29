@@ -4238,7 +4238,8 @@
     "Menu language": "Limbajul meniu",
     "Pages without a menu in their language show no navigation links.": "Paginile fără meniu în limba lor nu afișează linkuri de navigare.",
     "Position {position}.": "Poziția {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Arborele paginilor s-a modificat. Verifică setările moștenite actualizate înainte de a salva din nou."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Arborele paginilor s-a modificat. Verifică setările moștenite actualizate înainte de a salva din nou.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Secțiunile site-ului schimbă aspectul, culorile și navigarea pentru o ramură de pagini din grădina curentă. Pentru limbi sau permisiuni separate, folosește Grădini."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Agenți conectați",
@@ -4338,7 +4339,8 @@
     "Publication may have changed. Check the article before retrying.": "Este posibil ca publicarea să se fi modificat. Verifică articolul înainte de a reîncerca.",
     "Show full value": "Afișează valoarea completă",
     "Campaigns waiting for a decision": "Campanii care așteaptă o decizie",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Cu această adresă, agentul vede mai întâi cele mai folosite instrumente și le găsește pe celelalte la nevoie. Pentru lista completă dintr-odată, folosește {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Cu această adresă, agentul vede mai întâi cele mai folosite instrumente și le găsește pe celelalte la nevoie. Pentru lista completă dintr-odată, folosește {address}.",
+    "Article-share clients": "Clienți de partajare articole"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Aplicații conectate",
@@ -5171,7 +5173,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Copiile nepublicate pornesc ca schițe. Linkurile interne, meniurile, arborele de pagini, taxonomiile și fișierele media ale grădinii sunt clonate în noua grădină.",
     "Garden copied ({articles} articles, {menus} menus).": "Grădină copiată ({articles} articole, {menus} meniuri).",
     "Leave out this start of the address": "Omite acest început al adresei",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Pentru o secțiune a cărei adresă o va prelua grădina mai târziu: cu {prefix}, pagina {before} devine {after} în grădină."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Pentru o secțiune a cărei adresă o va prelua grădina mai târziu: cu {prefix}, pagina {before} devine {after} în grădină.",
+    "Gardens (Sub-sites)": "Grădini (Subsite-uri)",
+    "Choose a menu": "Alege un meniu",
+    "For different styling inside one garden, use Site sections.": "Pentru stiluri diferite în aceeași grădină, folosește Secțiuni ale site-ului.",
+    "Viewing languages for garden: {name}": "Se afișează limbile pentru grădina: {name}",
+    "Viewing redirects for garden: {name}": "Se afișează redirecționările pentru grădina: {name}",
+    "Manage gardens…": "Gestionează grădinile…"
   },
   "features/settings/limits-messages": {
     "Limits": "Limite",
@@ -5718,7 +5726,21 @@
     "Confirm address": "Confirmă adresa",
     "Resend code": "Retrimite codul",
     "Cancel address change": "Anulează schimbarea adresei",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Notificările site-ului sunt trimise la această adresă. Dacă notificările sunt activate, noua adresă trebuie confirmată înainte de a le primi."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Notificările site-ului sunt trimise la această adresă. Dacă notificările sunt activate, noua adresă trebuie confirmată înainte de a le primi.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Gestionează limbile, codurile URL și titlurile site-ului în setările Limbi.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Configurează limbile, limba implicită, codurile URL scurte, titlurile site-ului, sloganurile și limbile de rezervă.",
+    "Choose homepages and posts pages in Reading settings.": "Alege paginile principale și paginile de articole în setările de Citire.",
+    "Configured languages": "Limbi configurate",
+    "Default language": "Limbă implicită",
+    "The default language is served at /. Every other language is served at /<code>/.": "Limba implicită este servită la /. Fiecare altă limbă este servită la /<code>/.",
+    "Languages & site profiles": "Limbi și profiluri de site",
+    "Default": "Implicit",
+    "URL address code": "Cod adresă URL",
+    "Remove language": "Elimină limba",
+    "Add language": "Adaugă limbă",
+    "Enter a supported language tag, such as en or uk.": "Introdu o etichetă de limbă acceptată, precum en sau uk.",
+    "This language is already configured.": "Această limbă este deja configurată.",
+    "Language fallbacks": "Limbi de rezervă"
   },
   "features/settings/tools-messages": {
     "Import": "Importuri",
@@ -5989,7 +6011,18 @@
     "This address is already in use. Choose a different source path.": "Adresa este deja utilizată. Alege altă cale sursă.",
     "All listed paths are hidden by the bot filter.": "Filtrul pentru roboți ascunde toate căile listate.",
     "Next 100 paths": "Următoarele 100 de căi",
-    "Previous 100 paths": "Cele 100 de căi anterioare"
+    "Previous 100 paths": "Cele 100 de căi anterioare",
+    "External & custom redirects": "Redirecționări externe și personalizate",
+    "Save external redirect": "Salvează redirecționarea externă",
+    "External redirect saved.": "Redirecționare externă salvată.",
+    "External redirect removed.": "Redirecționare externă eliminată.",
+    "Source path": "Cale sursă",
+    "Target URL or path": "URL sau cale țintă",
+    "Target garden (optional)": "Grădină țintă (opțional)",
+    "Current garden or external URL": "Grădina curentă sau URL extern",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Acceptă căi exacte (/old), prefixe (/old/*), #fragmente, URL-uri https:// externe și ținte între grădini.",
+    "No external or custom redirects.": "Nu există redirecționări externe sau personalizate.",
+    "Remove the external redirect {source}?": "Elimini redirecționarea externă {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomii",
@@ -6350,7 +6383,9 @@
     "Review restore to default": "Verifică revenirea la valoarea implicită",
     "Save or discard changes before activating a release.": "Salvează modificările sau renunță la ele înainte de a activa o versiune.",
     "View release {version}": "Vezi versiunea {version}",
-    "Reinstall this exact release to roll back.": "Reinstalează exact această versiune pentru a reveni la ea."
+    "Reinstall this exact release to roll back.": "Reinstalează exact această versiune pentru a reveni la ea.",
+    "Save & publish": "Salvează și publică",
+    "Save draft for preview": "Salvează schița pentru previzualizare"
   },
   "features/types/types-messages": {
     "All types": "Toate tipurile",

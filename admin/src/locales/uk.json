@@ -4248,7 +4248,8 @@
     "Menu language": "Мова меню",
     "Pages without a menu in their language show no navigation links.": "На сторінках без меню їхньою мовою навігаційні посилання не відображаються.",
     "Position {position}.": "Позиція {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Дерево сторінок змінилося. Перевірте оновлені успадковані налаштування, перш ніж зберігати знову."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Дерево сторінок змінилося. Перевірте оновлені успадковані налаштування, перш ніж зберігати знову.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Розділи сайту змінюють макет, кольори та навігацію для гілки сторінок у поточному саду. Для окремих мов або прав використовуйте Сади."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Підключені агенти",
@@ -4348,7 +4349,8 @@
     "Publication may have changed. Check the article before retrying.": "Публікація могла змінитися. Перевірте статтю перед повторною спробою.",
     "Show full value": "Показати повне значення",
     "Campaigns waiting for a decision": "Кампанії, що чекають на рішення",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "За цією адресою агент спершу бачить найуживаніші інструменти, а решту знаходить за потреби. Щоб одразу отримати повний список, використовуйте {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "За цією адресою агент спершу бачить найуживаніші інструменти, а решту знаходить за потреби. Щоб одразу отримати повний список, використовуйте {address}.",
+    "Article-share clients": "Клієнти доступу до окремих статей"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Підключені програми",
@@ -5181,7 +5183,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Неопубліковані копії створюються як чернетки. Внутрішні посилання, меню, дерево сторінок, таксономії та медіа цього саду клонуються до нового саду.",
     "Garden copied ({articles} articles, {menus} menus).": "Сад скопійовано (статей: {articles}, меню: {menus}).",
     "Leave out this start of the address": "Пропустити цей початок адреси",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Для розділу, адресу якого сад згодом перебере: з {prefix} сторінка {before} стане в саду {after}."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Для розділу, адресу якого сад згодом перебере: з {prefix} сторінка {before} стане в саду {after}.",
+    "Gardens (Sub-sites)": "Сади (Підсайти)",
+    "Choose a menu": "Виберіть меню",
+    "For different styling inside one garden, use Site sections.": "Для іншого оформлення всередині одного саду використовуйте Розділи сайту.",
+    "Viewing languages for garden: {name}": "Перегляд мов для саду: {name}",
+    "Viewing redirects for garden: {name}": "Перегляд переспрямувань для саду: {name}",
+    "Manage gardens…": "Керувати садами…"
   },
   "features/settings/limits-messages": {
     "Limits": "Ліміти",
@@ -5728,7 +5736,21 @@
     "Confirm address": "Підтвердити адресу",
     "Resend code": "Надіслати код повторно",
     "Cancel address change": "Скасувати зміну адреси",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "На цю адресу надходять сповіщення сайту. Якщо сповіщення ввімкнено, нову адресу потрібно підтвердити, перш ніж на неї почнуть надходити повідомлення."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "На цю адресу надходять сповіщення сайту. Якщо сповіщення ввімкнено, нову адресу потрібно підтвердити, перш ніж на неї почнуть надходити повідомлення.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Керуйте мовами, кодами URL та назвами сайту в налаштуваннях мов.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Налаштуйте мови, основну мову, короткі коди URL, назви сайту, слогани та резервні мови.",
+    "Choose homepages and posts pages in Reading settings.": "Вибирайте головні сторінки та сторінки записів у налаштуваннях читання.",
+    "Configured languages": "Налаштовані мови",
+    "Default language": "Основна мова",
+    "The default language is served at /. Every other language is served at /<code>/.": "Основна мова обслуговується за адресою /. Кожна інша мова — за адресою /<code>/.",
+    "Languages & site profiles": "Мови та профілі сайту",
+    "Default": "Основна",
+    "URL address code": "Код адреси URL",
+    "Remove language": "Видалити мову",
+    "Add language": "Додати мову",
+    "Enter a supported language tag, such as en or uk.": "Введіть підтримуваний код мови, наприклад en або uk.",
+    "This language is already configured.": "Цю мову вже налаштовано.",
+    "Language fallbacks": "Резервні мови"
   },
   "features/settings/tools-messages": {
     "Import": "Імпорт",
@@ -5999,7 +6021,18 @@
     "This address is already in use. Choose a different source path.": "Ця адреса вже використовується. Виберіть інший вихідний шлях.",
     "All listed paths are hidden by the bot filter.": "Фільтр ботів приховує всі шляхи зі списку.",
     "Next 100 paths": "Наступні 100 шляхів",
-    "Previous 100 paths": "Попередні 100 шляхів"
+    "Previous 100 paths": "Попередні 100 шляхів",
+    "External & custom redirects": "Зовнішні та довільні переспрямування",
+    "Save external redirect": "Зберегти зовнішнє переспрямування",
+    "External redirect saved.": "Зовнішнє переспрямування збережено.",
+    "External redirect removed.": "Зовнішнє переспрямування видалено.",
+    "Source path": "Вихідний шлях",
+    "Target URL or path": "Цільовий URL або шлях",
+    "Target garden (optional)": "Цільовий сад (необов’язково)",
+    "Current garden or external URL": "Поточний сад або зовнішній URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Підтримує точні шляхи (/old), префікси (/old/*), #фрагменти, зовнішні адреси https:// та цілі між садами.",
+    "No external or custom redirects.": "Зовнішніх або довільних переспрямувань немає.",
+    "Remove the external redirect {source}?": "Видалити зовнішнє переспрямування {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Таксономії",
@@ -6360,7 +6393,9 @@
     "Review restore to default": "Перевірити тему за замовчуванням",
     "Save or discard changes before activating a release.": "Збережіть або відкиньте зміни перед активацією випуску.",
     "View release {version}": "Переглянути випуск {version}",
-    "Reinstall this exact release to roll back.": "Щоб повернутися до цієї версії, повторно встановіть саме цей випуск."
+    "Reinstall this exact release to roll back.": "Щоб повернутися до цієї версії, повторно встановіть саме цей випуск.",
+    "Save & publish": "Зберегти та опублікувати",
+    "Save draft for preview": "Зберегти чернетку для перегляду"
   },
   "features/types/types-messages": {
     "All types": "Усі типи",

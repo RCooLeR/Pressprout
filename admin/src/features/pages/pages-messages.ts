@@ -130,4 +130,5 @@ export const pagesMessages = defineMessages("features/pages/pages-messages", [
   "The site section could not be saved.",
   "Reload",
   "Open the page tree",
+  "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.",
 ]);
