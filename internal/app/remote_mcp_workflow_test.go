@@ -506,17 +506,17 @@ func testMCPPage(t *testing.T, cs *workflowSession, types []any) {
 	})
 	t.Run("Tree", func(t *testing.T) {
 		w := mcpWorkflow{t, cs}
-		tree := w.call("get_page_tree", nil)
+		tree := w.call("get_page_tree", workflowArgs{"view": "full"})
 		group := page["translation_group_id"]
 		w.call("place_page_tree_node", workflowArgs{"group_id": group, "position": 0, "expected_version": tree["tree"].(workflowArgs)["version"]})
-		tree = w.call("get_page_tree", nil)
+		tree = w.call("get_page_tree", workflowArgs{"view": "full"})
 		w.call("save_site_section", workflowArgs{"key": "studio", "expected_tree_version": tree["tree"].(workflowArgs)["version"], "expected_version": 0, "root_group_id": group, "menu_key": "workshops"})
 		section := w.call("get_site_section", workflowArgs{"key": "studio"})["section"].(workflowArgs)
 		w.call("delete_site_section", workflowArgs{"key": "studio", "expected_version": section["version"]})
-		tree = w.call("get_page_tree", nil)
+		tree = w.call("get_page_tree", workflowArgs{"view": "full"})
 		w.call("remove_page_tree_node", workflowArgs{"group_id": group, "expected_version": tree["tree"].(workflowArgs)["version"]})
 	})
-	current := w.call("get_article", args)["article"].(workflowArgs)
+	current := w.call("get_article", workflowArgs{"content_id": id, "view": "full"})["article"].(workflowArgs)
 	w.call("createTranslation", workflowArgs{"content_id": id, "expected_version": current["version"], "source_revision": current["draft_revision"], "locale": "fr", "title": "Atelier", "slug": "atelier"})
 	w.call("listTranslations", args)
 }
@@ -556,8 +556,7 @@ func testMCPHistory(t *testing.T, cs *workflowSession, types []any) {
 	w := mcpWorkflow{t, cs}
 	draft := w.call("createDraft", workflowArgs{"type_id": types[0].(workflowArgs)["type_id"], "locale": "en", "title": "Lab notes", "slug": "lab-notes"})
 	id := draft["content_id"]
-	args := workflowArgs{"content_id": id}
-	get := func() workflowArgs { return w.call("get_article", args) }
+	get := func() workflowArgs { return w.call("get_article", workflowArgs{"content_id": id, "view": "full"}) }
 	w.call("save_article", workflowArgs{"content_id": id, "if_match": get()["etag"], "changes": workflowArgs{"title": "Draft two"}})
 	w.call("restoreRevision", workflowArgs{"content_id": id, "revision": draft["draft_revision"], "expected_version": get()["article"].(workflowArgs)["version"]})
 	restored := get()
@@ -747,7 +746,7 @@ func testMCPPartialValueEdits(t *testing.T, cs, peer *workflowSession) {
 		},
 	})
 	etag2 := saved1["etag"].(string)
-	if len(saved1["updated_values"].([]any)) != 1 {
+	if saved1["updated_count"] != float64(1) {
 		t.Fatalf("expected 1 updated value: %+v", saved1)
 	}
 
@@ -767,7 +766,8 @@ func testMCPPartialValueEdits(t *testing.T, cs, peer *workflowSession) {
 	}
 	for i := range beforeVals {
 		bv, av := beforeVals[i].(workflowArgs), afterVals[i].(workflowArgs)
-		if bv["value_id"] == title0ID {
+		// The compact view writes the last eight characters of an ID.
+		if strings.HasSuffix(bv["value_id"].(string), title0ID) {
 			if av["text_value"] != "Over 6 million awarded grants" {
 				t.Fatalf("target value not updated: %+v", av)
 			}
@@ -899,6 +899,7 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
 	t.Run("LocalSettings", func(t *testing.T) { testMCPLocalSettings(t, cs) })
 	t.Run("Operations", func(t *testing.T) { testMCPOperations(t, cs) })
 	t.Run("Pages", func(t *testing.T) { testMCPPage(t, cs, types) })
+	t.Run("Campaign", func(t *testing.T) { testMCPCampaign(t, cs, types) })
 	t.Run("PartialValueEdits", func(t *testing.T) { testMCPPartialValueEdits(t, cs, reviewer) })
 	t.Run("Reports", func(t *testing.T) {
 		for _, name := range strings.Fields(`countManagedUsers count_articles_by_type getAnalyticsNotFound getAnalyticsOverview
@@ -925,6 +926,21 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
 		}
 	}
 	t.Logf("Completed %d calls across %d of %d advertised tools", calls, len(cs.calls), len(tools))
+}
+
+func testMCPCampaign(t *testing.T, cs *workflowSession, types []any) {
+	w := mcpWorkflow{t, cs}
+	var pages []workflowArgs
+	for _, slug := range []string{"spring-program", "spring-tickets"} {
+		draft := w.call("createDraft", workflowArgs{"type_id": types[0].(workflowArgs)["type_id"], "locale": "en", "title": "Spring at the studio", "slug": slug})
+		pages = append(pages, workflowArgs{"content_id": draft["content_id"], "path": "/" + slug})
+	}
+	proposed := w.call("propose_campaign", workflowArgs{"title": "Spring program", "pages": pages})
+	campaign := w.call("get_campaign", workflowArgs{"campaign_id": proposed["campaign_id"]})
+	if len(campaign["pages"].([]any)) != 2 {
+		t.Fatalf("campaign = %+v", campaign)
+	}
+	w.call("list_campaigns", nil)
 }
 
 func testMCPMail(t *testing.T, cs *workflowSession) {
@@ -1024,7 +1040,7 @@ func testMCPPublishing(t *testing.T, cs *workflowSession) {
 	def["groups"] = []workflowArgs{{"key": "details", "title": "Workshop details"}}
 	def["fields"] = append(fields, workflowArgs{"key": "seats", "label": "Seats", "kind": "integer", "group": "details", "public": true})
 	w.call("update_content_type_schema", workflowArgs{"definition": def, "type_id": typeID, "expected_version": schema["version"]})
-	fullSchema := w.call("typeSchema", workflowArgs{"type_id": typeID})
+	fullSchema := w.call("typeSchema", workflowArgs{"type_id": typeID, "view": "full"})
 	summarySchema := w.call("typeSchema", workflowArgs{"type_id": typeID, "view": "summary"})
 	if summarySchema["etag"] != fullSchema["etag"] {
 		t.Fatalf("summary etag %v != full etag %v", summarySchema["etag"], fullSchema["etag"])
@@ -1062,7 +1078,7 @@ func testMCPPublishing(t *testing.T, cs *workflowSession) {
 	article := w.call("get_article", articleArgs)
 	changed := w.call("save_article", workflowArgs{"content_id": id, "changes": workflowArgs{"title": "Field notes workshop"}, "if_match": article["etag"]})
 	w.call("publish", workflowArgs{"content_id": id, "revision": changed["summary"].(workflowArgs)["draft_revision"], "visibility": "public", "path": "/field-notes", "if_match": changed["etag"]})
-	published := w.call("get_article", articleArgs)["article"].(workflowArgs)
+	published := w.call("get_article", workflowArgs{"content_id": id, "view": "full"})["article"].(workflowArgs)
 	if published["path"] != "/field-notes" || published["title"] != "Field notes workshop" || published["published_revision"] != changed["summary"].(workflowArgs)["draft_revision"] {
 		t.Fatal("published article did not match the edited revision")
 	}
