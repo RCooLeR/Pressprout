@@ -5,12 +5,16 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/address"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -97,5 +101,139 @@ func TestArticleReaderCookieScope(t *testing.T) {
 		if validArticleReaderCookie(other, value, now) {
 			t.Fatal("reader cookie escaped its site, host, article, policy, edition or installation")
 		}
+	}
+}
+
+// protectedPageStore holds one page with a password and, like the database,
+// knows it only by its path inside the garden.
+type protectedPageStore struct {
+	passwordArticleFixture
+	gate     storage.ArticlePasswordGate
+	policy   address.Policy
+	attempts int
+}
+
+func (s *protectedPageStore) AddressPolicy(context.Context, uuid.UUID, uuid.UUID) (address.Policy, error) {
+	return s.policy, nil
+}
+
+func (s *protectedPageStore) LookupPublicPage(context.Context, uuid.UUID, uuid.UUID, string) (storage.PublicPage, error) {
+	return storage.PublicPage{}, storage.ErrNotFound
+}
+
+func (s *protectedPageStore) ArticlePasswordPolicy(_ context.Context, _, _ uuid.UUID, path string) (storage.ArticlePasswordGate, error) {
+	if inside, _, err := address.DecodePath(path); err != nil || inside != s.gate.Path {
+		return storage.ArticlePasswordGate{}, storage.ErrNotFound
+	}
+	return s.gate, nil
+}
+
+func (s *protectedPageStore) ReserveSignIn(context.Context, uuid.UUID, time.Time, time.Duration, ...storage.SignInBucket) (time.Duration, error) {
+	s.attempts++
+	return 0, nil
+}
+
+func TestArticlePasswordOpensThePageAtItsPublicAddress(t *testing.T) {
+	origin := url.URL{Scheme: "https", Host: "reader.example.test"}
+	secret := uuid.NewString()
+	verifier, err := access.NewPasswordVerifier(secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	theme, err := rendering.LoadEntries(map[string]string{
+		"single.html": `<!doctype html><title>{{.Content.Title}}</title><img src="{{.Content.FeaturedImageURL}}">`}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	locales := []address.Locale{{Tag: "en"}, {Tag: "uk"}, {Tag: "zh-Hant-TW", Code: "zh"}}
+	garden := address.Garden{Segments: []string{"library"}, SegmentsBeforeLanguage: 1}
+	for _, tc := range []struct {
+		name           string
+		policy         address.Policy
+		inside, public string
+		elsewhere      string
+	}{
+		{"garden", address.Policy{Garden: garden, DefaultLocale: "en", Locales: locales},
+			"/report", "/library/report", "/library/report/"},
+		{"garden with trailing slash", address.Policy{Garden: garden, DefaultLocale: "en", Locales: locales, TrailingSlash: true},
+			"/report", "/library/report/", "/library/report"},
+		{"language of a garden", address.Policy{Garden: garden, DefaultLocale: "en", Locales: locales, TrailingSlash: true},
+			"/uk/звіт", "/library/uk/%D0%B7%D0%B2%D1%96%D1%82/", "/uk/library/%D0%B7%D0%B2%D1%96%D1%82/"},
+		{"main garden", address.Policy{DefaultLocale: "en", Locales: locales},
+			"/report", "/report", "/report/"},
+		{"main garden with trailing slash", address.Policy{DefaultLocale: "en", Locales: locales, TrailingSlash: true},
+			"/report", "/report/", "/report"},
+		{"address code of a language", address.Policy{DefaultLocale: "en", Locales: locales},
+			"/zh-Hant-TW/report", "/zh/report", "/zh-Hant-TW/report"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cover := uuid.New()
+			gate := storage.ArticlePasswordGate{SiteID: uuid.New(), HostID: uuid.New(), ContentID: uuid.New(),
+				Path: tc.inside, Locale: "en", Verifier: verifier, Key: [32]byte{1, 2, 3}}
+			store := &protectedPageStore{gate: gate, policy: tc.policy, passwordArticleFixture: passwordArticleFixture{asset: cover,
+				page: storage.PublicPage{FeaturedImageVersionID: &cover, PublishedArticle: storage.PublishedArticle{
+					PublishedItem: storage.PublishedItem{ContentID: gate.ContentID, Locale: "en", Path: tc.inside, Title: "Yearly report"}}}}}
+			render := NewPasswordArticleRenderer(store, func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error) { return theme, nil },
+				nil, func(w http.ResponseWriter, _ *http.Request, _ storage.FeaturedRendition) {
+					w.WriteHeader(http.StatusNoContent)
+				}, nil)
+			handler, err := NewPublicWithThemes(gate.SiteID, gate.HostID, origin.String(), store,
+				func(context.Context) (*rendering.Renderer, error) { return theme, nil },
+				PublicPageOptions{PasswordAccess: NewArticlePasswordAccess(gate.SiteID, gate.HostID, origin, store, render)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			send := func(method, target, password string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+				t.Helper()
+				req := httptest.NewRequest(method, origin.String()+target, strings.NewReader(url.Values{"password": {password}}.Encode()))
+				req.Header.Set("Origin", origin.String())
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				for _, cookie := range cookies {
+					req.AddCookie(cookie)
+				}
+				res := httptest.NewRecorder()
+				handler.ServeHTTP(res, req)
+				return res
+			}
+
+			canonical := origin.String() + tc.public
+			form := send(http.MethodGet, tc.public, "")
+			if form.Code != http.StatusOK || !strings.Contains(form.Body.String(), `action="`+canonical+`"`) {
+				t.Fatalf("password form: %d %s", form.Code, form.Body)
+			}
+			wrong := send(http.MethodPost, tc.public, "wrong")
+			if wrong.Code != http.StatusForbidden || len(wrong.Result().Cookies()) != 0 || !strings.Contains(wrong.Body.String(), `role="alert"`) {
+				t.Fatalf("wrong password: %d %v %s", wrong.Code, wrong.Header(), wrong.Body)
+			}
+			right := send(http.MethodPost, tc.public, secret)
+			cookies := right.Result().Cookies()
+			if right.Code != http.StatusSeeOther || right.Header().Get("Location") != canonical || len(cookies) != 1 || cookies[0].Path != tc.public {
+				t.Fatalf("right password: %d %v %s", right.Code, right.Header(), right.Body)
+			}
+			if res := send(http.MethodPost, tc.elsewhere, secret); res.Code != http.StatusNotFound {
+				t.Fatalf("password sent to another spelling of the address: %d", res.Code)
+			}
+			if store.attempts != 2 {
+				t.Fatalf("%d attempts counted, want 2", store.attempts)
+			}
+
+			page := send(http.MethodGet, tc.public, "", cookies...)
+			if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "Yearly report") {
+				t.Fatalf("opened page: %d %s", page.Code, page.Body)
+			}
+			picture := regexp.MustCompile(`<img src="([^"]+)">`).FindStringSubmatch(page.Body.String())
+			if picture == nil || picture[1] != tc.public+"?"+passwordArticleAssetParam+"=featured."+cover.String() {
+				t.Fatalf("address of the picture: %q", picture)
+			}
+			if res := send(http.MethodGet, picture[1], "", cookies...); res.Code != http.StatusNoContent {
+				t.Fatalf("picture: %d %s", res.Code, res.Body)
+			}
+			if res := send(http.MethodGet, picture[1], ""); res.Code != http.StatusNotFound {
+				t.Fatalf("picture without the password: %d", res.Code)
+			}
+			if res := send(http.MethodGet, strings.Replace(picture[1], tc.public, tc.elsewhere, 1), "", cookies...); res.Code != http.StatusNotFound {
+				t.Fatalf("picture at another spelling of the address: %d", res.Code)
+			}
+		})
 	}
 }
