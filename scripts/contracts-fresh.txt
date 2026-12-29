@@ -43,3 +43,5 @@ httpapi TestTaxonomyWritesHTTPMCPContract
 httpapi TestTranslationCreationHTTPMCPContract
 httpapi TestRefusalReasonHTTPContract
 httpapi TestShortAgentAnswersContract
+httpapi TestGardenTermsContract
+httpapi TestDelegatedReadingContract

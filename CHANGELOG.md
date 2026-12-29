@@ -17,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **HTTP security headers & CSP**: Public responses emit configurable Content-Security-Policy and baseline security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS on HTTPS).
 - **Restore lockout notice for agents**: `pressprout restore`, `restore finish`, server startup logs, `/api/v1/session`, and operational docs explicitly report that Remote MCP and previously connected agents are disabled after a database restore until re-enabled.
 - **Personal keys limited to their own capabilities**: Inside an operation, a personal key now has its own capabilities and language, as an agent connection has, and no longer those of its owner. See the upgrade notes for the calls that this refuses.
+- **Categories and tags by garden**: An unrestricted `taxonomy` grant for a garden may manage the categories and tags of that garden, in Desk, with a key and as an agent. Before, only a site-wide grant could. The MCP tool `createTaxonomyTerm` takes `garden_id`.
+- **Smaller rights for agents and keys**: People who may only view drafts, or edit only their own articles, can connect an agent or make a key with the `content` area. It gets exactly that right. Connections and keys of people who also hold a view-only grant can now read what their owner may view with it; look at this before the update if an agent must not.
+- **Review comments**: Everybody who may read a draft may comment on its review. Decisions need the same rights as before.
 - **Delegated module admin access**: Modules may declare an optional `admin_capability` in `module.json` (defaulting to `settings`) so non-admin roles with that capability can access that module's admin catalog, aggregates, and management commands.
 
 ### Added
@@ -75,7 +78,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - `GET /api/v1/content` with `state=trash`, `status=trash` or `state=redirect-destinations`: `publish`.
   - `GET /api/v1/taxonomy/terms` with `counts=1`: `taxonomy`.
   - `POST /api/v1/content/{id}/publication` with `first_published_at`: `settings`.
-  - `POST /api/v1/content/{id}/reviews/{revision}/comments`: `content`, or `publish` for a review that the owner may decide. `seo` alone no longer suffices.
   - Creating, changing or deleting a role: every capability that the role has or shall have.
 - These calls still answer such a key, but show less:
   - Without `media`: `GET /api/v1/media/selections` and its summaries leave out the files that are not shared with editors, and `GET /api/v1/media/versions/{id}/texts` answers 404 for such a file.

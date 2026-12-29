@@ -62,7 +62,8 @@ func allowsOperationAccess(acc Access, id string) bool {
 				return acc.AnyPlace(CapMedia)
 			}
 			return acc.AnyMedia()
-		case "redirects":
+		case "redirects", "taxonomy":
+			// The operation checks the garden of the redirect or term itself.
 			return acc.AnyPlace(need)
 		case "navigation", "analytics":
 			return acc.Place(need, WholeSite)

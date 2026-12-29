@@ -234,12 +234,17 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 	}
 	// Independent first-use keys record successful release for all three adapters.
 	allKey := issued
-	// Commenting needs content, or publish for a review the owner may decide. Both have to be the key's own.
-	for capability, status := range map[string]int{"content": 201, "publish": 201, "seo": 403} {
+	// Commenting needs an area of the key that reads drafts. The owner's own rights are not enough.
+	for _, capability := range []string{"content", "publish", "seo"} {
 		issued, err = s.CreatePersonalKey(ctx, authority, "Comment with "+capability, storage.PersonalKeyPolicy{Capabilities: []string{capability}, ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)
 		key("GET", path(second), "", nil, 200)
-		key("POST", path(second), "", map[string]any{"request_id": uuid.New(), "body": "With " + capability}, status)
+		key("POST", path(second), "", map[string]any{"request_id": uuid.New(), "body": "With " + capability}, 201)
+	}
+	issued, err = s.CreatePersonalKey(ctx, authority, "Comment with media", storage.PersonalKeyPolicy{Capabilities: []string{"media"}, ExpiresAt: time.Now().Add(time.Hour)})
+	must(err)
+	if refused := key("POST", path(second), "", map[string]any{"request_id": uuid.New(), "body": "With media"}, 401); strings.Contains(refused.Body.String(), "With media") {
+		t.Fatal("refusal repeats the comment")
 	}
 	for _, op := range all {
 		fresh, err := s.CreatePersonalKey(ctx, authority, "One review operation", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)})

@@ -986,7 +986,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	info["max_terms_per_revision"] = storage.MaxTermsPerRevision
 	info["max_library_offset"] = storage.MaxLibraryOffset
 	info["site_languages"] = a.siteLanguagesInfo(r)
-	if gardens := a.gardensSessionInfo(r); len(gardens) > 0 {
+	if gardens := a.gardensSessionInfo(r, p); len(gardens) > 0 {
 		info["gardens"] = gardens
 	}
 	info["max_schema_transfer_bytes"] = storage.MaxSchemaTransferBytes
@@ -1056,7 +1056,7 @@ func sessionCapabilities(p access.Principal) []string {
 		access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true,
 		access.View: true, access.OwnContent: true, access.Review: true, access.Trash: true,
 	}
-	gardenPlace := map[access.Capability]bool{access.Menus: true}
+	gardenPlace := map[access.Capability]bool{access.Menus: true, access.Taxonomy: true}
 	usable := []string{}
 	for _, name := range storage.CapabilityNames() {
 		capability := access.Capability(name)

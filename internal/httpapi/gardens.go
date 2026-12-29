@@ -57,9 +57,11 @@ type gardenSessionSummary struct {
 	EffectiveNavigation    string                 `json:"effective_navigation,omitempty"`
 	EffectiveMenuKey       string                 `json:"effective_menu_key,omitempty"`
 	Languages              gardenLanguagesSummary `json:"languages"`
+	// ManagesTerms tells the desk where this account may change categories and tags.
+	ManagesTerms bool `json:"manages_terms"`
 }
 
-func (a *API) gardensSessionInfo(r *http.Request) []gardenSessionSummary {
+func (a *API) gardensSessionInfo(r *http.Request, p access.Principal) []gardenSessionSummary {
 	if a.store == nil {
 		return nil
 	}
@@ -74,6 +76,7 @@ func (a *API) gardensSessionInfo(r *http.Request) []gardenSessionSummary {
 			layout = storage.LanguageLayout{Default: "en", Locales: []string{"en"}}
 		}
 		out = append(out, gardenSessionSummary{
+			ManagesTerms:           p.Access.Place(access.Taxonomy, storage.PlaceIn(g.GardenID)),
 			GardenID:               g.GardenID,
 			Key:                    g.Key,
 			Name:                   g.Name,

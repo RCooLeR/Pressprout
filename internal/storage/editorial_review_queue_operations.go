@@ -106,7 +106,7 @@ func (s *Store) ReadReviewQueue(ctx context.Context, a OperationAuthority, in Ed
 					return e
 				}
 				v.CanDecide = v.canDecide(access.actor, access.Release.access)
-				v.CanComment = v.canComment(access.actor, access.Release.access)
+				v.CanComment = v.canComment(access.Release.access)
 				encoded, e := json.Marshal(v)
 				if e != nil {
 					rows.Close()
@@ -189,7 +189,7 @@ func (s *Store) checkReviewQueueTargets(ctx context.Context, tx *sql.Tx, a Revie
 			return err
 		}
 		current.CanDecide = current.canDecide(a.actor, a.Release.access)
-		current.CanComment = current.canComment(a.actor, a.Release.access)
+		current.CanComment = current.canComment(a.Release.access)
 		if !sameEditorialReviewProof(p.review, current) || a.query.PendingOnly && (current.State != "pending" || current.Revision != current.CurrentRevision) || a.query.AssignedToMe && (current.ReviewerID == nil || *current.ReviewerID != a.actor) {
 			return ErrConflict
 		}

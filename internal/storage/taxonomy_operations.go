@@ -64,6 +64,19 @@ func (s *Store) WriteOperationTaxonomyTerm(ctx context.Context, a OperationAutho
 			return err
 		}
 		result.Release = OperationRelease{store: s, authority: a, operation: operation, access: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		if in.TermID == uuid.Nil {
+			if err := s.checkNewTermGarden(ctx, tx, grant, a.SiteID, in.GardenID); err != nil {
+				return err
+			}
+		} else {
+			_, garden, err := s.lockTaxonomyTermWithGarden(ctx, tx, a.SiteID, in.TermID)
+			if err != nil {
+				return err
+			}
+			if err := s.managesTerms(ctx, tx, grant, a.SiteID, garden); err != nil {
+				return err
+			}
+		}
 		if expected != nil {
 			if in.TermID == uuid.Nil {
 				return ErrInvalid

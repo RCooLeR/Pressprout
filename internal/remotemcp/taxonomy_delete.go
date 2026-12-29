@@ -47,6 +47,9 @@ func (s *Server) taxonomyDeleteTool(ctx context.Context, remote caller, req *mcp
 		return taxonomyDeleteFenceFailure(result.Release.Committed() || result.Unknown), nil
 	}
 	if opErr != nil && !result.Release.Committed() && !result.Unknown {
+		if problem := knownReason(opErr); problem != nil {
+			return problem.result(), nil
+		}
 		return toolFailure("Taxonomy deletion is unavailable."), nil
 	}
 	return &mcp.CallToolResult{IsError: !result.Complete, Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}, nil

@@ -215,13 +215,13 @@ func (r EditorialReview) canReview(actor uuid.UUID, acc Access) bool {
 
 // setAbilities tells what the reader may do with the review.
 func (r *EditorialReview) setAbilities(actor uuid.UUID, acc Access) {
-	r.CanDecide, r.CanComment = r.canDecide(actor, acc), r.canComment(actor, acc)
+	r.CanDecide, r.CanComment = r.canDecide(actor, acc), r.canComment(acc)
 }
 
-func (r EditorialReview) canComment(actor uuid.UUID, acc Access) bool {
-	target := r.target()
-	return !r.trashed && acc.Item(CapReadDraft, target) &&
-		(acc.Item(CapContent, target) || r.canReview(actor, acc))
+// canComment lets everybody who may read the draft say something about it. A
+// comment changes neither the article nor the decision.
+func (r EditorialReview) canComment(acc Access) bool {
+	return !r.trashed && acc.Item(CapReadDraft, r.target())
 }
 
 // DecideEditorialReview changes a pending request once. A later draft has a
@@ -267,7 +267,7 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if !prior.canReview(in.ActorID, acc) {
 		return ErrReviewForbidden
 	}
-	prior.CanComment = prior.canComment(in.ActorID, acc)
+	prior.CanComment = prior.canComment(acc)
 	if prior.Version != in.ExpectedVersion {
 		prior.CanDecide = prior.canDecide(in.ActorID, acc)
 		*result = prior
@@ -285,7 +285,7 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	result.CanComment = result.canComment(in.ActorID, acc)
+	result.CanComment = result.canComment(acc)
 	return s.notifyReviewDecidedTx(ctx, tx, *result)
 }
 
@@ -385,7 +385,7 @@ func (s *Store) editorialReviewsTx(ctx context.Context, tx *sql.Tx, in Editorial
 			return err
 		}
 		review.CanDecide = review.canDecide(in.ActorID, acc)
-		review.CanComment = review.canComment(in.ActorID, acc)
+		review.CanComment = review.canComment(acc)
 		*result = append(*result, review)
 	}
 	return rows.Err()

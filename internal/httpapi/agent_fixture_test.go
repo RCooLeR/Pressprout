@@ -98,6 +98,32 @@ func (s *agentSite) administrator(name string) agentAccount {
 	return s.signIn(name, id)
 }
 
+// role defines a custom role of the site.
+func (s *agentSite) role(name string, capabilities ...string) {
+	s.t.Helper()
+	_, err := s.store.SetSiteRole(s.ctx, s.installed.SiteID, "custom:"+name, name, capabilities, 0)
+	s.must(err)
+}
+
+// person creates and signs in an account with exactly these grants.
+func (s *agentSite) person(name string, grants ...storage.Grant) agentAccount {
+	s.t.Helper()
+	verifier, err := access.NewPasswordVerifier(agentSitePassword)
+	s.must(err)
+	id, err := s.store.CreateSiteUserWithGrants(s.ctx, s.installed.SiteID, name, verifier, grants, false)
+	s.must(err)
+	return s.signIn(name, id)
+}
+
+// page creates a draft of the built-in Page type.
+func (s *agentSite) page(owner, garden uuid.UUID, locale, slug string) storage.Snapshot {
+	s.t.Helper()
+	draft, err := s.store.CreateDraft(s.ctx, storage.CreateDraftInput{SiteID: s.installed.SiteID, GardenID: garden, TypeID: s.installed.PageTypeID,
+		OwnerID: owner, EditorID: owner, Locale: locale, Title: slug, Slug: slug, Body: []byte(`[]`)})
+	s.must(err)
+	return draft
+}
+
 // agent is a connection that a person approved.
 type testAgent struct {
 	agentAccount
@@ -145,7 +171,11 @@ func (a testAgent) send(method string, params map[string]any, query string) json
 	reply := httptest.NewRecorder()
 	a.remote.Handler().ServeHTTP(reply, request)
 	var out struct{ Result, Error json.RawMessage }
-	if reply.Code != http.StatusOK || json.Unmarshal(reply.Body.Bytes(), &out) != nil || len(out.Error) != 0 {
+	if reply.Code == http.StatusOK && json.Unmarshal(reply.Body.Bytes(), &out) == nil && strings.Contains(string(out.Error), "unknown tool") {
+		// A tool that the connection does not have is a refusal too.
+		return json.RawMessage(`{"isError":true,"content":[{"type":"text","text":"unknown tool"}]}`)
+	}
+	if reply.Code != http.StatusOK || len(out.Error) != 0 || len(out.Result) == 0 {
 		a.t.Fatalf("%s: HTTP %d %s", method, reply.Code, reply.Body)
 	}
 	return out.Result

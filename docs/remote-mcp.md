@@ -130,7 +130,11 @@ grant has one. A role change, a removed capability or a narrowed language applie
 `taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users` and `settings`. An agent
 usually asks for all of them; the consent screen lists them, enables only those the user's role can
 give, selects none, and the user chooses. The agent receives the operations whose capability both the
-role and the granted scopes hold; tools the connection cannot use are not listed. A refresh request
+role and the granted scopes hold; tools the connection cannot use are not listed. `content`, `seo` and
+`publish` include viewing drafts, `content` includes editing one's own articles, and `publish` includes reviewing
+and trashing. A person who holds only one of these smaller rights is offered the area, and the connection gets just
+that right. So the agent of a translator who may view English and write Japanese reads the English original, and the
+agent of an author edits that author's articles only. A refresh request
 may name fewer scopes, which narrows the connection for good.
 
 **Consent.** The agent opens the authorization URL. The landing page asks the user to continue to the
@@ -659,7 +663,7 @@ Mutation transactions retain native revision, audit, quality queue, search proje
 
 `listEditorialReviews` independently reads the native review queue with optional `after`, `limit`, `locale`, `pending` and `assigned_to_me`. The last two are booleans; true assigned-to-me means explicitly assigned to the actual consenting user. The current account's language restriction applies before review-ID pagination. It returns `{items,next?}` without granting decisions or comment tools.
 
-`listEditorialReviewComments` takes `content_id`, `revision` and optional `after`/`limit`; `appendEditorialReviewComment` takes `content_id`, `revision`, `request_id` and `body`. A comment read returns `{items,next?}`; append returns the native comment receipt, including for an exact replay. No `if_match` or ETag exists. Native draft-read plus edit-or-reviewer rules apply, including historical and terminal reviews. A site-wide request UUID may be retried only with the same actor, target and body; changing any conflicts. No article/review version, notification or publication state changes.
+`listEditorialReviewComments` takes `content_id`, `revision` and optional `after`/`limit`; `appendEditorialReviewComment` takes `content_id`, `revision`, `request_id` and `body`. A comment read returns `{items,next?}`; append returns the native comment receipt, including for an exact replay. No `if_match` or ETag exists. Whoever may read the draft may read and add comments, including historical and terminal reviews. A site-wide request UUID may be retried only with the same actor, target and body; changing any conflicts. No article/review version, notification or publication state changes.
 
 All three tools reject unknown/null/foreign inputs and retain 64 KiB argument parsing, 25,024-byte native append bodies, 4,000 UTF-8-byte comment text and 2 MiB replies. Live credentials and bounded source/review/comment proofs fence errors and replies, including size failures. An uncertain append returns `{outcome:"unknown",retry:"same_request_id_target_and_body"}`. Reuse that exact request ID and input after checking current state; never mint a fresh UUID to retry an uncertain append. Legacy selected-article grants do not acquire these permissions.
 
@@ -682,7 +686,7 @@ Supply the native title, slug, body, translated values, terms, cover and optiona
 
 The argument ceiling is `MaxFieldsDocumentBytes + MaxJSONBytes + 1 MiB`, matching native creation; MCP framing adds 64 KiB and shares the native-document slot with other native-size operations. The encoded private Article receipt uses the existing `MaxFieldsDocumentBytes + 6*MaxJSONBytes + 1 MiB` ceiling and fails whole, without truncation. Current credential/owner rights, revocation, expiry, restore epoch, active schema and both identities are rechecked before success or error release. No automatic retry follows an unknown COMMIT outcome; inspect readable translations with a separately authorized read before creating again.
 
-`listTaxonomyTerms` grants read-only access to term labels in a requested canonical locale. Current draft-read rights and the owner's language restriction apply. Published counts (`counts=1` in HTTP or `counts: true` in MCP) require the taxonomy capability without a language; other actors must omit counts. This permission does not grant taxonomy changes.
+`listTaxonomyTerms` grants read-only access to term labels in a requested canonical locale. Current draft-read rights and the owner's language restriction apply. Published counts (`counts=1` in HTTP or `counts: true` in MCP) require the taxonomy capability for that garden without a language; other actors must omit counts. This permission does not grant taxonomy changes.
 
 
 ## Restore a retained revision as a draft
@@ -697,7 +701,7 @@ Credential, current actor grant, recovery epoch, active schema and exclusive ite
 
 Delegated MCP can be granted `getConsentSettings`, `setConsentSettings`, `getConsentPolicies`, and `getConsentReceipts` separately; a personal key reaches them with the `settings` capability. Each operation requires the owner's current settings capability without a language. Reads include the same default-article theme-slot diagnostic as Desk. History returns at most 128 policy snapshots or 50 receipt summaries, subject to an 8 MiB encoded response bound. Writes require the current strong ETag, return the committed settings and policy, and never retry an uncertain commit; read the settings before retrying if the outcome is unknown. These permissions do not include administration email.
 
-The separate `createTaxonomyTerm` and `updateTaxonomyTerm` tools require the owner's current taxonomy capability without a language. Updates require `expected_state` with the current label, slug, description, and parent ID (use the all-zero UUID for a root term). Shared hierarchy changes affect every localization. Reload terms before retrying an uncertain write. The separate `deleteTaxonomyTerm` permission deletes a localization through multiple transactions: it can rewrite and republish articles and update schedules and menus. Supply the complete current snapshot. The result distinguishes complete, stale, in-use, partial and unknown outcomes and reports confirmed progress when authority still permits release. Inspect the term and affected articles before retrying a partial or unknown outcome.
+The separate `createTaxonomyTerm` and `updateTaxonomyTerm` tools require the owner's current taxonomy capability for the garden of the term, without a language or type limit. `createTaxonomyTerm` takes `garden_id`; without it the term belongs to the main garden. Updates require `expected_state` with the current label, slug, description, and parent ID (use the all-zero UUID for a root term). Shared hierarchy changes affect every localization. Reload terms before retrying an uncertain write. The separate `deleteTaxonomyTerm` permission deletes a localization through multiple transactions: it can rewrite and republish articles and update schedules and menus. Supply the complete current snapshot. The result distinguishes complete, stale, in-use, partial and unknown outcomes and reports confirmed progress when authority still permits release. Inspect the term and affected articles before retrying a partial or unknown outcome.
 
 ## Measurement settings
 
@@ -753,7 +757,7 @@ The shared service rechecks the issuing credential, current role, recovery epoch
 
 ### Inspect taxonomy relationships
 
-`taxonomyTermUsage`, `listTaxonomyTranslations`, and `listTaxonomyAliases` are separate read permissions that require the owner's current taxonomy capability without a language. They share the native admin services and do not grant term creation, translation changes, slug release, or deletion.
+`taxonomyTermUsage`, `listTaxonomyTranslations`, and `listTaxonomyAliases` are separate read permissions that require the owner's current taxonomy capability for the garden of the term, without a language. They share the native admin services and do not grant term creation, translation changes, slug release, or deletion.
 
 For a term UUID, `GET /api/v1/taxonomy/terms/{id}/usage?locale=en` returns the native article, publication, menu, menu-item, and schedule counts. Article counts include terms retained only by a pending scheduled revision. Counts are advisory: deletion checks current usage again. `GET /api/v1/taxonomy/terms/{id}/translations?limit=50` pages available languages; pass the returned canonical-language `next` value as `after`. `GET /api/v1/taxonomy/terms/{id}/aliases?locale=en&limit=50` pages historical slugs; URL-encode the returned `next` slug as `after`. Both lists default to 50 entries and accept at most 100. Translation entries contain only `term_id`, `kind`, `locale`, `label`, and `slug`; fetch full current term state with `listTaxonomyTerms` before a compare-and-swap update.
 

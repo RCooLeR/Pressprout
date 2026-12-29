@@ -156,20 +156,25 @@ func cloneGrants(src []Grant) []Grant {
 // Access returns the explicit Access view of g.
 func (g UserGrant) Access() Access { return AccessFromGrant(g) }
 
-// grantHeld returns the raw capability bitmask for a single grant after
-// applying any credential scope narrowing (without implied expansion).
+// grantHeld returns the capability bitmask for a single grant after applying
+// any credential scope narrowing (without implied expansion).
 func (a Access) grantHeld(g Grant) RoleCapabilities {
 	held := g.Held()
 	if a.scope != 0 {
-		held &= a.scope
+		held &= scopeMask(a.scope)
 	}
 	return held
 }
 
 // scopeMask expands a 13-area OAuth/key scope to the sub-capabilities those
-// areas carry: content carries own_content; publish carries review and trash.
+// areas carry: content carries own_content; publish carries review and trash;
+// and every area that reads drafts carries view. The result only narrows a
+// grant, so a connection never holds more than its account does.
 func scopeMask(scope RoleCapabilities) RoleCapabilities {
 	mask := scope
+	if mask&(capContent|capSEO|capPublish) != 0 {
+		mask |= capView
+	}
 	if mask&capContent != 0 {
 		mask |= capOwnContent
 	}
@@ -188,6 +193,21 @@ func (a Access) grantEffectiveHeld(g Grant) RoleCapabilities {
 		held &= scopeMask(a.scope)
 	}
 	return effectiveCapabilities(held)
+}
+
+// delegableAreas names the areas through which an account can pass its rights to
+// an agent or a personal key. It is the reverse of scopeMask: an account that may
+// only view drafts, or edit its own, delegates that through content, and one that
+// may only review or trash does so through publish.
+func delegableAreas(held RoleCapabilities) RoleCapabilities {
+	areas := held & areaCapabilities
+	if held&(capOwnContent|capView) != 0 {
+		areas |= capContent
+	}
+	if held&(capReview|capTrash) != 0 {
+		areas |= capPublish
+	}
+	return areas
 }
 
 func (a Access) ownContentMatches(need Capability, on Target) bool {

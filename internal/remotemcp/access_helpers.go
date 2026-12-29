@@ -26,33 +26,28 @@ type callerGrant struct {
 	PersonalKey bool
 }
 
+// Rights come from the live access alone. The scope names only narrow it: an
+// author's connection carries "content" and still reaches just the author's own
+// articles.
 func callerGrantFromSession(c caller, agent *storage.AgentSession, key *storage.PersonalKeyMCPSession) callerGrant {
 	if agent != nil {
-		acc := agent.Access
-		if len(acc.Capabilities()) == 0 && len(agent.Scopes) > 0 {
-			acc = storage.AccessFromCapabilities(agent.Locale, agent.Scopes)
-		}
 		return callerGrant{
 			ActorID:    agent.ActorID,
 			Account:    agent.Account,
 			ClientName: agent.ClientName,
 			Locale:     agent.Locale,
 			Scopes:     agent.Scopes,
-			Access:     acc,
+			Access:     agent.Access,
 			Direct:     agent.DirectPublication,
 		}
 	}
 	if key != nil {
-		acc := key.Access
-		if len(acc.Capabilities()) == 0 && len(key.Capabilities) > 0 {
-			acc = storage.AccessFromCapabilities(key.Locale, key.Capabilities)
-		}
 		return callerGrant{
 			ActorID:     c.Key.ActorID,
 			Account:     key.Account,
 			Locale:      key.Locale,
 			Scopes:      key.Capabilities,
-			Access:      acc,
+			Access:      key.Access,
 			PersonalKey: true,
 		}
 	}

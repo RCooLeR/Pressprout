@@ -95,6 +95,9 @@ func (s Service) TaxonomyInspection(ctx context.Context, authority storage.Opera
 	if id == uuid.Nil {
 		return fail(storage.ErrInvalid)
 	}
+	if err := s.Store.CheckTermAccess(ctx, proof.Access(), authority.SiteID, id); err != nil {
+		return fail(err)
+	}
 	q, err := ParseTaxonomyInspectionQuery(operation, raw)
 	if err != nil {
 		return fail(err)
