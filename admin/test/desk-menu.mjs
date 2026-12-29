@@ -16,8 +16,9 @@ export async function openMenuEntry(page, name) {
   const viewport = page.viewportSize();
   const outside = box => !box || box.y < 0 || box.x < 0 || (!!viewport && box.y + box.height > viewport.height);
   if (outside(await entry.boundingBox())) {
+    // Sections can share an entry's name: Analytics and Announcements each have Statistics.
     const top = page.locator(".rc-admin-menu-section").filter({has: page.getByRole("link", {name, exact: true})})
-      .locator(".rc-admin-menu-top");
+      .first().locator(".rc-admin-menu-top");
     if (!outside(await top.boundingBox())) await top.hover();
   }
   // The sticky menu can be taller than a short window, and a flyout near its bottom still opens

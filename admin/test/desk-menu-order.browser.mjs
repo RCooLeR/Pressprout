@@ -5,10 +5,10 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
 
-// The admin menu in WordPress order (Analytics right after Overview like Jetpack Stats, SEO right
-// after Settings like Rank Math), and flyouts near the bottom of the window opening upward so their
-// last entries stay on screen, unfolded and folded.
-test("menu sections follow the WordPress order and low flyouts open upward", {timeout: 60_000}, async () => {
+// The admin menu in the order of src/desk/menu-sections.ts (insights, content and engagement, design
+// and growth, AI and system), and flyouts near the bottom of the window opening upward so their last
+// entries stay on screen, unfolded and folded.
+test("menu sections keep their groups in order and low flyouts open upward", {timeout: 60_000}, async () => {
   const {outputFiles} = await build({entryPoints: [fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle: true, platform: "browser", format: "esm", write: false, jsx: "automatic"});
   const css = await readFile(new URL("../dist/admin.css", import.meta.url));
@@ -34,8 +34,10 @@ test("menu sections follow the WordPress order and low flyouts open upward", {ti
     const sections = page.locator("nav.rc-admin-menu > .rc-admin-menu-list > .rc-admin-menu-section");
     await sections.first().waitFor();
     const labels = await sections.locator(":scope > .rc-admin-menu-top .rc-admin-menu-label").allTextContents();
-    assert.deepEqual(labels.slice(0, 2), ["Overview", "Analytics"], `Analytics follows Overview: ${labels}`);
-    assert.equal(labels[labels.indexOf("Settings") + 1], "SEO", `SEO follows Settings: ${labels}`);
+    assert.deepEqual(labels, ["Overview", "Analytics",
+      "Media", "Editorial", "Forms", "Announcements", "Downloads",
+      "Appearance", "Content types", "SEO",
+      "AI & Agents", "Users", "Tools", "Settings", "Security"]);
 
     // The lowest section with a submenu flies out upward and stays inside the window.
     const check = async () => {

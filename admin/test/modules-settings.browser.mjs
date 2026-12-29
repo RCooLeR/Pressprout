@@ -49,13 +49,14 @@ test("operators switch built-in modules and the menu follows", {timeout: 60_000}
     await page.getByText("Needs Integration keys.", {exact: false}).waitFor();
     await page.getByText("Server settings: --private-files-dir and --download-grant-key-file.", {exact: false}).waitFor();
     await page.getByText("library.resource-tools", {exact: true}).waitFor();
-    // Forms owns the Contributions screen: it leaves the menu once the module is off.
-    const contributions = page.locator('nav a[href="/admin/contributions"]');
-    assert.equal(await contributions.count(), 1);
+    // The Forms section holds the Contributions screen: it leaves the menu once the module is off.
+    const forms = page.locator(".rc-admin-menu-section").filter({has: page.locator('.rc-admin-menu-sub a[href="/admin/contributions"]')});
+    assert.equal(await forms.locator(".rc-admin-menu-top").textContent(), "Forms");
     await page.getByRole("switch", {name: "Turn Forms off"}).click();
     await page.getByText("Forms is off.", {exact: true}).waitFor();
     assert.deepEqual(writes, [{id: "forms", body: {on: false}}]);
-    await contributions.waitFor({state: "detached"});
+    await forms.waitFor({state: "detached"});
+    assert.equal(await page.locator('nav a[href="/admin/contributions"], nav a[href="/admin/tools/forms"]').count(), 0);
     assert.equal(await row("forms").locator("[data-status]").textContent(), "Off");
     // A refused change keeps the state and says why.
     await page.getByRole("switch", {name: "Turn Integration keys off"}).click();

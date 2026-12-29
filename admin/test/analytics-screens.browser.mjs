@@ -258,7 +258,10 @@ test("Announcement charts follow the selection, custom dates and calendar months
       ]}});
     });
     await page.goto(origin + "/admin/analytics");
-    await page.locator('nav.rc-admin-menu a[href="' + route + '"]').click();
+    // The statistics are an entry of the Announcements section, which flies out under the pointer.
+    const entry = page.locator('.rc-admin-menu-sub a[href="' + route + '"]');
+    await page.locator(".rc-admin-menu-section").filter({has: entry}).locator(".rc-admin-menu-top").hover();
+    await entry.click();
     const main = page.locator("main");
     const list = main.getByRole("region", {name: "All announcements"});
     const picker = main.getByRole("combobox", {name: /^Announcements/});
