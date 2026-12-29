@@ -156,25 +156,31 @@ func RebuildRenditions(ctx context.Context, dir string, store *storage.Store, op
 	return report, nil
 }
 
-// remakeRendition renders the original of rec anew. With stage it also stores
-// the bytes, unless they are the approved ones.
+// remakeRendition renders the original of rec anew using the site's configured
+// image limits. With stage it also stores the bytes, unless they are already approved.
 func remakeRendition(ctx context.Context, root *os.Root, store *storage.Store, siteID uuid.UUID, rec storage.ApprovedRenditionRecord, stage bool) (*storage.FeaturedRendition, error) {
 	source, err := store.FeaturedImageSource(ctx, siteID, rec.VersionID)
 	if err != nil {
 		return nil, err
 	}
-	if err := admitImageDecode(ctx, source, true); err != nil {
+	limits := store.Limits()
+	if saved, err := store.ReadLimitsSettings(ctx, siteID); err == nil && saved.Version > 0 {
+		limits = saved
+	}
+	if err := admitImageDecodeWithLimit(ctx, source, MaxConfigurableFileBytes, true); err != nil {
 		return nil, err
 	}
-	data, width, height, mediaType, err := privateImageRendition(ctx, root, source, featuredMaxEdge)
-	<-featuredDecodes
+	data, width, height, mediaType, err := func() ([]byte, int, int, string, error) {
+		defer func() { <-featuredDecodes }()
+		return privateImageRenditionWithLimits(ctx, root, source, limits.MaxImageEdgePx, limits.MaxImagePixels(), limits.ImageQuality)
+	}()
 	if err != nil {
 		return nil, err
 	}
 	sum := sha256.Sum256(data)
 	rendition := &storage.FeaturedRendition{Checksum: hex.EncodeToString(sum[:]), Size: int64(len(data)), Width: width, Height: height, MediaType: mediaType}
 	if stage && rendition.Checksum != rec.Rendition.Checksum {
-		if _, err := stageBlob(ctx, root, rendition.Checksum, bytes.NewReader(data)); err != nil {
+		if _, err := stageBlobWithLimit(ctx, root, rendition.Checksum, bytes.NewReader(data), max(MaxFileBytes, limits.MaxUploadBytes())); err != nil {
 			return nil, err
 		}
 	}

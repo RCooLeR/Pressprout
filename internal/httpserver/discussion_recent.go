@@ -73,17 +73,19 @@ func (h *discussionHandler) serveRecentDiscussion(w http.ResponseWriter, r *http
 		publicReadError(w, r, err)
 		return
 	}
-	link, _ := seo.AbsoluteURL(h.origin, recentDiscussionPath)
+	policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
+	prefix := policyGardenPrefix(policy)
+	link, _ := seo.AbsoluteURL(h.origin, prefix+recentDiscussionPath)
 	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: "en", Title: recentDiscussionTitle, CanonicalURL: link.String(),
 		EmptyLabel: "No comments yet.", RecentComments: true,
 		CommentFeeds: []rendering.ArchiveFeedLink{
-			{URL: discussionCollectionFeedURL(h.origin, ""), Label: "Recent comments (all languages) RSS"},
+			{URL: discussionCollectionFeedURLInGarden(h.origin, prefix, ""), Label: "Recent comments (all languages) RSS"},
 		},
 		Items: make([]rendering.ArchiveItem, 0, len(rows)),
 	}
 	for _, row := range rows {
-		link, _ := seo.AbsoluteURL(h.origin, discussionCommentPath(row.ContentID, row.ID))
+		link, _ := seo.AbsoluteURL(h.origin, prefix+discussionCommentPath(row.ContentID, row.ID))
 		page.Items = append(page.Items, rendering.ArchiveItem{
 			Title: recentCommentTitle(row), URL: link.String(), ID: recentCommentGUID(row).URN(), PublishedAt: row.CreatedAt,
 			Excerpt: recentCommentExcerpt(row.Body),

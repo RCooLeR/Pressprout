@@ -355,7 +355,7 @@ func (p Policy) MatchLocaleSegment(seg string) (tag string, canonical bool, matc
 			if seg == loc.Code {
 				return loc.Tag, true, true
 			}
-			if seg == loc.Tag || slices.Contains(loc.FormerCodes, seg) {
+			if strings.EqualFold(seg, loc.Code) || strings.EqualFold(seg, loc.Tag) || slices.Contains(loc.FormerCodes, seg) {
 				return loc.Tag, false, true
 			}
 			continue
@@ -363,7 +363,7 @@ func (p Policy) MatchLocaleSegment(seg string) (tag string, canonical bool, matc
 		if seg == loc.Tag {
 			return loc.Tag, true, true
 		}
-		if slices.Contains(loc.FormerCodes, seg) {
+		if strings.EqualFold(seg, loc.Tag) || slices.Contains(loc.FormerCodes, seg) {
 			return loc.Tag, false, true
 		}
 	}

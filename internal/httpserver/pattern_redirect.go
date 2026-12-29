@@ -118,7 +118,7 @@ func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Req
 			dest.RawQuery = r.URL.RawQuery
 		}
 		dest.Fragment = frag
-		if dest.EscapedPath() == requestPath && dest.RawQuery == r.URL.RawQuery && dest.Fragment == "" {
+		if dest.EscapedPath() == requestPath && dest.RawQuery == r.URL.RawQuery {
 			publicError(w, r, http.StatusServiceUnavailable)
 			return true
 		}

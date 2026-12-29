@@ -445,13 +445,15 @@ func (s *Store) AuthorizeDownloadWithPassword(ctx context.Context, siteID, grant
 		var policy downloadPasswordState
 		// The eligibility read and receipt check use the same snapshot. Only
 		// an eligible grant with the current terms accepted joins its file.
+		gardenSQL, gardenArgs := s.downloadGardenEligibleSQL(ctx)
+		qArgs := append([]any{s.id(siteID), s.id(grantID), tokenDigest, now, now}, gardenArgs...)
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT f.version_id,f.file_id,f.checksum,f.byte_length,f.detected_type,f.display_name,f.garden_id,f.all_gardens,f.uploaded_by,
 			eligible.package_id,eligible.accepted,eligible.limited,`+downloadPasswordColumns+` FROM (
 			SELECT g.site_id,g.package_id,g.version_id,(g.download_limit>0 OR p.account_download_limit>0) AS limited,
-				`+downloadTermsAccepted+` AS accepted`+downloadGrantJoin+downloadGrantEligible+`
+				`+downloadTermsAccepted+` AS accepted`+downloadGrantJoin+downloadGrantEligible+gardenSQL+`
 			) eligible LEFT JOIN private_file_versions f ON eligible.accepted AND f.site_id=eligible.site_id AND f.version_id=eligible.version_id
 			LEFT JOIN download_package_passwords pw ON pw.site_id=eligible.site_id AND pw.package_id=eligible.package_id`),
-			s.id(siteID), s.id(grantID), tokenDigest, now, now).
+			qArgs...).
 			Scan(&version, &file, &checksum, &size, &detected, &name, &garden, &allGardens, &uploadedBy, &packageID, &accepted, &result.Limited,
 				&policy.version, &policy.enabled, &policy.key)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -569,8 +571,10 @@ func (s *Store) AdmitDownloadTransferWithPassword(ctx context.Context, siteID, g
 		var limit, used, accountLimit int64
 		var pack uuid.UUID
 		var accepted bool
+		gardenSQL, gardenArgs := s.downloadGardenEligibleSQL(ctx)
+		qArgs := append([]any{s.id(siteID), s.id(grantID), tokenDigest, now, now}, gardenArgs...)
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT g.download_limit,g.downloads_used,g.package_id,p.account_download_limit,`+downloadTermsAccepted+
-			downloadGrantJoin+downloadGrantEligible+lock), s.id(siteID), s.id(grantID), tokenDigest, now, now).
+			downloadGrantJoin+downloadGrantEligible+gardenSQL+lock), qArgs...).
 			Scan(&limit, &used, &pack, &accountLimit, &accepted)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound

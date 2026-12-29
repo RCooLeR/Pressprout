@@ -76,7 +76,7 @@ func (a *ContentAPI) collectionsURLWithPolicy(policy address.Policy, path, name 
 	if name != "" {
 		values.Set("name", name)
 	}
-	return a.absolute(ContentAPIPath+"/content/collections") + "?" + values.Encode()
+	return a.absoluteInGarden(policy, ContentAPIPath+"/content/collections") + "?" + values.Encode()
 }
 func collectionIdentity(value any) (string, error) {
 	raw, err := json.Marshal(value)
@@ -146,7 +146,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 	if gate.Redirect || canonicalEscaped != target {
 		redirected := maps.Clone(values)
 		redirected.Set("path", canonicalEscaped)
-		result.Redirect = a.absolute(ContentAPIPath+"/content/collections") + "?" + redirected.Encode()
+		result.Redirect = a.absoluteInGarden(addrPolicy, ContentAPIPath+"/content/collections") + "?" + redirected.Encode()
 		result.RedirectStatus = gate.RedirectStatus
 		if !storage.ValidArticleRedirectStatus(result.RedirectStatus) {
 			result.RedirectStatus = http.StatusPermanentRedirect

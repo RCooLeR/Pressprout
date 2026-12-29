@@ -155,7 +155,7 @@ func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, meta stora
 	if title == "" {
 		title = articleArchiveTitle(s.locale)
 	}
-	archive := collectionURL(s.origin, s.locale, "archive"+s.scope)
+	archive := gardenCollectionURL(s.origin, s.policy, s.locale, "archive"+s.scope)
 	if s.scope != "" {
 		namespace, key, _ := strings.Cut(strings.TrimPrefix(s.scope, "/"), "/")
 		title += " · " + publicTypeLabel(s.locale, namespace, key, meta.TypeLabel)
@@ -173,7 +173,7 @@ func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, meta stora
 	}
 	fields := make([]field, 0, 7)
 	if s.atom {
-		self := collectionURL(s.origin, s.locale, "feed.atom"+s.scope)
+		self := gardenCollectionURL(s.origin, s.policy, s.locale, "feed.atom"+s.scope)
 		if !s.legacy() {
 			fields = append(fields, field{"id", self})
 			if s.atomSelf != "" {

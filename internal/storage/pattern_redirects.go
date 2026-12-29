@@ -325,9 +325,13 @@ func (s *Store) VerifyPatternRedirects(ctx context.Context) error {
 		source, target := rule.Source, rule.Target
 		rule.Source += "/*"
 		rule.Target += "/*"
+		hostRoot, rootErr := s.HostIsRoot(ctx, site, host)
+		if rootErr != nil {
+			return rootErr
+		}
 		// The language was the layout's when the rule was saved; the layout may have changed since.
-		canonicalSource, sourceErr := patternRedirectPrefix(rule.Source)
-		canonicalTarget, targetErr := patternRedirectPrefix(rule.Target)
+		canonicalSource, sourceErr := patternRedirectPrefixForHost(rule.Source, hostRoot)
+		canonicalTarget, targetErr := patternRedirectPrefixForHost(rule.Target, hostRoot)
 		canonicalLocale, localeErr := CanonicalLocale(locale)
 		if sourceErr != nil || targetErr != nil || localeErr != nil || site == uuid.Nil || host == uuid.Nil || rule.Version <= 0 ||
 			source != canonicalSource || target != canonicalTarget || source == target || locale != canonicalLocale ||

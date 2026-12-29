@@ -36,9 +36,10 @@ var errVariantBusy = errors.New("approved image variant capacity is busy")
 var errVariantFailed = errors.New("approved image variant processing failed")
 
 type variantKey struct {
-	Source storage.FeaturedRendition
-	Recipe imagevariant.Recipe
-	Policy string
+	Source    storage.FeaturedRendition
+	Recipe    imagevariant.Recipe
+	Policy    string
+	ForceJPEG bool
 }
 type variantCached struct {
 	key    variantKey
@@ -123,7 +124,7 @@ func validVariantSource(source storage.FeaturedRendition) bool {
 	return source.Size > 0 && source.Size <= variantSourceBytes && source.Width > 0 && source.Width <= content.MaxConfigurableImageEdge && source.Height > 0 && source.Height <= content.MaxConfigurableImageEdge && len(source.Checksum) == 64
 }
 
-func processApprovedVariant(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, error) {
+func processApprovedVariantWithFormat(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe, forceJPEG bool) (imagevariant.Result, error) {
 	var zero imagevariant.Result
 	if err := ctx.Err(); err != nil {
 		return zero, err
@@ -142,9 +143,13 @@ func processApprovedVariant(ctx context.Context, dir string, source storage.Feat
 	}
 	defer input.Close()
 	if source.MediaType == content.WebPRendition {
-		return transformWebPVariant(ctx, input, source, recipe, false)
+		return transformWebPVariant(ctx, input, source, recipe, forceJPEG)
 	}
 	return imagevariant.Transform(ctx, input, imagevariant.Source{SHA256: source.Checksum, Size: source.Size, Width: source.Width, Height: source.Height}, recipe, imagevariant.Limits{MaxInputBytes: variantSourceBytes, MaxPixels: content.MaxConfigurableImageEdge * content.MaxConfigurableImageEdge, MaxOutputBytes: variantOutputBytes})
+}
+
+func processApprovedVariant(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, error) {
+	return processApprovedVariantWithFormat(ctx, dir, source, recipe, false)
 }
 
 func transformWebPVariant(ctx context.Context, input io.Reader, source storage.FeaturedRendition, recipe imagevariant.Recipe, encodeJPEG bool) (imagevariant.Result, error) {
@@ -204,11 +209,19 @@ func transformWebPVariant(ctx context.Context, input io.Reader, source storage.F
 }
 
 func (c *approvedImageVariants) get(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, bool, error) {
+	return c.getWithFormat(ctx, dir, source, recipe, false)
+}
+
+func (c *approvedImageVariants) getJPEG(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, bool, error) {
+	return c.getWithFormat(ctx, dir, source, recipe, true)
+}
+
+func (c *approvedImageVariants) getWithFormat(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe, forceJPEG bool) (imagevariant.Result, bool, error) {
 	var zero imagevariant.Result
 	if !validVariantSource(source) {
 		return zero, false, ErrBlobCorrupt
 	}
-	key := variantKey{source, recipe, imagevariant.Policy}
+	key := variantKey{Source: source, Recipe: recipe, Policy: imagevariant.Policy, ForceJPEG: forceJPEG}
 	waited := false
 	for {
 		if err := ctx.Err(); err != nil {
@@ -331,7 +344,11 @@ func (c *approvedImageVariants) generate(ctx context.Context, key variantKey, fl
 		err = ctx.Err()
 		return
 	}
-	result, err = c.process(ctx, dir, key.Source, key.Recipe)
+	if key.ForceJPEG {
+		result, err = processApprovedVariantWithFormat(ctx, dir, key.Source, key.Recipe, true)
+	} else {
+		result, err = c.process(ctx, dir, key.Source, key.Recipe)
+	}
 	if err == nil {
 		dimensions, fitErr := imagevariant.Fit(key.Source.Width, key.Source.Height, key.Recipe)
 		if fitErr != nil || len(result.JPEG) == 0 || len(result.JPEG) > variantOutputBytes || result.Width != dimensions.Width || result.Height != dimensions.Height {

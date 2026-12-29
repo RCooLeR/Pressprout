@@ -61,12 +61,15 @@ func siteImageHandler(site uuid.UUID, dir string, lookup func(context.Context, u
 			return
 		}
 		// Site SEO routes always serve JPEG for broad social-crawler support.
-		// If the underlying approved raster is lossless WebP, render JPEG on demand.
+		// If the underlying approved raster is lossless WebP, render JPEG via the
+		// shared LRU + singleflight variant cache using the site's configured quality.
 		if file.MediaType == content.WebPRendition {
-			recipe := imagevariant.Recipe{MaxWidth: file.Width, MaxHeight: file.Height, Quality: 82}
+			quality := variants.configuredQuality()
+			recipe := imagevariant.Recipe{MaxWidth: file.Width, MaxHeight: file.Height, Quality: quality}
 			presetName := ""
 			if variant {
 				recipe = preset.Recipe
+				recipe.Quality = quality
 				presetName = preset.Name
 			} else {
 				var finish func()
@@ -76,7 +79,7 @@ func siteImageHandler(site uuid.UUID, dir string, lookup func(context.Context, u
 				}
 				defer finish()
 			}
-			serveSiteWebPAsJPEG(w, r, dir, file, recipe, presetName, func(ctx context.Context) (storage.FeaturedRendition, error) { return lookup(ctx, site, version) })
+			serveSiteWebPAsJPEG(w, r, dir, file, recipe, presetName, func(ctx context.Context) (storage.FeaturedRendition, error) { return lookup(ctx, site, version) }, variants)
 			return
 		}
 		if variant {
@@ -102,46 +105,28 @@ func siteImageHandler(site uuid.UUID, dir string, lookup func(context.Context, u
 	})
 }
 
-func serveSiteWebPAsJPEG(w http.ResponseWriter, r *http.Request, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe, presetName string, recheck func(context.Context) (storage.FeaturedRendition, error)) {
-	if !validVariantSource(source) {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		return
+func serveSiteWebPAsJPEG(w http.ResponseWriter, r *http.Request, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe, presetName string, recheck func(context.Context) (storage.FeaturedRendition, error), variants *approvedImageVariants) {
+	if variants == nil {
+		variants = publicImageVariants
 	}
-	if err := acquireDecode(r.Context(), true); err != nil {
-		w.Header().Set("Retry-After", "1")
-		w.WriteHeader(http.StatusServiceUnavailable)
-		return
-	}
-	root, err := os.OpenRoot(dir)
+	result, waited, err := variants.getJPEG(r.Context(), dir, source, recipe)
 	if err != nil {
-		<-featuredDecodes
+		if errors.Is(err, errVariantBusy) {
+			w.Header().Set("Retry-After", "1")
+		}
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
-	input, err := openBlob(root, source.Checksum, source.Size)
-	if err != nil {
-		root.Close()
-		<-featuredDecodes
-		w.WriteHeader(http.StatusServiceUnavailable)
-		return
-	}
-	result, err := transformWebPVariant(r.Context(), input, source, recipe, true)
-	input.Close()
-	root.Close()
-	<-featuredDecodes
-	if err != nil {
-		w.Header().Set("Retry-After", "1")
-		w.WriteHeader(http.StatusServiceUnavailable)
-		return
-	}
-	current, err := recheck(r.Context())
-	if errors.Is(err, storage.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil || current != source {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		return
+	if waited {
+		current, err := recheck(r.Context())
+		if errors.Is(err, storage.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil || current != source {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
 	}
 	if strings.Contains(r.Header.Get("Range"), ",") {
 		w.Header().Set("Content-Range", "bytes */"+strconv.Itoa(len(result.JPEG)))

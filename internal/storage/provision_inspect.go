@@ -109,6 +109,7 @@ func normalizedCheck(v string) string {
 		depth := 0
 		quote := false
 		start := 0
+		inBetween := false
 		for i := 0; i < len(v); i++ {
 			if v[i] == '\'' {
 				quote = !quote
@@ -122,7 +123,17 @@ func normalizedCheck(v string) string {
 			if v[i] == ')' {
 				depth--
 			}
+			if depth == 0 && op == "and" && i > 0 && i+7 < len(v) && v[i:i+7] == "between" && v[i-1] == ' ' && v[i+7] == ' ' {
+				inBetween = true
+				i += 6
+				continue
+			}
 			if depth == 0 && i > 0 && i+len(op) < len(v) && v[i:i+len(op)] == op && v[i-1] == ' ' && v[i+len(op)] == ' ' {
+				if op == "and" && inBetween {
+					inBetween = false
+					i += len(op) - 1
+					continue
+				}
 				parts = append(parts, normalizedCheck(v[start:i]))
 				start = i + len(op)
 				i += len(op) - 1
@@ -130,7 +141,17 @@ func normalizedCheck(v string) string {
 		}
 		if len(parts) > 0 {
 			parts = append(parts, normalizedCheck(v[start:]))
-			return op + "[" + strings.Join(parts, ",") + "]"
+			// Flatten associative nested op[...] groups created by extra engine parentheses.
+			flat := make([]string, 0, len(parts))
+			prefix := op + "["
+			for _, p := range parts {
+				if strings.HasPrefix(p, prefix) && strings.HasSuffix(p, "]") {
+					flat = append(flat, p[len(prefix):len(p)-1])
+				} else {
+					flat = append(flat, p)
+				}
+			}
+			return prefix + strings.Join(flat, ",") + "]"
 		}
 	}
 	return normalizedSQL(v)

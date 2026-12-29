@@ -382,16 +382,30 @@ func (s *Store) listTaxonomyTerms(ctx context.Context, siteID, gardenID uuid.UUI
 		return nil, err
 	}
 	columns := `SELECT l.term_id,t.garden_id,l.kind,l.locale,l.label,l.normalized_slug,l.description,t.parent_id`
+	var args []any
 	if counts {
 		// The reverse assignment index drives each count; published_items is
-		// read by its primary key.
-		columns += `,(SELECT COUNT(*) FROM term_assignments a JOIN published_items p
-			ON p.content_id=a.content_id AND p.revision=a.revision AND p.site_id=a.site_id
-			WHERE a.site_id=l.site_id AND a.term_id=l.term_id AND p.locale=l.locale)`
+		// read by its primary key and scoped to this garden's host.
+		var countHost uuid.UUID
+		if slot != uuid.Nil {
+			countHost = slot
+		} else {
+			_ = s.db.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM gardens WHERE site_id=? AND main_slot=1`), s.id(siteID)).Scan(&countHost)
+		}
+		if countHost != uuid.Nil {
+			columns += `,(SELECT COUNT(*) FROM term_assignments a JOIN published_items p
+				ON p.content_id=a.content_id AND p.revision=a.revision AND p.site_id=a.site_id
+				WHERE a.site_id=l.site_id AND a.term_id=l.term_id AND p.locale=l.locale AND p.host_id=?)`
+			args = append(args, s.id(countHost))
+		} else {
+			columns += `,(SELECT COUNT(*) FROM term_assignments a JOIN published_items p
+				ON p.content_id=a.content_id AND p.revision=a.revision AND p.site_id=a.site_id
+				WHERE a.site_id=l.site_id AND a.term_id=l.term_id AND p.locale=l.locale)`
+		}
 	}
 	query := columns + ` FROM taxonomy_localizations l JOIN taxonomy_terms t ON t.site_id=l.site_id AND t.term_id=l.term_id
 		WHERE l.site_id=? AND t.garden_id=? AND l.locale=? AND l.term_id>?`
-	args := []any{s.id(siteID), s.id(slot), canonical, s.id(after)}
+	args = append(args, s.id(siteID), s.id(slot), canonical, s.id(after))
 	if kind != "" {
 		query += " AND l.kind=?"
 		args = append(args, kind)

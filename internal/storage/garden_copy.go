@@ -945,11 +945,55 @@ func (s *Store) copyGardenOwnedMediaTx(ctx context.Context, tx *sql.Tx, siteID, 
 			SELECT site_id,?,checksum,byte_length,width,height,media_type FROM public_inline_media WHERE site_id=? AND version_id=?`), to, site, from); err != nil {
 			return nil, 0, err
 		}
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO public_video_media(site_id,version_id,width,height,duration_ms)
+			SELECT site_id,?,width,height,duration_ms FROM public_video_media WHERE site_id=? AND version_id=?`), to, site, from); err != nil {
+			return nil, 0, err
+		}
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO media_rights
 			(site_id,version_id,territory,rights_revision,is_current,creator,credit,license,source,use_scope,valid_from,expires_at,changed_by,changed_at)
 			SELECT site_id,?,territory,1,TRUE,creator,credit,license,source,use_scope,valid_from,expires_at,?,? FROM media_rights
 			WHERE site_id=? AND version_id=? AND is_current=TRUE`), to, s.id(actorID), now, site, from); err != nil {
 			return nil, 0, err
+		}
+	}
+	// Copy video_companions after all media versions exist in versionMap so
+	// poster and subtitle references are remapped to the new garden's clones.
+	for _, r := range list {
+		newVideoID := versionMap[r.versionID]
+		crows, err := tx.QueryContext(ctx, s.bind(`SELECT kind,locale,version_id,label FROM video_companions
+			WHERE site_id=? AND video_version_id=?`), s.id(siteID), s.id(r.versionID))
+		if err != nil {
+			return nil, 0, err
+		}
+		type compRow struct {
+			kind, locale, label string
+			versionID           uuid.UUID
+		}
+		var comps []compRow
+		for crows.Next() {
+			var c compRow
+			if err := crows.Scan(&c.kind, &c.locale, &c.versionID, &c.label); err != nil {
+				crows.Close()
+				return nil, 0, err
+			}
+			comps = append(comps, c)
+		}
+		if err := crows.Close(); err != nil {
+			return nil, 0, err
+		}
+		if err := crows.Err(); err != nil {
+			return nil, 0, err
+		}
+		for _, c := range comps {
+			compID := c.versionID
+			if mapped, ok := versionMap[compID]; ok {
+				compID = mapped
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO video_companions
+				(site_id,video_version_id,kind,locale,version_id,label) VALUES (?,?,?,?,?,?)`),
+				s.id(siteID), s.id(newVideoID), c.kind, c.locale, s.id(compID), c.label); err != nil {
+				return nil, 0, err
+			}
 		}
 	}
 	return versionMap, len(fileMap), nil
@@ -1040,6 +1084,22 @@ func rewriteJSONNode(node any, contentMap, mediaMap map[uuid.UUID]uuid.UUID, src
 				}
 			}
 		}
+		if seoObj, ok := val["seo"].(map[string]any); ok {
+			if rawID, ok := seoObj["image_version_id"].(string); ok {
+				if oldID, err := uuid.Parse(rawID); err == nil {
+					if newID, exists := mediaMap[oldID]; exists {
+						seoObj["image_version_id"] = newID.String()
+					}
+				}
+			}
+			if rawID, ok := seoObj["canonical_content_id"].(string); ok {
+				if oldID, err := uuid.Parse(rawID); err == nil {
+					if newID, exists := contentMap[oldID]; exists {
+						seoObj["canonical_content_id"] = newID.String()
+					}
+				}
+			}
+		}
 		for k, child := range val {
 			rewriteJSONNode(child, contentMap, mediaMap, srcPolicy, dstPolicy, srcPublished, inDesign || k == "design")
 		}
@@ -1116,36 +1176,44 @@ func (s *Store) copyGardenPageTreeTx(ctx context.Context, tx *sql.Tx, siteID, so
 		return 0, err
 	}
 	copied := 0
+	copiedAncestry := make(map[uuid.UUID]string, len(list))
 	for _, r := range list {
 		newGroup, ok := groupMap[r.groupID]
 		if !ok {
 			continue
 		}
+		// Rebuild parent and ancestry exclusively from already-copied ancestors
+		// so a trashed middle parent never produces parent_group_id=NULL with
+		// non-'/' ancestry (violating page_tree's CHECK constraint).
 		var newParent uuid.UUID
-		if r.parentID.Valid && r.parentID.UUID != uuid.Nil {
-			newParent = groupMap[r.parentID.UUID]
-		}
 		newAncestry := "/"
-		if r.ancestry != "/" && r.ancestry != "" {
-			var b strings.Builder
-			b.WriteByte('/')
-			for _, seg := range strings.Split(strings.Trim(r.ancestry, "/"), "/") {
-				if seg == "" {
-					continue
+		if r.parentID.Valid && r.parentID.UUID != uuid.Nil {
+			if mappedParent, exists := groupMap[r.parentID.UUID]; exists {
+				if parentAnc, placed := copiedAncestry[mappedParent]; placed {
+					newParent = mappedParent
+					newAncestry = parentAnc + mappedParent.String() + "/"
 				}
-				if oldID, err := uuid.Parse(seg); err == nil {
-					if mapped, ok := groupMap[oldID]; ok {
-						b.WriteString(mapped.String())
-						b.WriteByte('/')
+			} else if r.ancestry != "/" && r.ancestry != "" {
+				// Nearest copied ancestor when an intermediate parent was trashed.
+				segs := strings.Split(strings.Trim(r.ancestry, "/"), "/")
+				for i := len(segs) - 1; i >= 0; i-- {
+					if oldID, err := uuid.Parse(segs[i]); err == nil {
+						if mapped, exists := groupMap[oldID]; exists {
+							if anc, placed := copiedAncestry[mapped]; placed {
+								newParent = mapped
+								newAncestry = anc + mapped.String() + "/"
+								break
+							}
+						}
 					}
 				}
 			}
-			newAncestry = b.String()
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO page_tree(site_id,garden_id,translation_group_id,parent_group_id,ordinal,ancestry)
 			VALUES (?,?,?,?,?,?)`), s.id(siteID), s.id(newGardenID), s.id(newGroup), s.nullableID(newParent), r.ordinal, newAncestry); err != nil {
 			return 0, err
 		}
+		copiedAncestry[newGroup] = newAncestry
 		copied++
 	}
 	if copied > 0 {
@@ -1256,7 +1324,7 @@ func (s *Store) copyGardenMenusTx(ctx context.Context, tx *sql.Tx, siteID, sourc
 			return 0, err
 		}
 		entries = rewriteMenuEntriesForCopy(entries, contentMap, termMap, srcPolicy, menuDstPolicy, srcPublished)
-		targets, err := navigationTargets(entries)
+		targets, err := navigationTargetsWithLimits(entries, maxMenuItemsCeiling, maxMenuDepthCeiling)
 		if err != nil {
 			return 0, err
 		}

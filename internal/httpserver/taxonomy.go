@@ -69,7 +69,6 @@ type taxonomyHandler struct {
 }
 
 func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w = &securityHeadersWriter{ResponseWriter: w}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -125,12 +124,15 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	canonical, ok := seo.AbsoluteURL(*h.base, content.TaxonomyArchivePath(term.Locale, term.Kind, term.Slug))
+	prefix := policyGardenPrefix(policy)
+	canonicalInner := content.TaxonomyArchivePath(term.Locale, term.Kind, term.Slug)
+	canonical, ok := seo.AbsoluteURL(*h.base, prefix+canonicalInner)
 	if !ok {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	if canonical.EscapedPath() != rawPath {
+	canonicalInnerURL, _ := seo.AbsoluteURL(*h.base, canonicalInner)
+	if canonicalInnerURL.EscapedPath() != rawPath {
 		canonical.RawQuery = r.URL.RawQuery
 		w.Header().Set("Location", canonical.String())
 		w.WriteHeader(http.StatusPermanentRedirect)
@@ -145,7 +147,7 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if after == nil && len(archive.Translations) > 1 {
 		page.Translations = make([]rendering.ArchiveTranslation, 0, len(archive.Translations))
 		for _, localized := range archive.Translations {
-			link, ok := seo.AbsoluteURL(*h.base, content.TaxonomyArchivePath(localized.Locale, localized.Kind, localized.Slug))
+			link, ok := seo.AbsoluteURL(*h.base, prefix+content.TaxonomyArchivePath(localized.Locale, localized.Kind, localized.Slug))
 			if !ok {
 				publicError(w, r, http.StatusServiceUnavailable)
 				return
@@ -161,7 +163,7 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Items = archiveItemsWithPolicy(*h.base, policy, items)
 	if _, ok := h.reader.(searchReader); ok {
-		archiveSearchLink(&page, *h.base)
+		archiveSearchLinkWithPolicy(&page, *h.base, policy)
 	}
 	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
 		countListing(h.statistics, r, h.site, h.host, h.base.Hostname(), storage.ListingTerm, term.ID.String(), term.Locale)

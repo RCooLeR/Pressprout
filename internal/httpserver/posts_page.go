@@ -109,7 +109,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, r
 	}
 	page.Items = h.publicArchiveItems(ctx, rows)
 	if h.search != nil {
-		archiveSearchLink(&page, h.origin)
+		archiveSearchLinkWithPolicy(&page, h.origin, policy)
 	}
 	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
 		h.countListing(r, storage.ListingPosts, result.Page.ContentID.String(), result.Page.Locale)

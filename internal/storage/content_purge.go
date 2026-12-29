@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -245,12 +246,14 @@ func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition
 	if err != nil {
 		return err
 	}
+	var eventIDs []uuid.UUID
 	for outboxRows.Next() {
-		var ignored uuid.UUID
-		if err := outboxRows.Scan(&ignored); err != nil {
+		var eid uuid.UUID
+		if err := outboxRows.Scan(&eid); err != nil {
 			outboxRows.Close()
 			return err
 		}
+		eventIDs = append(eventIDs, eid)
 	}
 	outboxRows.Close()
 	if err := outboxRows.Err(); err != nil {
@@ -260,13 +263,36 @@ func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition
 	if err != nil {
 		return err
 	}
-	// A worker holding a lease would finish against a vanished delivery. Leases
-	// last seconds; an expired lease is abandoned work and can go.
-	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM outbox_deliveries d
-		JOIN outbox e ON e.site_id=d.site_id AND e.event_id=d.event_id
-		WHERE e.site_id=? AND e.content_id=? AND d.state='leased' AND d.available_at>?`),
-		s.id(t.SiteID), s.id(t.ContentID), now).Scan(&blocked.LeasedDeliveries); err != nil {
-		return err
+	// Lock matching outbox_deliveries rows in consumer,event_id order right after
+	// locking outbox so lockDueDelivery (which uses FOR UPDATE SKIP LOCKED on
+	// outbox_deliveries) cannot lease a ready delivery between this check and DELETE.
+	if len(eventIDs) > 0 {
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(eventIDs)), ",")
+		args := make([]any, 0, len(eventIDs)+1)
+		args = append(args, s.id(t.SiteID))
+		for _, eid := range eventIDs {
+			args = append(args, s.id(eid))
+		}
+		delRows, err := tx.QueryContext(ctx, s.bind(`SELECT state,available_at FROM outbox_deliveries
+			WHERE site_id=? AND event_id IN (`+placeholders+`) ORDER BY consumer,event_id FOR UPDATE`), args...)
+		if err != nil {
+			return err
+		}
+		for delRows.Next() {
+			var state string
+			var avail time.Time
+			if err := delRows.Scan(&state, &avail); err != nil {
+				delRows.Close()
+				return err
+			}
+			if state == "leased" && avail.UTC().After(now) {
+				blocked.LeasedDeliveries++
+			}
+		}
+		delRows.Close()
+		if err := delRows.Err(); err != nil {
+			return err
+		}
 	}
 	if blocked.Sections > 0 || blocked.LeasedDeliveries > 0 {
 		return &blocked

@@ -87,9 +87,11 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 		return nil, err
 	}
 	// Bound the descriptor independently of the database's language-layout guard.
-	if len(layout.Locales) == 0 || len(layout.Locales) > 32 || !slices.Contains(layout.Locales, layout.Default) {
+	if len(layout.Locales) == 0 || len(layout.Locales) > 100 || !slices.Contains(layout.Locales, layout.Default) {
 		return nil, errors.New("invalid public language layout")
 	}
+	policy, _ := a.addressPolicy(ctx)
+	gardenPrefix := policyGardenPrefix(policy)
 	var out strings.Builder
 	write := func(text string) error {
 		if len(text) > maxAgentDiscoveryBytes-out.Len() {
@@ -112,10 +114,10 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 		return nil, err
 	}
 	for _, item := range []struct{ label, path, note string }{
-		{"Public API schema", ContentAPIPath + "/openapi.json", "Read-only JSON and Markdown routes, limits and pagination."},
-		{"Languages", ContentAPIPath + "/locales", "Current public languages and default language."},
+		{"Public API schema", gardenPrefix + ContentAPIPath + "/openapi.json", "Read-only JSON and Markdown routes, limits and pagination."},
+		{"Languages", gardenPrefix + ContentAPIPath + "/locales", "Current public languages and default language."},
 		{"Crawler rules", "/robots.txt", "Crawler directives; this index does not override them."},
-		{"Sitemap", "/sitemap.xml", "Indexable canonical HTML pages."},
+		{"Sitemap", gardenPrefix + "/sitemap.xml", "Indexable canonical HTML pages."},
 	} {
 		if err := link(item.label, item.path, item.note); err != nil {
 			return nil, err
@@ -125,7 +127,6 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 		if err := write("\n## Selected pages\n\n"); err != nil {
 			return nil, err
 		}
-		policy, _ := a.addressPolicy(ctx)
 		seen := make(map[string]bool, len(paths))
 		for _, path := range paths {
 			lookupPath := a.resolveRequestTarget(policy, path)
@@ -164,7 +165,7 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 		}
 		seen[locale] = true
 		query := url.Values{"locale": {locale}}.Encode()
-		if err := link(locale+" publications", ContentAPIPath+"/content?"+query, "Public JSON list with canonical HTML and Markdown links."); err != nil {
+		if err := link(locale+" publications", gardenPrefix+ContentAPIPath+"/content?"+query, "Public JSON list with canonical HTML and Markdown links."); err != nil {
 			return nil, err
 		}
 		// Only bound release documentation is listed; a site whose documentation came from content
@@ -175,7 +176,7 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 				return nil, err
 			}
 			if len(releases) != 0 {
-				if err := link(locale+" documentation releases", ContentAPIPath+"/documentation/releases?"+query, "Published release identities; next denotes development."); err != nil {
+				if err := link(locale+" documentation releases", gardenPrefix+ContentAPIPath+"/documentation/releases?"+query, "Published release identities; next denotes development."); err != nil {
 					return nil, err
 				}
 			}

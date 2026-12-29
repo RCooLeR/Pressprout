@@ -200,11 +200,13 @@ func (s *Store) downloadGrantTerms(ctx context.Context, site, grantID uuid.UUID,
 		var packageID uuid.UUID
 		var text sql.NullString
 		var policy downloadPasswordState
+		gardenSQL, gardenArgs := s.downloadGardenEligibleSQL(ctx)
+		qArgs := append([]any{s.id(site), s.id(grantID), tokenDigest, now, now}, gardenArgs...)
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT g.package_id,g.expires_at,p.terms_version,h.terms_text,`+downloadTermsAccepted+`,`+
 			downloadPasswordColumns+`,f.notes`+downloadGrantJoin+downloadPasswordJoin+
 			` JOIN download_package_files f ON f.site_id=g.site_id AND f.package_id=g.package_id AND f.version_id=g.version_id`+
 			` LEFT JOIN download_package_terms h ON h.site_id=p.site_id AND h.package_id=p.package_id AND h.version=p.terms_version`+
-			downloadGrantEligible), s.id(site), s.id(grantID), tokenDigest, now, now).
+			downloadGrantEligible+gardenSQL), qArgs...).
 			Scan(&packageID, &result.ExpiresAt, &result.Version, &text, &result.Accepted, &policy.version, &policy.enabled, &policy.key, &result.Notes)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && result.Version > 0 && !text.Valid) {
 			return ErrNotFound

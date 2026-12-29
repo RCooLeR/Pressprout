@@ -81,7 +81,8 @@ func (h *discussionHandler) submitDiscussion(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if result.Accepted {
-		w.Header().Set("Location", discussionPath(contentID)+"?submitted=1")
+		policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
+		w.Header().Set("Location", policyGardenPrefix(policy)+discussionPath(contentID)+"?submitted=1")
 		w.WriteHeader(http.StatusSeeOther)
 		return
 	}

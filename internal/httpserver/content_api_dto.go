@@ -198,12 +198,15 @@ func (a *ContentAPI) detailURLWithPolicy(policy address.Policy, path string) str
 func (a *ContentAPI) representationURL(path, format string) string {
 	return a.representationURLWithPolicy(address.Policy{}, path, format)
 }
+func (a *ContentAPI) absoluteInGarden(policy address.Policy, path string) string {
+	return a.absolute(policyGardenPrefix(policy) + path)
+}
 func (a *ContentAPI) representationURLWithPolicy(policy address.Policy, path, format string) string {
 	query := url.Values{"path": {a.publicEscapedPath(policy, path)}}
 	if format != "" {
 		query.Set("format", format)
 	}
-	return a.absolute(ContentAPIPath+"/content/resolve") + "?" + query.Encode()
+	return a.absoluteInGarden(policy, ContentAPIPath+"/content/resolve") + "?" + query.Encode()
 }
 
 func apiType(namespace, key, label string) contentAPIType {

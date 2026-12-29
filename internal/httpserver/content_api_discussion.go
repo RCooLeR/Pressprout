@@ -89,10 +89,10 @@ func (a *ContentAPI) readDiscussionProjection(ctx context.Context, id uuid.UUID,
 	}
 	policy, _ := a.addressPolicy(ctx)
 	result := contentAPIDiscussion{ContentID: id, Title: thread.Title, Locale: thread.Locale, CanonicalURL: a.publicURL(policy, thread.Path),
-		HostedURL: a.absolute(discussionPath(id)), FeedURL: a.absolute(discussionPath(id) + discussionFeedSuffix), Open: thread.Open,
+		HostedURL: a.absoluteInGarden(policy, discussionPath(id)), FeedURL: a.absoluteInGarden(policy, discussionPath(id)+discussionFeedSuffix), Open: thread.Open,
 		Items: make([]contentAPIDiscussionItem, 0, len(thread.Comments)), NextCursor: encodePublicDiscussionCursor(thread.Next, scope)}
 	for _, comment := range thread.Comments {
-		item := contentAPIDiscussionItem{ID: comment.ID, URL: a.absolute(discussionCommentPath(id, comment.ID)), AuthorName: comment.AuthorName,
+		item := contentAPIDiscussionItem{ID: comment.ID, URL: a.absoluteInGarden(policy, discussionCommentPath(id, comment.ID)), AuthorName: comment.AuthorName,
 			Body: comment.Body, Kind: string(comment.Kind), CreatedAt: comment.CreatedAt.UTC()}
 		if comment.ParentID != uuid.Nil {
 			parent := comment.ParentID

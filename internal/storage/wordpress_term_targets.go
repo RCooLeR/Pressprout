@@ -163,16 +163,20 @@ func normalizeWordPressTermTargetsWithMax(targets []WordPressTermTarget, draftID
 	return ordered, ids, nil
 }
 
-func (s *Store) verifyWordPressTermTargets(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, locale string, targets []WordPressTermTarget) error {
+func (s *Store) verifyWordPressTermTargets(ctx context.Context, tx *sql.Tx, siteID, gardenID uuid.UUID, locale string, targets []WordPressTermTarget) error {
 	if len(targets) == 0 {
 		return nil
+	}
+	slot, err := s.taxonomyGardenSlot(ctx, tx, siteID, gardenID, false)
+	if err != nil {
+		return err
 	}
 	ids := make([]uuid.UUID, len(targets))
 	for i, target := range targets {
 		ids[i] = target.TermID
 	}
 	kinds := make(map[uuid.UUID]string, len(ids))
-	if err := s.lookupWordPressTermKindBatch(ctx, tx, siteID, locale, ids, kinds); err != nil {
+	if err := s.lookupWordPressTermKindBatch(ctx, tx, siteID, slot, locale, ids, kinds); err != nil {
 		return err
 	}
 	for _, target := range targets {
@@ -184,8 +188,14 @@ func (s *Store) verifyWordPressTermTargets(ctx context.Context, tx *sql.Tx, site
 }
 
 // LookupWordPressTermKinds returns the kinds of already bound UUIDs present in
-// the requested destination site and locale.
+// the requested destination site and locale (main garden slot).
 func (s *Store) LookupWordPressTermKinds(ctx context.Context, siteID uuid.UUID, locale string, ids []uuid.UUID) (map[uuid.UUID]string, error) {
+	return s.LookupWordPressTermKindsForGarden(ctx, siteID, uuid.Nil, locale, ids)
+}
+
+// LookupWordPressTermKindsForGarden returns the kinds of already bound UUIDs
+// present in the requested destination site, garden, and locale.
+func (s *Store) LookupWordPressTermKindsForGarden(ctx context.Context, siteID, gardenID uuid.UUID, locale string, ids []uuid.UUID) (map[uuid.UUID]string, error) {
 	if siteID == uuid.Nil || slices.Contains(ids, uuid.Nil) {
 		return nil, ErrInvalid
 	}
@@ -193,23 +203,27 @@ func (s *Store) LookupWordPressTermKinds(ctx context.Context, siteID uuid.UUID, 
 	if err != nil {
 		return nil, err
 	}
+	slot, err := s.taxonomyGardenSlot(ctx, s.db, siteID, gardenID, false)
+	if err != nil {
+		return nil, err
+	}
 	found := make(map[uuid.UUID]string)
 	for batch := range slices.Chunk(ids, 200) {
-		if err := s.lookupWordPressTermKindBatch(ctx, s.db, siteID, locale, batch, found); err != nil {
+		if err := s.lookupWordPressTermKindBatch(ctx, s.db, siteID, slot, locale, batch, found); err != nil {
 			return nil, err
 		}
 	}
 	return found, nil
 }
 
-func (s *Store) lookupWordPressTermKindBatch(ctx context.Context, q wordpressTargetQueryer, siteID uuid.UUID, locale string, ids []uuid.UUID, kinds map[uuid.UUID]string) error {
-	args := []any{s.id(siteID), locale}
+func (s *Store) lookupWordPressTermKindBatch(ctx context.Context, q wordpressTargetQueryer, siteID, gardenSlot uuid.UUID, locale string, ids []uuid.UUID, kinds map[uuid.UUID]string) error {
+	args := []any{s.id(siteID), s.id(gardenSlot), locale}
 	for _, id := range ids {
 		args = append(args, s.id(id))
 	}
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
 	rows, err := q.QueryContext(ctx, s.bind(`SELECT term_id,kind FROM taxonomy_localizations
-		WHERE site_id=? AND locale=? AND term_id IN (`+placeholders+")"), args...)
+		WHERE site_id=? AND garden_id=? AND locale=? AND term_id IN (`+placeholders+")"), args...)
 	if err != nil {
 		return err
 	}

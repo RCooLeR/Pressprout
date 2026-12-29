@@ -121,6 +121,8 @@ func TestPublicExternalRedirectFallback(t *testing.T) {
 				return storage.ResolvedExternalRedirect{Target: "/en/guide#pricing", Status: 301}, nil
 			case "/loop":
 				return storage.ResolvedExternalRedirect{Target: "/loop", Status: 301}, nil
+			case "/loop-frag":
+				return storage.ResolvedExternalRedirect{Target: "/loop-frag#top", Status: 301}, nil
 			default:
 				return storage.ResolvedExternalRedirect{}, storage.ErrNotFound
 			}
@@ -141,5 +143,9 @@ func TestPublicExternalRedirectFallback(t *testing.T) {
 	res = publicRequest(handler, http.MethodGet, "/loop", nil)
 	if res.Code != 503 {
 		t.Fatalf("self-redirect should refuse with 503, got %d", res.Code)
+	}
+	res = publicRequest(handler, http.MethodGet, "/loop-frag", nil)
+	if res.Code != 503 {
+		t.Fatalf("fragment self-redirect should refuse with 503, got %d", res.Code)
 	}
 }

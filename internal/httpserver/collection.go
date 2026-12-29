@@ -47,12 +47,15 @@ func collectionURL(origin url.URL, locale, kind string) string {
 	return link.String()
 }
 
-func gardenCollectionURL(origin url.URL, policy address.Policy, locale, kind string) string {
-	prefix := ""
-	if len(policy.Garden.Segments) > 0 {
-		prefix = "/" + strings.Join(policy.Garden.Segments, "/")
+func policyGardenPrefix(policy address.Policy) string {
+	if len(policy.Garden.Segments) == 0 {
+		return ""
 	}
-	link, ok := seo.AbsoluteURL(origin, prefix+collectionPrefix+locale+"/"+kind)
+	return "/" + strings.Join(policy.Garden.Segments, "/")
+}
+
+func gardenCollectionURL(origin url.URL, policy address.Policy, locale, kind string) string {
+	link, ok := seo.AbsoluteURL(origin, policyGardenPrefix(policy)+collectionPrefix+locale+"/"+kind)
 	if !ok {
 		return ""
 	}
@@ -156,7 +159,8 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 			}
 		}
 	}
-	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, false, namespace, key, typedReader, collectionURL(h.origin, locale, kind), "", nil)
+	policy := h.addressPolicyOrDefault(ctx)
+	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, false, namespace, key, typedReader, gardenCollectionURL(h.origin, policy, locale, kind), "", nil)
 }
 
 // serveArchive lists the general archive, a feed, or a type's archive at canonicalURL;
@@ -216,12 +220,13 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		}
 	}
 	bases := readPermalinkBases(ctx, h.lookup, h.siteID)
-	rssURL := collectionURL(h.origin, locale, "feed.rss")
-	atomURL := collectionURL(h.origin, locale, "feed.atom")
+	policy := h.addressPolicyOrDefault(ctx)
+	rssURL := gardenCollectionURL(h.origin, policy, locale, "feed.rss")
+	atomURL := gardenCollectionURL(h.origin, policy, locale, "feed.atom")
 	if bases.FeedBase != "" {
-		if policy, err := h.addressPolicy(ctx); err == nil {
-			rssURL = cleanFeedURL(h.origin, policy, bases, locale, "feed.rss")
-			atomURL = cleanFeedURL(h.origin, policy, bases, locale, "feed.atom")
+		if p, err := h.addressPolicy(ctx); err == nil {
+			rssURL = cleanFeedURL(h.origin, p, bases, locale, "feed.rss")
+			atomURL = cleanFeedURL(h.origin, p, bases, locale, "feed.atom")
 		}
 	}
 	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(ctx),
@@ -235,8 +240,8 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 	if typed {
 		page.Namespace, page.TypeKey = namespace, key
 		page.Title += ": " + publicTypeLabel(locale, namespace, key, label)
-		page.RSS = collectionURL(h.origin, locale, "feed.rss/"+namespace+"/"+key)
-		page.Atom = collectionURL(h.origin, locale, "feed.atom/"+namespace+"/"+key)
+		page.RSS = gardenCollectionURL(h.origin, policy, locale, "feed.rss/"+namespace+"/"+key)
+		page.Atom = gardenCollectionURL(h.origin, policy, locale, "feed.atom/"+namespace+"/"+key)
 	} else {
 		if page.SiteTitle != "" {
 			page.Title = page.SiteTitle
@@ -276,13 +281,14 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		// Both comment subscriptions belong to the general archive.
 		localLabel := i18n.Public.Format(locale, "public", "Recent comments ({language})", map[string]string{"language": locale})
 		allLabel := publicText(locale, "Recent comments (all languages)")
+		prefix := policyGardenPrefix(policy)
 		page.CommentFeeds = []rendering.ArchiveFeedLink{
-			{URL: discussionCollectionFeedURL(h.origin, locale), Label: localLabel},
-			{URL: discussionCollectionFeedURL(h.origin, ""), Label: allLabel},
+			{URL: discussionCollectionFeedURLInGarden(h.origin, prefix, locale), Label: localLabel},
+			{URL: discussionCollectionFeedURLInGarden(h.origin, prefix, ""), Label: allLabel},
 		}
 	}
 	if h.search != nil {
-		archiveSearchLink(&page, h.origin)
+		archiveSearchLinkWithPolicy(&page, h.origin, policy)
 	}
 	if writeArchive(ctx, w, r, theme, h.navigation, page, pageQuery) {
 		listing, ref := storage.ListingArchive, ""

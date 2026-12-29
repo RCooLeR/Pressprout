@@ -158,6 +158,8 @@ func (s *Store) tryNavigationMenuLinksInSlot(ctx context.Context, tx *sql.Tx, si
 	if err := rows.Close(); err != nil {
 		return nil, false, err
 	}
+	var mainGardenID uuid.UUID
+	_ = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM gardens WHERE site_id=? AND main_slot=1`), s.id(site)).Scan(&mainGardenID)
 	policies := map[uuid.UUID]address.Policy{host: policy}
 	for _, r := range fetched {
 		if r.kind == "" {
@@ -169,14 +171,18 @@ func (s *Store) tryNavigationMenuLinksInSlot(ctx context.Context, tx *sql.Tx, si
 				articlePaths[r.id] = href
 			}
 		} else {
+			termHostID := r.hostID
+			if termHostID == uuid.Nil {
+				termHostID = mainGardenID
+			}
 			termPolicy := policy
-			if r.hostID != uuid.Nil && r.hostID != host {
-				if open, oErr := s.isGardenOpenTx(ctx, tx, site, r.hostID); oErr != nil {
+			if termHostID != uuid.Nil && termHostID != host {
+				if open, oErr := s.isGardenOpenTx(ctx, tx, site, termHostID); oErr != nil {
 					return nil, false, oErr
 				} else if !open {
 					continue
 				}
-				termPolicy, err = s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
+				termPolicy, err = s.cachedHostAddressPolicy(ctx, tx, site, termHostID, policies)
 				if err != nil {
 					return nil, false, err
 				}

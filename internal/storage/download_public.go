@@ -93,16 +93,70 @@ func (s *Store) writePublicDownload(ctx context.Context, tx *sql.Tx, site, pack,
 	return err
 }
 
+type servingHostContextKey struct{}
+
+// WithServingHost binds the serving public host/garden ID to ctx so download
+// authorization queries enforce closed-garden and separate-host isolation.
+func WithServingHost(ctx context.Context, hostID uuid.UUID) context.Context {
+	if hostID == uuid.Nil {
+		return ctx
+	}
+	return context.WithValue(ctx, servingHostContextKey{}, hostID)
+}
+
+func servingHostFromContext(ctx context.Context) uuid.UUID {
+	if ctx == nil {
+		return uuid.Nil
+	}
+	id, _ := ctx.Value(servingHostContextKey{}).(uuid.UUID)
+	return id
+}
+
+// downloadGardenEligibleSQL enforces that a download package's garden (and its
+// parent garden, if nested) is open, and when a serving host is bound in ctx,
+// isolates separate-host gardens to their own origin (matching publicMediaHostSQL).
+func (s *Store) downloadGardenEligibleSQL(ctx context.Context) (string, []any) {
+	hostID := servingHostFromContext(ctx)
+	if hostID == uuid.Nil {
+		return ` AND NOT EXISTS (
+			SELECT 1 FROM gardens g
+			LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+			WHERE g.site_id=p.site_id AND g.garden_id=p.garden_id
+				AND (g.state='closed' OR (gp.garden_id IS NOT NULL AND gp.state='closed'))
+		)`, nil
+	}
+	return ` AND (
+		(p.garden_id=? AND NOT EXISTS (
+			SELECT 1 FROM gardens g
+			LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+			WHERE g.site_id=p.site_id AND g.garden_id=p.garden_id
+				AND (g.state='closed' OR (gp.garden_id IS NOT NULL AND gp.state='closed'))
+		))
+		OR (
+			EXISTS (SELECT 1 FROM gardens mh WHERE mh.site_id=p.site_id AND mh.garden_id=? AND mh.main_slot=1)
+			AND EXISTS (
+				SELECT 1 FROM gardens g
+				LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+				WHERE g.site_id=p.site_id AND g.garden_id=p.garden_id
+					AND g.state='open' AND (gp.garden_id IS NULL OR gp.state='open')
+			)
+		)
+		OR NOT EXISTS (SELECT 1 FROM gardens g WHERE g.site_id=p.site_id AND g.garden_id=p.garden_id)
+	)`, []any{s.id(hostID), s.id(hostID)}
+}
+
 // AuthorizePublicDownload records a request against the version actually
 // selected. A subsequent switch leaves the version's transfer history intact.
 func (s *Store) AuthorizePublicDownload(ctx context.Context, site, pack uuid.UUID, method string, ranged bool) (DownloadAsset, error) {
 	if site == uuid.Nil || pack == uuid.Nil || (method != http.MethodGet && method != http.MethodHead) {
 		return DownloadAsset{}, ErrInvalid
 	}
+	gardenSQL, gardenArgs := s.downloadGardenEligibleSQL(ctx)
 	var asset DownloadAsset
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		qArgs := append([]any{s.id(site), s.id(pack)}, gardenArgs...)
 		err := tx.QueryRowContext(ctx, s.bind(`SELECT v.version_id,v.file_id,v.checksum,v.byte_length,v.detected_type,v.display_name`+
-			s.publicDownloadSource()+` AND b.version_id=p.public_version_id`), s.id(site), s.id(pack)).
+			s.publicDownloadSource()+gardenSQL+` AND b.version_id=p.public_version_id`), qArgs...).
 			Scan(&asset.ID, &asset.FileID, &asset.Checksum, &asset.Size, &asset.ContentType, &asset.Name)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -121,8 +175,11 @@ func (s *Store) AuthorizePublicDownload(ctx context.Context, site, pack uuid.UUI
 
 // CheckPublicDownload rechecks the version after potentially slow mirror recovery.
 func (s *Store) CheckPublicDownload(ctx context.Context, site, pack, version uuid.UUID) error {
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT 1`+s.publicDownloadSource()+` AND b.version_id=p.public_version_id AND b.version_id=?`),
-		s.id(site), s.id(pack), s.id(version)).Scan(new(int))
+	gardenSQL, gardenArgs := s.downloadGardenEligibleSQL(ctx)
+	qArgs := append([]any{s.id(site), s.id(pack)}, gardenArgs...)
+	qArgs = append(qArgs, s.id(version))
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT 1`+s.publicDownloadSource()+gardenSQL+` AND b.version_id=p.public_version_id AND b.version_id=?`),
+		qArgs...).Scan(new(int))
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}

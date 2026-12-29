@@ -120,18 +120,45 @@ func (s *Store) RenamePathPrefix(ctx context.Context, in PathPrefixRenameInput) 
 		if !preview.CanRename {
 			return fmt.Errorf("%w: one or more descendant paths have conflicts", ErrConflict)
 		}
-		// Sort deterministically by ContentID before taking locks.
-		items := slices.Clone(preview.Items)
-		slices.SortFunc(items, func(a, b PathPrefixRenameItem) int {
+		// Lock all moving items in deterministic ContentID order first to avoid deadlocks.
+		lockOrder := slices.Clone(preview.Items)
+		slices.SortFunc(lockOrder, func(a, b PathPrefixRenameItem) int {
 			return bytes.Compare(a.ContentID[:], b.ContentID[:])
 		})
-		for _, item := range items {
+		transitions := make(map[uuid.UUID]transition, len(lockOrder))
+		for _, item := range lockOrder {
 			change := PublicationChange{
 				SiteID: in.SiteID, ContentID: item.ContentID, ActorID: in.ActorID, ExpectedVersion: item.Version,
 			}
-			transition, err := s.lockPublication(ctx, tx, change)
+			t, err := s.lockPublication(ctx, tx, change)
 			if err != nil {
 				return err
+			}
+			transitions[item.ContentID] = t
+		}
+		// Order publications to prevent self-collisions on overlapping prefix
+		// renames (e.g., /docs -> /docs/sub): expand longest source path first;
+		// shrink shortest source path first.
+		execOrder := slices.Clone(preview.Items)
+		expanding := strings.HasPrefix(preview.NewPrefix, preview.OldPrefix+"/")
+		slices.SortFunc(execOrder, func(a, b PathPrefixRenameItem) int {
+			if len(a.CurrentPath) != len(b.CurrentPath) {
+				if expanding {
+					if len(a.CurrentPath) > len(b.CurrentPath) {
+						return -1
+					}
+					return 1
+				}
+				if len(a.CurrentPath) < len(b.CurrentPath) {
+					return -1
+				}
+				return 1
+			}
+			return bytes.Compare(a.ContentID[:], b.ContentID[:])
+		})
+		for _, item := range execOrder {
+			change := PublicationChange{
+				SiteID: in.SiteID, ContentID: item.ContentID, ActorID: in.ActorID, ExpectedVersion: item.Version,
 			}
 			var pub PublishedItem
 			var eventID uuid.UUID
@@ -142,15 +169,22 @@ func (s *Store) RenamePathPrefix(ctx context.Context, in PathPrefixRenameInput) 
 				Path:              item.NewPath,
 				Visibility:        item.Visibility,
 			}
-			if err := s.publishLocked(ctx, tx, pubIn, item.NewPath, transition, &pub, &eventID); err != nil {
+			if err := s.publishLocked(ctx, tx, pubIn, item.NewPath, transitions[item.ContentID], &pub, &eventID); err != nil {
 				return err
+			}
+			if item.Visibility == "private" {
+				if _, err := tx.ExecContext(ctx, s.bind(`UPDATE article_password_policies
+					SET canonical_path=?,publication_generation=? WHERE site_id=? AND content_id=?`),
+					pub.Path, pub.Generation, s.id(in.SiteID), s.id(item.ContentID)); err != nil {
+					return err
+				}
 			}
 		}
 		result = PathPrefixRenameResult{
 			OldPrefix:    preview.OldPrefix,
 			NewPrefix:    preview.NewPrefix,
-			RenamedCount: len(items),
-			Items:        items,
+			RenamedCount: len(execOrder),
+			Items:        execOrder,
 		}
 		return nil
 	})
@@ -255,7 +289,11 @@ func (s *Store) buildPathPrefixRenamePreviewTx(ctx context.Context, tx *sql.Tx, 
 		case seenTargets[item.NewPath]:
 			item.Conflict = "Multiple descendant pages resolve to the same target address."
 		default:
-			if err := s.checkGardenAddressClaimTx(ctx, tx, in.SiteID, hostID, item.NewPath); err != nil {
+			if claimed, err := s.archiveClaimsPathForHost(ctx, tx, in.SiteID, hostID, item.NewPath); err != nil {
+				return PathPrefixRenamePreview{}, err
+			} else if claimed {
+				item.Conflict = "Target address is used by a content type archive."
+			} else if err := s.checkGardenAddressClaimTx(ctx, tx, in.SiteID, hostID, item.NewPath); err != nil {
 				item.Conflict = "Target address conflicts with another garden."
 			} else {
 				var owner uuid.UUID

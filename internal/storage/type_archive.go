@@ -260,6 +260,15 @@ func (s *Store) moveTypeArchiveInSlot(ctx context.Context, tx *sql.Tx, site, slo
 		return nil
 	}
 	if slug := after.ArchiveSlug; slug != "" {
+		hostID := slot
+		if hostID == uuid.Nil {
+			_ = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM gardens WHERE site_id=? AND main_slot=1`), s.id(site)).Scan(&hostID)
+		}
+		if hostID != uuid.Nil {
+			if err := s.checkGardenAddressClaimTx(ctx, tx, site, hostID, "/"+slug); err != nil {
+				return err
+			}
+		}
 		if owner, err := s.articleAtArchivePathInSlot(ctx, tx, site, slot, slug); err != nil {
 			return err
 		} else if owner != "" {
@@ -353,10 +362,14 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 }
 
 func (s *Store) articleAtArchivePathInSlot(ctx context.Context, tx *sql.Tx, site, slot uuid.UUID, slug string) (string, error) {
+	hostID := slot
+	if hostID == uuid.Nil {
+		_ = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM gardens WHERE site_id=? AND main_slot=1`), s.id(site)).Scan(&hostID)
+	}
 	var owner string
 	var err error
-	if slot != uuid.Nil {
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND host_id=? AND normalized_path=?`), s.id(site), s.id(slot), "/"+slug).Scan(&owner)
+	if hostID != uuid.Nil {
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND host_id=? AND normalized_path=?`), s.id(site), s.id(hostID), "/"+slug).Scan(&owner)
 	} else {
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path=?`), s.id(site), "/"+slug).Scan(&owner)
 	}
@@ -372,9 +385,9 @@ func (s *Store) articleAtArchivePathInSlot(ctx context.Context, tx *sql.Tx, site
 	}
 	pattern := "/%/" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(slug)
 	var rows *sql.Rows
-	if slot != uuid.Nil {
+	if hostID != uuid.Nil {
 		rows, err = tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND host_id=? AND normalized_path LIKE ? ESCAPE '!'`),
-			s.id(site), s.id(slot), pattern)
+			s.id(site), s.id(hostID), pattern)
 	} else {
 		rows, err = tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path LIKE ? ESCAPE '!'`),
 			s.id(site), pattern)
@@ -459,8 +472,12 @@ func (s *Store) PathSuggester(ctx context.Context, site, host uuid.UUID) func(ty
 			status, err := s.TypeSettings(ctx, site, typeID)
 			if err == nil {
 				var archive TypeArchive
-				archive, err = s.TypeArchive(ctx, site, typeID)
-				paths = typePaths{template: status.Settings.PathTemplate, base: status.Settings.ArchiveSlug, key: archive.Key, err: err}
+				archive, err = s.TypeArchiveForGarden(ctx, site, host, typeID)
+				base := archive.Slug
+				if base == "" {
+					base = status.Settings.ArchiveSlug
+				}
+				paths = typePaths{template: status.Settings.PathTemplate, base: base, key: archive.Key, err: err}
 			} else {
 				paths.err = err
 			}

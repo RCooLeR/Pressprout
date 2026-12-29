@@ -39,20 +39,26 @@ func prepareSVG(ctx context.Context, dir string, store *storage.Store, site, ver
 	approve func(context.Context, uuid.UUID, uuid.UUID, *storage.FeaturedRendition) error) error {
 	limits := store.Limits()
 	maxSVGBytes := limits.MaxSVGBytes()
-	if err := admitSVGDecodeWithLimit(ctx, source, max(MaxFileBytes, limits.MaxUploadBytes()), maxSVGBytes, true); err != nil {
+	if err := admitSVGDecodeWithLimit(ctx, source, MaxConfigurableFileBytes, maxSVGBytes, true); err != nil {
+		return err
+	}
+	result, err := func() (svgsanitize.Result, error) {
+		defer func() { <-featuredDecodes }()
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			return svgsanitize.Result{}, err
+		}
+		defer root.Close()
+		return sanitizedSVGWithLimit(ctx, root, source, limits.MaxImageEdgePx, maxSVGBytes)
+	}()
+	if err != nil {
 		return err
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		<-featuredDecodes
 		return err
 	}
 	defer root.Close()
-	result, err := sanitizedSVGWithLimit(ctx, root, source, limits.MaxImageEdgePx, maxSVGBytes)
-	<-featuredDecodes
-	if err != nil {
-		return err
-	}
 	blob, err := stageBlobWithLimit(ctx, root, "", bytes.NewReader(result.SVG), max(MaxFileBytes, limits.MaxUploadBytes()))
 	if err != nil {
 		return err

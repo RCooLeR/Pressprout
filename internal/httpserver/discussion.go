@@ -151,12 +151,14 @@ func (h *discussionHandler) readDiscussion(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
+	prefix := policyGardenPrefix(policy)
 	article, ok := policy.PublicURL(h.origin, thread.Path)
 	if !ok {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	link, _ := seo.AbsoluteURL(h.origin, discussionPath(id))
+	discPath := prefix + discussionPath(id)
+	link, _ := seo.AbsoluteURL(h.origin, discPath)
 	page := rendering.DiscussionPage{Modules: builtinmodules.FromContext(r.Context()), Title: thread.Title, Locale: thread.Locale, ArticleURL: article.String(),
 		CanonicalURL: link.String(), FeedURL: link.String() + discussionFeedSuffix, Open: thread.Open, Submitted: submitted, Problem: problem,
 		Items: make([]rendering.DiscussionItem, 0, len(thread.Comments))}
@@ -165,12 +167,13 @@ func (h *discussionHandler) readDiscussion(w http.ResponseWriter, r *http.Reques
 		case status == http.StatusConflict && problem == "discussion.duplicate":
 			// No retry or restart is needed for an already received comment.
 		case status == http.StatusConflict:
-			page.Restart = discussionPath(id)
+			page.Restart = discPath
 		case retry != nil:
+			retry.Action = discPath
 			retry.Locale = thread.Locale
 			page.RetryForm = retry
 			if status == http.StatusUnprocessableEntity {
-				page.Restart = discussionPath(id)
+				page.Restart = discPath
 			}
 		default:
 			page.Form, err = discussionForm(id, uuid.Nil)
@@ -178,6 +181,7 @@ func (h *discussionHandler) readDiscussion(w http.ResponseWriter, r *http.Reques
 				publicError(w, r, http.StatusServiceUnavailable)
 				return
 			}
+			page.Form.Action = discPath
 			page.Form.Locale = thread.Locale
 		}
 	}
@@ -189,7 +193,7 @@ func (h *discussionHandler) readDiscussion(w http.ResponseWriter, r *http.Reques
 		page.Next = link.String() + "?after=" + token
 	}
 	for _, comment := range thread.Comments {
-		item, err := publicDiscussionItem(id, comment, thread.Locale, page.Form != nil)
+		item, err := publicDiscussionItemInGarden(prefix, id, comment, thread.Locale, page.Form != nil)
 		if err != nil {
 			publicError(w, r, http.StatusServiceUnavailable)
 			return

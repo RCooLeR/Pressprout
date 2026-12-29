@@ -85,6 +85,7 @@ type TermBindingOptions struct {
 	CreateMissing, FlattenCategories bool
 	MenuSlug                         string
 	NavigationID                     int64
+	GardenID                         uuid.UUID
 }
 
 // BindWordPressTerms prepares exact source-slug bindings for one destination
@@ -206,9 +207,31 @@ func BindWordPressTermsWithOptions(ctx context.Context, store WordPressTermStore
 			explicitIDs = append(explicitIDs, candidate.id)
 		}
 	}
+	gardenID := opts.GardenID
+	if gardenID == uuid.Nil && mapping.Garden != "" {
+		if resolver, ok := store.(interface {
+			GardenByKey(context.Context, uuid.UUID, string) (storage.Garden, error)
+		}); ok {
+			g, gErr := resolver.GardenByKey(ctx, site, mapping.Garden)
+			if gErr != nil {
+				return Mapping{}, report, gErr
+			}
+			gardenID = g.GardenID
+		}
+	}
 	var explicitKinds map[uuid.UUID]string
 	if len(explicitIDs) != 0 {
-		explicitKinds, err = store.LookupWordPressTermKinds(ctx, site, locale, explicitIDs)
+		if gardenID != uuid.Nil {
+			if gk, ok := store.(interface {
+				LookupWordPressTermKindsForGarden(context.Context, uuid.UUID, uuid.UUID, string, []uuid.UUID) (map[uuid.UUID]string, error)
+			}); ok {
+				explicitKinds, err = gk.LookupWordPressTermKindsForGarden(ctx, site, gardenID, locale, explicitIDs)
+			} else {
+				explicitKinds, err = store.LookupWordPressTermKinds(ctx, site, locale, explicitIDs)
+			}
+		} else {
+			explicitKinds, err = store.LookupWordPressTermKinds(ctx, site, locale, explicitIDs)
+		}
 		if err != nil {
 			return Mapping{}, report, err
 		}
@@ -224,7 +247,17 @@ func BindWordPressTermsWithOptions(ctx context.Context, store WordPressTermStore
 		if len(slugs) == 0 {
 			continue
 		}
-		found[kind], err = store.LookupWordPressTerms(ctx, site, locale, kind, slugs)
+		if gardenID != uuid.Nil {
+			if gt, ok := store.(interface {
+				LookupWordPressTermsForGarden(context.Context, uuid.UUID, uuid.UUID, string, string, []string) (storage.WordPressTermMatches, error)
+			}); ok {
+				found[kind], err = gt.LookupWordPressTermsForGarden(ctx, site, gardenID, locale, kind, slugs)
+			} else {
+				found[kind], err = store.LookupWordPressTerms(ctx, site, locale, kind, slugs)
+			}
+		} else {
+			found[kind], err = store.LookupWordPressTerms(ctx, site, locale, kind, slugs)
+		}
 		if err != nil {
 			return Mapping{}, report, err
 		}
@@ -289,7 +322,7 @@ func BindWordPressTermsWithOptions(ctx context.Context, store WordPressTermStore
 	}
 	for _, candidate := range missing {
 		term, created, err := store.EnsureWordPressTerm(ctx, storage.TaxonomyTermInput{
-			SiteID: site, Kind: candidate.kind, Locale: locale, Label: candidate.name, Slug: candidate.slug,
+			SiteID: site, GardenID: gardenID, Kind: candidate.kind, Locale: locale, Label: candidate.name, Slug: candidate.slug,
 		})
 		if errors.Is(err, storage.ErrConflict) {
 			report.add(candidate, "review", "destination term changed during registration; rerun the term mapping")

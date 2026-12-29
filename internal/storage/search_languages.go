@@ -24,14 +24,17 @@ func SearchLanguageCandidateLimit(limit, locales int) int {
 	return min(MaxSearchLanguageCandidates, max(25, limit*2)*max(1, locales))
 }
 
-func validLanguageSearch(q ArchiveQuery) bool {
+func validLanguageSearch(q ArchiveQuery, maxLimit int) bool {
 	locale, err := CanonicalLocale(q.Locale)
-	return err == nil && locale == q.Locale && q.SiteID != uuid.Nil && q.HostID != uuid.Nil && q.Limit >= 1 && q.Limit <= 50 &&
+	if maxLimit < 1 || maxLimit > 250 {
+		maxLimit = 250
+	}
+	return err == nil && locale == q.Locale && q.SiteID != uuid.Nil && q.HostID != uuid.Nil && q.Limit >= 1 && q.Limit <= maxLimit &&
 		q.After == nil && q.Filter == nil && q.TypeID == uuid.Nil && !q.StickyFirst
 }
 
 func (s *Store) searchLocales(ctx context.Context, reader rowQueryer, q ArchiveQuery) ([]string, error) {
-	if !validLanguageSearch(q) {
+	if !validLanguageSearch(q, s.Limits().MaxPublicAPIPageSize) {
 		return nil, ErrInvalid
 	}
 	layout, err := s.languageLayout(ctx, reader, q.SiteID, q.HostID)
@@ -79,7 +82,7 @@ func (s *Store) languageSearchWords(ctx context.Context, tx *sql.Tx, q ArchiveQu
 // primary snapshot. Literal mode supplies full-query candidates for rank fusion.
 func (s *Store) SearchLanguageKeywords(ctx context.Context, q ArchiveQuery, text string, literal bool) ([]SearchEdition, error) {
 	words, err := querySearchTerms(text)
-	if err != nil || len(words) == 0 || !validLanguageSearch(q) {
+	if err != nil || len(words) == 0 || !validLanguageSearch(q, s.Limits().MaxPublicAPIPageSize) {
 		return nil, ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
@@ -117,7 +120,7 @@ func (s *Store) SearchPublishedLanguages(ctx context.Context, q ArchiveQuery, te
 // CurrentSearchEditions treats candidate IDs as untrusted and rechecks the live
 // language set, publication and translation groups together in the primary store.
 func (s *Store) CurrentSearchEditions(ctx context.Context, q ArchiveQuery, ids []uuid.UUID) ([]SearchEdition, error) {
-	if !validLanguageSearch(q) || len(ids) > 2*MaxSearchLanguageCandidates+1 {
+	if !validLanguageSearch(q, s.Limits().MaxPublicAPIPageSize) || len(ids) > 2*MaxSearchLanguageCandidates+1 {
 		return nil, ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
