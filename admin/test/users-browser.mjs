@@ -360,6 +360,7 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   // A second grant adds to the first; both are saved together.
   await button("+ Add grant").click();
   await role.nth(1).selectOption("publisher");
+  await page.getByLabel("End date (optional)", {exact: true}).nth(1).fill("2035-12-31");
   let finishWrite;
   state.pendingWrite = new Promise(resolve => { finishWrite = resolve; });
   const submitted = page.waitForRequest(request => request.method() === "PUT");
@@ -372,7 +373,9 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   state.pendingWrite = undefined;
   await page.getByText("Access saved.", {exact: true}).waitFor();
   assert.equal(writes().at(-1).version, '"3"');
-  assert.deepEqual(writes().at(-1).body, {grants: [siteGrant("custom:desk", "uk"), siteGrant("publisher")]});
+  assert.deepEqual(writes().at(-1).body, {grants: [siteGrant("custom:desk", "uk"), {...siteGrant("publisher"), ends_at: "2036-01-01T00:00:00Z"}]});
+  // Access stops as the next day begins; the history names the last day, as the form does.
+  await page.getByText("To Desk editor · uk; Publisher · All languages · Through 2035-12-31", {exact: true}).waitFor();
 
   // The operator's own account: the last administrator stays, a saved change signs out.
   await page.goto(origin + "/admin/users/" + state.admin.user_id);

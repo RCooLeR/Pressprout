@@ -4,12 +4,13 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {listGrantHistory} from "./api";
 import type {Grant, GrantChange, ManagedUser} from "./api";
 import {identityMessages} from "./identity-messages";
+import {utcEndsAtToDateInput} from "./roles-model";
 import {usersMessages} from "./users-messages";
 
 // Who changed an account's grant through the desk or the managed-grant API, newest first. Loads
 // when opened and again after each saved change.
-export function GrantHistory({user, roleLabel, deny}: {
-  user: ManagedUser; roleLabel: (id: string) => string; deny: (error: unknown) => boolean;
+export function GrantHistory({user, timeZone, roleLabel, deny}: {
+  user: ManagedUser; timeZone?: string; roleLabel: (id: string) => string; deny: (error: unknown) => boolean;
 }) {
   const t = useMessages(usersMessages);
   const ti = useMessages(identityMessages);
@@ -50,7 +51,7 @@ export function GrantHistory({user, roleLabel, deny}: {
       return grant.grants.map(g => [
         roleLabel(g.role),
         g.all_locales ? t("All languages") : (g.locales?.join(", ") || ""),
-        ...(g.ends_at ? [t("Through {date}", {date: g.ends_at.slice(0, 10)})] : []),
+        ...(g.ends_at ? [t("Through {date}", {date: utcEndsAtToDateInput(g.ends_at, timeZone)})] : []),
       ].filter(Boolean).join(" · ")).join("; ");
     }
     if (!grant.role) return t("No grants");
