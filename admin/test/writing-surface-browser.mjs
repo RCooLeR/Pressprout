@@ -129,7 +129,8 @@ test("Classic writing preserves native IDs, source, unsupported data and keyboar
     await button("Visual editor").click();
     await editor.focus();
     assert.deepEqual(await body(),[]);
-    await editor.fill("A new page begins here");
+    // Without the desk stylesheet an empty editor has no height, and fill() waits for a visible one.
+    await page.keyboard.type("A new page begins here");
     assert.equal((await body()).blocks[0].attrs.text,"A new page begins here");
     await page.getByRole("group",{name:"Article body structure",exact:true}).getByRole("button",{name:"Bulleted list",exact:true}).click();
     assert.equal(await structure.getByRole("button",{name:"Add list item",exact:true}).count(),1);

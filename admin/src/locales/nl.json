@@ -7343,7 +7343,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Inactieve sleutels tellen ook mee voor de bewaarlimieten: {retainedOwner} per eigenaar en {retainedSite} per site.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Een sleutel heeft de rechten die je uit je eigen rechten kiest. De huidige rechten van je account gelden altijd.",
     "Your current account has no capability to give a key.": "Je huidige account heeft geen recht om aan een sleutel te geven.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Concepten lezen en bekijken hoort bij inhoud, SEO of publiceren. Met een taal gelden alleen inhoud, SEO, publiceren, discussie en formulieren.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Concepten lezen en bekijken hoort bij inhoud, SEO of publiceren. Met een taal gelden alleen inhoud, SEO, publiceren, media, discussie en formulieren.",
     "Choose at least one permission.": "Kies ten minste één recht.",
     "Leave it empty to use every language your account can.": "Laat leeg om elke taal te gebruiken die je account mag gebruiken.",
     "Clear this permission to use a language.": "Schakel deze machtiging uit om een taal te gebruiken.",

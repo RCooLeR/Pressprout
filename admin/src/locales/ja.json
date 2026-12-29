@@ -7403,7 +7403,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "無効なキーも保存数の上限に含まれます。所有者ごとに{retainedOwner}個、サイトごとに{retainedSite}個です。",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "キーには、あなた自身の権限から選んだ権限が付与されます。アカウントの現在の権限は常に適用されます。",
     "Your current account has no capability to give a key.": "現在のアカウントには、キーに付与できる権限がありません。",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "下書きの閲覧とプレビューは、コンテンツ、SEO、公開のいずれかに含まれます。言語を指定すると、コンテンツ、SEO、公開、ディスカッション、フォームのみが適用されます。",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "下書きの閲覧とプレビューは、コンテンツ、SEO、公開のいずれかに含まれます。言語を指定すると、コンテンツ、SEO、公開、メディア、ディスカッション、フォームのみが適用されます。",
     "Choose at least one permission.": "権限を1つ以上選択してください。",
     "Leave it empty to use every language your account can.": "空のままにすると、アカウントで使えるすべての言語が対象になります。",
     "Clear this permission to use a language.": "言語を指定するには、この権限のチェックを外してください。",

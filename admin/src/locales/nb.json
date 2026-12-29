@@ -7343,7 +7343,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Inaktive nøkler teller også med i lagringsgrensene: {retainedOwner} per eier og {retainedSite} per nettsted.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "En nøkkel har rettighetene du velger blant dine egne. Kontoens gjeldende tillatelser gjelder alltid.",
     "Your current account has no capability to give a key.": "Den nåværende kontoen din har ingen rettighet å gi en nøkkel.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Lesing og forhåndsvisning av utkast følger med innhold, SEO eller publisering. Med et språk gjelder bare innhold, SEO, publisering, diskusjon og skjemaer.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Lesing og forhåndsvisning av utkast følger med innhold, SEO eller publisering. Med et språk gjelder bare innhold, SEO, publisering, medier, diskusjon og skjemaer.",
     "Choose at least one permission.": "Velg minst én tilgang.",
     "Leave it empty to use every language your account can.": "La feltet stå tomt for å bruke alle språk kontoen din har tilgang til.",
     "Clear this permission to use a language.": "Fjern avmerkingen for denne tillatelsen for å bruke et språk.",

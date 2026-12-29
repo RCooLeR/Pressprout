@@ -7419,7 +7419,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Etkin olmayan anahtarlar da saklama sınırına sayılır: sahip başına {retainedOwner}, site başına {retainedSite}.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Anahtar, kendi yeteneklerinizden seçtiğiniz yeteneklere sahiptir. Hesabınızın geçerli izinleri her zaman uygulanır.",
     "Your current account has no capability to give a key.": "Mevcut hesabınızın bir anahtara verebileceği bir yetenek yok.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Taslakları okuma ve önizleme içerik, SEO veya yayınlama ile gelir. Bir dil seçildiğinde yalnızca içerik, SEO, yayınlama, tartışma ve formlar geçerlidir.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Taslakları okuma ve önizleme içerik, SEO veya yayınlama ile gelir. Bir dil seçildiğinde yalnızca içerik, SEO, yayınlama, medya, tartışma ve formlar geçerlidir.",
     "Choose at least one permission.": "En az bir izin seçin.",
     "Leave it empty to use every language your account can.": "Hesabınızın kullanabildiği her dil için boş bırakın.",
     "Clear this permission to use a language.": "Bir dil kullanmak için bu izni kaldırın.",

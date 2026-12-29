@@ -7435,7 +7435,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Cheile inactive sunt incluse și în limitele de păstrare: {retainedOwner} per proprietar și {retainedSite} per site.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "O cheie are capacitățile pe care le alegi dintre ale tale. Permisiunile actuale ale contului tău se aplică întotdeauna.",
     "Your current account has no capability to give a key.": "Contul tău actual nu are nicio capacitate de dat unei chei.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Citirea și previzualizarea ciornelor vin cu conținutul, SEO sau publicarea. Cu o limbă, se aplică doar conținutul, SEO, publicarea, discuțiile și formularele.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Citirea și previzualizarea ciornelor vin cu conținutul, SEO sau publicarea. Cu o limbă, se aplică doar conținutul, SEO, publicarea, fișierele media, discuțiile și formularele.",
     "Choose at least one permission.": "Selectați cel puțin o permisiune.",
     "Leave it empty to use every language your account can.": "Lasă gol pentru a folosi fiecare limbă permisă contului tău.",
     "Clear this permission to use a language.": "Debifează această permisiune pentru a folosi o limbă.",

@@ -49,6 +49,7 @@ func TestConsentBackupContract(t *testing.T) {
 	site, host, kind := installation.SiteID, installation.HostID, uuid.New()
 	actor, err := source.CreateSiteUser(ctx, site, "consent-fixture-operator", "fixture-verifier", storage.UserGrant{Role: "admin"}, false)
 	must(err)
+	withoutClosingSlash(t, source, site)
 	must(source.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "consent", Key: "article", Label: "Article"}))
 	private, library := filepath.Join(root, "source-private"), filepath.Join(root, "source-themes")
 	must(os.Mkdir(private, 0700))

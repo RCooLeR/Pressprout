@@ -7343,7 +7343,7 @@
     "Owner erased": "Omistaja poistettu",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Avaimella on omista oikeuksistasi valitsemasi oikeudet. Tilisi nykyiset käyttöoikeudet ovat aina voimassa.",
     "Your current account has no capability to give a key.": "Nykyisellä tililläsi ei ole oikeutta, jonka voisi antaa avaimelle.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Luonnosten lukeminen ja esikatselu kuuluvat sisältöön, SEO:hon tai julkaisuun. Kielen kanssa ovat voimassa vain sisältö, SEO, julkaisu, keskustelu ja lomakkeet.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Luonnosten lukeminen ja esikatselu kuuluvat sisältöön, SEO:hon tai julkaisuun. Kielen kanssa ovat voimassa vain sisältö, SEO, julkaisu, media, keskustelu ja lomakkeet.",
     "Choose at least one permission.": "Valitse vähintään yksi oikeus.",
     "Leave it empty to use every language your account can.": "Jätä tyhjäksi, niin käytössä on jokainen kieli, jota tilisi saa käyttää.",
     "Clear this permission to use a language.": "Poista tämän oikeuden valinta, jos haluat käyttää kieltä.",

@@ -7451,7 +7451,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Neaktívne kľúče sa tiež započítavajú do limitov uchovávania: {retainedOwner} na vlastníka a {retainedSite} na web.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Kľúč má oprávnenia, ktoré vyberiete zo svojich. Vždy platia aktuálne oprávnenia vášho účtu.",
     "Your current account has no capability to give a key.": "Váš súčasný účet nemá žiadne oprávnenie, ktoré by mohol dať kľúču.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Čítanie a náhľad konceptov prichádza s obsahom, SEO alebo publikovaním. S jazykom platia len obsah, SEO, publikovanie, diskusia a formuláre.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Čítanie a náhľad konceptov prichádza s obsahom, SEO alebo publikovaním. S jazykom platia len obsah, SEO, publikovanie, médiá, diskusia a formuláre.",
     "Choose at least one permission.": "Vyberte aspoň jedno oprávnenie.",
     "Leave it empty to use every language your account can.": "Nechajte prázdne, ak chcete použiť každý jazyk, ktorý váš účet smie.",
     "Clear this permission to use a language.": "Ak chcete použiť jazyk, zrušte začiarknutie tohto oprávnenia.",

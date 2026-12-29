@@ -7483,7 +7483,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "تُحتسب المفاتيح غير النشطة أيضًا ضمن حدود الاحتفاظ: {retainedOwner} لكل مالك و{retainedSite} لكل موقع.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "يحمل المفتاح الصلاحيات التي تختارها من صلاحياتك. تنطبق دائمًا الأذونات الحالية لحسابك.",
     "Your current account has no capability to give a key.": "لا يملك حسابك الحالي أي صلاحية يمكن منحها لمفتاح.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "تأتي قراءة المسودات ومعاينتها مع المحتوى أو SEO أو النشر. مع تحديد لغة، تنطبق فقط صلاحيات المحتوى وSEO والنشر والنقاش والنماذج.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "تأتي قراءة المسودات ومعاينتها مع المحتوى أو SEO أو النشر. مع تحديد لغة، تنطبق فقط صلاحيات المحتوى وSEO والنشر والوسائط والنقاش والنماذج.",
     "Choose at least one permission.": "اختر إذنًا واحدًا على الأقل.",
     "Leave it empty to use every language your account can.": "اتركه فارغًا لاستخدام كل لغة يمكن لحسابك استخدامها.",
     "Clear this permission to use a language.": "ألغِ تحديد هذا الإذن لاستخدام لغة.",

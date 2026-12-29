@@ -7343,7 +7343,7 @@
     "Owner erased": "Tulajdonos törölve",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "A kulcs azokkal a jogosultságokkal rendelkezik, amelyeket a sajátjaid közül választasz. A fiókod aktuális engedélyei mindig érvényesek.",
     "Your current account has no capability to give a key.": "A jelenlegi fiókodnak nincs olyan jogosultsága, amelyet kulcsnak adhatna.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "A piszkozatok olvasása és előnézete a tartalommal, a SEO-val vagy a közzététellel jár. Nyelvvel csak a tartalom, a SEO, a közzététel, a hozzászólások és az űrlapok érvényesek.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "A piszkozatok olvasása és előnézete a tartalommal, a SEO-val vagy a közzététellel jár. Nyelvvel csak a tartalom, a SEO, a közzététel, a média, a hozzászólások és az űrlapok érvényesek.",
     "Choose at least one permission.": "Válasszon legalább egy jogosultságot.",
     "Leave it empty to use every language your account can.": "Hagyd üresen, hogy minden nyelvet használhass, amelyet a fiókod megenged.",
     "Clear this permission to use a language.": "Nyelv használatához töröld az engedély jelölését.",

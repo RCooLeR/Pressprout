@@ -47,7 +47,7 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
     if (path === "/api/v1/session") return reply({username:operator ? "operator" : "editor", role:operator ? "admin" : "editor", capabilities:["content","discussion",...(operator ? ["publish"] : []),...(operator ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],
          public_origin:"https://public.example",
       site_dates:{time_zone:state.general.time_zone, date_format:state.general.date_format, time_format:state.general.time_format, week_start:state.general.week_start},
-      site_languages:{default:"en", locales:["en", "uk"]}});
+      site_languages:{default:"en", locales:["en", "uk"], trailing_slash:true}});
     if (path === "/api/v1/types") return reply({items:[{type_id:typeID(90), namespace:"core", key:"post", label:"Post", settings:state.types[typeID(90)].settings},
       {type_id:typeID(91), namespace:"library", key:"book", label:"Book"}]});
     const typeSettings = path.match(/^\/api\/v1\/types\/([^/]+)\/settings$/);
@@ -512,10 +512,10 @@ test("Permalinks edit each type's template, archive and slug and keep the other 
     await posts.getByRole("status").filter({hasText:"Use a path such as books or library/books"}).waitFor();
     assert.equal(await save.isDisabled(), true);
     await posts.getByLabel("Archive slug", {exact:true}).fill("journal");
-    // The default language has no prefix; Ukrainian adds its code.
-    await posts.getByText("Readers find it at /journal · /uk/journal.", {exact:true}).waitFor();
+    // The default language has no prefix; Ukrainian adds its code. Addresses end with a slash.
+    await posts.getByText("Readers find it at /journal/ · /uk/journal/.", {exact:true}).waitFor();
     await posts.getByLabel("Permalink template", {exact:true}).fill("/{locale}/{base}/{year}/{slug}");
-    await posts.getByText("Example: /journal/2026/sample · /uk/journal/2026/sample", {exact:true}).waitFor();
+    await posts.getByText("Example: /journal/2026/sample/ · /uk/journal/2026/sample/", {exact:true}).waitFor();
     await books.getByLabel("List this type's published articles on an archive page", {exact:true}).uncheck();
     assert.equal(await books.getByLabel("Archive slug", {exact:true}).isDisabled(), true);
     await save.click();

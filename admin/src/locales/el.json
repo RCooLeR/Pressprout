@@ -7419,7 +7419,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Τα ανενεργά κλειδιά προσμετρώνται επίσης στα όρια διατήρησης: {retainedOwner} ανά κάτοχο και {retainedSite} ανά ιστότοπο.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Ένα κλειδί έχει τις δυνατότητες που επιλέγετε από τις δικές σας. Ισχύουν πάντα τα τρέχοντα δικαιώματα του λογαριασμού σας.",
     "Your current account has no capability to give a key.": "Ο τρέχων λογαριασμός σας δεν έχει δυνατότητα να δώσει σε κλειδί.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Η ανάγνωση και η προεπισκόπηση προχείρων συνοδεύουν το περιεχόμενο, το SEO ή τη δημοσίευση. Με γλώσσα ισχύουν μόνο περιεχόμενο, SEO, δημοσίευση, συζήτηση και φόρμες.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Η ανάγνωση και η προεπισκόπηση προχείρων συνοδεύουν το περιεχόμενο, το SEO ή τη δημοσίευση. Με γλώσσα ισχύουν μόνο περιεχόμενο, SEO, δημοσίευση, πολυμέσα, συζήτηση και φόρμες.",
     "Choose at least one permission.": "Επιλέξτε τουλάχιστον ένα δικαίωμα.",
     "Leave it empty to use every language your account can.": "Αφήστε το κενό για να χρησιμοποιηθεί κάθε γλώσσα που επιτρέπει ο λογαριασμός σας.",
     "Clear this permission to use a language.": "Καταργήστε αυτή την άδεια για να χρησιμοποιήσετε μια γλώσσα.",

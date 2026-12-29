@@ -213,7 +213,7 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
         <p><a className="rc-button" href={deskHref(self ? "integration-keys" : `user-integration-keys/${user.user_id}`)}>{keys("Integration keys")}</a></p>
       </section>}
       <CheckAccessPanel key={"check-" + user.user_id + "-" + user.version} userID={user.user_id} username={user.username} deny={deny}/>
-      <GrantHistory key={user.user_id} user={user} roleLabel={roleLabel} deny={deny}/>
+      <GrantHistory key={user.user_id} user={user} timeZone={timeZone} roleLabel={roleLabel} deny={deny}/>
       <AccountActivity key={"activity-" + user.user_id} title={ti("Account activity")} filter={{user: user.user_id}} revision={activityRevision} deny={deny}/>
     </>}
   </main>;

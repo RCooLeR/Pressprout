@@ -15,22 +15,24 @@ async function snapshot(page,name) {
   await page.screenshot({path:join(process.env.PRESSPROUT_KEY_SCREENSHOT_DIR,name+".png"),fullPage:true});
 }
 
+// Menus belong to the whole site. Media also works inside a language, within the limits for pictures.
 async function narrowLanguage(form,submit) {
-  const media=form.getByLabel("Manage media",{exact:true}), language=form.getByLabel("Language",{exact:true});
+  const menus=form.getByLabel("Manage menus",{exact:true}), media=form.getByLabel("Manage media",{exact:true}), language=form.getByLabel("Language",{exact:true});
   await language.fill("uk");
   await form.getByText("Clear this permission to use a language.").waitFor();
   assert.equal(await form.getByRole("button",{name:submit,exact:true}).isDisabled(),true);
-  await media.uncheck();
+  await menus.uncheck();
   assert.equal(await language.inputValue(),"uk");
-  assert.equal(await media.isDisabled(),true);
-  await language.fill("");
+  assert.equal(await menus.isDisabled(),true);
   assert.equal(await media.isEnabled(),true);
+  await language.fill("");
+  assert.equal(await menus.isEnabled(),true);
   await language.fill("uk");
 }
 
 test("key owners can narrow language and recover from quota and inactive errors",{timeout:60000},async()=>{
   const {browser,page,errors}=await openDesk();
-  const key={...keyFixture(operatorSession.user_id),created_at:instant(-31),policy:{capabilities:["content","media"],expires_at:instant(7)}};
+  const key={...keyFixture(operatorSession.user_id),created_at:instant(-31),policy:{capabilities:["content","media","menus"],expires_at:instant(7)}};
   try {
     await page.route(origin+"/api/v1/session/integration-keys**",route=>{
       if(route.request().method()==="GET")return route.fulfill({json:{available:true,items:[key],limits}});
@@ -94,7 +96,7 @@ test("owner key controls preserve consent, exact CAS, one-time secrets and uncer
     const form=page.locator("main form");
     await form.getByLabel("Key name",{exact:true}).fill("Editorial service");
     await form.getByLabel("Edit content",{exact:true}).check();
-    await form.getByLabel("Manage media",{exact:true}).check();
+    await form.getByLabel("Manage menus",{exact:true}).check();
     await narrowLanguage(form,"Create key");
     await form.getByLabel("Edit SEO",{exact:true}).check();
     await form.getByLabel("Language",{exact:true}).fill("uk");
