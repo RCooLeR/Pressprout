@@ -773,7 +773,7 @@ func (s *Store) CreateGarden(ctx context.Context, in CreateGardenInput) (Garden,
 		if in.SegmentsBeforeLanguage > maxSegs {
 			return fmt.Errorf("%w: segments_before_language exceeds address depth", ErrInvalid)
 		}
-		if err := s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, uuid.Nil, parentHostID, in.Address, fullAddr, existing); err != nil {
+		if _, err := s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, uuid.Nil, parentHostID, in.Address, fullAddr, existing); err != nil {
 			return err
 		}
 
@@ -939,6 +939,7 @@ func (s *Store) UpdateGarden(ctx context.Context, in UpdateGardenInput) (Garden,
 		// Compute new full address and check conflicts when address changes.
 		addressChanged := addr != current.Address
 		var newFullAddr string
+		var absorbed []absorbedRoute
 		if !current.Main && current.State != GardenStateSeparate {
 			parentHostID := mainGarden.GardenID
 			parentAddr := ""
@@ -957,16 +958,18 @@ func (s *Store) UpdateGarden(ctx context.Context, in UpdateGardenInput) (Garden,
 				newFullAddr = "/" + addr
 			}
 			if addressChanged {
-				if err := s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, current.GardenID, parentHostID, addr, newFullAddr, existing); err != nil {
+				if absorbed, err = s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, current.GardenID, parentHostID, addr, newFullAddr, existing); err != nil {
 					return err
 				}
 				// Also verify every child's moved full address does not conflict.
 				for _, child := range existing {
 					if child.ParentGardenID == current.GardenID && child.Address != "" {
 						childNewFull := "/" + addr + "/" + child.Address
-						if err := s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, child.GardenID, current.GardenID, child.Address, childNewFull, existing); err != nil {
+						more, err := s.checkGardenAddressConflictsTx(ctx, tx, in.SiteID, child.GardenID, current.GardenID, child.Address, childNewFull, existing)
+						if err != nil {
 							return err
 						}
+						absorbed = append(absorbed, more...)
 					}
 				}
 			}
@@ -1005,6 +1008,9 @@ func (s *Store) UpdateGarden(ctx context.Context, in UpdateGardenInput) (Garden,
 			WHERE site_id=? AND garden_id=?`),
 			name, addr, segsBefore, state, allTypes, layout, tokenSet, navigation, menuKey, s.nullableID(in.ActorID), now, s.id(in.SiteID), s.id(in.GardenID))
 		if err != nil {
+			return err
+		}
+		if err := s.absorbRoutes(ctx, tx, in.SiteID, absorbed); err != nil {
 			return err
 		}
 		if in.AllTypes != nil || (!allTypes && in.TypeIDs != nil) {
@@ -1124,6 +1130,14 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 		}
 		if hasSectionApprovals {
 			return fmt.Errorf("%w: garden still contains approved reusable sections", ErrConflict)
+		}
+		var hasRedirects bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM external_redirects WHERE site_id=? AND target_garden_id=? AND active=TRUE)`),
+			s.id(siteID), s.id(gardenID)).Scan(&hasRedirects); err != nil {
+			return err
+		}
+		if hasRedirects {
+			return fmt.Errorf("%w: redirect rules of other gardens lead into this garden", ErrConflict)
 		}
 		// Clean up garden-scoped settings, menus, sections, option overrides, and empty structures (statistics are retained as history).
 		for _, stmt := range []string{
@@ -1289,9 +1303,10 @@ func (s *Store) initGardenReadingSettingsTx(ctx context.Context, tx *sql.Tx, sit
 }
 
 // checkGardenAddressConflictsTx enforces every reservation conflict rule in gardens-design.md.
-func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, siteID, selfGardenID, parentHostID uuid.UUID, ownSegment, fullAddr string, existing []Garden) error {
+// It returns the old addresses of moved pages that the garden absorbs with the address.
+func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, siteID, selfGardenID, parentHostID uuid.UUID, ownSegment, fullAddr string, existing []Garden) ([]absorbedRoute, error) {
 	if !ValidGardenAddress(ownSegment) {
-		return fmt.Errorf("%w: address %q is reserved or invalid", ErrReservedPath, ownSegment)
+		return nil, fmt.Errorf("%w: address %q is reserved or invalid", ErrReservedPath, ownSegment)
 	}
 	// 1. Conflict with another garden (open, closed, or former address).
 	for _, g := range existing {
@@ -1299,11 +1314,11 @@ func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, s
 			continue
 		}
 		if g.FullAddress == fullAddr {
-			return fmt.Errorf("%w: address %s is already used by garden %q", ErrConflict, fullAddr, g.Name)
+			return nil, fmt.Errorf("%w: address %s is already used by garden %q", ErrConflict, fullAddr, g.Name)
 		}
 		for _, fa := range g.FormerAddresses {
 			if fa.FullAddress == fullAddr {
-				return fmt.Errorf("%w: address %s is a former address of garden %q", ErrConflict, fullAddr, g.Name)
+				return nil, fmt.Errorf("%w: address %s is a former address of garden %q", ErrConflict, fullAddr, g.Name)
 			}
 		}
 	}
@@ -1311,7 +1326,7 @@ func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, s
 	// 2. Conflict with any configured language tag, address code, or former code on any garden of the site.
 	rsRows, err := tx.QueryContext(ctx, s.bind(`SELECT version,default_locale,locales,posts_per_page,feed_items,feed_content FROM reading_settings WHERE site_id=?`), s.id(siteID))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var allSettings []ReadingSettings
 	for rsRows.Next() {
@@ -1319,7 +1334,7 @@ func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, s
 		var raw []byte
 		if err := rsRows.Scan(&rs.Version, &rs.DefaultLocale, &raw, &rs.PostsPerPage, &rs.FeedItems, &rs.FeedContent); err != nil {
 			rsRows.Close()
-			return err
+			return nil, err
 		}
 		if decoded, err := decodeReadingSettings(rs, raw); err == nil {
 			allSettings = append(allSettings, decoded)
@@ -1328,16 +1343,16 @@ func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, s
 	err = rsRows.Err()
 	rsRows.Close()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, rs := range allSettings {
 		for _, loc := range rs.Locales {
 			if strings.EqualFold(loc.Locale, ownSegment) || strings.EqualFold(loc.AddressCode, ownSegment) {
-				return fmt.Errorf("%w: address %q collides with language %q", ErrConflict, ownSegment, loc.Locale)
+				return nil, fmt.Errorf("%w: address %q collides with language %q", ErrConflict, ownSegment, loc.Locale)
 			}
 			for _, fc := range loc.FormerAddressCodes {
 				if strings.EqualFold(fc, ownSegment) {
-					return fmt.Errorf("%w: address %q collides with former language code %q", ErrConflict, ownSegment, fc)
+					return nil, fmt.Errorf("%w: address %q collides with former language code %q", ErrConflict, ownSegment, fc)
 				}
 			}
 		}
@@ -1346,7 +1361,7 @@ func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, s
 	// 3. Conflict with parent's archive slug or site permalink bases (category/tag/search/feed).
 	bases, err := s.readPermalinkBases(ctx, tx, siteID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, base := range []struct{ label, val string }{
 		{"category_base", bases.CategoryBase},
@@ -1356,80 +1371,24 @@ func (s *Store) checkGardenAddressConflictsTx(ctx context.Context, tx *sql.Tx, s
 	} {
 		first, _, _ := strings.Cut(base.val, "/")
 		if first != "" && strings.EqualFold(first, ownSegment) {
-			return fmt.Errorf("%w: address %q collides with permalink setting %s", ErrConflict, ownSegment, base.label)
+			return nil, fmt.Errorf("%w: address %q collides with permalink setting %s", ErrConflict, ownSegment, base.label)
 		}
 	}
 	parentSlot, err := s.archiveGardenSlot(ctx, tx, siteID, parentHostID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var archiveClash bool
 	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM content_type_archives WHERE site_id=? AND garden_id=? AND enabled=TRUE AND (slug=? OR slug LIKE ?))`),
 		s.id(siteID), s.id(parentSlot), ownSegment, ownSegment+"/%").Scan(&archiveClash); err != nil {
-		return err
+		return nil, err
 	}
 	if archiveClash {
-		return fmt.Errorf("%w: address %q collides with a content type archive", ErrConflict, ownSegment)
+		return nil, fmt.Errorf("%w: address %q collides with a content type archive", ErrConflict, ownSegment)
 	}
 
-	// 4. Conflict with any route (canonical or redirect) on parentHostID at or below ownSegment (in any language).
-	parentLayout, err := s.languageLayout(ctx, tx, siteID, parentHostID)
-	if err != nil {
-		return err
-	}
-	routeRows, err := tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND host_id=?`),
-		s.id(siteID), s.id(parentHostID))
-	if err != nil {
-		return err
-	}
-	var conflictingRoute string
-	for routeRows.Next() {
-		var p string
-		if err := routeRows.Scan(&p); err != nil {
-			routeRows.Close()
-			return err
-		}
-		if insidePathClaimedBySegment(p, ownSegment, parentLayout) {
-			conflictingRoute = p
-			break
-		}
-	}
-	err = routeRows.Err()
-	routeRows.Close()
-	if err != nil {
-		return err
-	}
-	if conflictingRoute != "" {
-		return fmt.Errorf("%w: address /%s conflicts with existing route %s", ErrConflict, ownSegment, conflictingRoute)
-	}
-
-	// 5. Conflict with pattern redirects starting at or below ownSegment on parentHostID.
-	prRows, err := tx.QueryContext(ctx, s.bind(`SELECT source_prefix FROM pattern_redirects WHERE site_id=? AND host_id=?`),
-		s.id(siteID), s.id(parentHostID))
-	if err != nil {
-		return err
-	}
-	var conflictingPrefix string
-	for prRows.Next() {
-		var prefix string
-		if err := prRows.Scan(&prefix); err != nil {
-			prRows.Close()
-			return err
-		}
-		if insidePathClaimedBySegment(prefix, ownSegment, parentLayout) {
-			conflictingPrefix = prefix
-			break
-		}
-	}
-	err = prRows.Err()
-	prRows.Close()
-	if err != nil {
-		return err
-	}
-	if conflictingPrefix != "" {
-		return fmt.Errorf("%w: address /%s conflicts with prefix redirect %s", ErrConflict, ownSegment, conflictingPrefix)
-	}
-	return nil
+	// 4. Pages, redirects and redirect rules of the parent at or below ownSegment (in any language).
+	return s.gardenAddressRoutes(ctx, tx, siteID, selfGardenID, parentHostID, ownSegment)
 }
 
 // insidePathClaimedBySegment reports whether an inside path (like "/patents", "/patents/a",

@@ -32,6 +32,9 @@ export function GardenMoveDialog({session, mode, groupIDs, branchRootGroupID, so
   const [treeTarget, setTreeTarget] = useState<string>(mode === "branch" ? "__root__" : "__outside__");
   const [treeChoices, setTreeChoices] = useState<{id: string; label: string}[]>([]);
   const [pathOverrides, setPathOverrides] = useState<Record<string, string>>({});
+  // The preview follows the prefix when the field loses focus, not at every key.
+  const [prefixText, setPrefixText] = useState("");
+  const [pathPrefix, setPathPrefix] = useState<string>();
   const [preview, setPreview] = useState<GardenMovePreview>();
   const [previewPending, setPreviewPending] = useState(false);
   const [previewError, setPreviewError] = useState("");
@@ -94,14 +97,14 @@ export function GardenMoveDialog({session, mode, groupIDs, branchRootGroupID, so
     setPreviewPending(true);
     setPreviewError("");
     const req = mode === "branch"
-      ? {branch_root_group_id: branchRootGroupID, ...treeRequestFields, path_overrides: cleanOverrides}
-      : {translation_group_ids: firstBatch, ...treeRequestFields, path_overrides: cleanOverrides};
+      ? {branch_root_group_id: branchRootGroupID, ...treeRequestFields, path_overrides: cleanOverrides, remove_path_prefix: pathPrefix}
+      : {translation_group_ids: firstBatch, ...treeRequestFields, path_overrides: cleanOverrides, remove_path_prefix: pathPrefix};
     previewGardenMove(targetID, req, ctrl.signal)
       .then(res => { if (!ctrl.signal.aborted) setPreview(res); })
       .catch(err => { if (!ctrl.signal.aborted) { setPreview(undefined); setPreviewError(errorText(err)); } })
       .finally(() => { if (!ctrl.signal.aborted) setPreviewPending(false); });
     return () => ctrl.abort();
-  }, [targetID, mode, branchRootGroupID, firstBatch, treeRequestFields, cleanOverrides]);
+  }, [targetID, mode, branchRootGroupID, firstBatch, treeRequestFields, cleanOverrides, pathPrefix]);
 
   const execute = async () => {
     if (!targetGarden || moving || !preview?.can_move) return;
@@ -113,6 +116,7 @@ export function GardenMoveDialog({session, mode, groupIDs, branchRootGroupID, so
           branch_root_group_id: branchRootGroupID,
           ...treeRequestFields,
           path_overrides: cleanOverrides,
+          remove_path_prefix: pathPrefix,
         });
         onMoved({movedGroups: res.moved_groups, movedItems: res.moved_items, targetGarden});
         return;
@@ -126,6 +130,7 @@ export function GardenMoveDialog({session, mode, groupIDs, branchRootGroupID, so
           translation_group_ids: batch,
           ...treeRequestFields,
           path_overrides: cleanOverrides,
+          remove_path_prefix: pathPrefix,
         });
         movedGroups += res.moved_groups;
         movedItems += res.moved_items;
@@ -191,6 +196,28 @@ export function GardenMoveDialog({session, mode, groupIDs, branchRootGroupID, so
             ))}
           </select>
         </label>
+
+        <div>
+          <label htmlFor={`${id}-prefix`}>
+            <span>{t("Leave out this start of the address")}</span>
+            <input
+              id={`${id}-prefix`}
+              className="rc-input"
+              type="text"
+              dir="ltr"
+              placeholder="/products"
+              aria-describedby={`${id}-prefix-help`}
+              value={prefixText}
+              disabled={moving}
+              onChange={e => setPrefixText(e.target.value)}
+              onBlur={() => setPathPrefix(prefixText.trim() ? `/${prefixText.trim().replace(/^\/+|\/+$/g, "")}` : undefined)}
+            />
+          </label>
+          <small id={`${id}-prefix-help`} className="ps-muted">
+            {t("For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.",
+              {prefix: "/products", before: "/products/pump", after: "/pump"})}
+          </small>
+        </div>
       </div>
 
       {previewPending && <p role="status" className="ps-muted">{t("Checking move…")}</p>}

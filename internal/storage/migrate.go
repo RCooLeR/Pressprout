@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 483
+const coreSchemaVersion = 485
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -495,6 +495,10 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "navigation_menus", "public_api", "tinyint(1)"
 	case 482:
 		table, column, expected = "private_file_versions", "uploaded_by", "binary(16)"
+	case 484:
+		table, column, expected = "external_redirects", "target_garden_id", "binary(16)"
+	case 485:
+		table, column, expected = "external_redirect_audit", "target_garden_id", "binary(16)"
 	default:
 		return false, nil
 	}
@@ -586,6 +590,8 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
+	"-- require_no_garden_redirects":        {"external_redirects WRITE", "external_redirects WHERE target_garden_id IS NOT NULL", "replace redirect rules into other gardens before downgrading"},
+	"-- require_no_garden_redirect_history": {"external_redirect_audit WRITE", "external_redirect_audit WHERE target_garden_id IS NOT NULL", "the history of redirect rules into other gardens requires a verified pre-update backup"},
 	"-- require_no_announcement_days":       {"analytics_announcement_days WRITE", "analytics_announcement_days", "remove announcements with daily statistics before downgrading"},
 	"-- require_no_announcement_statistics": {"announcement_statistics WRITE", "announcement_statistics", "remove announcements with statistics before downgrading"},
 	"-- require_no_announcements":           {"site_announcements WRITE", "site_announcements WHERE items <> '[]'", "remove announcements before downgrading"},

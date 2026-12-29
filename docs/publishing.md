@@ -413,3 +413,18 @@ A site can organize independent publishing areas called **gardens** inside one P
 Each garden has its own languages, default language, allowed content types, page tree, published route namespace, type archive slugs, and sitemaps (`/patents/sitemap.xml`). A garden chooses how non-default language codes combine with its prefix (`segments_before_language`: `0` for `/ja/spring/...`, `1` for `/patents/ja/...` or `/patents/ja/awards/...`, `2` for `/patents/awards/ja/...`), and requests using another valid order permanently redirect (`308`) to the configured canonical form.
 
 Renaming a garden's address records its previous prefix as a former address so visitors receive a `308` redirect to the new location (cascading to child gardens) until an administrator clears former addresses. Closing a garden returns `404` on both its current and former addresses — and on any nested child garden — without deleting content; reopening restores public delivery immediately. Gardens are managed through **Settings → Gardens** and the `/api/v1/gardens` endpoints.
+
+### Turn a section into a garden
+
+A section of the main garden can become a garden at its own address, and every old address keeps working:
+
+1. Create the garden with an address for the time in between, such as `products-move`, and with the languages of the section.
+2. Move the pages into it, up to 200 groups at a time. Enter `/products` under **Leave out this start of the address** (`remove_path_prefix`), so that `/products/pump` becomes `/pump` in the garden. The old addresses redirect.
+3. In **Settings → Reading**, choose the page of the section as the start page of the garden, in each language that has one.
+4. Change the address of the garden to `products`.
+
+In step 4 the garden takes over the redirects that lead to its own pages. The redirect of a page that has the same address again goes. Everything else at or below the address would disappear behind the garden: pages, redirects to pages of other gardens, prefix redirects and [redirect rules](#redirect-rules). The change is refused while something of that kind is left, and the answer lists it (`conflicts`, at most 100 of `conflicts_total`). Remove or move it, then try again. Creating a garden checks the same.
+
+### Redirect rules
+
+A redirect rule (`/api/v1/redirects/external`) leads an address or everything below it (`/old/*`) to a complete `https://` address or to a path. A path starts in the garden of the rule. With `target_garden_id` it starts in that garden and follows it when the garden gets another address, so the same rule works on a test site and on the live site. `/*` as target passes the whole rest on: `/manuals/*` to `/*` in a garden leads `/manuals/pump` to the page `/pump` there. The account needs the right for redirects (`seo`) in the garden of the rule. A closed garden answers 404 there as everywhere. A garden with its own host has no address on this site, so use its complete address. A garden cannot be deleted while a rule leads into it.

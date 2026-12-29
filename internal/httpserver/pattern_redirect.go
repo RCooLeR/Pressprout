@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -18,7 +19,7 @@ type patternRedirectReader interface {
 }
 
 type externalRedirectReader interface {
-	ResolveExternalRedirect(context.Context, uuid.UUID, uuid.UUID, string) (string, int, error)
+	ResolveExternalRedirect(context.Context, uuid.UUID, uuid.UUID, string) (storage.ResolvedExternalRedirect, error)
 }
 
 func (h *publicHandler) servePatternRedirect(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
@@ -54,6 +55,18 @@ func (h *publicHandler) servePatternRedirect(w http.ResponseWriter, r *http.Requ
 	return true
 }
 
+// redirectPolicy builds addresses in the garden of a redirect target.
+func (h *publicHandler) redirectPolicy(ctx context.Context, gardenID uuid.UUID) (address.Policy, error) {
+	if gardenID == uuid.Nil || gardenID == h.hostID {
+		return h.addressPolicy(ctx)
+	}
+	policy, ok, err := readAddressPolicy(ctx, []any{h.externalRedirects, h.lookup, h.collections}, h.siteID, gardenID)
+	if err == nil && !ok {
+		err = errors.New("no address policy for the garden of a redirect target")
+	}
+	return policy, err
+}
+
 func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
 	if h.externalRedirects == nil || diagnostics.ArticleProbeFrom(r.Context()) != nil ||
 		r.URL.Query().Has(passwordArticleAssetParam) {
@@ -65,10 +78,11 @@ func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Req
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
-	target, status, err := h.externalRedirects.ResolveExternalRedirect(ctx, h.siteID, h.hostID, lookupPath)
+	rule, err := h.externalRedirects.ResolveExternalRedirect(ctx, h.siteID, h.hostID, lookupPath)
 	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid) {
 		return false
 	}
+	target, status := rule.Target, rule.Status
 	if err != nil || !storage.ValidArticleRedirectStatus(status) {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return true
@@ -85,7 +99,7 @@ func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Req
 			dest.RawQuery = r.URL.RawQuery
 		}
 	} else {
-		policy, policyErr := h.addressPolicy(ctx)
+		policy, policyErr := h.redirectPolicy(ctx, rule.GardenID)
 		if policyErr != nil {
 			publicReadError(w, r, policyErr)
 			return true

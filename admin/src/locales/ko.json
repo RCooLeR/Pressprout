@@ -8280,7 +8280,9 @@
     "Copy from {name}": "Copy from {name}",
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
-    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus).",
+    "Leave out this start of the address": "주소 앞의 이 부분 빼기",
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "나중에 가든이 주소를 이어받을 섹션에 사용합니다. {prefix}을(를) 입력하면 {before} 페이지가 가든에서 {after}이(가) 됩니다."
   },
   "features/editor/unprepared-pictures-messages": {
     "Some pictures are not ready for visitors": "일부 이미지가 방문자에게 보일 준비가 되지 않았습니다",

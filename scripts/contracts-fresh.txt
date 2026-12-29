@@ -47,3 +47,5 @@ httpapi TestGardenTermsContract
 httpapi TestDelegatedReadingContract
 httpapi TestUnpreparedPicturesHTTPContract
 httpapi TestTranslatableLanguagesContract
+httpapi TestSectionBecomesGardenContract
+httpapi TestRedirectIntoGardenContract

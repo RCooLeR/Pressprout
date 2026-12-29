@@ -8296,7 +8296,9 @@
     "Copy from {name}": "Copy from {name}",
     "Publish copied articles that were published in the source garden": "Publish copied articles that were published in the source garden",
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.",
-    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus)."
+    "Garden copied ({articles} articles, {menus} menus).": "Garden copied ({articles} articles, {menus} menus).",
+    "Leave out this start of the address": "Utelat denne starten på adressen",
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "For en seksjon der hagen senere overtar adressen: med {prefix} blir siden {before} til {after} i hagen."
   },
   "features/editor/unprepared-pictures-messages": {
     "Some pictures are not ready for visitors": "Noen bilder er ikke klare for besøkende",
