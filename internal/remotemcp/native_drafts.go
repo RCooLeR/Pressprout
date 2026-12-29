@@ -225,7 +225,7 @@ func (s *Server) saveArticle(ctx context.Context, service editorialservice.Servi
 		if detail := editorialservice.FormatFieldValidationError(err, defaultPtr); detail != nil {
 			return inputProblem(detail.Pointer, detail.Error()).result(), nil
 		}
-		return inputProblem("", "The submitted draft is invalid. Check the block document, custom fields and referenced media.").result(), nil
+		return refusedInput(err, "The submitted draft is invalid. Check the block document, custom fields and referenced media.").result(), nil
 	case errors.Is(err, storage.ErrConflict):
 		return staleDraft(""), nil
 	case errors.Is(err, storage.ErrEditingLocked):

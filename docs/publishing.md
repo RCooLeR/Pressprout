@@ -247,6 +247,8 @@ In a two-session Chrome exercise on PostgreSQL 17, the administrator changed a s
 
 The API exposes the same transitions and invariants as the editor. Exact endpoint spelling is an API-design task. These outcomes are required. Use a documented conditional-write token such as an ETag with `If-Match`, and never reinterpret a failed condition as an unconditional write.
 
+A refused request (HTTP 409 or 422) carries `reason` when the server knows what stands in the way, and `field_key` when one field is meant, such as `path` or `term_ids`. `title` repeats the reason. `type` stays the stable code that programs should compare; the words can change.
+
 Endpoints live under a versioned prefix such as `/api/v1` and are described by one OpenAPI document. Contract tests and the admin's typed client are checked against that document, and a breaking change needs a new prefix. Lists use keyset cursors with a clamped page size. Errors are problem details with a stable `type` and, for validation, the field and row paths. [OpenAPI](https://spec.openapis.org/oas/latest.html) · [Problem details, RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)
 
 | Operation or failure | Required outcome |

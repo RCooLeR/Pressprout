@@ -56,6 +56,30 @@ func typeDefinitionSchema() map[string]any {
 	}
 }
 
+const invalidVisualDesign = "Invalid visual design settings, localized part copy, or menu placement."
+
+const typeExists = "A content type already uses that ID or namespace and key."
+
+// newTypeDefinition binds a submitted definition to this site and gives it the
+// IDs that it leaves out.
+func (s *Server) newTypeDefinition(def storage.TypeDefinition) (storage.TypeDefinition, error) {
+	if def.SiteID != uuid.Nil && def.SiteID != s.Site {
+		return def, errors.New("definition.site_id does not match this site.")
+	}
+	def.SiteID = s.Site
+	if err := assignFieldIDs(def.Fields); err != nil {
+		return def, errors.New("Could not allocate field IDs.")
+	}
+	if def.TypeID == uuid.Nil {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return def, errors.New("Could not allocate content type ID.")
+		}
+		def.TypeID = id
+	}
+	return def, nil
+}
+
 func (s *Server) runCreateContentType(ctx context.Context, raw []byte) (*mcp.CallToolResult, error) {
 	in, ok := decodeTool[struct {
 		Definition *storage.TypeDefinition `json:"definition"`
@@ -63,24 +87,13 @@ func (s *Server) runCreateContentType(ctx context.Context, raw []byte) (*mcp.Cal
 	if !ok || in.Definition == nil {
 		return toolFailure("Provide a valid content type definition object."), nil
 	}
-	def := *in.Definition
-	if def.SiteID != uuid.Nil && def.SiteID != s.Site {
-		return toolFailure("definition.site_id does not match this site."), nil
-	}
-	def.SiteID = s.Site
-	if err := assignFieldIDs(def.Fields); err != nil {
-		return toolFailure("Could not allocate field IDs."), nil
-	}
-	if def.TypeID == uuid.Nil {
-		id, err := uuid.NewV7()
-		if err != nil {
-			return toolFailure("Could not allocate content type ID."), nil
-		}
-		def.TypeID = id
+	def, err := s.newTypeDefinition(*in.Definition)
+	if err != nil {
+		return toolFailure(err.Error()), nil
 	}
 	if err := s.Store.CreateType(ctx, def); err != nil {
 		if errors.Is(err, storage.ErrConflict) {
-			return toolFailure("A content type already uses that ID or namespace and key."), nil
+			return toolFailure(typeExists), nil
 		}
 		return toolFailure("Could not create content type: " + err.Error()), nil
 	}
@@ -124,7 +137,7 @@ func (s *Server) runSaveSiteDesign(ctx context.Context, raw []byte, receiptOnly 
 	}
 	release, err := s.Themes.InstallVisual(s.Site, *in.Design)
 	if errors.Is(err, themes.ErrInvalidVisualDesign) {
-		return toolFailure("Invalid visual design settings, localized part copy, or menu placement."), nil
+		return toolFailure(invalidVisualDesign), nil
 	}
 	if err != nil {
 		return toolFailure("Could not save site design."), nil
@@ -444,6 +457,59 @@ func validateSiteApprovalPayload(op string, raw []byte) error {
 	}
 }
 
+// trySiteRequest says what would refuse a type or design change when somebody
+// approves it. It changes nothing, and approval checks everything again.
+func (s *Server) trySiteRequest(ctx context.Context, op string, raw []byte) string {
+	var in struct {
+		TypeID          uuid.UUID               `json:"type_id"`
+		ExpectedVersion int64                   `json:"expected_version"`
+		Definition      *storage.TypeDefinition `json:"definition"`
+		Design          *themes.VisualDesign    `json:"design"`
+	}
+	if json.Unmarshal(raw, &in) != nil {
+		return "Invalid arguments."
+	}
+	var err error
+	switch op {
+	case "saveSiteDesign":
+		if s.Themes == nil {
+			return "Managed theme releases are unavailable on this site."
+		}
+		if in.Design.Check() != nil {
+			return invalidVisualDesign
+		}
+	case "createContentType":
+		def, defErr := s.newTypeDefinition(*in.Definition)
+		if defErr != nil {
+			return defErr.Error()
+		}
+		if err = storage.ValidateTypeDefinition(def); err != nil {
+			break
+		}
+		conflicts, conflictErr := s.Store.TypeRegistrationConflicts(ctx, def)
+		if conflictErr == nil && len(conflicts) > 0 {
+			return typeExists
+		}
+	case "updateContentTypeSchema":
+		def := *in.Definition
+		def.SiteID, def.TypeID = s.Site, in.TypeID
+		if assignFieldIDs(def.Fields) != nil {
+			return "Could not allocate field IDs."
+		}
+		err = s.Store.CheckTypeSchemaUpdate(ctx, def, in.ExpectedVersion)
+	}
+	switch reason := storage.RefusalReason(err); {
+	case reason != "":
+		return reason
+	case errors.Is(err, storage.ErrNotFound):
+		return "The content type was not found."
+	case errors.Is(err, storage.ErrInvalid), errors.Is(err, storage.ErrConflict):
+		return "Invalid arguments."
+	}
+	// Anything else, such as a busy database, is no reason to refuse a request.
+	return ""
+}
+
 func (s *Server) requestSiteApproval(ctx context.Context, c caller, op string, raw []byte) (*mcp.CallToolResult, error) {
 	if c.personalKey() {
 		return toolFailure("This operation is unavailable."), nil
@@ -456,6 +522,9 @@ func (s *Server) requestSiteApproval(ctx context.Context, c caller, op string, r
 	}
 	if err := validateSiteApprovalPayload(op, raw); err != nil {
 		return toolFailure("Invalid arguments."), nil
+	}
+	if problem := s.trySiteRequest(ctx, op, raw); problem != "" {
+		return toolFailure(problem), nil
 	}
 	request, err := s.Store.CreateAgentRequest(ctx, c.OAuth, op, uuid.Nil, json.RawMessage(raw))
 	if errors.Is(err, storage.ErrAgentInboxFull) {

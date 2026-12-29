@@ -280,9 +280,11 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		if err := s.checkReservedPath(ctx, tx, in.SiteID, in.HostID, in.ContentID, path); err != nil {
 			return err
 		}
-		if err := s.checkGardenAddressClaimTx(ctx, tx, in.SiteID, in.HostID, path); err != nil {
-			return err
-		}
+	}
+	// A garden can take an address after a schedule was saved. Visitors would
+	// never reach a page published there, so a due schedule fails instead.
+	if err := s.checkGardenAddressClaimTx(ctx, tx, in.SiteID, in.HostID, path); err != nil {
+		return err
 	}
 	// If in.HostID is registered as a garden on this site, the article must belong to it.
 	if t.gardenID != uuid.Nil && t.gardenID != in.HostID {

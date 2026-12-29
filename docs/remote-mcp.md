@@ -165,10 +165,12 @@ user who holds the operation's capability approves or rejects it. Approval runs 
 approver's own desk authority and the request's exact arguments, so review approval of the exact revision,
 version checks and every other native rule apply; if the target changed since the request, the approval fails
 and the agent asks again. An agent may ask to publish or schedule only the current draft revision. A request to
-publish or schedule is tried and taken back before it is queued: what cannot work now is refused at once with the
-field and the reason, for example a taken path, an empty required field or a canonical target that is offline. A
-schedule is tried by the rules of a schedule, so its path and canonical target may still become free before it is
-due. Revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
+publish, unpublish, schedule, cancel a schedule or trash is tried and taken back before it is queued: what cannot
+work now is refused at once with the field and the reason, for example a taken path, an empty required field, a
+canonical target that is offline or an article that is not published. A schedule is tried by the rules of a
+schedule, so its path and canonical target may still become free before it is due. Its path can never belong to
+another garden. A change of a content type is compared with the current type in the same way, and the answer names
+the field that stands in the way. The settings of a site design are checked, and nothing is installed. Revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
 `users` and `publish` capabilities site-wide may let one connection run these operations directly
 (**Allow publishing without approval** on Connected agents); the user still needs the relevant capability and
 scope. There is no MCP tool for theme activation, so none reaches the inbox.

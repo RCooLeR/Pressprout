@@ -145,6 +145,8 @@ func draftCreationErrorMessage(err error) string {
 		return "A referenced image is unavailable to you; check featured_image_version_id and the images in values and body (listMedia)." + privateMediaHint
 	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrNotFound):
 		return "You cannot create drafts of this type in this language and garden: check garden_id (list_gardens), type_id (listTypes), and locale against your role."
+	case storage.RefusalReason(err) != "":
+		return storage.RefusalReason(err)
 	case errors.Is(err, storage.ErrInvalid):
 		return "The draft creation input is invalid: check type_id (listTypes), locale, title, slug (lowercase words joined by hyphens), body (a native editor document; omit it for an empty draft), values (typeSchema), term_ids (listTaxonomyTerms) and module_overrides."
 	}

@@ -776,7 +776,7 @@ func failure(w http.ResponseWriter, err error) {
 			problemWithDetails(w, 422, "invalid", title, extra)
 			return
 		}
-		problem(w, 422, "invalid", "The submitted content is invalid.")
+		refusal(w, 422, "invalid", "The submitted content is invalid.", err)
 	case errors.Is(err, storage.ErrNotFound):
 		problem(w, 404, "not-found", "The resource was not found.")
 	case errors.Is(err, storage.ErrReviewRequired):
@@ -792,7 +792,7 @@ func failure(w http.ResponseWriter, err error) {
 	case errors.Is(err, storage.ErrEditingLocked):
 		problem(w, http.StatusLocked, "editing-locked", "Another editor is editing this article exclusively. Save again after they leave or take over in the desk.")
 	case errors.Is(err, storage.ErrConflict):
-		problem(w, 409, "conflict", "The requested change conflicts with the current state.")
+		refusal(w, 409, "conflict", "The requested change conflicts with the current state.", err)
 	case errors.Is(err, access.ErrAuthenticatorRequired):
 		problem(w, 401, "authenticator-required", "Enter your authenticator code.")
 	case errors.Is(err, access.ErrAuthenticatorUnavailable):
@@ -809,6 +809,20 @@ func failure(w http.ResponseWriter, err error) {
 	default:
 		problem(w, http.StatusInternalServerError, "internal", "The request could not be completed.")
 	}
+}
+
+// refusal says what stands in the way when storage knows it, and which field.
+func refusal(w http.ResponseWriter, status int, code, general string, err error) {
+	reason := storage.RefusalReason(err)
+	if reason == "" {
+		problem(w, status, code, general)
+		return
+	}
+	details := map[string]any{"reason": reason}
+	if _, ok := errors.AsType[*storage.PathError](err); ok {
+		details["field_key"] = "path"
+	}
+	problemWithDetails(w, status, code, reason, details)
 }
 
 func isNetworkTimeout(err error) bool {

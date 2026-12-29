@@ -41,3 +41,4 @@ httpapi TestTaxonomyTermsHTTPMCPContract
 httpapi TestTaxonomyWriteAuthorityAndCAS
 httpapi TestTaxonomyWritesHTTPMCPContract
 httpapi TestTranslationCreationHTTPMCPContract
+httpapi TestRefusalReasonHTTPContract

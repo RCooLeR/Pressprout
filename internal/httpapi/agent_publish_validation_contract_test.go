@@ -99,7 +99,7 @@ func TestAgentPublishRequestValidationContract(t *testing.T) {
 	verifier := strings.Repeat("D", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)
 	must(err)
-	scopes := []string{"content", "seo", "publish"}
+	scopes := []string{"content", "seo", "publish", "settings"}
 	pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{
 		SiteID: site, ID: uuid.New(), Generation: mcpCfg.Generation, Configuration: mcpCfg.Fingerprint,
 		BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb",
@@ -378,6 +378,9 @@ func TestAgentPublishRequestValidationContract(t *testing.T) {
 	if errText = mcpCall("schedule", plan(readyDraft.ContentID, "/admin"), true); !strings.HasPrefix(errText, "path: ") {
 		t.Fatalf("schedule at a reserved path: %s", errText)
 	}
+	if errText = mcpCall("schedule", plan(readyDraft.ContentID, "/north/report"), true); errText != "path: path /north/report belongs to garden /north" {
+		t.Fatalf("schedule at an address of another garden: %s", errText)
+	}
 	assertInboxCount(1)
 	// The canonical target may go live before the due time.
 	mcpCall("schedule", plan(canonDraft.ContentID, "/has-offline-canonical"), false)
@@ -398,6 +401,81 @@ func TestAgentPublishRequestValidationContract(t *testing.T) {
 	must(err)
 	if approved.Status != "approved" || planned.HostID != north.GardenID {
 		t.Fatalf("schedule in another garden: %+v host=%s", approved, planned.HostID)
+	}
+
+	// === 9a. Taking offline, trashing and canceling are tried as well ===
+	inbox := func() int {
+		t.Helper()
+		items, _, err := store.ListAgentRequests(ctx, adminAuth, "pending", uuid.Nil, 50)
+		must(err)
+		return len(items)
+	}
+	before := inbox()
+	if errText = mcpCall("unpublish", map[string]any{"content_id": readyDraft.ContentID.String(), "if_match": `"1"`}, true); errText != "this article is not published" {
+		t.Fatalf("unpublish without a publication: %s", errText)
+	}
+	if errText = mcpCall("unpublish", map[string]any{"content_id": takenPage.ContentID.String(), "if_match": `"1"`}, true); !strings.Contains(errText, "etag") {
+		t.Fatalf("unpublish with a stale etag: %s", errText)
+	}
+	if errText = mcpCall("trashArticle", map[string]any{"content_id": takenPage.ContentID.String(), "if_match": `"1"`}, true); !strings.Contains(errText, "etag") {
+		t.Fatalf("trash with a stale etag: %s", errText)
+	}
+	if errText = mcpCall("cancelSchedule", map[string]any{"content_id": readyDraft.ContentID.String(), "expected_generation": 1}, true); errText != "this article has no waiting schedule" {
+		t.Fatalf("cancel without a schedule: %s", errText)
+	}
+	if errText = mcpCall("cancelSchedule", map[string]any{"content_id": northPage.ContentID.String(), "expected_generation": planned.Generation + 1}, true); !strings.Contains(errText, "generation") {
+		t.Fatalf("cancel with a stale generation: %s", errText)
+	}
+	if after := inbox(); after != before {
+		t.Fatalf("refused requests wait in the inbox: %d, before %d", after, before)
+	}
+	taken, err := store.ContentStatus(ctx, site, takenPage.ContentID)
+	must(err)
+	tag := fmt.Sprintf(`"%d"`, taken.Version)
+	for _, op := range []string{"unpublish", "trashArticle"} {
+		var asked struct {
+			RequestID uuid.UUID `json:"request_id"`
+		}
+		must(json.Unmarshal([]byte(mcpCall(op, map[string]any{"content_id": takenPage.ContentID.String(), "if_match": tag}, false)), &asked))
+		must(store.DecideAgentRequest(ctx, adminAuth, asked.RequestID, "rejected", ""))
+	}
+	mcpCall("cancelSchedule", map[string]any{"content_id": northPage.ContentID.String(), "expected_generation": planned.Generation}, false)
+	unchanged, err := store.ContentStatus(ctx, site, takenPage.ContentID)
+	must(err)
+	stillPlanned, err := store.PublicationSchedule(ctx, site, northPage.ContentID)
+	must(err)
+	if unchanged.Version != taken.Version || unchanged.Generation != taken.Generation || unchanged.Trashed || unchanged.PublishedRevision == nil ||
+		stillPlanned.State != "pending" || stillPlanned.Generation != planned.Generation {
+		t.Fatalf("a request changed the article or the schedule: %+v %+v", unchanged, stillPlanned)
+	}
+
+	// === 9b. A change of a type names the field that stands in the way ===
+	extra := map[string]any{"id": uuid.NewString(), "key": "author_note", "kind": "text", "required": true}
+	summary := map[string]any{"id": summaryFieldID.String(), "key": "summary", "kind": "text", "required": true}
+	change := func(version int, fields ...any) map[string]any {
+		return map[string]any{"type_id": reqTypeID.String(), "expected_version": version,
+			"definition": map[string]any{"site_id": site.String(), "type_id": reqTypeID.String(), "namespace": "bug44", "key": "report", "label": "Report", "fields": fields}}
+	}
+	before = inbox()
+	if errText = mcpCall("update_content_type_schema", change(1, summary, extra), true); !strings.Contains(errText, "author_note") {
+		t.Fatalf("new required field: %s", errText)
+	}
+	if errText = mcpCall("update_content_type_schema", change(1), true); !strings.Contains(errText, "summary") {
+		t.Fatalf("removed field: %s", errText)
+	}
+	if errText = mcpCall("update_content_type_schema", change(7, summary), true); !strings.Contains(errText, "current version is 1") {
+		t.Fatalf("stale type version: %s", errText)
+	}
+	if errText = mcpCall("create_content_type", map[string]any{"definition": map[string]any{"namespace": "bug44", "key": "report", "label": "Again", "fields": []any{}}}, true); !strings.Contains(errText, "namespace and key") {
+		t.Fatalf("type that exists: %s", errText)
+	}
+	if after := inbox(); after != before {
+		t.Fatalf("refused type changes wait in the inbox: %d, before %d", after, before)
+	}
+	extra["required"] = false
+	mcpCall("update_content_type_schema", change(1, summary, extra), false)
+	if status, err := store.TypeSchemaStatus(ctx, site, reqTypeID); err != nil || status.Version != 1 || status.Update != nil {
+		t.Fatalf("the request changed the type: %+v %v", status, err)
 	}
 
 	// === 10. An address that is lost while a request waits is named at approval ===
