@@ -12,6 +12,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
+	"github.com/RCooLeR/Pressprout/pkg/host/pages"
 )
 
 // Run executes one command. Pass os.Args, including the executable name, and
@@ -41,7 +42,19 @@ func RunWithOptions(ctx context.Context, args []string, output io.Writer, option
 // RunWithMetadata runs the same commands as RunWithOptions with optional
 // public page and sitemap hooks. Existing Options literals remain compatible.
 func RunWithMetadata(ctx context.Context, args []string, output io.Writer, options Options, hooks metadata.Hooks) error {
-	return app.RunWithOptions(ctx, args, output, options.Admin, hooks, options.Modules...)
+	return RunWithHooks(ctx, args, output, options, Hooks{Metadata: hooks})
+}
+
+// Hooks are the parts of the public site that a custom host can take over.
+type Hooks struct {
+	Metadata metadata.Hooks
+	Pages    pages.Hooks
+}
+
+// RunWithHooks runs the same commands with the host's own metadata, pages and
+// addresses.
+func RunWithHooks(ctx context.Context, args []string, output io.Writer, options Options, hooks Hooks) error {
+	return app.RunWithHooks(ctx, args, output, options.Admin, hooks.Metadata, hooks.Pages, options.Modules...)
 }
 
 // DescribeAdminModules can run before frontend build and before Go embedding.

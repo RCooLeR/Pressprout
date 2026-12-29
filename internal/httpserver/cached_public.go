@@ -15,6 +15,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/host/pages"
 )
 
 var (
@@ -128,6 +129,8 @@ func cacheBypass(r *http.Request) string {
 	switch {
 	case diagnostics.IsDebug(r.Context()):
 		return "bypass_debug"
+	case pages.IsRaw(r.Context()):
+		return "bypass_raw"
 	case len(r.Header.Values("Authorization")) != 0:
 		return "bypass_authorization"
 	case len(r.Header.Values("Cookie")) != 0:
@@ -199,6 +202,10 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 		switch {
 		case errors.Is(err, errGateChanged), errors.Is(err, storage.ErrNotFound):
 			continue
+		case errors.Is(err, ErrPageMissing):
+			traceDecision(capture, "printed_missing", decision, gate)
+			h.missingArticle(w, r, requestPath, lookupPath)
+			return
 		case errors.Is(err, errUnknownDependencies):
 			p.uncached(ctx, h, w, r, requestPath, lookupPath, "bypass_dependencies", false, capture)
 			return
@@ -286,6 +293,11 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 		value, err = p.render(ctx, h, key, page, canonical, false, measurementEligibleRequest(r), capture)
 	}
 	p.cache.release()
+	if errors.Is(err, ErrPageMissing) {
+		traceDecision(capture, "printed_missing", decision, gate)
+		h.missingArticle(w, r, requestPath, lookupPath)
+		return
+	}
 	if err != nil {
 		traceDecision(capture, "render_error", decision, gate)
 		publicReadError(w, r, err)
@@ -354,7 +366,7 @@ func (p *cachedPublic) render(ctx context.Context, h *publicHandler, key htmlCac
 	}
 	started := time.Now()
 	value, err := h.renderPage(ctx, page, canonical, theme, p.opts.Epoch, key.fallback, requireDeclared, measurementEligible)
-	if errors.Is(err, errUnknownDependencies) || errors.Is(err, errModuleBlockRead) {
+	if errors.Is(err, errUnknownDependencies) || errors.Is(err, errModuleBlockRead) || errors.Is(err, ErrPagePrint) || errors.Is(err, ErrPageMissing) {
 		return representation{}, err
 	}
 	if capture != nil {

@@ -14,6 +14,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/host/pages"
 )
 
 // PasswordArticleReader reads a protected edition after the visitor has
@@ -27,7 +28,7 @@ const passwordArticleAssetParam = "pp_asset"
 
 // NewPasswordArticleRenderer serves protected HTML and referenced approved
 // renditions after the calling handler has authenticated the visitor's grant.
-func NewPasswordArticleRenderer(store PasswordArticleReader, themes func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error), moduleBlocks rendering.ModuleBlocks, serveRendition func(http.ResponseWriter, *http.Request, storage.FeaturedRendition)) func(http.ResponseWriter, *http.Request, storage.ArticlePasswordGate) {
+func NewPasswordArticleRenderer(store PasswordArticleReader, themes func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error), moduleBlocks rendering.ModuleBlocks, serveRendition func(http.ResponseWriter, *http.Request, storage.FeaturedRendition), printer *PagePrinter) func(http.ResponseWriter, *http.Request, storage.ArticlePasswordGate) {
 	return func(w http.ResponseWriter, r *http.Request, authorized storage.ArticlePasswordGate) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
@@ -93,6 +94,19 @@ func NewPasswordArticleRenderer(store PasswordArticleReader, themes func(context
 			publicError(w, r, http.StatusServiceUnavailable)
 			return
 		}
+		printed, err := printer.Print(r.Context(), pages.Page{
+			Kind: pages.Protected, SiteID: page.SiteID, HostID: page.HostID, ContentID: page.ContentID, TypeKey: page.TypeKey,
+			Locale: page.Locale, Title: page.Title, Revision: page.Revision, Path: page.Path, Query: query, HTML: value,
+		})
+		if errors.Is(err, ErrPageMissing) {
+			publicError(w, r, http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			publicError(w, r, http.StatusServiceUnavailable)
+			return
+		}
+		value = printed.HTML
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Language", page.Locale)
 		w.WriteHeader(http.StatusOK)

@@ -27,6 +27,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
+	"github.com/RCooLeR/Pressprout/pkg/host/pages"
 )
 
 const publicLookupTimeout = 5 * time.Second
@@ -145,6 +146,7 @@ type publicHandler struct {
 	passwords             *ArticlePasswordAccess
 	moduleBlocks          rendering.ModuleBlocks
 	metadata              metadata.Hooks
+	pages                 *PagePrinter
 	traceStore            *diagnostics.Store
 	traceEvery            uint64
 	traceCount            atomic.Uint64
@@ -166,6 +168,7 @@ type PublicPageOptions struct {
 	Analytics         *analytics.Recorder // counts article views and site searches
 	ModuleBlocks      rendering.ModuleBlocks
 	Metadata          metadata.Hooks
+	Pages             *PagePrinter // the site's own code, when a custom host prints pages
 	TraceStore        *diagnostics.Store
 	TraceEvery        uint64
 	// HybridSearch enables ranked search on the existing public search route.
@@ -229,7 +232,7 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 		siteID: siteID, hostID: hostID, origin: parsed, lookup: lookup, omitArticleImages: options.OmitArticleImages,
 		measurement: options.Measurement, notFound: options.NotFoundRecorder, analytics: options.Analytics, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
 		hybridSearch: options.HybridSearch, searchFallbackLocale: options.SearchFallbackLocale,
-		liveOptions: options.LiveOptions, metadata: options.Metadata,
+		liveOptions: options.LiveOptions, metadata: options.Metadata, pages: options.Pages,
 	}
 	// Prefix redirects apply whenever the site has any; exact routes come first.
 	if resolve, ok := lookup.(patternRedirectReader); ok {
@@ -327,6 +330,9 @@ func parsePublicOrigin(raw string) (url.URL, error) {
 
 func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r = r.WithContext(withRequestAddressCache(r.Context()))
+	if h.pages.Active(r.Context()) {
+		r = withVisitorQuery(r)
+	}
 	sw := &securityHeadersWriter{ResponseWriter: w, policy: h.activePublicCSP()}
 	w = sw
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -496,11 +502,15 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout))
 	}
 	if err != nil {
-		if errors.Is(err, errModuleBlockRead) {
+		switch {
+		case errors.Is(err, ErrPageMissing):
+			outcome = "printed_missing"
+			h.missingArticle(w, r, escapedPath, lookupPath)
+		case errors.Is(err, errModuleBlockRead), errors.Is(err, ErrPagePrint):
 			publicReadError(w, r, err)
-			return
+		default:
+			publicError(w, r, http.StatusInternalServerError)
 		}
-		publicError(w, r, http.StatusInternalServerError)
 		return
 	}
 	outcome = "canonical"
@@ -933,6 +943,22 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	})
 	if err != nil {
 		return representation{}, err
+	}
+	if h.pages.Active(ctx) {
+		printed, err := h.pages.Print(ctx, pages.Page{
+			Kind: pages.Public, SiteID: h.siteID, HostID: h.hostID, ContentID: page.ContentID, TypeKey: page.TypeKey,
+			Locale: page.Locale, Title: page.Title, Revision: page.Revision, Path: page.Path, CanonicalURL: canonical, Query: queryOf(ctx), HTML: body.Bytes(),
+		})
+		if err != nil {
+			return representation{}, err
+		}
+		if requireDeclared {
+			var declared bool
+			if validity, declared = h.pages.validity(printed, validity); !declared {
+				return representation{}, errUnknownDependencies
+			}
+		}
+		body = *bytes.NewBuffer(printed.HTML)
 	}
 	addAnnouncementLoader(&body, page.Modules, page.Locale)
 	digest := sha256.New()

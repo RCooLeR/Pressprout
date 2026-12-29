@@ -143,7 +143,7 @@ func TestArticleSEOFocusHTTPContract(t *testing.T) {
 	must(err)
 	renderProtected := httpserver.NewPasswordArticleRenderer(store, func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error) {
 		return theme, nil
-	}, nil, nil)
+	}, nil, nil, nil)
 	handler, err := httpserver.NewPublicWithThemes(site, host, public.String(), store, func(_ context.Context) (*rendering.Renderer, error) {
 		return theme, nil
 	}, httpserver.PublicPageOptions{PasswordAccess: httpserver.NewArticlePasswordAccess(site, host, *public, store, renderProtected)})

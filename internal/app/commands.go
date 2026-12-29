@@ -15,11 +15,19 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
+	"github.com/RCooLeR/Pressprout/pkg/host/pages"
 	"github.com/urfave/cli/v3"
 )
 
 const registryKey = "pressprout.modules"
 const metadataKey = "pressprout.metadata"
+const pagesKey = "pressprout.pages"
+
+// commandPages are the site's own pages. Checks of the site render them too.
+func commandPages(c *cli.Command) pages.Hooks {
+	hooks, _ := c.Root().Metadata[pagesKey].(pages.Hooks)
+	return hooks
+}
 
 // Every subcommand belongs to the root created by Run. Its registry is built
 // once, before a command can open the database or start a worker.
@@ -34,6 +42,11 @@ func Run(ctx context.Context, args []string, output io.Writer, register ...func(
 // RunWithOptions binds the custom host's modules, desk and metadata to this
 // command tree only.
 func RunWithOptions(ctx context.Context, args []string, output io.Writer, bundle *admin.Bundle, hooks metadata.Hooks, register ...func(*extension.Builder) error) error {
+	return RunWithHooks(ctx, args, output, bundle, hooks, pages.Hooks{}, register...)
+}
+
+// RunWithHooks also binds the custom host's own pages and addresses.
+func RunWithHooks(ctx context.Context, args []string, output io.Writer, bundle *admin.Bundle, hooks metadata.Hooks, printed pages.Hooks, register ...func(*extension.Builder) error) error {
 	registry, err := modules.Compile(register...)
 	if err != nil {
 		return fmt.Errorf("validate compiled modules: %w", err)
@@ -42,7 +55,7 @@ func RunWithOptions(ctx context.Context, args []string, output io.Writer, bundle
 		return err
 	}
 	root := rootCommand(output, registry, bundle)
-	root.Metadata[metadataKey] = hooks
+	root.Metadata[metadataKey], root.Metadata[pagesKey] = hooks, printed
 	return root.Run(ctx, args)
 }
 

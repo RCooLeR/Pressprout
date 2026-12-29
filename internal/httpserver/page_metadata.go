@@ -3,6 +3,7 @@ package httpserver
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -56,28 +57,53 @@ func (h *publicHandler) archiveMetadata(ctx context.Context, item storage.Publis
 // tokens, never the hook input, response strings or request context.
 type metadataValidity struct {
 	expiresAt    time.Time
-	dependencies []metadata.Dependency
-	version      func(context.Context, string) (string, error)
+	dependencies []versionedDependency
 	bytes        int
 }
 
+type versionedDependency struct {
+	metadata.Dependency
+	current func(context.Context, string) (string, error)
+}
+
 func (h *publicHandler) metadataValidity(changes metadata.Overrides) *metadataValidity {
-	if changes.ExpiresAt.IsZero() && len(changes.Dependencies) == 0 {
+	return newMetadataValidity(changes.ExpiresAt, changes.Dependencies, h.metadata.Version)
+}
+
+func newMetadataValidity(expiresAt time.Time, dependencies []metadata.Dependency, version func(context.Context, string) (string, error)) *metadataValidity {
+	if expiresAt.IsZero() && len(dependencies) == 0 {
 		return nil
 	}
 	// Account for the check and two string headers per token in the LRU.
 	check := &metadataValidity{
-		expiresAt: changes.ExpiresAt.UTC(), version: h.metadata.Version,
-		dependencies: make([]metadata.Dependency, len(changes.Dependencies)),
-		bytes:        64 + 32*len(changes.Dependencies),
+		dependencies: make([]versionedDependency, len(dependencies)),
+		bytes:        64 + 40*len(dependencies),
 	}
-	for i, dep := range changes.Dependencies {
+	if !expiresAt.IsZero() {
+		check.expiresAt = expiresAt.UTC()
+	}
+	for i, dep := range dependencies {
 		check.bytes += len(dep.Key) + len(dep.Version)
-		check.dependencies[i] = metadata.Dependency{
+		check.dependencies[i] = versionedDependency{metadata.Dependency{
 			Key: strings.Clone(dep.Key), Version: strings.Clone(dep.Version),
-		}
+		}, version}
 	}
 	return check
+}
+
+// and is valid while both are.
+func (m *metadataValidity) and(other *metadataValidity) *metadataValidity {
+	if m == nil {
+		return other
+	}
+	if other == nil {
+		return m
+	}
+	both := &metadataValidity{expiresAt: m.expiresAt, bytes: m.bytes + other.bytes, dependencies: slices.Concat(m.dependencies, other.dependencies)}
+	if both.expiresAt.IsZero() || !other.expiresAt.IsZero() && other.expiresAt.Before(both.expiresAt) {
+		both.expiresAt = other.expiresAt
+	}
+	return both
 }
 
 func (m *metadataValidity) current(ctx context.Context) (bool, error) {
@@ -90,7 +116,7 @@ func (m *metadataValidity) current(ctx context.Context) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, publicLookupTimeout)
 	defer cancel()
 	for _, dep := range m.dependencies {
-		version, err := m.version(ctx, dep.Key)
+		version, err := dep.current(ctx, dep.Key)
 		if err != nil {
 			return false, fmt.Errorf("check public metadata dependency: %w", err)
 		}

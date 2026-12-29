@@ -46,6 +46,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/themes"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
+	"github.com/RCooLeR/Pressprout/pkg/host/pages"
 )
 
 type siteConfig struct {
@@ -61,6 +62,7 @@ type siteConfig struct {
 	moduleConfig   moduleServerConfig
 	adminBundle    *admin.Bundle
 	metadata       metadata.Hooks
+	pages          pages.Hooks
 	postmarkEvents http.Handler
 	watchTheme     bool
 	themeSource    string
@@ -236,6 +238,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			downloads.ServePrivateFeaturedRendition(w, r, c.privateFiles, rendition)
 		}
 	}
+	ownCode := siteCode{store: store, siteID: siteID}
+	printer := &httpserver.PagePrinter{Hooks: c.pages, ContentVersion: ownCode.ContentVersion, Address: ownCode.address(publicOrigin)}
+	pageOptions.Pages = printer
 	var sharedCache *httpserver.SharedHTMLCache
 	if !developmentMode {
 		currentTheme = selected.current
@@ -297,7 +302,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		opts := pageOptions
 		opts.ModuleBlocks = hostBlocks
 		opts.PasswordAccess = httpserver.NewArticlePasswordAccess(siteID, targetHostID, *publicOrigin, store,
-			httpserver.NewPasswordArticleRenderer(store, passwordTheme, hostBlocks, protectedImage))
+			httpserver.NewPasswordArticleRenderer(store, passwordTheme, hostBlocks, protectedImage, printer))
 		var hostPages http.Handler
 		if developmentMode {
 			hostPages, err = httpserver.NewPublicWithThemes(siteID, targetHostID, c.public, store, currentTheme, opts)
@@ -404,7 +409,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 				w.Header().Set("Cache-Control", "no-store")
 				w.Header().Set("X-Robots-Tag", "noindex")
 				switch {
-				case !modules.On(builtinmodules.HeadlessAPI):
+				// The site's own code reads its content without opening it to visitors.
+				case !modules.On(builtinmodules.HeadlessAPI) && !pages.IsRaw(r.Context()):
 					publicModuleDisabled(w, builtinmodules.HeadlessAPI)
 				case path == httpserver.AgentDiscoveryPath:
 					agentDiscovery.ServeHTTP(w, r)
@@ -488,6 +494,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		}
 		gardenRouter.SetMainHandler(mainPublic)
 		pagesWithTraces = gardenRouter
+	}
+	pagesWithTraces, err = ownCode.wrap(ctx, c.pages, pagesWithTraces)
+	if err != nil {
+		return nil, err
 	}
 	qualityPublic := httpserver.AtOrigin(publicOrigin, httpserver.PublicSecurityHeadersMiddleware(liveOpts, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Every public request carries the module state its renderers read
@@ -587,6 +597,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if err != nil {
 			return nil, err
 		}
+		previews.Printer = printer
 		draftHandler = previews.Handler()
 	}
 	// A fixed development theme bypasses managed selection in public rendering.
