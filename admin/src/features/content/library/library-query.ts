@@ -18,6 +18,8 @@ export interface LibraryQuery {
   s: string;
   orderby: LibraryOrderBy;
   order: LibraryOrder;
+  /** Only articles whose draft has no value for this field ID; set by a link in the type editor. */
+  without?: string;
   paged: number;
 }
 
@@ -61,6 +63,7 @@ export function readLibraryQuery(query: URLSearchParams, trash = false): Library
     s: trash ? "" : text("s"),
     orderby: orders.includes(orderby) ? orderby : "",
     order: order === "asc" || order === "desc" ? order : "",
+    ...(!trash && id("without") ? {without: id("without")} : {}),
     paged: Number.isSafeInteger(paged) && paged > 1 ? paged : 1,
   };
 }
@@ -72,7 +75,7 @@ export function libraryHref(query: LibraryQuery, deskHref: (path: string, query:
     status: trash ? "" : query.status,
     ...(query.garden && query.garden !== "all" ? {garden: query.garden} : {}),
     type: query.type, lang: query.lang, category: query.category, author: query.author, month: query.month,
-    s: trash ? "" : query.s, orderby: query.orderby, order: query.order, paged: query.paged > 1 ? query.paged : "",
+    s: trash ? "" : query.s, orderby: query.orderby, order: query.order, ...(!trash && query.without ? {without: query.without} : {}), paged: query.paged > 1 ? query.paged : "",
   });
 }
 
@@ -98,6 +101,7 @@ export function libraryRequest(query: LibraryQuery, perPage: number, typeID?: st
   add("q", query.s);
   add("orderby", query.orderby);
   add("order", query.order);
+  add("without_field", query.without ?? "");
   return params.toString();
 }
 
@@ -120,5 +124,5 @@ export function librarySort(query: LibraryQuery): {key: string; direction: "asc"
 
 /** True when the list shows a subset chosen by search or filters rather than a whole view. */
 export function libraryFiltered(query: LibraryQuery): boolean {
-  return !!(query.type || query.lang || query.category || query.author || query.month || query.s);
+  return !!(query.type || query.lang || query.category || query.author || query.month || query.s || query.without);
 }

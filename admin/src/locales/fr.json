@@ -1024,7 +1024,8 @@
     "Add a module at position {position}": "Ajouter un module à la position {position}",
     "Layouts of {label}": "Layouts de {label}",
     "Search layouts": "Rechercher des layouts",
-    "No layout matches.": "Aucun layout ne correspond."
+    "No layout matches.": "Aucun layout ne correspond.",
+    "Needed before publishing.": "Nécessaire avant la publication."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Actions de masse",
@@ -1787,7 +1788,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} articles étaient déjà publiés ({waiting} avec des modifications non publiées encore en attente).",
     "Publish unpublished changes": "Publier les modifications non publiées",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publier également le dernier brouillon des articles publiés sélectionnés qui ont des modifications non publiées.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Son adresse précédente {path} est déjà utilisée par une autre page. Ouvrez Modifier pour choisir un nouveau chemin."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Son adresse précédente {path} est déjà utilisée par une autre page. Ouvrez Modifier pour choisir un nouveau chemin.",
+    "Only articles without a value for one field are shown.": "Seuls les articles sans valeur pour un champ sont affichés."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Supprimer définitivement",
@@ -5676,7 +5678,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Définissez les champs obligatoires avant de créer le type. Tout champ ajouté ensuite doit être facultatif.",
     "Type created. Settings were not saved.": "Type créé. Les paramètres n’ont pas été enregistrés.",
     "Retry settings": "Réessayer d’enregistrer les paramètres",
     "Schema update to version {version} is pending ({phase}).": "La mise à jour du schéma vers la version {version} est en attente ({phase}).",
@@ -5695,7 +5696,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Nécessaire pour publier",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Les brouillons s’enregistrent sans lui. Les pages publiées restent en ligne ; leur prochaine version a besoin d’une valeur.",
+    "Articles without a value": "Articles sans valeur",
+    "Delete field": "Supprimer le champ",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Les articles perdent ce champ à leur prochaine version. Les versions précédentes gardent ses valeurs.",
+    "First turn off its use in themes, filters and search, and save the type.": "Désactivez d’abord son utilisation dans les thèmes, les filtres et la recherche, puis enregistrez le type.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Supprimer le champ « {name} » de ce type ? Les articles le perdent à leur prochaine version. Les versions précédentes gardent ses valeurs. Cette action est irréversible.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Concevez les champs obligatoires avant de créer le type. Un champ ajouté plus tard peut seulement être nécessaire pour publier."
   },
   "features/users/identity-messages": {
     "Add role": "Ajouter un rôle",

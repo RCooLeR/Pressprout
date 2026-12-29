@@ -46,6 +46,8 @@ type Snapshot struct {
 	// have a localization in the article's language; the restore leaves
 	// them out instead of failing.
 	DroppedTermIDs []uuid.UUID `json:"dropped_term_ids,omitempty"`
+	// DroppedFieldIDs lists deleted fields whose values the save left out.
+	DroppedFieldIDs []uuid.UUID `json:"dropped_field_ids,omitempty"`
 }
 type CreateDraftInput struct {
 	SiteID                 uuid.UUID         `json:"site_id"`
@@ -327,6 +329,10 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 	if err != nil {
 		return Snapshot{}, err
 	}
+	var droppedFields []uuid.UUID
+	if in.Values, droppedFields, err = s.dropDeletedValues(ctx, tx, in.TypeID, fields, in.Values); err != nil {
+		return Snapshot{}, err
+	}
 	policies := translationPolicies(fields)
 	var edition uuid.UUID
 	if seed != nil {
@@ -376,7 +382,7 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 	if err != nil {
 		return Snapshot{}, err
 	}
-	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: in.TranslationGroupID, GardenID: gardenID, Revision: 1, Version: 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: in.LayoutKey, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
+	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: in.TranslationGroupID, GardenID: gardenID, Revision: 1, Version: 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: in.LayoutKey, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName, DroppedFieldIDs: droppedFields}
 	snap.Attribution = in.attribution
 	snap.ModuleOverrides = overrides
 	if in.FeaturedImageVersionID != nil && *in.FeaturedImageVersionID != uuid.Nil {
@@ -471,6 +477,10 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	if err != nil {
 		return Snapshot{}, err
 	}
+	var droppedFields []uuid.UUID
+	if in.Values, droppedFields, err = s.dropDeletedValues(ctx, tx, in.TypeID, fields, in.Values); err != nil {
+		return Snapshot{}, err
+	}
 	policies := translationPolicies(fields)
 	if edition != uuid.Nil && !restore {
 		in.Values, edition, err = s.selectDraftEdition(ctx, tx, target, fields, policies, in.Values, edition, restore)
@@ -490,7 +500,7 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	if in.LayoutKey != nil {
 		layout = *in.LayoutKey
 	}
-	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: target.groupID, GardenID: gardenID, Revision: revision + 1, Version: current + 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: layout, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
+	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: target.groupID, GardenID: gardenID, Revision: revision + 1, Version: current + 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: layout, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName, DroppedFieldIDs: droppedFields}
 	snap.Attribution = storedWordPressAttribution(priorAuthor, priorPublished)
 	if restore {
 		snap.ModuleOverrides = in.restoredModuleOverrides

@@ -28,7 +28,7 @@ type Outline struct {
 	Remaining int       `json:"closed_fields,omitempty"`
 }
 
-const outlineLegend = "key id kind limits. * = required, ? = only under a condition, + = closed: read it with under=<id>. shared = one value for all languages. Children are indented."
+const outlineLegend = "key id kind limits. * = required, ** = needed only to publish, ? = only under a condition, + = closed: read it with under=<id>. shared = one value for all languages. Children are indented."
 
 // BuildOutline describes all fields, or those below under when it is not nil.
 // short gives the ID that the agent may use for a field.
@@ -135,6 +135,9 @@ func outlineLine(field storage.FieldDefinition, short func(uuid.UUID) string) st
 	line := strings.Join(parts, " ")
 	if field.Required {
 		line += " *"
+	}
+	if field.RequiredToPublish {
+		line += " **"
 	}
 	if field.Conditions != "" {
 		line += " ?"

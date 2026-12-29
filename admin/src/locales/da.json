@@ -1020,7 +1020,8 @@
     "Add a module at position {position}": "Tilføj et modul på position {position}",
     "Layouts of {label}": "Layouts i {label}",
     "Search layouts": "Søg i layouts",
-    "No layout matches.": "Intet layout matcher."
+    "No layout matches.": "Intet layout matcher.",
+    "Needed before publishing.": "Kræves før udgivelse."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk aktioner",
@@ -1782,7 +1783,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikler var allerede udgivet ({waiting} med ikke-udgivne ændringer venter stadig).",
     "Publish unpublished changes": "Udgiv ikke-udgivne ændringer",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Udgiv også den seneste kladde for valgte udgivne artikler med ikke-udgivne ændringer.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Kun artikler uden en værdi for ét felt vises."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slet permanent",
@@ -5666,7 +5668,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Definer obligatoriske felter, før du opretter typen. Felter, der tilføjes senere, skal være valgfrie.",
     "Type created. Settings were not saved.": "Typen er oprettet. Indstillingerne blev ikke gemt.",
     "Retry settings": "Prøv at gemme indstillingerne igen",
     "Schema update to version {version} is pending ({phase}).": "Skemaopdatering til version {version} afventer ({phase}).",
@@ -5685,7 +5686,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Kræves for at udgive",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Kladder gemmes uden det. Udgivne sider forbliver online; deres næste version kræver en værdi.",
+    "Articles without a value": "Artikler uden en værdi",
+    "Delete field": "Slet felt",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Artikler mister dette felt med deres næste version. Tidligere versioner beholder dets værdier.",
+    "First turn off its use in themes, filters and search, and save the type.": "Slå først dets brug i temaer, filtre og søgning fra, og gem typen.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Slet feltet “{name}” fra denne type? Artikler mister det med deres næste version. Tidligere versioner beholder dets værdier. Det kan ikke fortrydes.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Udform påkrævede felter, før du opretter typen. Et felt, der tilføjes senere, kan kun være krævet for at udgive."
   },
   "features/users/identity-messages": {
     "Add role": "Tilføj en rolle",

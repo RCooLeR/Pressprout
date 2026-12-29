@@ -1092,7 +1092,8 @@
     "Add a module at position {position}": "เพิ่มโมดูลที่ตำแหน่ง {position}",
     "Layouts of {label}": "เลย์เอาต์ของ {label}",
     "Search layouts": "ค้นหาเลย์เอาต์",
-    "No layout matches.": "ไม่มีเลย์เอาต์ที่ตรงกัน"
+    "No layout matches.": "ไม่มีเลย์เอาต์ที่ตรงกัน",
+    "Needed before publishing.": "ต้องมีก่อนเผยแพร่"
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "การกระทํา Bulk",
@@ -1853,7 +1854,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "มี {count} บทความที่เผยแพร่อยู่แล้ว ({waiting} รายการมีการเปลี่ยนแปลงที่ยังไม่เผยแพร่รออยู่)",
     "Publish unpublished changes": "เผยแพร่การเปลี่ยนแปลงที่ยังไม่เผยแพร่",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "เผยแพร่ฉบับร่างล่าสุดของบทความที่เผยแพร่อยู่แล้วซึ่งเลือกไว้และมีการเปลี่ยนแปลงที่ยังไม่เผยแพร่ด้วย",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "แสดงเฉพาะบทความที่ไม่มีค่าในฟิลด์หนึ่ง"
   },
   "features/content/trash-messages": {
     "Delete permanently": "ลบอย่างถาวร",
@@ -5732,7 +5734,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "ออกแบบฟิลด์บังคับก่อนสร้างประเภท ฟิลด์ที่เพิ่มภายหลังต้องเป็นฟิลด์ที่ไม่บังคับ",
     "Type created. Settings were not saved.": "สร้างประเภทแล้ว บันทึกการตั้งค่าไม่สำเร็จ",
     "Retry settings": "ลองบันทึกการตั้งค่าอีกครั้ง",
     "Schema update to version {version} is pending ({phase}).": "รออัปเดตสคีมาเป็นเวอร์ชัน {version} ({phase})",
@@ -5751,7 +5752,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "ต้องมีเพื่อเผยแพร่",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "ฉบับร่างบันทึกได้โดยไม่ต้องมีค่า หน้าที่เผยแพร่แล้วยังคงออนไลน์ แต่เวอร์ชันถัดไปต้องมีค่า",
+    "Articles without a value": "บทความที่ไม่มีค่า",
+    "Delete field": "ลบฟิลด์",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "บทความจะไม่มีฟิลด์นี้ตั้งแต่เวอร์ชันถัดไป เวอร์ชันก่อนหน้ายังเก็บค่าไว้",
+    "First turn off its use in themes, filters and search, and save the type.": "ปิดการใช้งานในธีม ตัวกรอง และการค้นหาก่อน แล้วบันทึกประเภท",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "ลบฟิลด์ “{name}” ออกจากประเภทนี้หรือไม่ บทความจะไม่มีฟิลด์นี้ตั้งแต่เวอร์ชันถัดไป เวอร์ชันก่อนหน้ายังเก็บค่าไว้ การลบนี้ย้อนกลับไม่ได้",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "ออกแบบฟิลด์ที่จำเป็นก่อนสร้างประเภท ฟิลด์ที่เพิ่มภายหลังกำหนดได้เพียงว่าต้องมีเพื่อเผยแพร่"
   },
   "features/users/identity-messages": {
     "Add role": "เพิ่มบทบาท",

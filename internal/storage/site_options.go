@@ -55,7 +55,7 @@ func validOptionPageTitle(title string) bool {
 func validatePrivateFieldPolicies(fields []FieldDefinition) error {
 	for _, f := range fields {
 		if f.Kind == "reference" || f.ReferenceEditor != "" || f.ReferenceList ||
-			f.VisibleInTheme() || f.Filterable || f.Group != "" ||
+			f.VisibleInTheme() || f.Filterable || f.RequiredToPublish || f.Group != "" ||
 			(f.TranslationPolicy != "" && f.TranslationPolicy != TranslationTranslated) {
 			return fmt.Errorf("%w: field %q uses a policy unsupported in private field definitions", ErrInvalid, f.Key)
 		}

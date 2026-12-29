@@ -65,12 +65,20 @@ export async function readGroup(ref: GroupRef, signal?: AbortSignal): Promise<Lo
   return {...ref, title: document.title, version: document.version, fields: document.fields ?? []};
 }
 
+/** The saved fields that the edited list deletes. What a deleted field contains goes with it. */
+export function deletedFieldIDs(saved: readonly Field[], fields: readonly Field[]): string[] {
+  const kept = new Set(fields.map(field => field.id));
+  const gone = new Set(saved.filter(field => !kept.has(field.id)).map(field => field.id));
+  return saved.filter(field => gone.has(field.id) && !gone.has(field.parent_id ?? "")).map(field => field.id);
+}
+
 /** Saves a group; version 0 creates a group outside a content type. */
 export async function saveGroup(group: LoadedGroup, title: string, fields: Field[], groups?: SchemaFieldGroup[]): Promise<LoadedGroup> {
   if (group.location === "type") {
     if (!group.definition) throw new Error("A content type schema needs its definition.");
+    const deleted = deletedFieldIDs(group.fields, fields);
     return groupFromSchema(await api<TypeSchema>(`/types/${encodeURIComponent(group.key)}`, "PUT",
-      {...group.definition, fields, groups: groups?.length ? groups : undefined}, group.version));
+      {...group.definition, fields, groups: groups?.length ? groups : undefined, deleted_field_ids: deleted.length ? deleted : undefined}, group.version));
   }
   const document = await api<FieldGroupDocument>(`/field-groups/${group.location}/${encodeURIComponent(group.key)}`, "PUT",
     {title, fields}, group.version);

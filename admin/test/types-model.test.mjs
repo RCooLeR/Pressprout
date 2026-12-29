@@ -13,7 +13,7 @@ const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser"
       export * from './features/types/builder/schema-model';
       export {cloneSelection} from './features/types/builder/clone-fields';
       export {cleanSettings, settingsProblem} from './features/types/type-edit';
-      export {groupPath, parseGroupPath} from './features/types/types-api';
+      export {deletedFieldIDs, groupPath, parseGroupPath} from './features/types/types-api';
       export {typeMenu, menuTypes, typeMenuIcon} from './features/types/type-menu';
       export {resolveTypeQuery, typeQueryValue} from './features/types/type-ref';
       export {isReusableSectionType} from './sections';
@@ -152,6 +152,23 @@ test("a merge keeps the conditions, choices and tabs a reader changed", () => {
   assert.equal(merged[0].choices.length, 2);
   assert.deepEqual(merged[0].conditions, local.fields[0].conditions);
   assert.equal(merged.length, 2);
+});
+
+test("a merge keeps deletions of either side, and a deletion names the outermost field", () => {
+  const text = (number, parent) => ({id:id(number), key:`f${number}`, kind:"text", ...(parent ? {parent_id:id(parent)} : {})});
+  const rows = {id:id(5), key:"rows", kind:"container", layout:"repeater", retired:true};
+  const base = {fields:[text(1), {...text(2), retired:true}, rows, text(6, 5), text(3)]};
+  const local = {fields:[text(1), text(3), {...text(4), required_to_publish:true}]};
+  const latest = {fields:[{...text(1), label:"Renamed"}, {...text(2), retired:true}, rows, text(6, 5), text(7)]};
+  // Here the editor deleted 2 and the rows and added 4; meanwhile somebody deleted 3 and added 7.
+  const merged = m.rebaseSchema(base, local, latest).fields;
+  assert.deepEqual(merged.map(field => field.id).sort(), [id(1), id(4), id(7)]);
+  assert.equal(merged.find(field => field.id === id(1)).label, "Renamed");
+  assert.deepEqual(m.deletedFieldIDs(latest.fields, merged), [id(2), id(5)]);
+  assert.deepEqual(m.deletedFieldIDs(base.fields, base.fields), []);
+  const publish = m.rebaseSchema({fields:[text(1)]}, {fields:[{...text(1), required_to_publish:true}]}, {fields:[{...text(1), retired:true}]}).fields[0];
+  assert.equal(publish.required_to_publish, true);
+  assert.equal(publish.retired, true);
 });
 
 test("type settings follow the server limits and drop empty values", () => {

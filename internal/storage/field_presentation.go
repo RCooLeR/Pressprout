@@ -68,7 +68,7 @@ func presentationText(value string, limit int) bool {
 // same in every client.
 func (p FieldPresentation) validate(f FieldDefinition) error {
 	invalid := func(what string) error { return fmt.Errorf("%w: invalid field presentation: %s", ErrInvalid, what) }
-	if p.Hidden && (f.Required || f.MinRows > 0 || f.Kind == "container" || f.ParentID != uuid.Nil || f.EditorDefault != "" || f.ConditionalDefaults != "") {
+	if p.Hidden && (f.Required || f.RequiredToPublish || f.MinRows > 0 || f.Kind == "container" || f.ParentID != uuid.Nil || f.EditorDefault != "" || f.ConditionalDefaults != "") {
 		return invalid("only optional top-level values without defaults can be hidden")
 	}
 	for _, text := range []struct {
@@ -105,7 +105,7 @@ func (p FieldPresentation) validate(f FieldDefinition) error {
 			return invalid("ranges need a number field")
 		}
 	case "message":
-		if f.Kind != "text" || f.Required || f.VisibleInTheme() || f.Filterable || f.Searchable || choices || f.EditorDefault != "" ||
+		if f.Kind != "text" || f.Required || f.RequiredToPublish || f.VisibleInTheme() || f.Filterable || f.Searchable || choices || f.EditorDefault != "" ||
 			f.ConditionalDefaults != "" || f.TextEditor != "" || f.ParentID == uuid.Nil && f.TranslationPolicy != "" && f.TranslationPolicy != "translated" {
 			return invalid("message fields store no value")
 		}

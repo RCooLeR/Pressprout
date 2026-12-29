@@ -1028,7 +1028,8 @@
     "Add a module at position {position}": "Přidat modul na pozici {position}",
     "Layouts of {label}": "Layouty {label}",
     "Search layouts": "Hledat layouty",
-    "No layout matches.": "Žádný layout neodpovídá."
+    "No layout matches.": "Žádný layout neodpovídá.",
+    "Needed before publishing.": "Potřebné před publikováním."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk akce",
@@ -1792,7 +1793,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} článků už bylo zveřejněných ({waiting} s nezveřejněnými změnami stále čeká).",
     "Publish unpublished changes": "Zveřejnit nezveřejněné změny",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Zveřejnit také nejnovější koncept vybraných zveřejněných článků s nezveřejněnými změnami.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Zobrazují se jen články bez hodnoty jednoho pole."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trvale smazat",
@@ -5686,7 +5688,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Povinná pole navrhněte před vytvořením typu. Později přidaná pole musí být nepovinná.",
     "Type created. Settings were not saved.": "Typ byl vytvořen. Nastavení se neuložilo.",
     "Retry settings": "Znovu zkusit uložit nastavení",
     "Schema update to version {version} is pending ({phase}).": "Aktualizace schématu na verzi {version} čeká na provedení ({phase}).",
@@ -5705,7 +5706,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Potřebné k publikování",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Koncepty se uloží i bez něj. Publikované stránky zůstanou online; jejich příští verze hodnotu potřebuje.",
+    "Articles without a value": "Články bez hodnoty",
+    "Delete field": "Smazat pole",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Články o toto pole přijdou se svou příští verzí. Dřívější verze si jeho hodnoty ponechají.",
+    "First turn off its use in themes, filters and search, and save the type.": "Nejprve vypněte jeho použití v šablonách, filtrech a vyhledávání a typ uložte.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Smazat pole „{name}“ z tohoto typu? Články o ně přijdou se svou příští verzí. Dřívější verze si jeho hodnoty ponechají. Tuto akci nelze vrátit.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Povinná pole navrhněte před vytvořením typu. Později přidané pole může být jen potřebné k publikování."
   },
   "features/users/identity-messages": {
     "Add role": "Přidejte roli",

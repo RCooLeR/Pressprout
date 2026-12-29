@@ -1024,7 +1024,8 @@
     "Add a module at position {position}": "Dodaj modul na položaj {position}",
     "Layouts of {label}": "Layoutovi polja {label}",
     "Search layouts": "Traži layoute",
-    "No layout matches.": "Nijedan layout ne odgovara."
+    "No layout matches.": "Nijedan layout ne odgovara.",
+    "Needed before publishing.": "Potrebno prije objave."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk akcije",
@@ -1787,7 +1788,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} članaka je već bilo objavljeno ({waiting} s neobjavljenim promjenama još čeka).",
     "Publish unpublished changes": "Objavi neobjavljene promjene",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Objavi i najnoviju skicu odabranih objavljenih članaka s neobjavljenim promjenama.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Prikazuju se samo članci bez vrijednosti jednog polja."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trajno izbriši",
@@ -5676,7 +5678,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Odredite obvezna polja prije izrade vrste. Naknadno možete dodavati samo neobvezna polja.",
     "Type created. Settings were not saved.": "Vrsta je izrađena. Postavke nisu spremljene.",
     "Retry settings": "Ponovno pokušaj spremiti postavke",
     "Schema update to version {version} is pending ({phase}).": "Ažuriranje sheme na verziju {version} čeka na izvršavanje ({phase}).",
@@ -5695,7 +5696,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Potrebno za objavu",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Skice se spremaju bez njega. Objavljene stranice ostaju dostupne; njihova sljedeća verzija treba vrijednost.",
+    "Articles without a value": "Članci bez vrijednosti",
+    "Delete field": "Izbriši polje",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Članci gube ovo polje sa sljedećom verzijom. Ranije verzije zadržavaju njegove vrijednosti.",
+    "First turn off its use in themes, filters and search, and save the type.": "Najprije isključite njegovu upotrebu u temama, filtrima i pretraživanju te spremite vrstu.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Izbrisati polje „{name}” iz ove vrste? Članci ga gube sa sljedećom verzijom. Ranije verzije zadržavaju njegove vrijednosti. To se ne može poništiti.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Osmislite obavezna polja prije stvaranja vrste. Polje dodano poslije može biti samo potrebno za objavu."
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj ulogu",

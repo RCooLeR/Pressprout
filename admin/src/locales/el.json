@@ -1096,7 +1096,8 @@
     "Add a module at position {position}": "Προσθήκη ενότητας στη θέση {position}",
     "Layouts of {label}": "Layouts του {label}",
     "Search layouts": "Αναζήτηση layouts",
-    "No layout matches.": "Κανένα layout δεν ταιριάζει."
+    "No layout matches.": "Κανένα layout δεν ταιριάζει.",
+    "Needed before publishing.": "Απαιτείται πριν από τη δημοσίευση."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Μαζικές δράσεις",
@@ -1858,7 +1859,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} άρθρα ήταν ήδη δημοσιευμένα ({waiting} με μη δημοσιευμένες αλλαγές σε αναμονή).",
     "Publish unpublished changes": "Δημοσίευση μη δημοσιευμένων αλλαγών",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Δημοσιεύστε επίσης το πιο πρόσφατο πρόχειρο των επιλεγμένων δημοσιευμένων άρθρων που έχουν μη δημοσιευμένες αλλαγές.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Εμφανίζονται μόνο άρθρα χωρίς τιμή σε ένα πεδίο."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",
@@ -5742,7 +5744,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Σχεδιάστε τα υποχρεωτικά πεδία πριν δημιουργήσετε τον τύπο. Τα πεδία που προστίθενται αργότερα πρέπει να είναι προαιρετικά.",
     "Type created. Settings were not saved.": "Ο τύπος δημιουργήθηκε. Οι ρυθμίσεις δεν αποθηκεύτηκαν.",
     "Retry settings": "Νέα προσπάθεια αποθήκευσης ρυθμίσεων",
     "Schema update to version {version} is pending ({phase}).": "Εκκρεμεί ενημέρωση του σχήματος στην έκδοση {version} ({phase}).",
@@ -5761,7 +5762,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Απαιτείται για δημοσίευση",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Τα πρόχειρα αποθηκεύονται χωρίς αυτό. Οι δημοσιευμένες σελίδες παραμένουν διαθέσιμες· η επόμενη έκδοσή τους χρειάζεται τιμή.",
+    "Articles without a value": "Άρθρα χωρίς τιμή",
+    "Delete field": "Διαγραφή πεδίου",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Τα άρθρα χάνουν αυτό το πεδίο με την επόμενη έκδοσή τους. Οι προηγούμενες εκδόσεις διατηρούν τις τιμές του.",
+    "First turn off its use in themes, filters and search, and save the type.": "Απενεργοποιήστε πρώτα τη χρήση του στα θέματα, στα φίλτρα και στην αναζήτηση και αποθηκεύστε τον τύπο.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Να διαγραφεί το πεδίο «{name}» από αυτόν τον τύπο; Τα άρθρα το χάνουν με την επόμενη έκδοσή τους. Οι προηγούμενες εκδόσεις διατηρούν τις τιμές του. Η ενέργεια δεν αναιρείται.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Σχεδιάστε τα υποχρεωτικά πεδία πριν δημιουργήσετε τον τύπο. Ένα πεδίο που προστίθεται αργότερα μπορεί μόνο να απαιτείται για δημοσίευση."
   },
   "features/users/identity-messages": {
     "Add role": "Προσθέστε ρόλο",

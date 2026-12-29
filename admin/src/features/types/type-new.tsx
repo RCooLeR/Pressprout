@@ -205,7 +205,7 @@ export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; 
           </button>}
         </div>
       </form>
-      {step !== 3 && !registered && <p className="ps-muted">{t("Design required fields before creating the type. Later additions must be optional.")}</p>}
+      {step !== 3 && !registered && <p className="ps-muted">{t("Design required fields before creating the type. A field that is added later can only be needed to publish.")}</p>}
     </div>
     {!registered && <div hidden={step !== 3}>
       <FieldGroupEditor group={{location: "type", key: typeID}} registration={{title: label.trim(), busy, create}} onDirty={setFieldsDirty}/>

@@ -50,6 +50,8 @@ type ContentLibraryQuery struct {
 	ActorID uuid.UUID
 	// OwnerID and TermID filter by author and by category.
 	OwnerID, TermID uuid.UUID
+	// WithoutFieldID keeps the articles whose draft has no value for a field.
+	WithoutFieldID uuid.UUID
 	// Month filters by the list date, "YYYY-MM" in the site's time zone
 	// (General settings).
 	Month string
@@ -271,6 +273,11 @@ func (s *Store) libraryWhere(q ContentLibraryQuery, words []string, location *ti
 	if q.TermID != uuid.Nil {
 		where += " AND EXISTS (SELECT 1 FROM term_assignments ta WHERE ta.content_id=i.content_id AND ta.revision=i.draft_revision AND ta.term_id=?)"
 		args = append(args, s.id(q.TermID))
+	}
+	if q.WithoutFieldID != uuid.Nil {
+		// The document names each value's field, and no other identifier equals it.
+		where += " AND " + s.jsonText("a.fields") + " NOT LIKE ?"
+		args = append(args, "%"+q.WithoutFieldID.String()+"%")
 	}
 	if q.Month != "" {
 		from, until, err := libraryMonthBounds(q.Month, location)

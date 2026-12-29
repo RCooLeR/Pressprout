@@ -144,7 +144,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
         onChange={value => patch({translation_policy: value === "translated" ? undefined : value})}
         options={[{value: "translated", label: t("Translate independently")}, {value: "copy_once", label: t("Copy once")},
           {value: "shared", label: t("Share by edition")},
-          ...(!field.required && !field.min_rows ? [{value: "excluded", label: t("Source locale only")}] : [])]}/>
+          ...(!field.required && !field.required_to_publish && !field.min_rows ? [{value: "excluded", label: t("Source locale only")}] : [])]}/>
     </SettingRow>}
     <SettingRow label={tt("Advanced")}>
       <details className="ps-fg-advanced">
@@ -188,7 +188,8 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     </SettingRow>
   </div>;
 
-  const canHide = !field.required && !field.min_rows && !field.editor_default && !field.conditional_defaults?.length &&
+  const canDelete = !!saved?.retired && !fieldThemeVisible(saved) && !saved.filterable && !saved.searchable;
+  const canHide = !field.required && !field.required_to_publish && !field.min_rows && !field.editor_default && !field.conditional_defaults?.length &&
     !builder.fields.some(other => other.conditions?.some(group => group.some(rule => rule.field_id === field.id)) ||
       other.conditional_defaults?.some(item => item.when.some(group => group.some(rule => rule.field_id === field.id))));
   const validation = <div className="ps-fg-rows">
@@ -196,7 +197,15 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
       ? tt("New fields on a registered type must be optional.")
       : registered && !saved?.required ? tt("A saved optional field can become required only with conditional logic.") : undefined}>
       <Switch checked={!!field.required} disabled={locked || !canRequire || insideFlexible || !!presentation.hidden} aria-label={tt("Required")} onText={tt("Yes")} offText={tt("No")}
-        onChange={checked => patch({required: checked || undefined})}/>
+        onChange={checked => patch({required: checked || undefined, required_to_publish: undefined})}/>
+    </SettingRow>}
+    {!privateFields && holdsValue(type) && !field.required && <SettingRow label={tt("Needed to publish")}
+      hint={tt("Drafts save without it. Live pages stay online; their next version needs a value.")}>
+      <div className="ps-fg-inline">
+        <Switch checked={!!field.required_to_publish} disabled={locked || !!presentation.hidden || field.translation_policy === "excluded"} aria-label={tt("Needed to publish")}
+          onText={tt("Yes")} offText={tt("No")} onChange={checked => patch({required_to_publish: checked || undefined})}/>
+        {registered && existing && builder.articlesWithout && <a href={builder.articlesWithout(field)}>{tt("Articles without a value")}</a>}
+      </div>
     </SettingRow>}
     {field.kind === "text" && !message && <SettingRow label={t("Max length")}>
       <input type="number" min={0} value={field.max_length || ""} disabled={locked || existing} aria-label={t("Max length")}
@@ -246,6 +255,13 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
       hint={tt("Hide this field from new edit forms and AI summaries while keeping values in past revisions.")}>
       <Switch checked={!!field.retired} disabled={locked} aria-label={tt("Retire field")}
         onText={tt("Yes")} offText={tt("No")} onChange={checked => patch({retired: checked || undefined})}/>
+    </SettingRow>}
+    {registered && saved?.retired && <SettingRow label={tt("Delete field")} hint={canDelete
+      ? tt("Articles lose this field with their next version. Earlier versions keep its values.")
+      : tt("First turn off its use in themes, filters and search, and save the type.")}>
+      <button type="button" className="rc-button ps-danger" disabled={locked || !canDelete} onClick={() => {
+        if (window.confirm(tt("Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.", {name}))) builder.remove(field);
+      }}>{tt("Delete field")}</button>
     </SettingRow>}
     <SettingRow label={tt("Width")} hint={tt("Fields share a row while their widths add up to 100%.")}>
       <SegmentedControl label={tt("Width")} size="small" disabled={locked} value={String(presentation.width ?? 100)}

@@ -10,6 +10,7 @@ import type {Definition, Field, SchemaFieldGroup} from "../../../api";
 import {newID} from "../../../blocks";
 import {translateConditionalDefaultProblem} from "../../../conditional-field-defaults";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
+import {deskHref} from "../../../desk/router";
 import {translateEditorDefaultProblem} from "../../../field-default";
 import {schemaMessages} from "../../../schema-messages";
 import type {SchemaMessage} from "../../../schema-messages";
@@ -231,7 +232,7 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
     setFields(added.length ? [...updated.slice(0, index + 1), ...added, ...updated.slice(index + 1)] : updated);
     setPendingTypes(previous => new Map(previous).set(id, type));
   };
-  // Only new fields can go, and everything below a new field is new too.
+  // A new field goes at once, a saved one when the type is saved. Both take everything below them along.
   const remove = (field: Field) => {
     const removed = subtreeIDs(fields, field.id);
     setFields(fields.filter(other => !removed.has(other.id)));
@@ -292,6 +293,7 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
     },
     addField: (parent, after) => addField(parent, after), addLayout,
     duplicate: field => duplicate(field, false), copyGroup: field => duplicate(field, true), remove,
+    articlesWithout: current?.definition && (field => deskHref("articles", {type: `${current.definition!.namespace}/${current.definition!.key}`, without: field.id})),
     reorder: siblings => setFields(reorderSiblings(fields, siblings)),
     // A page lists 50 top-level fields; its edge rows swap with the neighbouring page's and follow
     // the field there, as moves did before the table.

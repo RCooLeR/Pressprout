@@ -1020,7 +1020,8 @@
     "Add a module at position {position}": "Een module toevoegen op positie {position}",
     "Layouts of {label}": "Layouts van {label}",
     "Search layouts": "Layouts zoeken",
-    "No layout matches.": "Geen layout komt overeen."
+    "No layout matches.": "Geen layout komt overeen.",
+    "Needed before publishing.": "Nodig vóór publicatie."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk acties",
@@ -1782,7 +1783,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikelen waren al gepubliceerd ({waiting} met niet-gepubliceerde wijzigingen wachten nog).",
     "Publish unpublished changes": "Niet-gepubliceerde wijzigingen publiceren",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publiceer ook het nieuwste concept van geselecteerde gepubliceerde artikelen met niet-gepubliceerde wijzigingen.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Alleen artikelen zonder waarde voor één veld worden getoond."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Definitief verwijderen",
@@ -5666,7 +5668,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Definieer verplichte velden voordat je het type maakt. Velden die je later toevoegt, moeten optioneel zijn.",
     "Type created. Settings were not saved.": "Type aangemaakt. Instellingen zijn niet opgeslagen.",
     "Retry settings": "Instellingen opnieuw opslaan",
     "Schema update to version {version} is pending ({phase}).": "De schema-update naar versie {version} staat nog open ({phase}).",
@@ -5685,7 +5686,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Nodig om te publiceren",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Concepten worden zonder waarde opgeslagen. Gepubliceerde pagina’s blijven online; hun volgende versie heeft een waarde nodig.",
+    "Articles without a value": "Artikelen zonder waarde",
+    "Delete field": "Veld verwijderen",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Artikelen verliezen dit veld met hun volgende versie. Eerdere versies houden de waarden.",
+    "First turn off its use in themes, filters and search, and save the type.": "Schakel eerst het gebruik in thema’s, filters en zoeken uit en sla het type op.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Het veld ‘{name}’ uit dit type verwijderen? Artikelen verliezen het met hun volgende versie. Eerdere versies houden de waarden. Dit kan niet ongedaan worden gemaakt.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Ontwerp verplichte velden voordat je het type maakt. Een later toegevoegd veld kan alleen nodig zijn om te publiceren."
   },
   "features/users/identity-messages": {
     "Add role": "Voeg rol toe",

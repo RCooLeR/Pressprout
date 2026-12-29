@@ -55,7 +55,7 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
   const prior = new Map((base.fields ?? []).map(field => [field.id, field]));
   const mine = new Map((local.fields ?? []).map(field => [field.id, field]));
   const theirs = new Map((latest.fields ?? []).map(field => [field.id, field]));
-  const orderChanged = [...mine.keys()].filter(id => prior.has(id)).join() !== [...prior.keys()].join();
+  const orderChanged = [...mine.keys()].filter(id => prior.has(id)).join() !== [...prior.keys()].filter(id => mine.has(id)).join();
   const order = orderChanged ? new Set([...mine.keys(), ...theirs.keys()]) : new Set([...theirs.keys(), ...mine.keys()]);
   const fields: Field[] = [];
   const kept = <K extends keyof Field>(key: K, old: Field, localField: Field, latestField: Field) =>
@@ -80,12 +80,15 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
         editor_default: kept("editor_default", old, localField, latestField),
         conditional_defaults: kept("conditional_defaults", old, localField, latestField),
         required: kept("required", old, localField, latestField),
+        required_to_publish: kept("required_to_publish", old, localField, latestField),
+        retired: kept("retired", old, localField, latestField),
         conditions: kept("conditions", old, localField, latestField),
         choices: kept("choices", old, localField, latestField),
         editor_tab: kept("editor_tab", old, localField, latestField),
         presentation: kept("presentation", old, localField, latestField),
       });
-    } else if (latestField ?? localField) {
+    } else if (!old && (latestField ?? localField)) {
+      // A saved field that one side no longer has was deleted there.
       fields.push((latestField ?? localField)!);
     }
   }
@@ -167,7 +170,7 @@ export function copyFields(sources: readonly Field[], options: {
       ...field, id: ids.get(field.id)!, key,
       label: root ? options.label?.(field) ?? field.label : field.label,
       parent_id: root ? options.parent : ids.get(parentOf(field)),
-      required: undefined, min_rows: undefined, layout_min_rows: undefined,
+      required: undefined, required_to_publish: undefined, min_rows: undefined, layout_min_rows: undefined,
       conditions: inside(field.conditions),
       conditional_defaults: conditionalDefaults?.length ? conditionalDefaults : undefined,
       editor_tab: field.editor_tab && {...field.editor_tab, id: tabID(field.editor_tab.id), group_id: tabID(field.editor_tab.group_id)},

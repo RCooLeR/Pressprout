@@ -1020,7 +1020,8 @@
     "Add a module at position {position}": "Lisää moduuli sijaintiin {position}",
     "Layouts of {label}": "Kentän {label} layoutit",
     "Search layouts": "Hae layoutteja",
-    "No layout matches.": "Mikään layout ei täsmää."
+    "No layout matches.": "Mikään layout ei täsmää.",
+    "Needed before publishing.": "Tarvitaan ennen julkaisua."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk toimintaa",
@@ -1782,7 +1783,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikkelia oli jo julkaistu ({waiting} odottaa yhä julkaisemattomien muutosten julkaisua).",
     "Publish unpublished changes": "Julkaise julkaisemattomat muutokset",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Julkaise myös valittujen julkaistujen artikkelien uusin luonnos, jos niissä on julkaisemattomia muutoksia.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Näytetään vain artikkelit, joilta puuttuu yhden kentän arvo."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Poista pysyvästi",
@@ -5666,7 +5668,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Määritä pakolliset kentät ennen tyypin luomista. Myöhemmin lisättävien kenttien on oltava valinnaisia.",
     "Type created. Settings were not saved.": "Tyyppi luotu. Asetuksia ei tallennettu.",
     "Retry settings": "Yritä tallentaa asetukset uudelleen",
     "Schema update to version {version} is pending ({phase}).": "Skeeman päivitys versioon {version} odottaa ({phase}).",
@@ -5685,7 +5686,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Tarvitaan julkaisuun",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Luonnokset tallentuvat ilman sitä. Julkaistut sivut pysyvät verkossa; niiden seuraava versio tarvitsee arvon.",
+    "Articles without a value": "Artikkelit ilman arvoa",
+    "Delete field": "Poista kenttä",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Artikkelit menettävät tämän kentän seuraavassa versiossaan. Aiemmat versiot säilyttävät sen arvot.",
+    "First turn off its use in themes, filters and search, and save the type.": "Poista ensin sen käyttö teemoissa, suodattimissa ja haussa ja tallenna tyyppi.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Poistetaanko kenttä ”{name}” tästä tyypistä? Artikkelit menettävät sen seuraavassa versiossaan. Aiemmat versiot säilyttävät sen arvot. Tätä ei voi perua.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Suunnittele pakolliset kentät ennen tyypin luomista. Myöhemmin lisätty kenttä voi olla vain julkaisuun tarvittava."
   },
   "features/users/identity-messages": {
     "Add role": "Lisää rooli",

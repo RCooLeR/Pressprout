@@ -86,14 +86,14 @@ func (s *Store) checkScheduleRevision(ctx context.Context, tx *sql.Tx, t transit
 	if err != nil {
 		return err
 	}
-	checkRequiredText := hasRequiredTextField(activeFields)
+	checkValues := checksPublication(activeFields)
 	var title string
 	var schemaVersion int64
 	var rawValues []byte
 	var blocked bool
 	columns := "a.title,a.schema_version," + editorialReviewBlocked
 	dest := []any{&title, &schemaVersion, &blocked}
-	if checkRequiredText {
+	if checkValues {
 		columns += ",a.fields"
 		dest = append(dest, &rawValues)
 	}
@@ -112,7 +112,7 @@ func (s *Store) checkScheduleRevision(ctx context.Context, tx *sql.Tx, t transit
 	if strings.TrimSpace(title) == "" {
 		return fmt.Errorf("%w: title is required", ErrInvalid)
 	}
-	if checkRequiredText {
+	if checkValues {
 		fields := activeFields
 		if schemaVersion != t.schemaVersion {
 			fields, err = s.retainedSchema(ctx, tx, t.typeID, schemaVersion)

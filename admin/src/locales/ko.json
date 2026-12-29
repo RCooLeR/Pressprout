@@ -1092,7 +1092,8 @@
     "Add a module at position {position}": "{position}번째에 모듈 추가",
     "Layouts of {label}": "{label}의 레이아웃",
     "Search layouts": "레이아웃 검색",
-    "No layout matches.": "일치하는 레이아웃이 없습니다."
+    "No layout matches.": "일치하는 레이아웃이 없습니다.",
+    "Needed before publishing.": "발행하기 전에 필요합니다."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk Action에 대한",
@@ -1853,7 +1854,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count}개의 글이 이미 공개되어 있었습니다({waiting}개는 게시되지 않은 변경 사항이 대기 중).",
     "Publish unpublished changes": "게시되지 않은 변경 사항 게시",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "게시되지 않은 변경 사항이 있는 선택한 공개 글의 최신 초안도 함께 게시합니다.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "한 필드에 값이 없는 글만 표시됩니다."
   },
   "features/content/trash-messages": {
     "Delete permanently": "영구 삭제",
@@ -5732,7 +5734,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "유형을 만들기 전에 필수 필드를 설계하세요. 이후에는 선택 필드만 추가할 수 있습니다.",
     "Type created. Settings were not saved.": "유형을 만들었습니다. 설정은 저장되지 않았습니다.",
     "Retry settings": "설정 저장 다시 시도",
     "Schema update to version {version} is pending ({phase}).": "스키마를 버전 {version}으로 업데이트하는 작업이 대기 중입니다({phase}).",
@@ -5751,7 +5752,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "발행에 필요",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "초안은 값 없이도 저장됩니다. 발행된 페이지는 그대로 유지되며 다음 버전에는 값이 필요합니다.",
+    "Articles without a value": "값이 없는 글",
+    "Delete field": "필드 삭제",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "글은 다음 버전부터 이 필드를 잃습니다. 이전 버전에는 값이 남습니다.",
+    "First turn off its use in themes, filters and search, and save the type.": "먼저 테마, 필터, 검색에서의 사용을 끄고 유형을 저장하세요.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "이 유형에서 “{name}” 필드를 삭제할까요? 글은 다음 버전부터 이 필드를 잃습니다. 이전 버전에는 값이 남습니다. 되돌릴 수 없습니다.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "필수 필드는 유형을 만들기 전에 설계하세요. 나중에 추가한 필드는 발행에 필요한 필드로만 지정할 수 있습니다."
   },
   "features/users/identity-messages": {
     "Add role": "역할을 추가",

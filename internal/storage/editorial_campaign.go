@@ -344,7 +344,7 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 		if err != nil {
 			return CampaignMember{}, err
 		}
-		if hasRequiredTextField(activeFields) {
+		if checksPublication(activeFields) {
 			fields := activeFields
 			if schemaVersion != activeSchemaVersion {
 				fields, err = s.retainedSchema(ctx, tx, typeID, schemaVersion)

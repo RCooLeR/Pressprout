@@ -71,7 +71,7 @@ func validateTranslationPolicies(fields []FieldDefinition, byID map[uuid.UUID]Fi
 		for root.ParentID != uuid.Nil {
 			root = byID[root.ParentID]
 		}
-		if root.TranslationPolicy == TranslationExcluded && (root.Required || root.MinRows > 0) {
+		if root.TranslationPolicy == TranslationExcluded && (root.Required || root.RequiredToPublish || root.MinRows > 0) {
 			return fmt.Errorf("%w: source-only fields must be optional", ErrInvalid)
 		}
 		if f.ParentID != uuid.Nil && f.TranslationPolicy != "" && f.TranslationPolicy != rootPolicy(root) {
@@ -287,7 +287,7 @@ func sharedDefinitions(fields []FieldDefinition, policies map[uuid.UUID]string) 
 			// Only the full localized snapshot can enforce visibility-dependent
 			// requirements. A hidden ancestor also waives its children's minima.
 			// Keep structural maxima and the one-layout-per-row invariant.
-			field.Conditions, field.Required = "", false
+			field.Conditions, field.Required, field.RequiredToPublish = "", false, false
 			field.MinRows, field.LayoutMinRows = 0, 0
 			field.ConditionalDefaults = "" // An edition holds saved values, not editor insertion rules.
 			shared = append(shared, field)
@@ -347,6 +347,8 @@ func (s *Store) writeSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapsh
 			if decodeErr != nil {
 				return uuid.Nil, decodeErr
 			}
+			// A field deleted since then, or no longer shared, is not a change by the editor.
+			previous = rebaseOrdinals(filterTranslationValues(previous, policies, TranslationShared, true))
 			// Reencode to remove SQL engines' differences in JSON formatting.
 			if previousJSON, err := encodeFieldValues(sharedDefs, previous); err == nil && bytes.Equal(encoded, previousJSON) {
 				return prior, nil

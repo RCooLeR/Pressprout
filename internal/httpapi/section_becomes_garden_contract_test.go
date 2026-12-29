@@ -23,7 +23,13 @@ import (
 // inside the site. The function returns the last answer and the address that gave it.
 func (s *agentSite) visitor() func(address string) (int, string, string) {
 	s.t.Helper()
-	renderer, err := rendering.LoadEntries(map[string]string{"single.html": `<html><body>PAGE:{{.Content.Title}}</body></html>`}, nil)
+	return s.visitorWith(`{{.Content.Title}}`)
+}
+
+// visitorWith shows a page with the given template.
+func (s *agentSite) visitorWith(template string) func(address string) (int, string, string) {
+	s.t.Helper()
+	renderer, err := rendering.LoadEntries(map[string]string{"single.html": `<html><body>PAGE:` + template + `</body></html>`}, nil)
 	s.must(err)
 	themes := func(context.Context) (*rendering.Renderer, error) { return renderer, nil }
 	router, err := httpserver.NewGardenRouter(s.installed.SiteID, s.installed.HostID, agentSiteOrigin, s.store, func(host uuid.UUID) (http.Handler, error) {

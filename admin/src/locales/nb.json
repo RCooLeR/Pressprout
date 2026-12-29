@@ -1020,7 +1020,8 @@
     "Add a module at position {position}": "Legg til en modul på posisjon {position}",
     "Layouts of {label}": "Layouter i {label}",
     "Search layouts": "Søk etter layouter",
-    "No layout matches.": "Ingen layout samsvarer."
+    "No layout matches.": "Ingen layout samsvarer.",
+    "Needed before publishing.": "Kreves før publisering."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Bulk aksjoner",
@@ -1782,7 +1783,8 @@
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikler var allerede publisert ({waiting} med upubliserte endringer venter fortsatt).",
     "Publish unpublished changes": "Publiser upubliserte endringer",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publiser også det siste utkastet for valgte publiserte artikler som har upubliserte endringer.",
-    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
+    "Only articles without a value for one field are shown.": "Bare artikler uten verdi i ett felt vises."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slett permanent",
@@ -5666,7 +5668,6 @@
     "Create type": "Create type",
     "Creating type…": "Creating type…",
     "Archive URL": "Archive URL",
-    "Design required fields before creating the type. Later additions must be optional.": "Definer obligatoriske felt før du oppretter typen. Felt som legges til senere, må være valgfrie.",
     "Type created. Settings were not saved.": "Typen er opprettet. Innstillingene ble ikke lagret.",
     "Retry settings": "Prøv å lagre innstillingene på nytt",
     "Schema update to version {version} is pending ({phase}).": "Skjemaoppdatering til versjon {version} venter ({phase}).",
@@ -5685,7 +5686,15 @@
     "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
     "Retire field": "Retire field",
     "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
-    "Retired": "Retired"
+    "Retired": "Retired",
+    "Needed to publish": "Kreves for å publisere",
+    "Drafts save without it. Live pages stay online; their next version needs a value.": "Utkast lagres uten det. Publiserte sider forblir på nett; neste versjon trenger en verdi.",
+    "Articles without a value": "Artikler uten verdi",
+    "Delete field": "Slett felt",
+    "Articles lose this field with their next version. Earlier versions keep its values.": "Artikler mister dette feltet med neste versjon. Tidligere versjoner beholder verdiene.",
+    "First turn off its use in themes, filters and search, and save the type.": "Slå først av bruken i temaer, filtre og søk, og lagre typen.",
+    "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Slette feltet «{name}» fra denne typen? Artikler mister det med neste versjon. Tidligere versjoner beholder verdiene. Dette kan ikke angres.",
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Utform obligatoriske felt før du oppretter typen. Et felt som legges til senere, kan bare være nødvendig for å publisere."
   },
   "features/users/identity-messages": {
     "Add role": "Legg til rolle",

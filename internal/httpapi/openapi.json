@@ -32196,6 +32196,15 @@
             "description": "Numbered list only. Articles whose current draft is assigned this category."
           },
           {
+            "name": "without_field",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Numbered list only. Articles whose current draft has no value for this field. Use it with type_id."
+          },
+          {
             "name": "month",
             "in": "query",
             "schema": {
@@ -44039,6 +44048,10 @@
           "required": {
             "type": "boolean"
           },
+          "required_to_publish": {
+            "type": "boolean",
+            "description": "Publication needs a value, a draft does not. Can be added to a type that has articles. Not together with required."
+          },
           "max_length": {
             "type": "integer",
             "format": "int64"
@@ -44387,6 +44400,10 @@
               "type": "string"
             },
             "description": "Optional content type keys (key or namespace/key) allowed for new article reference picks."
+          },
+          "retired": {
+            "type": "boolean",
+            "description": "Hidden from new forms. Its values stay."
           }
         },
         "required": [
@@ -44670,6 +44687,15 @@
               "$ref": "#/components/schemas/FieldGroup"
             },
             "description": "Edit screen boxes of the type's fields, like ACF field groups. Absent shows every field in one box. Part of the schema version; groups never change stored values."
+          },
+          "deleted_field_ids": {
+            "type": "array",
+            "writeOnly": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Fields that this update deletes, with everything inside them. Each has to be retired, private, neither filterable nor searchable, and unused by a form. A saved field that is only missing from fields is refused. Earlier revisions keep the values; the identifier cannot be used again."
           }
         },
         "required": [
@@ -46172,6 +46198,15 @@
             },
             "readOnly": true,
             "description": "Only in a revision restore: terms the restored revision named that no longer have a localization in the article's language. The new draft leaves them out."
+          },
+          "dropped_field_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "readOnly": true,
+            "description": "Only in the answer to a save or a restore: fields that were deleted from the type and whose values were left out."
           },
           "hidden_rich_text_fields": {
             "type": "array",

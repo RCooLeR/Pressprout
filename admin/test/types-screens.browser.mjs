@@ -367,6 +367,52 @@ test("a saved range can grow but not shrink", {timeout:60_000}, async () => {
   }
 });
 
+test("a saved field can be needed to publish, and a retired private one can be deleted", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, data, writes, errors} = await openDesk(browser);
+    const entry = data.types.get(id(3));
+    entry.fields = [entry.fields[0], {id:id(41), key:"note", label:"Note", kind:"text", retired:true, public:true}, {id:id(42), key:"aside", label:"Aside", kind:"text"}];
+    await page.goto(origin + `/admin/types/fields/type/${id(3)}`);
+    const puts = () => writes.filter(write => write.method === "PUT").map(write => write.body);
+    const save = async () => {
+      const before = puts().length;
+      await button(page, "Save schema").click();
+      await page.getByRole("status").filter({hasText:"Schema updated."}).waitFor();
+      assert.equal(puts().length, before + 1);
+    };
+    const aside = group(page, "Aside");
+    await aside.getByRole("button", {name:/^Aside/}).click();
+    await aside.getByRole("tab", {name:"Validation"}).click();
+    assert.match(await aside.getByRole("link", {name:"Articles without a value"}).getAttribute("href"), new RegExp(`[?&]without=${id(42)}`));
+    await field(aside, "Needed to publish").click();
+    await save();
+    assert.equal(entry.fields[2].required_to_publish, true);
+    assert.equal(puts().at(-1).deleted_field_ids, undefined);
+
+    // A field that pages may still show has to be made private first.
+    const note = group(page, "Note");
+    await note.getByRole("button", {name:/^Note/}).click();
+    await note.getByRole("tab", {name:"Presentation"}).click();
+    assert.equal(await button(note, "Delete field").isDisabled(), true);
+    await note.getByLabel("Public in themes").uncheck();
+    assert.equal(await button(note, "Delete field").isDisabled(), true);
+    await save();
+    page.once("dialog", dialog => { assert.match(dialog.message(), /“Note”.*Earlier versions keep its values/); dialog.dismiss(); });
+    await button(note, "Delete field").click();
+    assert.equal(await note.count(), 1);
+    page.once("dialog", dialog => dialog.accept());
+    await button(note, "Delete field").click();
+    await note.waitFor({state:"detached"});
+    await save();
+    assert.deepEqual(puts().at(-1).deleted_field_ids, [id(41)]);
+    assert.deepEqual(entry.fields.map(item => item.id), [entry.fields[0].id, id(42)]);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("Tab rows group the fields after them and save as editor tabs", {timeout:60_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
