@@ -17,7 +17,7 @@ import {accessLost, createDownload} from "./downloads-api";
 import type {NewDownload} from "./downloads-api";
 import {downloadsMessages} from "./downloads-messages";
 
-const maxFiles = 50;
+const defaultMaxFiles = 50;
 
 // Add new download: a label, one or more file versions from the media library, optional terms,
 // limits and an optional last day. Public access is a separate decision on the edit screen.
@@ -25,6 +25,7 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
   session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
 }) {
   const t = useMessages(downloadsMessages);
+  const maxFiles = session.limits?.max_download_package_files ?? defaultMaxFiles;
   const tt = useMessages(downloadTermsMessages);
   const tl = useMessages(packageLimitMessages);
   const tg = useMessages(gardensMessages);

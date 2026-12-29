@@ -24,7 +24,8 @@ import (
 
 const (
 	featuredMaxEdge   = 2560
-	featuredMaxPixels = 24_000_000
+	featuredMaxPixels = 50_000_000
+	defaultQuality    = 82
 )
 
 // Decoding expands compressed inputs in memory. Admission is per process
@@ -32,7 +33,7 @@ const (
 var featuredDecodes = make(chan struct{}, 2)
 
 // ErrFeaturedImageFormat identifies an original that cannot be prepared as a cover.
-var ErrFeaturedImageFormat = errors.New("featured image must be a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG")
+var ErrFeaturedImageFormat = errors.New("featured image must be a decodable JPEG, PNG, GIF or WebP within the configured megapixel limit, or an SVG")
 
 // PrepareFeaturedImage verifies the immutable original and installs the
 // rendered JPEG, or the sanitized SVG of an SVG original, before recording
@@ -54,10 +55,11 @@ func prepareImage(ctx context.Context, dir string, store *storage.Store, site, v
 	if err != nil {
 		return err
 	}
+	limits := store.Limits()
 	if source.ContentType == svgsanitize.MediaType {
 		return prepareSVG(ctx, dir, store, site, version, source, approve)
 	}
-	if err := admitImageDecode(ctx, source, true); err != nil {
+	if err := admitImageDecodeWithLimit(ctx, source, max(MaxFileBytes, limits.MaxUploadBytes()), true); err != nil {
 		return err
 	}
 	root, err := os.OpenRoot(dir)
@@ -66,13 +68,13 @@ func prepareImage(ctx context.Context, dir string, store *storage.Store, site, v
 		return err
 	}
 	defer root.Close()
-	data, width, height, mediaType, err := privateImageRendition(ctx, root, source, featuredMaxEdge)
+	data, width, height, mediaType, err := privateImageRenditionWithLimits(ctx, root, source, limits.MaxImageEdgePx, limits.MaxImagePixels(), limits.ImageQuality)
 	// The decode slot covers verification and rendering, not staging or approval.
 	<-featuredDecodes
 	if err != nil {
 		return err
 	}
-	blob, err := stageBlob(ctx, root, "", bytes.NewReader(data))
+	blob, err := stageBlobWithLimit(ctx, root, "", bytes.NewReader(data), max(MaxFileBytes, limits.MaxUploadBytes()))
 	if err != nil {
 		return err
 	}
@@ -82,10 +84,17 @@ func prepareImage(ctx context.Context, dir string, store *storage.Store, site, v
 // admitImageDecode validates source metadata before reserving shared decoder
 // capacity. A successful caller must release one slot after rendering finishes.
 func admitImageDecode(ctx context.Context, source storage.PrivateFileVersion, wait bool) error {
+	return admitImageDecodeWithLimit(ctx, source, MaxFileBytes, wait)
+}
+
+func admitImageDecodeWithLimit(ctx context.Context, source storage.PrivateFileVersion, maxFileBytes int64, wait bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if source.Size < 1 || source.Size > MaxFileBytes {
+	if maxFileBytes <= 0 {
+		maxFileBytes = MaxFileBytes
+	}
+	if source.Size < 1 || source.Size > maxFileBytes {
 		return ErrBlobCorrupt
 	}
 	switch source.ContentType {
@@ -122,6 +131,10 @@ func acquireDecode(ctx context.Context, wait bool) error {
 // root, choosing lossless WebP for transparent graphics when compact and JPEG
 // on white otherwise.
 func privateImageRendition(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge int) ([]byte, int, int, string, error) {
+	return privateImageRenditionWithLimits(ctx, root, source, maxEdge, featuredMaxPixels, defaultQuality)
+}
+
+func privateImageRenditionWithLimits(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge, maxPixels, quality int) ([]byte, int, int, string, error) {
 	original, err := openBlob(root, source.Checksum, source.Size)
 	if err != nil {
 		return nil, 0, 0, "", err
@@ -138,12 +151,16 @@ func privateImageRendition(ctx context.Context, root *os.Root, source storage.Pr
 	if _, err = original.Seek(0, io.SeekStart); err != nil {
 		return nil, 0, 0, "", err
 	}
-	return boundedImageRendition(ctx, original, maxEdge, true)
+	return boundedImageRenditionWithLimits(ctx, original, maxEdge, maxPixels, quality, true)
 }
 
 // privateImageJPEG verifies and renders through the caller's already-open root.
 // The caller holds decode admission and retains this root for any later staging.
 func privateImageJPEG(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge int) ([]byte, int, int, error) {
+	return privateImageJPEGWithLimits(ctx, root, source, maxEdge, featuredMaxPixels, defaultQuality)
+}
+
+func privateImageJPEGWithLimits(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge, maxPixels, quality int) ([]byte, int, int, error) {
 	original, err := openBlob(root, source.Checksum, source.Size)
 	if err != nil {
 		return nil, 0, 0, err
@@ -160,7 +177,8 @@ func privateImageJPEG(ctx context.Context, root *os.Root, source storage.Private
 	if _, err = original.Seek(0, io.SeekStart); err != nil {
 		return nil, 0, 0, err
 	}
-	return boundedImageJPEG(ctx, original, maxEdge)
+	data, w, h, _, err := boundedImageRenditionWithLimits(ctx, original, maxEdge, maxPixels, quality, false)
+	return data, w, h, err
 }
 
 // Generate pixels afresh. Stored filenames, EXIF data, comments, animations
@@ -236,12 +254,22 @@ func cleanTransparentRGB(img *image.NRGBA) (clearPixels int, transparent bool) {
 }
 
 func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, preserveAlphaWebP bool) ([]byte, int, int, string, error) {
+	return boundedImageRenditionWithLimits(ctx, src, maxEdge, featuredMaxPixels, defaultQuality, preserveAlphaWebP)
+}
+
+func boundedImageRenditionWithLimits(ctx context.Context, src io.ReadSeeker, maxEdge, maxPixels, quality int, preserveAlphaWebP bool) ([]byte, int, int, string, error) {
+	if maxPixels <= 0 {
+		maxPixels = featuredMaxPixels
+	}
+	if quality < 60 || quality > 95 {
+		quality = defaultQuality
+	}
 	stream := checkedReader{ctx, src}
 	cfg, format, err := image.DecodeConfig(stream)
 	if ctx.Err() != nil {
 		return nil, 0, 0, "", ctx.Err()
 	}
-	if err != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > featuredMaxPixels/cfg.Height {
+	if err != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > maxPixels/cfg.Height {
 		return nil, 0, 0, "", ErrFeaturedImageFormat
 	}
 	switch format {
@@ -294,7 +322,7 @@ func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, 
 		draw.Draw(rgbDst, rgbDst.Bounds(), image.White, image.Point{}, draw.Src)
 		draw.Draw(rgbDst, rgbDst.Bounds(), alphaDst, image.Point{}, draw.Over)
 		var jpgOut bytes.Buffer
-		if err := jpeg.Encode(&jpgOut, rgbDst, &jpeg.Options{Quality: 82}); err != nil {
+		if err := jpeg.Encode(&jpgOut, rgbDst, &jpeg.Options{Quality: quality}); err != nil {
 			return nil, 0, 0, "", err
 		}
 		if err := ctx.Err(); err != nil {
@@ -327,7 +355,7 @@ func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, 
 		return nil, 0, 0, "", err
 	}
 	var out bytes.Buffer
-	if err := jpeg.Encode(&out, dst, &jpeg.Options{Quality: 82}); err != nil {
+	if err := jpeg.Encode(&out, dst, &jpeg.Options{Quality: quality}); err != nil {
 		return nil, 0, 0, "", err
 	}
 	if err := ctx.Err(); err != nil {

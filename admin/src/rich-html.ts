@@ -68,7 +68,7 @@ export function validHeadingID(value: string): boolean {
   return headingAnchorPattern.test(value) && !versionPattern.test(value);
 }
 
-export const richHTMLLimits = {maxSourceBytes: 256 * 1024, maxNodes: 8192, maxDepth: 32} as const;
+export const richHTMLLimits = {maxSourceBytes: 2 * 1024 * 1024, maxNodes: 20000, maxDepth: 32} as const;
 const {maxSourceBytes, maxNodes, maxDepth} = richHTMLLimits;
 const encoder = new TextEncoder();
 const markTags = new Map<string, Exclude<MarkType, "link">>([

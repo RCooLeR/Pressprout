@@ -210,13 +210,14 @@ func (r *Runner) importJob(ctx context.Context, job storage.ImportJob, phase *at
 	if err != nil {
 		return nil, err
 	}
-	if inventory, err := importer.InspectWordPress(source, nil, nil, ""); err == nil {
+	maxWXRBytes := r.cfg.Store.Limits().MaxWXRImportBytes()
+	if inventory, err := importer.InspectWordPressWithOptions(source, nil, nil, importer.Options{MaxWXRBytes: maxWXRBytes}); err == nil {
 		total.Store(int64(inventory.Items))
 	}
 	if _, err := source.Seek(0, io.SeekStart); err != nil {
 		return nil, err
 	}
-	opts := importer.Options{SiteID: r.cfg.SiteID, ActorID: job.ActorID, HostID: job.HostID, Publish: job.Publish,
+	opts := importer.Options{SiteID: r.cfg.SiteID, ActorID: job.ActorID, HostID: job.HostID, Publish: job.Publish, MaxWXRBytes: maxWXRBytes,
 		Progress: func(items int) { done.Add(int64(items)) }}
 	if opts.Gardens, err = importer.LoadGardenTargets(ctx, r.cfg.Store, r.cfg.SiteID, job.PathTemplates && job.Publish); err != nil {
 		return nil, err

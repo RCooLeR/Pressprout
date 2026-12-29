@@ -51,11 +51,21 @@ var (
 // AllSignInLimits lists every attempt limit in a stable order: password
 // sign-in and recovery first, then the other built-in limits.
 func AllSignInLimits() []FixedSignInLimit {
-	window := SignInLimits.Window()
+	return AllSignInLimitsForPolicy(SignInLimits)
+}
+
+// AllSignInLimitsFor lists every attempt limit using l's configured sign-in window and thresholds.
+func AllSignInLimitsFor(l LimitsSettings) []FixedSignInLimit {
+	return AllSignInLimitsForPolicy(l.SignInPolicy())
+}
+
+// AllSignInLimitsForPolicy lists every attempt limit for a specific SignInPolicy.
+func AllSignInLimitsForPolicy(policy SignInPolicy) []FixedSignInLimit {
+	window := policy.Window()
 	return []FixedSignInLimit{
-		{"account", SignInLimits.AccountAttempts, window}, {"source", SignInLimits.SourceAttempts, window},
-		{"password-reset-account", SignInLimits.ResetAccountAttempts, window}, {"password-reset-source", SignInLimits.ResetSourceAttempts, window},
-		{"password-reset-confirm", SignInLimits.ResetConfirmAttempts, window},
+		{"account", policy.AccountAttempts, window}, {"source", policy.SourceAttempts, window},
+		{"password-reset-account", policy.ResetAccountAttempts, window}, {"password-reset-source", policy.ResetSourceAttempts, window},
+		{"password-reset-confirm", policy.ResetConfirmAttempts, window},
 		OIDCSourceLimit, ArticlePasswordSourceLimit, ArticlePasswordEditionLimit, DownloadPasswordSourceLimit, DownloadPasswordPackageLimit,
 	}
 }

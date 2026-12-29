@@ -40,5 +40,6 @@ func configuredImageGeneration(c *cli.Command, store *storage.Store, site uuid.U
 		return nil, fmt.Errorf("configure image generator: %w", err)
 	}
 	provider.Authorize(key)
-	return imagegen.NewService(store, site, id, directory, c.Int("ai-image-daily-limit"), provider)
+	dailyLimit := store.Limits().AIImageDailyLimit
+	return imagegen.NewService(store, site, id, directory, dailyLimit, provider)
 }

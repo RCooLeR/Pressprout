@@ -13,7 +13,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-const maxACFBytes = 2 << 20
+const maxACFBytes = 16 << 20
 
 type acfDefinitions map[string][]acfField
 

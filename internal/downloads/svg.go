@@ -37,7 +37,9 @@ func setRenditionHeaders(h http.Header, rendition storage.FeaturedRendition) {
 // private and unchanged; only the re-serialized document becomes public.
 func prepareSVG(ctx context.Context, dir string, store *storage.Store, site, version uuid.UUID, source storage.PrivateFileVersion,
 	approve func(context.Context, uuid.UUID, uuid.UUID, *storage.FeaturedRendition) error) error {
-	if err := admitSVGDecode(ctx, source, true); err != nil {
+	limits := store.Limits()
+	maxSVGBytes := limits.MaxSVGBytes()
+	if err := admitSVGDecodeWithLimit(ctx, source, max(MaxFileBytes, limits.MaxUploadBytes()), maxSVGBytes, true); err != nil {
 		return err
 	}
 	root, err := os.OpenRoot(dir)
@@ -46,12 +48,12 @@ func prepareSVG(ctx context.Context, dir string, store *storage.Store, site, ver
 		return err
 	}
 	defer root.Close()
-	result, err := sanitizedSVG(ctx, root, source, featuredMaxEdge)
+	result, err := sanitizedSVGWithLimit(ctx, root, source, limits.MaxImageEdgePx, maxSVGBytes)
 	<-featuredDecodes
 	if err != nil {
 		return err
 	}
-	blob, err := stageBlob(ctx, root, "", bytes.NewReader(result.SVG))
+	blob, err := stageBlobWithLimit(ctx, root, "", bytes.NewReader(result.SVG), max(MaxFileBytes, limits.MaxUploadBytes()))
 	if err != nil {
 		return err
 	}
@@ -64,7 +66,14 @@ func prepareSVG(ctx context.Context, dir string, store *storage.Store, site, ver
 // returns ErrPrivatePreviewBusy at once when the decoder is occupied. Serve it
 // with SVGContentSecurityPolicy.
 func PrivateSVGPreview(ctx context.Context, dir string, source storage.PrivateFileVersion) ([]byte, error) {
-	if err := admitSVGDecode(ctx, source, false); err != nil {
+	return PrivateSVGPreviewWithLimits(ctx, dir, source, storage.DefaultLimitsSettings())
+}
+
+// PrivateSVGPreviewWithLimits behaves like PrivateSVGPreview while enforcing
+// the site's configured SVG byte limit.
+func PrivateSVGPreviewWithLimits(ctx context.Context, dir string, source storage.PrivateFileVersion, limits storage.LimitsSettings) ([]byte, error) {
+	maxSVGBytes := limits.MaxSVGBytes()
+	if err := admitSVGDecodeWithLimit(ctx, source, max(MaxFileBytes, limits.MaxUploadBytes()), maxSVGBytes, false); err != nil {
 		return nil, err
 	}
 	defer func() { <-featuredDecodes }()
@@ -73,21 +82,31 @@ func PrivateSVGPreview(ctx context.Context, dir string, source storage.PrivateFi
 		return nil, err
 	}
 	defer root.Close()
-	result, err := sanitizedSVG(ctx, root, source, privatePreviewMaxEdge)
+	result, err := sanitizedSVGWithLimit(ctx, root, source, privatePreviewMaxEdge, maxSVGBytes)
 	return result.SVG, err
 }
 
 func admitSVGDecode(ctx context.Context, source storage.PrivateFileVersion, wait bool) error {
+	return admitSVGDecodeWithLimit(ctx, source, MaxFileBytes, svgsanitize.MaxBytes, wait)
+}
+
+func admitSVGDecodeWithLimit(ctx context.Context, source storage.PrivateFileVersion, maxFileBytes int64, maxSVGBytes int, wait bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if source.Size < 1 || source.Size > MaxFileBytes {
+	if maxFileBytes <= 0 {
+		maxFileBytes = MaxFileBytes
+	}
+	if maxSVGBytes <= 0 {
+		maxSVGBytes = svgsanitize.MaxBytes
+	}
+	if source.Size < 1 || source.Size > maxFileBytes {
 		return ErrBlobCorrupt
 	}
 	if source.ContentType != svgsanitize.MediaType {
 		return ErrFeaturedImageFormat
 	}
-	if source.Size > svgsanitize.MaxBytes {
+	if source.Size > int64(maxSVGBytes) {
 		return svgsanitize.ErrTooLarge
 	}
 	return acquireDecode(ctx, wait)
@@ -95,6 +114,10 @@ func admitSVGDecode(ctx context.Context, source storage.PrivateFileVersion, wait
 
 // sanitizedSVG verifies the exact stored original before sanitizing it.
 func sanitizedSVG(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge int) (svgsanitize.Result, error) {
+	return sanitizedSVGWithLimit(ctx, root, source, maxEdge, svgsanitize.MaxBytes)
+}
+
+func sanitizedSVGWithLimit(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge, maxSVGBytes int) (svgsanitize.Result, error) {
 	original, err := openBlob(root, source.Checksum, source.Size)
 	if err != nil {
 		return svgsanitize.Result{}, err
@@ -108,5 +131,5 @@ func sanitizedSVG(ctx context.Context, root *os.Root, source storage.PrivateFile
 	if actual.Size != source.Size || actual.Checksum != source.Checksum || actual.ContentType != source.ContentType {
 		return svgsanitize.Result{}, ErrBlobCorrupt
 	}
-	return svgsanitize.Sanitize(data.Bytes(), maxEdge)
+	return svgsanitize.SanitizeWithMaxBytes(data.Bytes(), maxEdge, maxSVGBytes)
 }

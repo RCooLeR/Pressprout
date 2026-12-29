@@ -27,7 +27,7 @@ func promotionSectionKey(pin content.SectionPin) string {
 }
 
 func (m ContentPromotionMappings) valid() bool {
-	if len(m.Articles)+len(m.Media) > MaxFieldValues || len(m.Terms) > 2*MaxTermsPerRevision {
+	if len(m.Articles)+len(m.Media) > MaxFieldValues || len(m.Terms) > 2*250 {
 		return false
 	}
 	for _, group := range []map[uuid.UUID]uuid.UUID{m.Articles, m.Media, m.Terms} {
@@ -55,6 +55,7 @@ func (m ContentPromotionMappings) valid() bool {
 
 type promotionReferences struct {
 	mappings       ContentPromotionMappings
+	maxTerms       int
 	required       map[uuid.UUID]string
 	articles       map[uuid.UUID]bool
 	media          map[uuid.UUID]bool
@@ -197,7 +198,11 @@ func (refs *promotionReferences) rewrite(doc ContentPromotionDocument, pickers m
 }
 
 func (refs *promotionReferences) rewriteTerms(terms []ContentPromotionTerm) []ContentPromotionTerm {
-	if len(terms) > MaxTermsPerRevision {
+	maxTerms := refs.maxTerms
+	if maxTerms <= 0 {
+		maxTerms = MaxTermsPerRevision
+	}
+	if len(terms) > maxTerms {
 		refs.item.Conflicts = append(refs.item.Conflicts, "invalid_taxonomy_assignments")
 		return terms
 	}
@@ -236,7 +241,7 @@ func (refs *promotionReferences) rewriteTerms(terms []ContentPromotionTerm) []Co
 func (s *Store) preparePromotionReferences(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, grant UserGrant, work *preparedContentPromotion, fields []FieldDefinition, source uuid.UUID) error {
 	item := &work.item
 	refs := promotionReferences{
-		mappings: work.target.Mappings, item: item, required: make(map[uuid.UUID]string),
+		mappings: work.target.Mappings, maxTerms: s.Limits().MaxTermsPerRevision, item: item, required: make(map[uuid.UUID]string),
 		articles: make(map[uuid.UUID]bool), media: make(map[uuid.UUID]bool),
 		terms: make(map[uuid.UUID]string), termSources: make(map[uuid.UUID]string),
 		sectionSources: make(map[string]content.SectionPin),

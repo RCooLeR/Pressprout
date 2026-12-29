@@ -104,7 +104,7 @@ export const downloadsMessages = defineMessages("features/downloads/downloads-me
   "Adding…",
   "Add version from the media library",
   "This download is revoked or expired and takes no new versions.",
-  "A download holds at most 50 file versions.",
+  "A download holds at most {limit} file versions.",
   "Each grant names one version. Added versions stay bound, and existing grants keep theirs.",
   "Add versions to “{label}”",
   "Add to download",

@@ -181,7 +181,7 @@ func (s *Server) AuthorizationHandler() http.Handler {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), s.requestTimeout())
 		defer cancel()
 		r = r.WithContext(ctx)
 		request, err := s.Protocol.AuthorizationContext(ctx, r.URL.RawQuery)

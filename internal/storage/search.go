@@ -252,7 +252,7 @@ func (s *Store) SearchPublishedLiteral(ctx context.Context, q ArchiveQuery, text
 
 func publicSearchTerms(q ArchiveQuery, text string) ([]string, error) {
 	words, err := querySearchTerms(text)
-	if err != nil || len(words) == 0 || q.HostID == uuid.Nil || q.Limit > 100 {
+	if err != nil || len(words) == 0 || q.HostID == uuid.Nil || q.Limit > 251 {
 		return nil, ErrInvalid
 	}
 	return words, nil

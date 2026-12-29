@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"mime"
@@ -79,13 +80,14 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 		downloads.ServePrivateVideo(w, r, a.privateFilesDir, source)
 		return
 	}
+	limits := a.store.Limits()
 	svg := source.ContentType == svgsanitize.MediaType
 	var preview []byte
 	if svg {
 		// The operator reviews exactly what approval would publish.
-		preview, err = downloads.PrivateSVGPreview(r.Context(), a.privateFilesDir, source)
+		preview, err = downloads.PrivateSVGPreviewWithLimits(r.Context(), a.privateFilesDir, source, limits)
 	} else {
-		preview, err = downloads.PrivateImagePreview(r.Context(), a.privateFilesDir, source)
+		preview, err = downloads.PrivateImagePreviewWithLimits(r.Context(), a.privateFilesDir, source, limits)
 	}
 	switch {
 	case errors.Is(err, downloads.ErrPrivatePreviewBusy):
@@ -93,7 +95,7 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 		problem(w, http.StatusTooManyRequests, "media-preview-busy", "Image processing is busy. Try the preview again shortly.")
 		return
 	case errors.Is(err, downloads.ErrFeaturedImageFormat):
-		problem(w, http.StatusUnprocessableEntity, "media-preview-format", "Preview requires a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG.")
+		problem(w, http.StatusUnprocessableEntity, "media-preview-format", fmt.Sprintf("Preview requires a decodable JPEG, PNG, GIF or WebP of at most %d megapixels, or an SVG.", limits.MaxImageMegapixels))
 		return
 	case errors.Is(err, svgsanitize.ErrRejected):
 		problem(w, http.StatusUnprocessableEntity, "svg-rejected", err.Error()+".")
@@ -223,13 +225,15 @@ func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID
 		problem(w, http.StatusUnprocessableEntity, "invalid-filename", "Provide a filename without directory separators.")
 		return
 	}
-	if r.ContentLength > downloads.MaxFileBytes {
-		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", "The private file exceeds the 128 MiB upload limit.")
+	limits := a.store.Limits()
+	maxUploadBytes := limits.MaxUploadBytes()
+	if r.ContentLength > maxUploadBytes {
+		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", fmt.Sprintf("The private file exceeds the %d MiB upload limit.", limits.MaxUploadMiB))
 		return
 	}
 	// The rooted file store stages and hashes the capped request stream before
 	// any version metadata becomes visible. No upload is decoded as JSON.
-	capped := http.MaxBytesReader(w, r.Body, downloads.MaxFileBytes)
+	capped := http.MaxBytesReader(w, r.Body, maxUploadBytes)
 	defer capped.Close()
 	controller := http.NewResponseController(w)
 	_ = controller.SetWriteDeadline(time.Now().Add(mediaUploadTimeout))
@@ -243,7 +247,7 @@ func (a *API) uploadMediaInGarden(w http.ResponseWriter, r *http.Request, fileID
 	}
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", "The private file exceeds the 128 MiB upload limit.")
+		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", fmt.Sprintf("The private file exceeds the %d MiB upload limit.", limits.MaxUploadMiB))
 		return
 	}
 	if errors.Is(err, downloads.ErrEmptyFile) {

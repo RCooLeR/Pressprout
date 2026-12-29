@@ -206,11 +206,21 @@ func (s *Store) promotionGrant(ctx context.Context, tx *sql.Tx, site, actor uuid
 	return grant, err
 }
 
+func (s *Store) contentPackageLimits() (maxItems, maxBytes int) {
+	maxItems = s.Limits().MaxContentPackageItems
+	if maxItems < 1 {
+		maxItems = MaxContentPackageItems
+	}
+	maxBytes = max(MaxContentPackageBytes, min(maxItems*(512<<10), 128<<20))
+	return maxItems, maxBytes
+}
+
 // ExportContentPackage reads only explicitly selected immutable revisions.
 // Destination-scoped dependencies are declared separately from the portable
 // title, slug, body and field values.
 func (s *Store) ExportContentPackage(ctx context.Context, site, actor uuid.UUID, selections []ContentPackageSelection) (ContentPackage, error) {
-	if site == uuid.Nil || actor == uuid.Nil || len(selections) == 0 || len(selections) > MaxContentPackageItems {
+	maxItems, maxBytes := s.contentPackageLimits()
+	if site == uuid.Nil || actor == uuid.Nil || len(selections) == 0 || len(selections) > maxItems {
 		return ContentPackage{}, ErrInvalid
 	}
 	var artifact ContentPackage
@@ -226,7 +236,7 @@ func (s *Store) ExportContentPackage(ctx context.Context, site, actor uuid.UUID,
 		}
 		// The empty array already accounts for its brackets. Reserve commas
 		// between entries before reading any revision.
-		budget := packageExportBudget(MaxContentPackageBytes - len(header) - (len(selections) - 1))
+		budget := packageExportBudget(maxBytes - len(header) - (len(selections) - 1))
 		seen := make(map[uuid.UUID]bool, len(selections))
 		for _, selection := range selections {
 			if budget <= 0 || selection.ContentID == uuid.Nil || selection.Revision < 1 || selection.BaseRevision < 0 ||
@@ -240,7 +250,7 @@ func (s *Store) ExportContentPackage(ctx context.Context, site, actor uuid.UUID,
 			}
 			artifact.Entries = append(artifact.Entries, entry)
 		}
-		return validateContentPackageMetadata(artifact)
+		return validateContentPackageMetadataWithMax(artifact, maxItems)
 	})
 	if err != nil {
 		return ContentPackage{}, err
@@ -390,25 +400,43 @@ func promotionDependencies(doc ContentPromotionDocument) []string {
 }
 
 func validateContentPackage(artifact ContentPackage) error {
-	if err := validateContentPackageMetadata(artifact); err != nil {
+	return validateContentPackageWithLimits(artifact, MaxContentPackageItems, MaxContentPackageBytes)
+}
+
+func validateContentPackageWithLimits(artifact ContentPackage, maxItems, maxBytes int) error {
+	if err := validateContentPackageMetadataWithMax(artifact, maxItems); err != nil {
 		return err
 	}
-	_, err := artifact.Encode()
+	_, err := artifact.encodeWithMax(maxBytes)
 	return err
 }
 
 // Encode returns the exact compact bytes accepted by the package reader.
 func (artifact ContentPackage) Encode() ([]byte, error) {
+	return artifact.encodeWithMax(MaxContentPackageBytes)
+}
+
+func (artifact ContentPackage) encodeWithMax(maxBytes int) ([]byte, error) {
+	if maxBytes <= 0 {
+		maxBytes = MaxContentPackageBytes
+	}
 	raw, err := json.Marshal(artifact)
-	if err != nil || len(raw) > MaxContentPackageBytes {
+	if err != nil || len(raw) > maxBytes {
 		return nil, ErrInvalid
 	}
 	return raw, nil
 }
 
 func validateContentPackageMetadata(artifact ContentPackage) error {
+	return validateContentPackageMetadataWithMax(artifact, MaxContentPackageItems)
+}
+
+func validateContentPackageMetadataWithMax(artifact ContentPackage, maxItems int) error {
+	if maxItems <= 0 {
+		maxItems = MaxContentPackageItems
+	}
 	if artifact.Format != contentPackageFormat || !artifact.validSource() ||
-		len(artifact.Entries) == 0 || len(artifact.Entries) > MaxContentPackageItems {
+		len(artifact.Entries) == 0 || len(artifact.Entries) > maxItems {
 		return ErrInvalid
 	}
 	seen := make(map[uuid.UUID]bool, len(artifact.Entries))

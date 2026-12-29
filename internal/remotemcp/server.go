@@ -49,6 +49,7 @@ type Server struct {
 	Origin           string
 	host             string
 	slots            chan struct{}
+	nativeSlotsMu    sync.RWMutex
 	nativeSlots      chan struct{}
 	Themes           *themes.Repository
 	CurrentTheme     func(context.Context) (*rendering.Renderer, error)
@@ -113,7 +114,43 @@ func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, gen
 	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback())) {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
-	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second, slotWait: 10 * time.Second, MediaImportClient: publicClient(45 * time.Second)}, nil
+	limits := store.Limits()
+	concurrent := max(1, limits.MCPMaxConcurrentCalls)
+	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, max(16, concurrent*4)), nativeSlots: make(chan struct{}, concurrent), bodyTimeout: 15 * time.Second, slotWait: 10 * time.Second, MediaImportClient: publicClient(5 * time.Minute)}, nil
+}
+
+// limits returns the site's active runtime limits, or defaults if Store is nil (e.g. in unit tests).
+func (s *Server) limits() storage.LimitsSettings {
+	if s == nil || s.Store == nil {
+		return storage.DefaultLimitsSettings()
+	}
+	return s.Store.Limits()
+}
+
+// requestTimeout returns the active per-request MCP timeout.
+func (s *Server) requestTimeout() time.Duration {
+	return s.limits().MCPRequestTimeout()
+}
+
+// currentNativeSlots returns the active concurrency semaphore channel.
+func (s *Server) currentNativeSlots() chan struct{} {
+	s.nativeSlotsMu.RLock()
+	slots := s.nativeSlots
+	s.nativeSlotsMu.RUnlock()
+	return slots
+}
+
+// SetLimits applies updated site limits live without restarting the MCP server.
+func (s *Server) SetLimits(limits storage.LimitsSettings) {
+	if s == nil {
+		return
+	}
+	concurrent := max(1, limits.MCPMaxConcurrentCalls)
+	s.nativeSlotsMu.Lock()
+	if cap(s.nativeSlots) != concurrent {
+		s.nativeSlots = make(chan struct{}, concurrent)
+	}
+	s.nativeSlotsMu.Unlock()
 }
 
 // allowRequest never consults Forwarded or X-Forwarded-Host.
@@ -194,7 +231,7 @@ func (s *Server) TokenHandler() http.Handler {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), s.requestTimeout())
 		defer cancel()
 		handler.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -274,7 +311,7 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), s.requestTimeout())
 		defer cancel()
 		r = r.WithContext(ctx)
 		_, resource := s.Protocol.Metadata()
@@ -305,7 +342,8 @@ func (s *Server) Handler() http.Handler {
 		if scopes.ShareFullRead || scopes.ShareSave {
 			// Native JSON plus a bounded JSON-RPC envelope. The limit is chosen
 			// only from the authenticated grant, before the SDK reads the body.
-			requestLimit = int64(storage.MaxFieldsDocumentBytes + storage.MaxJSONBytes + (1 << 20) + (64 << 10))
+			bodyLimit := max(storage.MaxJSONBytes, s.limits().MaxArticleBodyBytes())
+			requestLimit = int64(storage.MaxFieldsDocumentBytes + bodyLimit + (1 << 20) + (64 << 10))
 			release, ok := s.admitNative(w, r, requestLimit)
 			if !ok {
 				return
@@ -389,7 +427,7 @@ func (s *Server) AuthorizationMetadataHandler() http.Handler {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), s.requestTimeout())
 		defer cancel()
 		r = r.WithContext(ctx)
 		if err := s.Store.CheckRemoteMCPConfig(r.Context(), s.Site, s.Generation, s.Protocol.Fingerprint()); err != nil {
@@ -429,7 +467,7 @@ func (s *Server) ResourceMetadataHandler() http.Handler {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), s.requestTimeout())
 		defer cancel()
 		r = r.WithContext(ctx)
 		if err := s.Store.CheckRemoteMCPConfig(r.Context(), s.Site, s.Generation, s.Protocol.Fingerprint()); err != nil {

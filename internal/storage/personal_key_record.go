@@ -82,7 +82,7 @@ func (r personalKeyRecord) validStored() error {
 		bits < 0 || bits&^areaCapabilities != 0 || bits == 0 && m.RevokedAt == nil {
 		return ErrInvalid
 	}
-	if m.CreatedAt.IsZero() || m.UpdatedAt.Before(m.CreatedAt) || !r.policy.expires.After(m.CreatedAt) || r.policy.expires.After(m.CreatedAt.Add(PersonalKeyMaxLifetime)) {
+	if m.CreatedAt.IsZero() || m.UpdatedAt.Before(m.CreatedAt) || !r.policy.expires.After(m.CreatedAt) || r.policy.expires.After(m.CreatedAt.Add(PersonalKeyMaxConfigurableLifetime)) {
 		return ErrInvalid
 	}
 	if r.policy.locale != "" {

@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 489
+const coreSchemaVersion = 493
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -501,6 +501,15 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "external_redirect_audit", "target_garden_id", "binary(16)"
 	case 486:
 		table, column, expected = "download_packages", "garden_id", "binary(16)"
+	case 490:
+		return migrationTableApplied(ctx, db, "site_limits_settings", migration.sql)
+	case 491, 492:
+		if strings.Contains(migration.sql, "MODIFY COLUMN") {
+			return false, nil
+		}
+		return migrationAlterApplied(ctx, db, migration.sql)
+	case 493:
+		return false, nil
 	default:
 		return false, nil
 	}
@@ -593,6 +602,9 @@ type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_main_garden_downloads":     {"download_packages WRITE, gardens READ, content_items READ", "download_packages JOIN gardens ON gardens.site_id = download_packages.site_id AND gardens.garden_id = download_packages.garden_id WHERE gardens.main_slot IS NULL AND NOT EXISTS (SELECT 1 FROM content_items WHERE content_items.site_id = download_packages.site_id AND content_items.content_id = download_packages.content_id AND content_items.garden_id = download_packages.garden_id)", "revoke and recreate non-main garden downloads in the main garden before downgrading"},
+	"-- require_legacy_reading_limits":     {"reading_settings WRITE", "reading_settings WHERE JSON_LENGTH(locales) > 32 OR posts_per_page > 100 OR feed_items > 100", "reduce reading_settings locales to 32 and posts_per_page/feed_items to 100 before downgrading"},
+	"-- require_legacy_agent_lifetime_cap": {"agent_settings WRITE", "agent_settings WHERE connection_lifetime_hours > 720", "reduce agent connection lifetime to 720 hours or less before downgrading"},
+	"-- require_short_page_tree_ancestry":  {"page_tree WRITE", "page_tree WHERE OCTET_LENGTH(ancestry) > 400", "reduce page tree depth to fit within 400-byte ancestry before downgrading"},
 	"-- require_no_garden_redirects":        {"external_redirects WRITE", "external_redirects WHERE target_garden_id IS NOT NULL", "replace redirect rules into other gardens before downgrading"},
 	"-- require_no_garden_redirect_history": {"external_redirect_audit WRITE", "external_redirect_audit WHERE target_garden_id IS NOT NULL", "the history of redirect rules into other gardens requires a verified pre-update backup"},
 	"-- require_no_announcement_days":       {"analytics_announcement_days WRITE", "analytics_announcement_days", "remove announcements with daily statistics before downgrading"},

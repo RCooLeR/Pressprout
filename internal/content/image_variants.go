@@ -16,12 +16,16 @@ type ImagePreset struct {
 	Recipe imagevariant.Recipe
 }
 
+// MaxConfigurableImageEdge is the hard server ceiling for approved rendition
+// width and height (supporting up to 4K imagery when configured).
+const MaxConfigurableImageEdge = 4096
+
 func ImagePresets() []ImagePreset {
 	return []ImagePreset{
-		{Name: "small", Recipe: imagevariant.Recipe{MaxWidth: 320, MaxHeight: 2560, Quality: 82}},
-		{Name: "medium", Recipe: imagevariant.Recipe{MaxWidth: 640, MaxHeight: 2560, Quality: 82}},
-		{Name: "large", Recipe: imagevariant.Recipe{MaxWidth: 960, MaxHeight: 2560, Quality: 82}},
-		{Name: "xlarge", Recipe: imagevariant.Recipe{MaxWidth: 1920, MaxHeight: 2560, Quality: 82}},
+		{Name: "small", Recipe: imagevariant.Recipe{MaxWidth: 320, MaxHeight: MaxConfigurableImageEdge, Quality: 82}},
+		{Name: "medium", Recipe: imagevariant.Recipe{MaxWidth: 640, MaxHeight: MaxConfigurableImageEdge, Quality: 82}},
+		{Name: "large", Recipe: imagevariant.Recipe{MaxWidth: 960, MaxHeight: MaxConfigurableImageEdge, Quality: 82}},
+		{Name: "xlarge", Recipe: imagevariant.Recipe{MaxWidth: 1920, MaxHeight: MaxConfigurableImageEdge, Quality: 82}},
 	}
 }
 func NamedImagePreset(name string) (ImagePreset, bool) {
@@ -45,7 +49,7 @@ type ImageVariant struct {
 // Dimensions come from approved rendition metadata; no transform is scheduled.
 // An SVG rendition scales by itself: it has only the approved candidate.
 func PublicImageVariants(raw string, width, height int) []ImageVariant {
-	if width < 1 || height < 1 || width > 2560 || height > 2560 {
+	if width < 1 || height < 1 || width > MaxConfigurableImageEdge || height > MaxConfigurableImageEdge {
 		return nil
 	}
 	base, err := url.Parse(raw)

@@ -236,7 +236,8 @@ func (s *Store) CreatePersonalKey(ctx context.Context, a EditorialAuthority, nam
 	if !validPersonalKeyName(name) {
 		return IssuedPersonalKey{}, ErrInvalid
 	}
-	if _, err := normalizePersonalKeyPolicy(input, s.now()); err != nil {
+	maxLifetime := s.Limits().PersonalKeyMaxLifetime()
+	if _, err := normalizePersonalKeyPolicyWithMax(input, s.now(), maxLifetime); err != nil {
 		return IssuedPersonalKey{}, personalKeyError(err)
 	}
 	id, err := s.newID()
@@ -253,7 +254,7 @@ func (s *Store) CreatePersonalKey(ctx context.Context, a EditorialAuthority, nam
 		if err != nil {
 			return err
 		}
-		policy, err := normalizePersonalKeyPolicy(input, s.now())
+		policy, err := normalizePersonalKeyPolicyWithMax(input, s.now(), maxLifetime)
 		if err != nil {
 			return err
 		}

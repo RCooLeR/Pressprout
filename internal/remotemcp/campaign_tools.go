@@ -112,15 +112,16 @@ func (s *Server) registerCampaignTools(server toolRegistrar, c caller, grant cal
 			"withdraw":   map[string]any{"type": "boolean", "description": "Take the page offline instead of publishing its draft."},
 			"end_at":     map[string]any{"type": "string", "format": "date-time", "description": "Optional time at which the page goes offline again."},
 		}, "content_id")
+		maxMembers := s.limits().MaxCampaignMembers
 		server.AddTool(&mcp.Tool{
 			Name: "propose_campaign",
-			Description: "Propose that 2 to 200 pages go live together, with their current drafts. Use it instead of one publish request per page: a person confirms once, and all pages go live or none. " +
+			Description: fmt.Sprintf("Propose that 2 to %d pages go live together, with their current drafts. Use it instead of one publish request per page: a person confirms once, and all pages go live or none. ", maxMembers) +
 				"Every page is checked now, and a refusal names the page and the reason. Nothing is published. Repeat campaign_id from the answer only to retry the same proposal.",
 			InputSchema: objectSchema(map[string]any{
 				"title":       map[string]any{"type": "string", "maxLength": 255, "description": "What the person who decides reads first."},
 				"publish_at":  map[string]any{"type": "string", "format": "date-time", "description": "When the pages go live after a person authorized the campaign. Leave it out if they should go live as soon as somebody launches it."},
 				"campaign_id": map[string]any{"type": "string", "format": "uuid"},
-				"pages":       map[string]any{"type": "array", "minItems": 2, "maxItems": storage.MaxCampaignMembers, "items": page},
+				"pages":       map[string]any{"type": "array", "minItems": 2, "maxItems": maxMembers, "items": page},
 			}, "title", "pages"),
 			Annotations: &mcp.ToolAnnotations{DestructiveHint: new(false), IdempotentHint: false, OpenWorldHint: new(false)},
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -182,9 +183,11 @@ func (s *Server) getCampaign(ctx context.Context, c caller, raw []byte) *mcp.Cal
 }
 
 func (s *Server) proposeCampaign(ctx context.Context, c caller, raw []byte) *mcp.CallToolResult {
-	in, ok := decodeTool[campaignInput](raw, campaignInputBytes)
-	if !ok || in.Title == "" || len(in.Pages) < 2 || len(in.Pages) > storage.MaxCampaignMembers {
-		return toolFailure(fmt.Sprintf("Provide a title and 2 to %d pages, each with its content_id. Use publish for a single page.", storage.MaxCampaignMembers))
+	maxMembers := s.limits().MaxCampaignMembers
+	inputLimit := max(campaignInputBytes, maxMembers*1536)
+	in, ok := decodeTool[campaignInput](raw, inputLimit)
+	if !ok || in.Title == "" || len(in.Pages) < 2 || len(in.Pages) > maxMembers {
+		return toolFailure(fmt.Sprintf("Provide a title and 2 to %d pages, each with its content_id. Use publish for a single page.", maxMembers))
 	}
 	live, err := s.readCallerGrant(ctx, c)
 	if err != nil || !live.Access.Anywhere(storage.CapContent) {

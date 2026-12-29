@@ -111,7 +111,7 @@ func InspectWordPressWithMapping(wxr, acf io.Reader, check func(string) error, o
 		}
 		return nil
 	}
-	if err := scanWXR(wxr, &info, visit, info.recordDuplicatePostID); err != nil {
+	if err := scanWXRWithLimit(wxr, &info, visit, info.recordDuplicatePostID, nil, nil, false, opts.MaxWXRBytes); err != nil {
 		return info, err
 	}
 	var err error

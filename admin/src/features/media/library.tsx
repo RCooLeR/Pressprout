@@ -109,9 +109,11 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
   useEffect(loadMonths, [loadMonths]);
 
   const filtered = !!(query.type || query.month || query.unattached || query.search);
+  const maxUploadMiB = session.limits?.max_upload_mib ?? Math.round(uploadLimit / (1024 * 1024));
+  const maxUploadBytes = maxUploadMiB * 1024 * 1024;
   const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {garden: gardenKey, onProgress, signal}), {
-    concurrency: 2, maxBytes: uploadLimit,
-    tooLarge: () => t("This file is larger than the 128 MiB upload limit."),
+    concurrency: 2, maxBytes: maxUploadBytes,
+    tooLarge: () => t("This file is larger than the {limit} MiB upload limit.", {limit: maxUploadMiB}),
     errorText: error => errorText(error),
     onUploaded: version => {
       if (!filtered) setItems(previous => [{...version, attached: false, version_count: 1}, ...previous.filter(item => item.file_id !== version.file_id)]);
@@ -271,7 +273,7 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
       <ImageGenerations session={session} onCompleted={() => { setRefresh(value => value + 1); loadMonths(); }}/>}</EditorialTools>}
     {(showUploader || uploads.items.length > 0) && <div className="ps-media-uploader">
       <DropZone onFiles={addFiles} labels={{region: t("Upload files"), title: t("Drop files to upload"), or: t("or"), select: t("Select files"),
-        input: t("New file"), hint: t("Maximum upload file size: 128 MiB. Files stay private until you share them with editors.")}}/>
+        input: t("New file"), hint: t("Maximum upload file size: {limit} MiB. Files stay private until you share them with editors.", {limit: maxUploadMiB})}}/>
       <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
       {uploads.items.some(item => item.state === "done" || item.state === "failed") && !uploads.busy &&
         <button type="button" className="rc-button" onClick={uploads.clearFinished}>{t("Clear finished uploads")}</button>}

@@ -44,6 +44,8 @@ func (s *Store) RecordNotFound(ctx context.Context, siteID, hostID uuid.UUID, hi
 	if err != nil {
 		return err
 	}
+	retention := int64(s.Limits().NotFoundRetentionDays)
+	dailyHits := math.MaxInt64 / retention
 	now := s.now().UTC().Truncate(time.Microsecond)
 	day := SiteDay(now, location)
 	byDay := make(map[int64]map[string]NotFoundHit)
@@ -59,13 +61,13 @@ func (s *Store) RecordNotFound(ctx context.Context, siteID, hostID uuid.UUID, hi
 			hit.LastSeen = now
 		}
 		observed := SiteDay(hit.LastSeen, location)
-		if observed <= day-NotFoundRetentionDays {
+		if observed <= day-retention {
 			continue
 		}
 		if byDay[observed] == nil {
 			byDay[observed] = make(map[string]NotFoundHit)
 		}
-		byDay[observed][path] = mergeNotFoundHits(hit, byDay[observed][path])
+		byDay[observed][path] = mergeNotFoundHitsCap(hit, byDay[observed][path], dailyHits)
 	}
 	days := make([]int64, 0, len(byDay))
 	for observed := range byDay {
@@ -77,7 +79,7 @@ func (s *Store) RecordNotFound(ctx context.Context, siteID, hostID uuid.UUID, hi
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		for _, observed := range days {
-			if err := s.recordNotFoundDay(ctx, tx, []any{s.id(siteID), s.id(hostID), observed}, byDay[observed]); err != nil {
+			if err := s.recordNotFoundDay(ctx, tx, []any{s.id(siteID), s.id(hostID), observed}, byDay[observed], dailyHits); err != nil {
 				return err
 			}
 		}
@@ -86,14 +88,18 @@ func (s *Store) RecordNotFound(ctx context.Context, siteID, hostID uuid.UUID, hi
 }
 
 func mergeNotFoundHits(incoming, current NotFoundHit) NotFoundHit {
-	incoming.Hits = min(incoming.Hits, notFoundDailyHits-current.Hits) + current.Hits
+	return mergeNotFoundHitsCap(incoming, current, notFoundDailyHits)
+}
+
+func mergeNotFoundHitsCap(incoming, current NotFoundHit, dailyCap int64) NotFoundHit {
+	incoming.Hits = min(incoming.Hits, dailyCap-current.Hits) + current.Hits
 	if current.LastSeen.After(incoming.LastSeen) {
 		incoming.LastSeen = current.LastSeen
 	}
 	return incoming
 }
 
-func (s *Store) recordNotFoundDay(ctx context.Context, tx *sql.Tx, key []any, hits map[string]NotFoundHit) error {
+func (s *Store) recordNotFoundDay(ctx context.Context, tx *sql.Tx, key []any, hits map[string]NotFoundHit, dailyCap int64) error {
 	insert := "INSERT INTO not_found_days(site_id,host_id,utc_day) VALUES (?,?,?)"
 	if s.engine == PostgreSQL {
 		insert += " ON CONFLICT(site_id,utc_day,host_id) DO NOTHING"
@@ -118,7 +124,7 @@ func (s *Store) recordNotFoundDay(ctx context.Context, tx *sql.Tx, key []any, hi
 	candidates := make([]NotFoundHit, 0, len(hits)-len(existing))
 	for path, hit := range hits {
 		if current, exists := existing[path]; exists {
-			updates = append(updates, mergeNotFoundHits(hit, current))
+			updates = append(updates, mergeNotFoundHitsCap(hit, current, dailyCap))
 		} else {
 			candidates = append(candidates, hit)
 		}
@@ -190,7 +196,8 @@ func (s *Store) NotFoundReport(ctx context.Context, siteID, hostID uuid.UUID, li
 	return s.NotFoundReportPage(ctx, siteID, hostID, limit, 0)
 }
 func (s *Store) NotFoundReportPage(ctx context.Context, siteID, hostID uuid.UUID, limit, offset int) ([]NotFoundHit, error) {
-	if limit < 1 || offset < 0 || offset > notFoundDailyPaths*NotFoundRetentionDays {
+	retention := s.Limits().NotFoundRetentionDays
+	if limit < 1 || offset < 0 || offset > notFoundDailyPaths*retention {
 		return nil, ErrInvalid
 	}
 	hits := make([]NotFoundHit, 0, min(limit, notFoundReportLimit))
@@ -207,7 +214,7 @@ func (s *Store) VisitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUI
 	if visit == nil {
 		return ErrInvalid
 	}
-	const maxPaths = NotFoundRetentionDays * notFoundDailyPaths
+	maxPaths := s.Limits().NotFoundRetentionDays * notFoundDailyPaths
 	visited := 0
 	return s.visitNotFoundReport(ctx, siteID, hostID, maxPaths+1, 0, func(hit NotFoundHit) error {
 		if visited == maxPaths {
@@ -226,11 +233,12 @@ func (s *Store) visitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUI
 	if err != nil {
 		return err
 	}
+	retention := int64(s.Limits().NotFoundRetentionDays)
 	today := SiteDay(s.now(), location)
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT normalized_path,SUM(hits) AS total_hits,MAX(last_seen)
 		FROM not_found_hits WHERE site_id=? AND host_id=? AND utc_day BETWEEN ? AND ?
 		GROUP BY normalized_path ORDER BY total_hits DESC,normalized_path LIMIT ? OFFSET ?`),
-		s.id(siteID), s.id(hostID), today-NotFoundRetentionDays+1, today, limit, offset)
+		s.id(siteID), s.id(hostID), today-retention+1, today, limit, offset)
 	if err != nil {
 		return err
 	}
@@ -258,7 +266,7 @@ func (s *Store) PruneNotFound(ctx context.Context, siteID uuid.UUID) (more bool,
 	if err != nil {
 		return false, err
 	}
-	cutoff := SiteDay(s.now(), location) - NotFoundRetentionDays
+	cutoff := SiteDay(s.now(), location) - int64(s.Limits().NotFoundRetentionDays)
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, s.bind(`SELECT host_id,utc_day FROM not_found_days WHERE site_id=? AND utc_day<=?
 			ORDER BY utc_day,host_id LIMIT ? FOR UPDATE SKIP LOCKED`), s.id(siteID), cutoff, notFoundPruneDays)

@@ -36,10 +36,14 @@ type preparedContentPromotion struct {
 }
 
 func validateContentPromotion(in ContentPromotionInput) error {
+	return validateContentPromotionWithLimits(in, MaxContentPackageItems, MaxContentPackageBytes)
+}
+
+func validateContentPromotionWithLimits(in ContentPromotionInput, maxItems, maxBytes int) error {
 	if in.SiteID == uuid.Nil || in.ActorID == uuid.Nil || len(in.Targets) != len(in.Package.Entries) {
 		return ErrInvalid
 	}
-	if err := validateContentPackage(in.Package); err != nil {
+	if err := validateContentPackageWithLimits(in.Package, maxItems, maxBytes); err != nil {
 		return err
 	}
 	seen := make(map[uuid.UUID]bool, len(in.Targets))
@@ -72,7 +76,8 @@ func validateContentPromotion(in ContentPromotionInput) error {
 }
 
 func (s *Store) PlanContentPromotion(ctx context.Context, in ContentPromotionInput) (ContentPromotionPlan, error) {
-	if err := validateContentPromotion(in); err != nil {
+	maxItems, maxBytes := s.contentPackageLimits()
+	if err := validateContentPromotionWithLimits(in, maxItems, maxBytes); err != nil {
 		return ContentPromotionPlan{}, err
 	}
 	var plan ContentPromotionPlan
@@ -296,7 +301,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		if values, err := validateValues(fields, createValues); err != nil {
 			item.Conflicts = append(item.Conflicts, "incompatible_field_values")
 		} else if len(item.Conflicts) == 0 {
-			item.checkPromotionPayload(doc, values, Snapshot{})
+			item.checkPromotionPayloadWithLimit(doc, values, Snapshot{}, s.maxSnapshotBytes())
 		}
 		if len(target.Choices) != 0 {
 			item.Conflicts = append(item.Conflicts, "choices_require_existing_draft")
@@ -447,7 +452,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if values, err := validateValues(fields, work.document.Values); err != nil {
 		item.Conflicts = append(item.Conflicts, "merged_field_values_invalid")
 	} else if len(item.Conflicts) == 0 {
-		item.checkPromotionPayload(doc, values, local)
+		item.checkPromotionPayloadWithLimit(doc, values, local, s.maxSnapshotBytes())
 	}
 	if translation != nil && len(item.Conflicts) == 0 {
 		if ok, err := chargePromotionTranslationFields(translation, fields, work.document.Values); err != nil {
@@ -463,8 +468,12 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 }
 
 func (item *ContentPromotionItem) checkPromotionPayload(doc ContentPromotionDocument, values []FieldValue, local Snapshot) {
+	item.checkPromotionPayloadWithLimit(doc, values, local, MaxSnapshotBytes)
+}
+
+func (item *ContentPromotionItem) checkPromotionPayloadWithLimit(doc ContentPromotionDocument, values []FieldValue, local Snapshot, maxBytes int) {
 	local.Title, local.Slug, local.Body, local.Values = doc.Title, doc.Slug, doc.Body, values
-	if _, err := snapshotPayload(local); err != nil {
+	if _, err := snapshotPayloadWithLimit(local, maxBytes); err != nil {
 		item.Conflicts = append(item.Conflicts, "snapshot_payload_limit")
 	}
 }
@@ -499,7 +508,8 @@ func (s *Store) ApplyContentPromotion(ctx context.Context, in ContentPromotionIn
 	if requestID == uuid.Nil || !promotionHash(expected) {
 		return ContentPromotionReceipt{}, ErrInvalid
 	}
-	if err := validateContentPromotion(in); err != nil {
+	maxItems, maxBytes := s.contentPackageLimits()
+	if err := validateContentPromotionWithLimits(in, maxItems, maxBytes); err != nil {
 		return ContentPromotionReceipt{}, err
 	}
 	fingerprint, err := promotionDigest(struct {
@@ -617,7 +627,7 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 	privateMedia := grant.Access().Place(CapMedia, PlaceIn(destGarden))
 	switch item.Action {
 	case "create":
-		body, err := prepareRevisionBody(doc.Body)
+		body, err := s.prepareRevisionBody(doc.Body)
 		if err != nil {
 			return receipt, err
 		}
@@ -644,7 +654,7 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 		draft := SaveDraftInput{ContentID: item.ContentID, TypeID: target.TypeID, EditorID: in.ActorID, ExpectedVersion: item.CurrentVersion,
 			Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values,
 			FeaturedImageVersionID: featuredImage, TermIDs: terms, ReferenceScope: scope}
-		data, err := validatedJSON(doc.Body)
+		data, err := validatedJSONWithLimit(doc.Body, s.maxArticleBodyBytes())
 		if err != nil {
 			return receipt, err
 		}

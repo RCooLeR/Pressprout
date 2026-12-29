@@ -55,7 +55,8 @@ func (a *API) authorityCreateTranslation(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	var in editorialservice.TranslationCreation
-	if !decode(validation, r, &in, editorialservice.CreateBodyLimit) {
+	limit := max(int64(editorialservice.CreateBodyLimit), int64(storage.MaxFieldsDocumentBytes+a.store.Limits().MaxArticleBodyBytes()+(1<<20)))
+	if !decode(validation, r, &in, limit) {
 		releaseValidation()
 		return
 	}

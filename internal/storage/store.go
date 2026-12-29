@@ -52,6 +52,7 @@ type Store struct {
 	modules moduleCache
 	// themeModules reports the modules a theme release requires (see UseThemeModules).
 	themeModules atomic.Pointer[ThemeModules]
+	limits       atomic.Pointer[LimitsSettings]
 	issuerMu     sync.Mutex
 	issuerProven map[*sql.Tx]*issuerTxProof
 }
@@ -147,14 +148,38 @@ func connectionError(ctx context.Context) error {
 	return errors.New("database connection failed (check the server, credentials and TLS settings)")
 }
 
+// DefaultDBMaxOpenConns and DefaultDBMaxIdleConns are the default SQL pool sizes.
+const (
+	DefaultDBMaxOpenConns = 32
+	DefaultDBMaxIdleConns = 16
+)
+
+// WithPoolLimits overrides the SQL connection pool sizes. Zero values keep defaults.
+func WithPoolLimits(maxOpen, maxIdle int) Option {
+	return func(s *Store) {
+		if s.db == nil {
+			return
+		}
+		if maxOpen > 0 {
+			s.db.SetMaxOpenConns(maxOpen)
+		}
+		if maxIdle > 0 {
+			if maxOpen > 0 && maxIdle > maxOpen {
+				maxIdle = maxOpen
+			}
+			s.db.SetMaxIdleConns(maxIdle)
+		}
+	}
+}
+
 func openPool(engine Engine, dsn string, migration bool) (*sql.DB, error) {
 	connector, err := openConnector(engine, dsn, migration)
 	if err != nil {
 		return nil, err
 	}
 	db := sql.OpenDB(connector)
-	db.SetMaxOpenConns(16)
-	db.SetMaxIdleConns(8)
+	db.SetMaxOpenConns(DefaultDBMaxOpenConns)
+	db.SetMaxIdleConns(DefaultDBMaxIdleConns)
 	db.SetConnMaxLifetime(30 * time.Minute)
 	return db, nil
 }

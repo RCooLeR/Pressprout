@@ -153,6 +153,8 @@ export interface Session {
   aegrail_gate?: boolean;
   /** The site's General settings for dates (time zone, formats, first weekday), for the calendar and list filters. */
   site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};
+  /** Active configurable site limits from Settings › Limits. */
+  limits?: LimitsSettings;
   max_terms_per_revision?: number;
   max_schema_transfer_bytes?: number;
   max_field_group_transfer_bytes?: number;
@@ -165,6 +167,68 @@ export interface Session {
     title_pattern: string; title_separator: string; description: string; social_title: string; social_description: string;
     site_titles: Record<string, string>; types: Record<string, {title_pattern: string; description: string}>;
   };
+}
+export interface LimitRange {min: number; max: number; default: number;}
+export interface LimitsSettings {
+  max_upload_mib: number;
+  max_image_megapixels: number;
+  max_image_edge_px: number;
+  image_quality: number;
+  max_svg_kib: number;
+  max_download_package_files: number;
+  signed_download_link_ttl_minutes: number;
+  ai_image_daily_limit: number;
+  max_article_blocks: number;
+  max_article_body_mib: number;
+  max_terms_per_revision: number;
+  max_menu_items: number;
+  max_menu_depth: number;
+  max_page_tree_nodes: number;
+  max_page_tree_depth: number;
+  max_gardens: number;
+  max_site_sections: number;
+  max_announcements: number;
+  max_block_patterns: number;
+  preview_link_ttl_minutes: number;
+  max_campaign_members: number;
+  max_content_package_items: number;
+  max_wxr_import_mib: number;
+  max_form_fields: number;
+  form_submissions_per_minute: number;
+  max_public_api_page_size: number;
+  max_site_locales: number;
+  mcp_max_concurrent_calls: number;
+  mcp_request_timeout_seconds: number;
+  mcp_max_upload_mib: number;
+  mcp_max_read_chunk_kib: number;
+  agent_inbox_per_connection: number;
+  agent_inbox_per_site: number;
+  agent_request_ttl_days: number;
+  agent_connections_per_user: number;
+  agent_max_preview_links: number;
+  personal_key_max_days: number;
+  desk_session_hours: number;
+  article_password_cookie_hours: number;
+  invitation_ttl_hours: number;
+  password_reset_ttl_minutes: number;
+  sign_in_window_minutes: number;
+  sign_in_account_attempts: number;
+  sign_in_source_attempts: number;
+  max_ip_rules_per_list: number;
+  html_cache_max_entries: number;
+  html_cache_max_mib: number;
+  html_cache_max_entry_kib: number;
+  image_variant_cache_entries: number;
+  image_variant_cache_mib: number;
+  seo_overview_scan_limit: number;
+  analytics_retention_days: number;
+  analytics_search_retention_days: number;
+  analytics_term_threshold: number;
+  not_found_retention_days: number;
+  security_event_retention_days: number;
+  job_retention_days: number;
+  version: number;
+  updated_at?: string;
 }
 /** Where a public host serves each language: the default at /, every other language below /<tag>/ or /<code>/. */
 export interface SiteLanguages {

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -68,7 +69,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
 	if grant.Access.AnyMedia() && s.PrivateFilesDir != "" && !grant.PersonalKey {
-		const maxChunk = 128 << 10
+		maxChunk := s.limits().MCPMaxReadChunkBytes()
 		server.AddTool(&mcp.Tool{
 			Name:        "read_media_file",
 			Description: "Inspect or download a media or package version_id. For raster images (JPEG, PNG, GIF, WebP) with omitted offset/limit and format=auto (default) or format=image, returns an MCP image preview (downscaled JPEG up to 1024px, EXIF stripped) alongside JSON metadata. For other files, format=bytes, or explicit offset/limit, returns chunked raw bytes (decode each data_base64 chunk separately and continue at next_offset until eof).",
@@ -79,14 +80,16 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				"limit":      map[string]any{"type": "integer", "minimum": 1, "maximum": maxChunk, "default": 32768},
 			}, "version_id"), Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			liveLimits := s.limits()
+			liveMaxChunk := liveLimits.MCPMaxReadChunkBytes()
 			in, ok := decodeTool[struct {
 				VersionID uuid.UUID `json:"version_id"`
 				Format    string    `json:"format"`
 				Offset    *int64    `json:"offset"`
 				Limit     *int      `json:"limit"`
 			}](req.Params.Arguments, 1024)
-			if !ok || in.VersionID == uuid.Nil || (in.Offset != nil && *in.Offset < 0) || (in.Limit != nil && (*in.Limit < 1 || *in.Limit > maxChunk)) || (in.Format != "" && in.Format != "auto" && in.Format != "image" && in.Format != "bytes") {
-				return toolFailure("Provide version_id, optional format (auto, image, bytes), a non-negative offset and a limit of 1 to 131072 bytes."), nil
+			if !ok || in.VersionID == uuid.Nil || (in.Offset != nil && *in.Offset < 0) || (in.Limit != nil && (*in.Limit < 1 || *in.Limit > liveMaxChunk)) || (in.Format != "" && in.Format != "auto" && in.Format != "image" && in.Format != "bytes") {
+				return toolFailure(fmt.Sprintf("Provide version_id, optional format (auto, image, bytes), a non-negative offset and a limit of 1 to %d bytes.", liveMaxChunk)), nil
 			}
 			if in.Format == "image" && (in.Offset != nil || in.Limit != nil) {
 				return toolFailure("format=image cannot be combined with offset or limit. Omit them to inspect the image, or use format=bytes for chunked downloads."), nil
@@ -104,7 +107,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				if !downloads.IsRasterImageType(version.ContentType) {
 					return toolFailure("Image inspection requires a JPEG, PNG, GIF or WebP file. Use format=bytes to download raw bytes."), nil
 				}
-				preview, width, height, imgErr := downloads.RenderInspectionJPEG(ctx, s.PrivateFilesDir, version, downloads.InspectionMaxEdge)
+				preview, width, height, imgErr := downloads.RenderInspectionJPEGWithLimits(ctx, s.PrivateFilesDir, version, downloads.InspectionMaxEdge, liveLimits)
 				if imgErr == nil {
 					if liveNow, err := s.readCallerGrant(ctx, c); err != nil || c.personalKey() || !s.canAccessMediaVersion(ctx, liveNow.Access, in.VersionID, true) {
 						return toolFailure("Reading original files requires a media OAuth grant covering this file's garden."), nil
@@ -132,7 +135,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				}
 				if errors.Is(imgErr, downloads.ErrFeaturedImageFormat) {
 					if in.Format == "image" {
-						return toolFailure("This file could not be decoded as a JPEG, PNG, GIF or WebP image (max 24 megapixels). Use format=bytes to download raw bytes."), nil
+						return toolFailure(fmt.Sprintf("This file could not be decoded as a JPEG, PNG, GIF or WebP image (max %d megapixels). Use format=bytes to download raw bytes.", liveLimits.MaxImageMegapixels)), nil
 					}
 					// In auto mode, fall through to raw chunked bytes if a raster-typed blob exceeds decode limits.
 				} else {

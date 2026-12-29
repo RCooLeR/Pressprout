@@ -284,7 +284,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 	if change.ContentID == uuid.Nil || change.ExpectedVersion < 1 {
 		return EditorialDraftResult{}, ErrInvalid
 	}
-	data, err := validatedJSON(change.Body)
+	data, err := validatedJSONWithLimit(change.Body, s.maxArticleBodyBytes())
 	if err != nil {
 		return EditorialDraftResult{}, err
 	}

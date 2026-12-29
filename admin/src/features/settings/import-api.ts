@@ -3,9 +3,9 @@
 // error line) that is read while it arrives.
 import {api, APIError} from "../../api";
 
-// The server limits, in binary units as the server counts them; the desk names them 64, 2 and 16 MB.
-export const maxExportBytes = 64 * 1024 * 1024;
-export const maxACFBytes = 2 * 1024 * 1024;
+// The server default limits, in binary units as the server counts them.
+export const maxExportBytes = 128 * 1024 * 1024;
+export const maxACFBytes = 16 * 1024 * 1024;
 export const maxMappingBytes = 16 * 1024 * 1024;
 
 export interface ImportInventory {

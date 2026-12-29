@@ -75,14 +75,15 @@ func (s *Store) SEOOverview(ctx context.Context, scope EditorialScope, actor uui
 		LEFT JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id
 		LEFT JOIN article_seo_focus f ON f.site_id=i.site_id AND f.content_id=i.content_id` +
 		metadataJoin
-	rows, err := s.db.QueryContext(ctx, s.bind(query), append(args, SEOOverviewLimit+1)...)
+	scanLimit := s.Limits().SEOOverviewScanLimit
+	rows, err := s.db.QueryContext(ctx, s.bind(query), append(args, scanLimit+1)...)
 	if err != nil {
 		return SEOOverview{}, err
 	}
 	defer rows.Close()
 	result := SEOOverview{Complete: true}
 	for rows.Next() {
-		if result.Drafts == SEOOverviewLimit {
+		if result.Drafts == scanLimit {
 			result.Complete = false
 			break
 		}

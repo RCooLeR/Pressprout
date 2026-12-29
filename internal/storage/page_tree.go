@@ -207,7 +207,7 @@ func (s *Store) rewriteDescendants(ctx context.Context, tx *sql.Tx, site uuid.UU
 			return err
 		}
 		c.ancestry = newPrefix + strings.TrimPrefix(c.ancestry, oldPrefix)
-		if len(c.ancestry) > 400 || pageTreeDepth(c.ancestry) >= MaxPageTreeDepth {
+		if len(c.ancestry) > 768 || pageTreeDepth(c.ancestry) >= s.Limits().MaxPageTreeDepth {
 			rows.Close()
 			return ErrPageTreePlacement
 		}
@@ -290,6 +290,7 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 			}
 			ancestry = childAncestry(above)
 		}
+		limits := s.Limits()
 		height := 0
 		if placed {
 			if height, err = s.subtreeHeight(ctx, tx, site, current); err != nil {
@@ -300,11 +301,11 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 			if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=? AND garden_id=?`), s.id(site), s.id(groupGarden)).Scan(&count); err != nil {
 				return err
 			}
-			if count >= MaxPageTreeNodes {
+			if count >= limits.MaxPageTreeNodes {
 				return ErrPageTreeFull
 			}
 		}
-		if pageTreeDepth(ancestry)+height >= MaxPageTreeDepth {
+		if pageTreeDepth(ancestry)+height >= limits.MaxPageTreeDepth {
 			return ErrPageTreePlacement
 		}
 		if placed {

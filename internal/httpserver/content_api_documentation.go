@@ -53,7 +53,7 @@ func (a *ContentAPI) serveDocumentation(ctx context.Context, w http.ResponseWrit
 	limit := 20
 	if text := values.Get("limit"); text != "" {
 		limit, err = strconv.Atoi(text)
-		if err != nil || strconv.Itoa(limit) != text || limit < 1 || limit > 50 {
+		if err != nil || strconv.Itoa(limit) != text || limit < 1 || limit > a.maxPageSize() {
 			a.problem(w, r, 400)
 			return
 		}

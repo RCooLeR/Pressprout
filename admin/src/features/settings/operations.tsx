@@ -16,6 +16,7 @@ interface OperationalSettings {
   backup_allow_download: boolean;
   maintenance_mode?: boolean;
   maintenance_message?: string;
+  public_content_security_policy?: string;
   version: number;
   updated_at?: string;
 }
@@ -77,7 +78,8 @@ export function OperationsSettings({session, onDirty, onBusy}: {
     data.settings.trace_retention_minutes !== draft.trace_retention_minutes ||
     data.settings.backup_allow_download !== draft.backup_allow_download ||
     Boolean(data.settings.maintenance_mode) !== Boolean(draft.maintenance_mode) ||
-    (data.settings.maintenance_message ?? "") !== (draft.maintenance_message ?? "")
+    (data.settings.maintenance_message ?? "") !== (draft.maintenance_message ?? "") ||
+    (data.settings.public_content_security_policy ?? "") !== (draft.public_content_security_policy ?? "")
   ));
 
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
@@ -111,6 +113,7 @@ export function OperationsSettings({session, onDirty, onBusy}: {
         backup_allow_download: draft.backup_allow_download,
         maintenance_mode: Boolean(draft.maintenance_mode),
         maintenance_message: draft.maintenance_message ?? "",
+        public_content_security_policy: draft.public_content_security_policy ?? "",
       });
       setData(saved);
       setDraft(saved.settings);
@@ -160,6 +163,11 @@ export function OperationsSettings({session, onDirty, onBusy}: {
               onChange={e => update({client_ip_header: e.target.value})}>
               {clientIPHeaders.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
             </select>}
+          </FormTableRow>
+          <FormTableRow label={t("Public Content-Security-Policy")} description={t("Optional Content-Security-Policy header sent on ordinary public pages (up to 4096 characters). Leave empty to omit the header.")}>
+            {control => <textarea {...control} className="form-control" rows={2} maxLength={4096} style={{fontFamily: "monospace"}}
+              lang="en" value={draft.public_content_security_policy ?? ""} disabled={busy}
+              onChange={e => update({public_content_security_policy: e.target.value})}/>}
           </FormTableRow>
         </FormTable>
       </PostBox>

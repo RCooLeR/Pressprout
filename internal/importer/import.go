@@ -88,6 +88,8 @@ type Options struct {
 	// and publication date. Without it such items stay drafts. A suggestion never moves an
 	// article that is already published elsewhere: publishing there keeps a redirect.
 	SuggestPath func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error)
+	// MaxWXRBytes overrides the default WXR byte ceiling when positive (capped at 1 GiB).
+	MaxWXRBytes int64
 }
 
 func (run *wordpressRun) advance(items int) {
@@ -393,7 +395,7 @@ func (run *wordpressRun) preflight(ctx context.Context, input io.Reader) error {
 			return relations.taxonomies.addDefinition(term)
 		}
 	}
-	err := scanWXRWithTerms(io.TeeReader(input, digest), &report.Inventory, func(id int64, item sourceItem) error {
+	err := scanWXRWithLimit(io.TeeReader(input, digest), &report.Inventory, func(id int64, item sourceItem) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -457,7 +459,7 @@ func (run *wordpressRun) preflight(ctx context.Context, input io.Reader) error {
 			routes[rk] = id
 		}
 		return nil
-	}, nil, run.index, visitTerm)
+	}, nil, run.index, visitTerm, false, run.opts.MaxWXRBytes)
 	if err != nil {
 		return err
 	}

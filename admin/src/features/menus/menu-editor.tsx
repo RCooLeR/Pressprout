@@ -45,7 +45,7 @@ function showingLocations(locations: MenuLocations, menuKey: string, saved: bool
   return new Set(locations.locations.filter(row => (!row.inherited && row.menu_key === menuKey) || (saved && !row.menu_key && row.location === menuKey)).map(row => row.location));
 }
 
-export function MenuEditor({garden = "", locale, menuKey, locations, initialLocations, onAssigned, types, onDirty, onBusy, onSaved, onDeleted}: {
+export function MenuEditor({garden = "", locale, menuKey, locations, initialLocations, onAssigned, types, maxItems = maxMenuItems, maxDepth = maxMenuDepth, onDirty, onBusy, onSaved, onDeleted}: {
   garden?: string;
   locale: string;
   menuKey: string;
@@ -53,6 +53,8 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   initialLocations: ReadonlySet<string> | undefined;
   onAssigned: (locations: MenuLocations) => void;
   types: readonly ContentType[];
+  maxItems?: number;
+  maxDepth?: number;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (message: string) => void;
@@ -191,7 +193,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   const move = (item: MenuItem, direction: TreeMove) => {
     const label = item.label.trim() || t("(no label)");
     const before = {previous: previousSibling(items, item.id), parent: parentOf(items, item.id)};
-    const next = moveNode(items, item.id, direction, maxMenuDepth);
+    const next = moveNode(items, item.id, direction, maxDepth);
     if (next === items) return;
     setItems(next);
     pendingFocus.current = {id: item.id, selector: `[data-move="${direction}"]`};
@@ -323,7 +325,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   const nameError = nameProblem(name);
   const declared = locations.locations.filter(row => row.declared || row.menu_key === menuKey);
   return <div className="ps-menus-columns">
-    <MenuSources garden={garden} locale={locale} types={types} disabled={locked} capacity={maxMenuItems - total} onAdd={(added, articles) => {
+    <MenuSources garden={garden} locale={locale} types={types} disabled={locked} capacity={Math.max(0, maxItems - total)} onAdd={(added, articles) => {
       setItems(previous => [...previous, ...added]);
       if (articles.length) setSummaries(previous => new Map([...previous, ...articles.map(article => [article.content_id, article] as const)]));
       announce(added.length === 1 ? t("{label} added to the menu.", {label: added[0].label}) : t("Items added to the menu: {count}.", {count: added.length}));
@@ -331,7 +333,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
     <form className="ps-menus-editor" aria-labelledby={`${id}-structure`} noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
       <div className="ps-menus-editor-bar">
         <label htmlFor={`${id}-name`}>{t("Menu name")}</label>
-        <input id={`${id}-name`} className="form-control ps-menus-name" value={name} disabled={locked} maxLength={200}
+        <input id={`${id}-name`} className="form-control ps-menus-name" value={name} disabled={locked} maxLength={160}
           aria-invalid={!!nameError} aria-describedby={nameError ? `${id}-name-error` : `${id}-key`} onChange={event => setName(event.target.value)}/>
         <span id={`${id}-key`} className="ps-menus-key">{t("Key")} <code>{menu.key}</code></span>
         <span className="ps-menus-grow"/>
@@ -363,7 +365,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
         <div ref={tree}>
           {items.length === 0
             ? <p className="ps-menus-empty">{t("This menu has no items yet. Add pages, posts, terms or custom links from the column on the left.")}</p>
-            : <SortableTree nodes={items} maxDepth={maxMenuDepth} indent={indent} label={t("Menu structure")} disabled={locked}
+            : <SortableTree nodes={items} maxDepth={maxDepth} indent={indent} label={t("Menu structure")} disabled={locked}
               ghostLabel={item => item.label.trim() || t("(no label)")}
               onMove={(next, moved) => {
                 setItems(next);
@@ -373,7 +375,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
                   : t("{label} moved.", {label: item.label.trim() || t("(no label)")}));
               }}
               renderRow={({node, depth, dragged, dragHandle}) => <MenuItemRow item={node} depth={depth} open={open.has(node.id)} target={targetOf(node)}
-                moves={availableMoves(items, node.id, maxMenuDepth)} neighbours={{previous: previousSibling(items, node.id), parent: parentOf(items, node.id)}}
+                moves={availableMoves(items, node.id, maxDepth)} neighbours={{previous: previousSibling(items, node.id), parent: parentOf(items, node.id)}}
                 dragHandle={dragHandle} dragged={dragged} locked={locked} showProblems={showProblems}
                 onToggle={() => toggle(node)} onChange={values => change(node.id, values)} onMove={direction => move(node, direction)}
                 onRemove={() => remove(node)} onCancel={() => cancel(node)}/>}/>}
@@ -428,7 +430,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
           </div>
           : saved ? <button type="button" className="ps-menus-link ps-menus-danger" disabled={locked} onClick={() => setConfirmDelete(true)}>{t("Delete menu")}</button>
             : <span className="ps-menus-muted">{t("Not saved yet")}</span>}
-        <span className="ps-menus-count">{t("Items: {count} of {max} · up to {depth} levels", {count: total, max: maxMenuItems, depth: maxMenuDepth})}</span>
+        <span className="ps-menus-count">{t("Items: {count} of {max} · up to {depth} levels", {count: total, max: maxItems, depth: maxDepth})}</span>
         <span className="ps-menus-state" role="status">{dirty ? t("Unsaved changes") : saved ? t("Saved") : ""}</span>
         <button type="submit" className="rc-button rc-button-primary" disabled={locked || !dirty || needsItems}>{saveLabel}</button>
       </div>

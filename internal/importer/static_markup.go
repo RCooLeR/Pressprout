@@ -206,7 +206,7 @@ func (m sourceMarkup) inline(fragment string) (tag string, nodes []richNode, mar
 		default:
 			return "", nil, false, false
 		}
-		if len(nodes) > 8000 {
+		if len(nodes) > maxHTMLFragmentNodes {
 			return "", nil, false, false
 		}
 	}

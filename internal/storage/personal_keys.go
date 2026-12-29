@@ -17,6 +17,7 @@ import (
 const (
 	PersonalKeyPolicyVersion             = 1
 	PersonalKeyMaxLifetime               = 90 * 24 * time.Hour
+	PersonalKeyMaxConfigurableLifetime   = 365 * 24 * time.Hour
 	PersonalKeyRetention                 = 90 * 24 * time.Hour
 	PersonalKeyOwnerLimit                = 25
 	PersonalKeySiteLimit                 = 1000
@@ -73,6 +74,13 @@ type personalKeyPolicy struct {
 }
 
 func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKeyPolicy, error) {
+	return normalizePersonalKeyPolicyWithMax(in, now, PersonalKeyMaxLifetime)
+}
+
+func normalizePersonalKeyPolicyWithMax(in PersonalKeyPolicy, now time.Time, maxLifetime time.Duration) (personalKeyPolicy, error) {
+	if maxLifetime <= 0 {
+		maxLifetime = PersonalKeyMaxLifetime
+	}
 	capabilities, err := parseRoleCapabilities(in.Capabilities)
 	// A key works in areas; connecting agents is never delegated to one.
 	if err != nil || capabilities == 0 || capabilities&^areaCapabilities != 0 || in.ExpiresAt.IsZero() {
@@ -87,7 +95,7 @@ func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKe
 			return personalKeyPolicy{}, ErrInvalid
 		}
 	}
-	if !now.Before(out.expires) || out.expires.After(now.Add(PersonalKeyMaxLifetime)) {
+	if !now.Before(out.expires) || out.expires.After(now.Add(maxLifetime)) {
 		return personalKeyPolicy{}, ErrInvalid
 	}
 	return out, nil

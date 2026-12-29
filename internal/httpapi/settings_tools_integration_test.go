@@ -99,6 +99,73 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 		}
 	})
 
+	t.Run("limits settings", func(t *testing.T) {
+		const path = "/api/v1/settings/limits"
+		request("GET", path, "", "", nil, 401)
+		request("GET", path, editor, "", nil, 403)
+		var view struct {
+			Settings storage.LimitsSettings        `json:"settings"`
+			Defaults storage.LimitsSettings        `json:"defaults"`
+			Bounds   map[string]storage.LimitRange `json:"bounds"`
+		}
+		decodeBody(request("GET", path, operator, "", nil, 200), &view)
+		if view.Settings.Version != 0 || view.Settings.MaxUploadMiB != storage.DefaultLimitsSettings().MaxUploadMiB || len(view.Bounds) < 50 {
+			t.Fatalf("unexpected initial limits view: version=%d upload=%d bounds=%d", view.Settings.Version, view.Settings.MaxUploadMiB, len(view.Bounds))
+		}
+
+		// Non-operator forbidden on PUT; missing/negative version or out-of-range/cross-field rejected with 422.
+		updated := view.Defaults
+		updated.MaxUploadMiB = 256
+		updated.MCPMaxConcurrentCalls = 6
+		bodyFor := func(ver any, cfg storage.LimitsSettings) map[string]any {
+			raw, err := json.Marshal(cfg)
+			must(err)
+			var m map[string]any
+			must(json.Unmarshal(raw, &m))
+			delete(m, "version")
+			if ver != nil {
+				m["expected_version"] = ver
+			}
+			return m
+		}
+		request("PUT", path, editor, "", bodyFor(0, updated), 403)
+		request("PUT", path, operator, "", bodyFor(nil, updated), 422)
+		request("PUT", path, operator, "", bodyFor(-1, updated), 422)
+		badRange := updated
+		badRange.MaxUploadMiB = 0
+		request("PUT", path, operator, "", bodyFor(0, badRange), 422)
+		badCross := updated
+		badCross.AgentInboxPerConnection = 200
+		badCross.AgentInboxPerSite = 100
+		request("PUT", path, operator, "", bodyFor(0, badCross), 422)
+
+		var applied *storage.LimitsSettings
+		api.onLimitsSettingsChanged = func(s storage.LimitsSettings) {
+			cp := s
+			applied = &cp
+		}
+		defer func() { api.onLimitsSettingsChanged = nil }()
+
+		decodeBody(request("PUT", path, operator, "", bodyFor(0, updated), 200), &view)
+		if view.Settings.Version != 1 || view.Settings.MaxUploadMiB != 256 || view.Settings.MCPMaxConcurrentCalls != 6 {
+			t.Fatalf("unexpected saved limits: %+v", view.Settings)
+		}
+		if applied == nil || applied.Version != 1 || applied.MaxUploadMiB != 256 {
+			t.Fatalf("onLimitsSettingsChanged not invoked with saved limits: %+v", applied)
+		}
+		// Stale expected_version conflicts with 409.
+		request("PUT", path, operator, "", bodyFor(0, updated), 409)
+
+		// Session endpoint exposes updated live limits to Desk.
+		var session struct {
+			Limits storage.LimitsSettings `json:"limits"`
+		}
+		decodeBody(request("GET", "/api/v1/session", editor, "", nil, 200), &session)
+		if session.Limits.MaxUploadMiB != 256 || session.Limits.MCPMaxConcurrentCalls != 6 {
+			t.Fatalf("session limits did not reflect saved settings: %+v", session.Limits)
+		}
+	})
+
 	t.Run("discussion settings", func(t *testing.T) {
 		const path = "/api/v1/site/discussion"
 		request("GET", path, "", "", nil, 401)

@@ -176,7 +176,7 @@ func (s *Store) insertFileVersion(ctx context.Context, tx *sql.Tx, siteID uuid.U
 
 // CreateDownloadPackage records an entitlement with immutable version bindings.
 func (s *Store) CreateDownloadPackage(ctx context.Context, in DownloadPackageInput) (uuid.UUID, error) {
-	if in.SiteID == uuid.Nil || !fileText(in.Label, 255) || len(in.Versions) < 1 || len(in.Versions) > MaxDownloadPackageFiles ||
+	if in.SiteID == uuid.Nil || !fileText(in.Label, 255) || len(in.Versions) < 1 || len(in.Versions) > s.Limits().MaxDownloadPackageFiles ||
 		in.Quota < 0 || in.DownloadLimit < 0 || in.AccountDownloadLimit < 0 {
 		return uuid.Nil, ErrInvalid
 	}

@@ -32,7 +32,14 @@ func translationCreationFields() (map[string]any, []string) {
 	return fields, []string{"content_id", "expected_version", "source_revision", "locale"}
 }
 func parseTranslationCreation(raw []byte) (translationCreationInput, error) {
-	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit {
+	return parseTranslationCreationWithLimit(raw, editorialservice.CreateBodyLimit)
+}
+
+func parseTranslationCreationWithLimit(raw []byte, maxBytes int) (translationCreationInput, error) {
+	if maxBytes < editorialservice.CreateBodyLimit {
+		maxBytes = editorialservice.CreateBodyLimit
+	}
+	if len(raw) == 0 || len(raw) > maxBytes {
 		return translationCreationInput{}, storage.ErrInvalid
 	}
 	var in *translationCreationInput
@@ -56,7 +63,8 @@ func (s *Server) createTranslationTool(ctx context.Context, remote caller, req *
 	if err != nil {
 		return toolFailure("Translation creation is unavailable."), nil
 	}
-	in, err := parseTranslationCreation(req.Params.Arguments)
+	createLimit := max(editorialservice.CreateBodyLimit, storage.MaxFieldsDocumentBytes+s.limits().MaxArticleBodyBytes()+(1<<20))
+	in, err := parseTranslationCreationWithLimit(req.Params.Arguments, createLimit)
 	if err != nil {
 		return jsonDecodeProblem(err, "Invalid current-draft translation arguments.").result(), nil
 	}

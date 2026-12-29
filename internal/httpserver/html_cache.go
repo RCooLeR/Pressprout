@@ -294,6 +294,32 @@ func (c *htmlCache) stats(enabled bool) CacheStats {
 	}
 }
 
+func (c *htmlCache) setLimits(maxEntries, maxBytes, maxEntryBytes int) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if maxEntries > 0 {
+		c.maxEntries = maxEntries
+	}
+	if maxBytes > 0 {
+		c.maxBytes = maxBytes
+	}
+	if maxEntryBytes > 0 {
+		c.maxEntry = min(maxEntryBytes, c.maxBytes)
+	} else {
+		c.maxEntry = min(c.maxEntry, c.maxBytes)
+	}
+	for c.lru.Len() > c.maxEntries || c.bytes > c.maxBytes {
+		last := c.lru.Back()
+		if last == nil {
+			break
+		}
+		c.remove(last)
+	}
+}
+
 func (c *htmlCache) clear() int {
 	if c == nil {
 		return 0

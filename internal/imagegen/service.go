@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,19 +24,43 @@ type Service struct {
 	provider    *Local
 	fingerprint string
 	directory   string
-	dailyLimit  int
+	dailyLimit  atomic.Int64
 	wake        chan struct{}
 }
 
 func NewService(store *storage.Store, site, providerID uuid.UUID, directory string, dailyLimit int, provider *Local) (*Service, error) {
-	if store == nil || site == uuid.Nil || providerID == uuid.Nil || directory == "" || dailyLimit < 1 || dailyLimit > storage.MaxImageJobsPerDay || provider == nil {
-		return nil, errors.New("image generation requires a site, provider identity, model selection, private file store and a daily limit from 1 to 1000")
+	if store == nil || site == uuid.Nil || providerID == uuid.Nil || directory == "" || dailyLimit < 0 || dailyLimit > storage.MaxImageJobsPerDay || provider == nil {
+		return nil, errors.New("image generation requires a site, provider identity, model selection, private file store and a daily limit from 0 to 1000")
 	}
 	// Loopback URLs can denote different daemons on different hosts. An
 	// operator-assigned identity also lets an endpoint move without losing jobs.
 	digest := sha256.Sum256([]byte("pressprout:sdcpp:512x512:v1/" + providerID.String() + "/" + provider.SelectionFingerprint()))
-	return &Service{store: store, site: site, provider: provider, fingerprint: hex.EncodeToString(digest[:]),
-		directory: directory, dailyLimit: dailyLimit, wake: make(chan struct{}, 1)}, nil
+	svc := &Service{store: store, site: site, provider: provider, fingerprint: hex.EncodeToString(digest[:]),
+		directory: directory, wake: make(chan struct{}, 1)}
+	svc.dailyLimit.Store(int64(dailyLimit))
+	return svc, nil
+}
+
+// DailyLimit returns the currently active UTC daily generation allowance.
+func (s *Service) DailyLimit() int {
+	if s == nil {
+		return 0
+	}
+	return int(s.dailyLimit.Load())
+}
+
+// SetDailyLimit updates the UTC daily generation allowance live (0 pauses new jobs).
+func (s *Service) SetDailyLimit(limit int) {
+	if s == nil {
+		return
+	}
+	if limit < 0 {
+		limit = 0
+	}
+	if limit > storage.MaxImageJobsPerDay {
+		limit = storage.MaxImageJobsPerDay
+	}
+	s.dailyLimit.Store(int64(limit))
 }
 
 // MatchesProvider reports whether this worker can pick up a stored job.
@@ -44,7 +69,11 @@ func (s *Service) MatchesProvider(job storage.ImageJob) bool {
 }
 
 func (s *Service) Create(ctx context.Context, actor, id uuid.UUID, brief string) (storage.ImageJob, bool, error) {
-	in := s.jobInput(actor, id)
+	limit := s.DailyLimit()
+	if limit <= 0 {
+		return storage.ImageJob{}, false, storage.ErrImageJobQuota
+	}
+	in := s.jobInput(actor, id, limit)
 	in.Prompt = brief
 	job, created, err := s.store.CreateImageJob(ctx, in)
 	if err == nil && created {
@@ -60,16 +89,20 @@ func (s *Service) ApproveEditorialMCPArtwork(ctx context.Context, binding storag
 	if binding.SiteID != s.site {
 		return storage.ImageJob{}, false, storage.ErrNotFound
 	}
-	job, created, err := s.store.ApproveEditorialMCPArtwork(ctx, binding, connectionID, s.jobInput(binding.ActorID, connectionID))
+	limit := s.DailyLimit()
+	if limit <= 0 {
+		return storage.ImageJob{}, false, storage.ErrImageJobQuota
+	}
+	job, created, err := s.store.ApproveEditorialMCPArtwork(ctx, binding, connectionID, s.jobInput(binding.ActorID, connectionID, limit))
 	if err == nil && created {
 		s.Notify()
 	}
 	return job, created, err
 }
 
-func (s *Service) jobInput(actor, requestID uuid.UUID) storage.ImageJobInput {
+func (s *Service) jobInput(actor, requestID uuid.UUID, dailyLimit int) storage.ImageJobInput {
 	return storage.ImageJobInput{SiteID: s.site, ActorID: actor, RequestID: requestID,
-		Model: s.provider.Recipe(), ProviderFingerprint: s.fingerprint, DailyLimit: s.dailyLimit}
+		Model: s.provider.Recipe(), ProviderFingerprint: s.fingerprint, DailyLimit: dailyLimit}
 }
 
 // Notify shortens the local desk's wait. Database polling also discovers work

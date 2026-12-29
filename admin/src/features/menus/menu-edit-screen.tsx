@@ -36,11 +36,13 @@ function useLocaleMenus(locale: string, garden: string) {
   return {menus, locations, setLocations, problem, reload};
 }
 
-export function MenuEditScreen({garden = "", locale, location, types, onDirty, onBusy}: {
+export function MenuEditScreen({garden = "", locale, location, types, maxItems, maxDepth, onDirty, onBusy}: {
   garden?: string;
   locale: string;
   location: DeskLocation;
   types: readonly ContentType[];
+  maxItems?: number;
+  maxDepth?: number;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
 }) {
@@ -86,6 +88,7 @@ export function MenuEditScreen({garden = "", locale, location, types, onDirty, o
         cancelHref={menus.length ? hrefFor({menu: current || menus[0].key}) : ""} onDirty={onDirty} onBusy={onBusy}
         onCreated={(key, chosen, message) => { setCreated({key, chosen}); setNotice(message); reload(); navigate(hrefFor({menu: key}), {replace: true, force: true}); }}/>
       : <MenuEditor key={`${garden}/${locale}/${current}`} garden={garden} locale={locale} menuKey={current} locations={locations} types={types}
+        maxItems={maxItems} maxDepth={maxDepth}
         onDirty={onDirty} onBusy={onBusy}
         initialLocations={created?.key === current ? created.chosen : undefined} onAssigned={setLocations}
         onSaved={message => { setNotice(message); reload(); }}

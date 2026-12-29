@@ -2,6 +2,7 @@ package remotemcp
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"time"
@@ -78,7 +79,7 @@ func (s *Server) serveCaller(w http.ResponseWriter, r *http.Request, c caller, a
 		issuerAuth = c.Key
 	}
 	r = r.WithContext(storage.WithIssuer(r.Context(), issuerAuth, grant.Access))
-	limit, native := callerRequestBudget(operations, grant, media)
+	limit, native := callerRequestBudgetFor(operations, grant, media, s.limits())
 	if native {
 		release, ok := s.admitNative(w, r, limit)
 		if !ok {
@@ -92,9 +93,22 @@ func (s *Server) serveCaller(w http.ResponseWriter, r *http.Request, c caller, a
 // Include tools registered directly from the live grant as well as machine
 // operations. Requests eligible for a full document use the large-body slot.
 func callerRequestBudget(operations machineops.Set, grant callerGrant, media bool) (int64, bool) {
+	return callerRequestBudgetFor(operations, grant, media, storage.DefaultLimitsSettings())
+}
+
+func callerRequestBudgetFor(operations machineops.Set, grant callerGrant, media bool, limits storage.LimitsSettings) (int64, bool) {
 	limit := maxSiteRequest(operations)
+	if operations.Has("createDraft") || operations.Has("createTranslation") || operations.Has("saveArticle") || operations.Has("saveDraft") {
+		articleLimit := int64(storage.MaxFieldsDocumentBytes + max(storage.MaxJSONBytes, limits.MaxArticleBodyBytes()) + (1 << 20) + (64 << 10))
+		limit = max(limit, articleLimit)
+	}
+	if operations.Has("saveNavigationMenu") {
+		menuLimit := int64(max(2<<20, limits.MaxMenuItems*4096) + (64 << 10))
+		limit = max(limit, menuLimit)
+	}
 	if media {
-		limit = max(limit, int64(3<<20))
+		mediaLimit := int64(base64.StdEncoding.EncodedLen(limits.MCPMaxUploadBytes()) + (64 << 10))
+		limit = max(limit, mediaLimit)
 	}
 	settings := grant.Access.Site(storage.CapSettings) && grant.CanMutatePublic()
 	if settings {
@@ -120,7 +134,7 @@ func (s *Server) serveKey(w http.ResponseWriter, r *http.Request, bearer string,
 		http.Error(w, "busy", http.StatusServiceUnavailable)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), s.requestTimeout())
 	defer cancel()
 	r = r.WithContext(ctx)
 	identity, err := s.Store.LookupPersonalKey(ctx, s.Site, id)

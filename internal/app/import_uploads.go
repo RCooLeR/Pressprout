@@ -29,7 +29,7 @@ func openWordPressUpload(root *os.Root, relativePath string) (*os.File, error) {
 	if !info.Mode().IsRegular() {
 		return nil, importer.ErrOfflineAttachmentNotRegular
 	}
-	if info.Size() < 1 || info.Size() > downloads.MaxFileBytes {
+	if info.Size() < 1 || info.Size() > downloads.MaxConfigurableFileBytes {
 		return nil, importer.ErrOfflineAttachmentSize
 	}
 	file, err := root.OpenFile(name, uploadOpenFlags, 0)

@@ -114,6 +114,7 @@ type API struct {
 	proxyConfig                  *httpserver.DynamicProxyConfig
 	operationalEnvDefaults       storage.OperationalSettings
 	onOperationalSettingsChanged func(storage.OperationalSettings)
+	onLimitsSettingsChanged      func(storage.LimitsSettings)
 	geoIP                        *geoip.Database
 	geoIPUpdater                 *geoip.Updater
 	geoIPLicenseKeyFile          string
@@ -171,6 +172,8 @@ type Config struct {
 	OperationalEnvDefaults storage.OperationalSettings
 	// OnOperationalSettingsChanged applies saved operational settings live without restart.
 	OnOperationalSettingsChanged func(storage.OperationalSettings)
+	// OnLimitsSettingsChanged applies saved site limits live without restart.
+	OnLimitsSettingsChanged func(storage.LimitsSettings)
 	// GeoIP resolves local MaxMind City geolocation for security events and Gate traffic.
 	GeoIP *geoip.Database
 	// GeoIPUpdater refreshes the local MaxMind City database on schedule when configured.
@@ -234,6 +237,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.securityAdmin, api.ipAccess, api.trustedProxies, api.proxyConfig, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.ProxyConfig, c.GeoIP
 	api.analyticsExclusions = c.AnalyticsExclusions
 	api.operationalEnvDefaults, api.onOperationalSettingsChanged = c.OperationalEnvDefaults, c.OnOperationalSettingsChanged
+	api.onLimitsSettingsChanged = c.OnLimitsSettingsChanged
 	api.geoIPUpdater, api.geoIPLicenseKeyFile, api.geoIPLicenseKeyWritable = c.GeoIPUpdater, c.GeoIPLicenseKeyFile, c.GeoIPLicenseKeyWritable
 	api.recaptchaSecretConfigured = c.RecaptchaSecretConfigured
 	api.search = c.Search
@@ -241,6 +245,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.registerSecurity()
 	api.registerGeoIP()
 	api.registerOperationalSettings()
+	api.registerLimitsSettings()
 	api.mux.HandleFunc("GET /api/v1/site/announcements", api.auth(api.announcements))
 	api.mux.HandleFunc("PUT /api/v1/site/announcements", api.auth(api.announcements))
 	api.registerPermalinkSettings()
@@ -984,7 +989,9 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"can_preview":  a.preview != nil && p.Access.Anywhere(access.Preview),
 		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Access.Site(access.Users), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
 	info["site_dates"] = a.siteDatesInfo(r)
-	info["max_terms_per_revision"] = storage.MaxTermsPerRevision
+	limits := a.store.Limits()
+	info["limits"] = limits
+	info["max_terms_per_revision"] = limits.MaxTermsPerRevision
 	info["max_library_offset"] = storage.MaxLibraryOffset
 	info["site_languages"] = a.siteLanguagesInfo(r)
 	if gardens := a.gardensSessionInfo(r, p); len(gardens) > 0 {

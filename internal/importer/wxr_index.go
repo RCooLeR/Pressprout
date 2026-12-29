@@ -28,6 +28,7 @@ type wxrItemIndex struct {
 	namespaces       map[string]string
 	attachmentsOnly  bool
 	splitAttachments bool
+	maxBytes         int64
 }
 
 func collectWXRNamespaces(scope map[string]string, attrs []xml.Attr) {
@@ -88,7 +89,11 @@ func (i *wxrItemIndex) record(id int64, item sourceItem, start, end int64) error
 		return nil
 	}
 	// Bound the indexed span against the original export limit.
-	if start < 0 || end <= start || end > maxWXRBytes {
+	limit := i.maxBytes
+	if limit <= 0 {
+		limit = maxWXRBytes
+	}
+	if start < 0 || end <= start || end > limit {
 		return errors.New("WXR item byte range exceeds import limits")
 	}
 	digest, err := wxrItemDigest(item)

@@ -40,9 +40,10 @@ type ReadingSettings struct {
 }
 
 const (
-	maxHomepageLocales  = 32
-	defaultPostsPerPage = 20
-	maxPostsPerPage     = content.MaxArchivePageSize
+	maxHomepageLocales    = 32
+	maxSiteLocalesCeiling = 100
+	defaultPostsPerPage   = 20
+	maxPostsPerPage       = content.MaxArchivePageSize
 )
 
 func defaultReadingSettings() ReadingSettings {
@@ -91,7 +92,7 @@ func (s *Store) SetReadingSettings(ctx context.Context, site, host uuid.UUID, ex
 	// Validate before starting a transaction, allowing a caller to revert AddressCode
 	// to a code that is still listed in its own FormerAddressCodes (mergeFormerAddressCodes
 	// drops the reactivated code from FormerAddressCodes inside the transaction).
-	if err := stripReactivatedFormerCodes(input).validate(); err != nil {
+	if err := stripReactivatedFormerCodes(input).validateWithMaxLocales(s.Limits().MaxSiteLocales); err != nil {
 		return ReadingSettings{}, err
 	}
 	var result ReadingSettings
@@ -130,7 +131,7 @@ func (s *Store) setReadingSettingsTx(ctx context.Context, tx *sql.Tx, site, host
 	// Validate before starting a transaction, allowing a caller to revert AddressCode
 	// to a code that is still listed in its own FormerAddressCodes (mergeFormerAddressCodes
 	// drops the reactivated code from FormerAddressCodes inside the transaction).
-	if err := stripReactivatedFormerCodes(input).validate(); err != nil {
+	if err := stripReactivatedFormerCodes(input).validateWithMaxLocales(s.Limits().MaxSiteLocales); err != nil {
 		return ReadingSettings{}, err
 	}
 	if _, err := s.ensureMainGardenTx(ctx, tx, site, host); err != nil {
@@ -225,7 +226,7 @@ func (s *Store) readReadingSettings(ctx context.Context, q rowQueryer, site, hos
 }
 
 func decodeReadingSettings(result ReadingSettings, raw []byte) (ReadingSettings, error) {
-	if result.Version <= 0 || json.Unmarshal(raw, &result.Locales) != nil || result.validate() != nil {
+	if result.Version <= 0 || json.Unmarshal(raw, &result.Locales) != nil || result.validateWithMaxLocales(maxSiteLocalesCeiling) != nil {
 		return ReadingSettings{}, errors.New("stored reading settings are invalid")
 	}
 	for _, entry := range result.Locales {
@@ -240,14 +241,24 @@ func decodeReadingSettings(result ReadingSettings, raw []byte) (ReadingSettings,
 }
 
 func (settings ReadingSettings) validate() error {
+	return settings.validateWithMaxLocales(maxSiteLocalesCeiling)
+}
+
+func (settings ReadingSettings) validateWithMaxLocales(maxLocales int) error {
+	if maxLocales < 1 {
+		maxLocales = maxHomepageLocales
+	}
+	if maxLocales > maxSiteLocalesCeiling {
+		maxLocales = maxSiteLocalesCeiling
+	}
 	if !validFeedSettings(settings.FeedItems, settings.FeedContent) {
 		return fmt.Errorf("%w: feed items must be 1 to %d and content must be links, excerpt, or full", ErrInvalid, maxFeedItems)
 	}
 	if settings.PostsPerPage < 1 || settings.PostsPerPage > maxPostsPerPage {
 		return fmt.Errorf("%w: posts per page must be between 1 and %d", ErrInvalid, maxPostsPerPage)
 	}
-	if len(settings.Locales) < 1 || len(settings.Locales) > maxHomepageLocales {
-		return fmt.Errorf("%w: reading settings require 1 to %d locales", ErrInvalid, maxHomepageLocales)
+	if len(settings.Locales) < 1 || len(settings.Locales) > maxLocales {
+		return fmt.Errorf("%w: reading settings require 1 to %d locales", ErrInvalid, maxLocales)
 	}
 	seen := make(map[string]bool, len(settings.Locales))
 	for _, entry := range settings.Locales {

@@ -119,7 +119,7 @@ func readMirrorJSON(path string, output any) error {
 func (m *S3Mirror) request(ctx context.Context, method string, site uuid.UUID, version storage.PrivateFileVersion, body io.Reader) (*http.Response, error) {
 	raw, err := hex.DecodeString(version.Checksum)
 	if err != nil || len(raw) != sha256.Size || hex.EncodeToString(raw) != version.Checksum ||
-		version.Size < 1 || version.Size > MaxFileBytes || site == uuid.Nil {
+		version.Size < 1 || version.Size > MaxConfigurableFileBytes || site == uuid.Nil {
 		return nil, storage.ErrInvalid
 	}
 	object := m.endpoint.JoinPath(m.bucket, m.prefix, site.String(), version.Checksum)

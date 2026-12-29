@@ -62,3 +62,4 @@ TestScheduleGardenAddressContract
 TestUnpreparedPicturesContract
 TestGardenRedirectDowngradeContract
 TestDownloadGardenMigrationContract
+TestLimitsSettingsContract

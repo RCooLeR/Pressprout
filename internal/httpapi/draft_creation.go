@@ -17,7 +17,8 @@ func (a *API) authorityCreateDraft(w http.ResponseWriter, r *http.Request, autho
 		return
 	}
 	var in editorialservice.CreateDraft
-	if !decode(w, r, &in, editorialservice.CreateBodyLimit) {
+	limit := max(int64(editorialservice.CreateBodyLimit), int64(storage.MaxFieldsDocumentBytes+a.store.Limits().MaxArticleBodyBytes()+(1<<20)))
+	if !decode(w, r, &in, limit) {
 		return
 	}
 	service := a.editorialService()

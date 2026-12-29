@@ -15,7 +15,7 @@ import type {DownloadDetail, DownloadVersion, NotesState} from "./downloads-api"
 import {downloadsMessages} from "./downloads-messages";
 import {Badge} from "./ui/badge";
 
-const maxFiles = 50;
+const defaultMaxFiles = 50;
 
 // Versions and files: every immutable file version the download binds, newest upload first, with
 // its own grants and completed downloads. New versions come from the media library; ones with only
@@ -27,6 +27,7 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
   onNotes: (state: NotesState) => void; onRemoved: (detail: DownloadDetail, name: string) => void;
 }) {
   const t = useMessages(downloadsMessages);
+  const maxFiles = session.limits?.max_download_package_files ?? defaultMaxFiles;
   const {locale} = useDeskLanguage();
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -138,7 +139,7 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
       </button>
     </div>
     <p className="ps-dl-help">{closed ? t("This download is revoked or expired and takes no new versions.")
-      : full ? t("A download holds at most 50 file versions.")
+      : full ? t("A download holds at most {limit} file versions.", {limit: maxFiles})
         : t("Each grant names one version. Added versions stay bound, and existing grants keep theirs.")}</p>
     <p className="ps-dl-help">{t("Recipients see each version’s notes on the download’s terms page.")}</p>
     {removing && <ConfirmDialog title={t("Remove this version?")} confirmLabel={t("Remove version")} cancelLabel={t("Cancel")} busy={removeBusy}

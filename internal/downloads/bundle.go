@@ -30,7 +30,8 @@ func CreateBundle(ctx context.Context, dir string, store *storage.Store, site uu
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
-	if err := validateBundleFiles(files); err != nil {
+	maxBytes := store.Limits().MaxUploadBytes()
+	if err := validateBundleFilesWithLimit(files, maxBytes); err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
 	root, err := os.OpenRoot(dir)
@@ -38,7 +39,7 @@ func CreateBundle(ctx context.Context, dir string, store *storage.Store, site uu
 		return storage.PrivateFileVersion{}, err
 	}
 	defer root.Close()
-	blob, err := writeStagedBlob(ctx, root, "", func(out *os.File) (storage.PrivateFileVersion, error) {
+	blob, err := writeStagedBlobWithLimit(ctx, root, "", maxBytes, func(out *os.File) (storage.PrivateFileVersion, error) {
 		digest := sha256.New()
 		archive := zip.NewWriter(io.MultiWriter(out, digest))
 		for _, file := range files {
@@ -59,6 +60,13 @@ func CreateBundle(ctx context.Context, dir string, store *storage.Store, site uu
 }
 
 func validateBundleFiles(files []storage.PrivateFileVersion) error {
+	return validateBundleFilesWithLimit(files, MaxFileBytes)
+}
+
+func validateBundleFilesWithLimit(files []storage.PrivateFileVersion, maxBytes int64) error {
+	if maxBytes <= 0 {
+		maxBytes = MaxFileBytes
+	}
 	fold := cases.Fold()
 	names := make(map[string]bool, len(files))
 	var total int64
@@ -68,7 +76,7 @@ func validateBundleFiles(files []storage.PrivateFileVersion) error {
 			return fmt.Errorf("%w: member names must be portable and distinct: %q", storage.ErrInvalid, file.Name)
 		}
 		names[key] = true
-		if file.Size < 1 || file.Size > MaxFileBytes-total {
+		if file.Size < 1 || file.Size > maxBytes-total {
 			return fmt.Errorf("%w: ZIP exceeds the private file size limit", storage.ErrInvalid)
 		}
 		total += file.Size

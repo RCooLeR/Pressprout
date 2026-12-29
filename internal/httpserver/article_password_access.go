@@ -119,6 +119,13 @@ func (a *ArticlePasswordAccess) cookieName(article uuid.UUID) string {
 	return name
 }
 
+func (a *ArticlePasswordAccess) cookieLifetime() time.Duration {
+	if lr, ok := a.store.(interface{ Limits() storage.LimitsSettings }); ok {
+		return lr.Limits().ArticlePasswordCookieLifetime()
+	}
+	return articleReaderLifetime
+}
+
 func (a *ArticlePasswordAccess) unlock(w http.ResponseWriter, r *http.Request, gate storage.ArticlePasswordGate, canonical url.URL) {
 	if values := r.Header.Values("Origin"); len(values) != 1 || values[0] != a.origin.String() {
 		publicError(w, r, http.StatusForbidden)
@@ -170,7 +177,8 @@ func (a *ArticlePasswordAccess) unlock(w http.ResponseWriter, r *http.Request, g
 		}
 		return
 	}
-	expiry := a.now().Add(articleReaderLifetime)
+	lifetime := a.cookieLifetime()
+	expiry := a.now().Add(lifetime)
 	cookiePath := canonical.EscapedPath()
 	// Semicolons delimit cookie attributes. The default directory path is
 	// browser-derived for these rare routes; the MAC still binds the edition.
@@ -179,7 +187,7 @@ func (a *ArticlePasswordAccess) unlock(w http.ResponseWriter, r *http.Request, g
 	}
 	http.SetCookie(w, &http.Cookie{Name: a.cookieName(gate.ContentID), Value: issueArticleReaderCookie(gate, expiry),
 		Path: cookiePath, Secure: a.origin.Scheme == "https", HttpOnly: true, SameSite: http.SameSiteLaxMode,
-		Expires: expiry.UTC(), MaxAge: int(articleReaderLifetime.Seconds())})
+		Expires: expiry.UTC(), MaxAge: int(lifetime.Seconds())})
 	w.Header().Set("Location", canonical.String())
 	w.WriteHeader(http.StatusSeeOther)
 }

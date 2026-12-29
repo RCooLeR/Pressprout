@@ -24,7 +24,7 @@ func (s Service) EncodePublicationAndFence(ctx context.Context, result storage.P
 	if encodeErr != nil {
 		return nil, encodeErr
 	}
-	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+	if body.Len() > maxEditorialResponseBytes {
 		return nil, storage.ErrInvalid
 	}
 	return body.Bytes(), nil

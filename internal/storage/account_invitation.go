@@ -48,7 +48,7 @@ func (s *Store) CreateInvitedSiteUser(ctx context.Context, a EditorialAuthority,
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_recovery
 			(site_id,user_id,email,token_digest,expires_at,credential_version,mail_id) VALUES (?,?,?,?,?,?,?)`),
-			s.id(siteID), s.id(user.UserID), email, digest[:], created.Add(InvitationLifetime), user.Version, s.id(mailID)); err != nil {
+			s.id(siteID), s.id(user.UserID), email, digest[:], created.Add(s.Limits().InvitationLifetime()), user.Version, s.id(mailID)); err != nil {
 			return err
 		}
 		return s.writeAccountAudit(ctx, tx, siteID, a.ActorID, AuditAccountInvited, user.UserID, "", nil)
@@ -104,7 +104,7 @@ func (s *Store) RequestManagedPasswordReset(ctx context.Context, siteID, actorID
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET token_digest=?,expires_at=?,credential_version=?,mail_id=?
-			WHERE site_id=? AND user_id=?`), digest[:], created.Add(passwordResetLifetime), version, s.id(mailID), site, user); err != nil {
+			WHERE site_id=? AND user_id=?`), digest[:], created.Add(s.Limits().PasswordResetLifetime()), version, s.id(mailID), site, user); err != nil {
 			return err
 		}
 		return s.writeAccountAudit(ctx, tx, siteID, actorID, AuditPasswordResetSent, userID, "", nil)

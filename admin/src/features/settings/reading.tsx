@@ -1,6 +1,6 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {api, APIError} from "../../api";
-import type {GardenSummary} from "../../api";
+import type {GardenSummary, Session} from "../../api";
 import type {ReadingReceipt as Receipt} from "./settings-api";
 import {profileFields} from "./settings-api";
 import {gardensMessages} from "./gardens-messages";
@@ -25,7 +25,7 @@ const messages = defineMessages("features/settings/reading", [
   "Links only",
   "Excerpts",
   "Full text",
-  "Enter a whole number from 1 to 100.",
+  "Enter a whole number from 1 to 500.",
   "Find a published page",
   "No matching published pages.",
   "Selected Posts page: {title}",
@@ -38,7 +38,7 @@ const messages = defineMessages("features/settings/reading", [
   "Add language",
   "Enter a supported language tag, such as en or uk.",
   "This language is already configured.",
-  "You can configure up to 32 languages.",
+  "You can configure up to {limit} languages.",
   "Select a default language",
   "{language} as default",
   "Remove {language}",
@@ -91,7 +91,7 @@ type Targets = {items:Target[]; next?:string};
 type PickerKind = "homepage" | "posts-page";
 const endpoint = "/site/reading";
 const defaults: Draft = {default_locale:"en", locales:[{locale:"en"}], posts_per_page:"20", feed_items:"20", feed_content:"links"};
-const localeLimit = 32;
+const defaultLocaleLimit = 64;
 const samePage = (row: LocaleHome) => !!row.content_id && row.content_id === row.posts_page_id;
 const cleanCode = (code?: string) => (code ?? "").trim().toLowerCase() || undefined;
 const toDraft = ({default_locale, locales, posts_per_page, feed_items, feed_content}: Receipt): Draft =>
@@ -104,7 +104,11 @@ const toDraft = ({default_locale, locales, posts_per_page, feed_items, feed_cont
     })),
     posts_per_page:String(posts_per_page ?? defaults.posts_per_page),
     feed_items:String(feed_items ?? defaults.feed_items),feed_content:feed_content ?? defaults.feed_content});
-const validCount = (value: string) => /^(?:[1-9][0-9]?|100)$/.test(value);
+const validCount = (value: string) => {
+  if (!/^\d+$/.test(value)) return false;
+  const n = Number(value);
+  return n >= 1 && n <= 500;
+};
 const fingerprint = (settings: Draft) => JSON.stringify({
   default_locale:settings.default_locale,
   posts_per_page:settings.posts_per_page,
@@ -174,8 +178,9 @@ function canonicalTag(raw: string) {
   catch { return ""; }
 }
 
-export function Reading({garden,onDirty,onBusy,refreshSession}: {garden?: GardenSummary; onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void; refreshSession?: () => Promise<void>}) {
+export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session?: Session; garden?: GardenSummary; onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void; refreshSession?: () => Promise<void>}) {
   const t = useMessages(messages);
+  const localeLimit = session?.limits?.max_site_locales ?? defaultLocaleLimit;
   const tg = useMessages(gardensMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -298,7 +303,7 @@ export function Reading({garden,onDirty,onBusy,refreshSession}: {garden?: Garden
     {draft && <form className="ps-reading-form" onSubmit={event=>{event.preventDefault();void save();}}>
       <FormTable>
         <FormTableRow label={t("Posts per page")}
-          error={pageSizeValid ? undefined : <span role="status">{t("Enter a whole number from 1 to 100.")}</span>}>
+          error={pageSizeValid ? undefined : <span role="status">{t("Enter a whole number from 1 to 500.")}</span>}>
           {control => <input {...control} className="form-control ps-reading-number" type="text" inputMode="numeric" value={draft.posts_per_page}
             disabled={pending} onChange={event=>setDraft({...draft,posts_per_page:event.target.value})}/>}
         </FormTableRow>
@@ -309,7 +314,7 @@ export function Reading({garden,onDirty,onBusy,refreshSession}: {garden?: Garden
                 aria-describedby={feedSizeValid ? undefined : feedHelp}
                 onChange={event=>setDraft({...draft,feed_items:event.target.value})}/>
             </label>
-            {!feedSizeValid && <p id={feedHelp} role="status">{t("Enter a whole number from 1 to 100.")}</p>}
+            {!feedSizeValid && <p id={feedHelp} role="status">{t("Enter a whole number from 1 to 500.")}</p>}
             <label>{t("Feed content")}
               <select className="form-select" aria-label={t("Feed content")} value={draft.feed_content}
                 onChange={event=>{
@@ -376,7 +381,7 @@ export function Reading({garden,onDirty,onBusy,refreshSession}: {garden?: Garden
           </div>}
         </FormTableRow>
         <FormTableRow label={t("Language tag")}
-          description={draft.locales.length >= localeLimit ? t("You can configure up to 32 languages.") : undefined}
+          description={draft.locales.length >= localeLimit ? t("You can configure up to {limit} languages.", {limit: localeLimit}) : undefined}
           error={tagProblem ? <span role="alert">{t(tagProblem)}</span> : undefined}>
           {control => <div className="ps-reading-add">
             <input {...control} className="form-control" value={tag} disabled={pending || draft.locales.length >= localeLimit} maxLength={35}

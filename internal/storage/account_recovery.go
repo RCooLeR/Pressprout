@@ -111,7 +111,7 @@ func (s *Store) RequestPasswordReset(ctx context.Context, siteID uuid.UUID, user
 			return err
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET token_digest=?,expires_at=?,credential_version=?,mail_id=?
-			WHERE site_id=? AND user_id=?`), digest[:], mail.CreatedAt.Add(passwordResetLifetime), version, s.id(mail.ID), site, user)
+			WHERE site_id=? AND user_id=?`), digest[:], mail.CreatedAt.Add(s.Limits().PasswordResetLifetime()), version, s.id(mail.ID), site, user)
 		return err
 	})
 }

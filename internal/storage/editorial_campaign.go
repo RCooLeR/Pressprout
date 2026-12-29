@@ -214,7 +214,7 @@ func (s *Store) ProposeCampaign(ctx context.Context, site, host, actor uuid.UUID
 	proposal.Title = strings.TrimSpace(proposal.Title)
 	if site == uuid.Nil || host == uuid.Nil || actor == uuid.Nil || proposal.ID == uuid.Nil ||
 		proposal.Title == "" || !utf8.ValidString(proposal.Title) || utf8.RuneCountInString(proposal.Title) > 255 ||
-		strings.IndexFunc(proposal.Title, unicode.IsControl) >= 0 || len(proposal.Actions) < 2 || len(proposal.Actions) > MaxCampaignMembers {
+		strings.IndexFunc(proposal.Title, unicode.IsControl) >= 0 || len(proposal.Actions) < 2 || len(proposal.Actions) > s.Limits().MaxCampaignMembers {
 		return EditorialCampaign{}, ErrInvalid
 	}
 	proposal.Actions = slices.Clone(proposal.Actions)

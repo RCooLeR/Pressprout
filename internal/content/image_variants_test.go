@@ -50,7 +50,7 @@ func TestImageCandidatesNeverInferExternalOrPrivatePlacement(t *testing.T) {
 			t.Fatal("native placement missing candidates")
 		}
 	}
-	if len(PublicImageVariants(base, 2561, 720)) != 0 || len(PublicImageVariants(base, 0, 10)) != 0 {
+	if len(PublicImageVariants(base, MaxConfigurableImageEdge+1, 720)) != 0 || len(PublicImageVariants(base, 0, 10)) != 0 {
 		t.Fatal("unbounded source dimensions accepted")
 	}
 }

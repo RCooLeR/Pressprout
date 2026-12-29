@@ -180,13 +180,20 @@ func NewWithAuthenticator(store *storage.Store, key *AuthenticatorKey, options .
 	return svc
 }
 
+func (s *Service) signInPolicy() storage.SignInPolicy {
+	if s == nil || s.store == nil {
+		return storage.SignInLimits
+	}
+	return s.store.Limits().SignInPolicy()
+}
+
 func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, username, password string, clientKey ...string) (storage.UserCredential, error) {
 	if siteID == uuid.Nil || !ValidUsername(username) || len(password) > maxPasswordBytes || len(clientKey) > 1 {
 		return storage.UserCredential{}, ErrCredentials
 	}
 	username = strings.ToLower(username)
-	policy := storage.SignInLimits
-	buckets := signInBuckets(siteID, username, clientKey...)
+	policy := s.signInPolicy()
+	buckets := signInBucketsFor(policy, siteID, username, clientKey...)
 	client := ""
 	if len(clientKey) == 1 {
 		client = clientKey[0]
@@ -221,7 +228,10 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 // from one IP cannot lock out the account from another IP. Callers without a
 // client address fall back to the bare account bucket.
 func signInBuckets(siteID uuid.UUID, username string, clientKey ...string) []storage.SignInBucket {
-	policy := storage.SignInLimits
+	return signInBucketsFor(storage.SignInLimits, siteID, username, clientKey...)
+}
+
+func signInBucketsFor(policy storage.SignInPolicy, siteID uuid.UUID, username string, clientKey ...string) []storage.SignInBucket {
 	account := strings.ToLower(username)
 	if len(clientKey) == 1 {
 		source := clientAddress(clientKey[0])
@@ -242,7 +252,7 @@ func signInBuckets(siteID uuid.UUID, username string, clientKey ...string) []sto
 // holder of a stolen password guess authenticator codes without limit. A failed
 // refund only leaves the success counted.
 func (s *Service) settleSignIn(ctx context.Context, siteID uuid.UUID, username string, clientKey ...string) {
-	_ = s.store.RefundSignIn(ctx, siteID, s.now().UTC(), signInBuckets(siteID, username, clientKey...)...)
+	_ = s.store.RefundSignIn(ctx, siteID, s.now().UTC(), signInBucketsFor(s.signInPolicy(), siteID, username, clientKey...)...)
 }
 
 // SignInFederated issues a site session for a verified provider identity. The
@@ -280,7 +290,11 @@ func (s *Service) issueSession(save func([sha256.Size]byte, time.Time) error) (S
 	if _, err := rand.Read(random[:]); err != nil {
 		return Session{}, err
 	}
-	expires := s.now().UTC().Add(sessionLifetime).Truncate(time.Microsecond)
+	lifetime := sessionLifetime
+	if s.store != nil {
+		lifetime = s.store.Limits().DeskSessionLifetime()
+	}
+	expires := s.now().UTC().Add(lifetime).Truncate(time.Microsecond)
 	err := save(sha256.Sum256(random[:]), expires)
 	if errors.Is(err, storage.ErrNotFound) {
 		return Session{}, ErrCredentials

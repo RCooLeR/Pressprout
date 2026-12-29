@@ -106,7 +106,9 @@ func (s *Store) boundRestorationRevision(ctx context.Context, tx *sql.Tx, id, ty
 	if err != nil {
 		return err
 	}
-	if title > 1024 || slug > 512 || layout > 128 || body > retainedJSONExpansion*MaxJSONBytes || fields > retainedJSONExpansion*MaxFieldsDocumentBytes || overrides > retainedJSONExpansion*MaxJSONBytes || terms > MaxTermsPerRevision {
+	maxBodyBytes := max(MaxJSONBytes, s.Limits().MaxArticleBodyBytes(), 16<<20)
+	maxTerms := max(MaxTermsPerRevision, s.Limits().MaxTermsPerRevision, 250)
+	if title > 1024 || slug > 512 || layout > 128 || body > int64(retainedJSONExpansion*maxBodyBytes) || fields > retainedJSONExpansion*MaxFieldsDocumentBytes || overrides > retainedJSONExpansion*MaxJSONBytes || terms > int64(maxTerms) {
 		return ErrInvalid
 	}
 	return nil

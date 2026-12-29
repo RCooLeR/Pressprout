@@ -34,7 +34,7 @@ type PublicContentSummary struct {
 
 func validPublicContentQuery(q PublicContentQuery) bool {
 	locale, err := CanonicalLocale(q.Locale)
-	return err == nil && locale == q.Locale && q.SiteID != uuid.Nil && q.HostID != uuid.Nil && q.Limit >= 1 && q.Limit <= 51 &&
+	return err == nil && locale == q.Locale && q.SiteID != uuid.Nil && q.HostID != uuid.Nil && q.Limit >= 1 && q.Limit <= 251 &&
 		(q.After == nil || q.After.Valid() && !q.After.Sticky) && ((q.Namespace == "" && q.TypeKey == "") || validPublicContentType(q.Namespace, q.TypeKey)) && validPublicDocumentationFilter(q)
 }
 
@@ -44,7 +44,7 @@ func validPublicContentType(namespace, key string) bool {
 }
 
 func (s *Store) publicContentLayout(ctx context.Context, tx *sql.Tx, q PublicContentQuery) (LanguageLayout, error) {
-	if !validPublicContentQuery(q) {
+	if !validPublicContentQuery(q) || q.Limit > s.Limits().MaxPublicAPIPageSize+1 {
 		return LanguageLayout{}, ErrInvalid
 	}
 	layout, err := s.languageLayout(ctx, tx, q.SiteID, q.HostID)

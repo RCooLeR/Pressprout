@@ -80,7 +80,7 @@ func (s Service) EncodeCreatedAndFence(ctx context.Context, result storage.Draft
 	if err := json.NewEncoder(&body).Encode(article); err != nil {
 		return nil, err
 	}
-	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+	if body.Len() > maxEditorialResponseBytes {
 		return nil, storage.ErrInvalid
 	}
 	if err := s.Store.FenceDraftCreationRelease(ctx, result.Release); err != nil {

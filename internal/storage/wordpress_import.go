@@ -169,11 +169,11 @@ func (s *Store) VerifyWordPressListCheckpoints(ctx context.Context) error {
 // ImportWordPressItem commits one draft and its source checkpoint together.
 // Retrying after a rolled-back or unknown outcome cannot duplicate the source ID.
 func (s *Store) ImportWordPressItem(ctx context.Context, in WordPressImportInput) (WordPressImportResult, error) {
-	in, err := normalizeWordPressImport(in)
+	in, err := normalizeWordPressImportWithMaxTerms(in, s.Limits().MaxTermsPerRevision)
 	if err != nil {
 		return WordPressImportResult{}, err
 	}
-	body, err := prepareRevisionBody(in.Draft.Body)
+	body, err := s.prepareRevisionBody(in.Draft.Body)
 	if err != nil {
 		return WordPressImportResult{}, err
 	}
@@ -190,6 +190,10 @@ func (s *Store) ImportWordPressItem(ctx context.Context, in WordPressImportInput
 }
 
 func normalizeWordPressImport(in WordPressImportInput) (WordPressImportInput, error) {
+	return normalizeWordPressImportWithMaxTerms(in, MaxTermsPerRevision)
+}
+
+func normalizeWordPressImportWithMaxTerms(in WordPressImportInput, maxTerms int) (WordPressImportInput, error) {
 	if in.Draft.GardenID != uuid.Nil && in.HostID != uuid.Nil && in.Draft.GardenID != in.HostID {
 		return WordPressImportInput{}, ErrInvalid
 	}
@@ -233,7 +237,7 @@ func normalizeWordPressImport(in WordPressImportInput) (WordPressImportInput, er
 	if err != nil {
 		return WordPressImportInput{}, err
 	}
-	in.TermTargets, in.Draft.TermIDs, err = normalizeWordPressTermTargets(in.TermTargets, in.Draft.TermIDs)
+	in.TermTargets, in.Draft.TermIDs, err = normalizeWordPressTermTargetsWithMax(in.TermTargets, in.Draft.TermIDs, maxTerms)
 	if err != nil {
 		return WordPressImportInput{}, err
 	}
@@ -393,7 +397,7 @@ func (s *Store) importWordPressItem(ctx context.Context, tx *sql.Tx, in WordPres
 				if err != nil {
 					return result, err
 				}
-				body, err = prepareRevisionBody(raw)
+				body, err = s.prepareRevisionBody(raw)
 				if err != nil {
 					return result, err
 				}

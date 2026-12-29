@@ -151,7 +151,7 @@ var (
 // tableCheck undoes how the servers print a check: MySQL names the character set of a text, and
 // "NOT column" becomes (0 = column) on MySQL and column = 0 on MariaDB.
 func tableCheck(check string) string {
-	check = strings.NewReplacer("_ascii'", "'", "_latin1'", "'").Replace(lowerSQLSyntax(check))
+	check = strings.NewReplacer("_ascii'", "'", "_latin1'", "'", "_utf8mb4'", "'").Replace(lowerSQLSyntax(check))
 	return zeroColumn.ReplaceAllString(negatedColumn.ReplaceAllString(check, "$1$2 = 0"), "$1 = 0")
 }
 

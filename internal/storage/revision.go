@@ -103,7 +103,14 @@ type SaveDraftInput struct {
 // by encoding/json; numeric lexemes are retained exactly. Strings must be valid
 // Unicode without NUL, including escaped string values and object keys.
 func validatedJSON(raw []byte) ([]byte, error) {
-	if len(raw) == 0 || len(raw) > MaxJSONBytes || !utf8.Valid(raw) || !validUnicodeEscapes(raw) {
+	return validatedJSONWithLimit(raw, MaxJSONBytes)
+}
+
+func validatedJSONWithLimit(raw []byte, maxBytes int) ([]byte, error) {
+	if maxBytes <= 0 {
+		maxBytes = MaxJSONBytes
+	}
+	if len(raw) == 0 || len(raw) > maxBytes || !utf8.Valid(raw) || !validUnicodeEscapes(raw) {
 		return nil, fmt.Errorf("%w: invalid JSON size or Unicode", ErrInvalid)
 	}
 	d := json.NewDecoder(bytes.NewReader(raw))
@@ -173,10 +180,18 @@ func validatedJSON(raw []byte) ([]byte, error) {
 		return nil, fmt.Errorf("%w: trailing JSON", ErrInvalid)
 	}
 	encoded, err := json.Marshal(value)
-	if err != nil || len(encoded) > MaxJSONBytes {
+	if err != nil || len(encoded) > maxBytes {
 		return nil, fmt.Errorf("%w: canonical JSON exceeds limit", ErrInvalid)
 	}
 	return encoded, nil
+}
+
+func (s *Store) maxArticleBodyBytes() int {
+	return s.Limits().MaxArticleBodyBytes()
+}
+
+func (s *Store) maxSnapshotBytes() int {
+	return max(MaxSnapshotBytes, s.Limits().MaxArticleBodyBytes()+(6<<20))
 }
 
 func validJSON(raw []byte) bool { _, err := validatedJSON(raw); return err == nil }
@@ -292,7 +307,7 @@ func (s *Store) CreateDraft(ctx context.Context, in CreateDraftInput) (Snapshot,
 	if err != nil {
 		return Snapshot{}, err
 	}
-	body, err := prepareRevisionBody(in.Body)
+	body, err := s.prepareRevisionBody(in.Body)
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -414,7 +429,7 @@ func (s *Store) SaveDraft(ctx context.Context, in SaveDraftInput) (Snapshot, err
 	if in.ExpectedVersion < 1 || in.ContentID == uuid.Nil || in.TypeID == uuid.Nil || in.EditorID == uuid.Nil {
 		return Snapshot{}, ErrInvalid
 	}
-	data, err := validatedJSON(in.Body)
+	data, err := validatedJSONWithLimit(in.Body, s.maxArticleBodyBytes())
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -588,6 +603,13 @@ func (s *Store) writeDraft(ctx context.Context, write func(*sql.Tx) (Snapshot, e
 // and the layout and overrides a promotion retains from the destination.
 // Return the encoded overrides so persistence writes exactly what we counted.
 func snapshotPayload(snap Snapshot) ([]byte, error) {
+	return snapshotPayloadWithLimit(snap, MaxSnapshotBytes)
+}
+
+func snapshotPayloadWithLimit(snap Snapshot, maxBytes int) ([]byte, error) {
+	if maxBytes <= 0 {
+		maxBytes = MaxSnapshotBytes
+	}
 	var overrides []byte
 	if len(snap.ModuleOverrides) != 0 {
 		var err error
@@ -603,7 +625,7 @@ func snapshotPayload(snap Snapshot) ([]byte, error) {
 			size += len(*value.Text)
 		}
 	}
-	if size > MaxSnapshotBytes {
+	if size > maxBytes {
 		return nil, fmt.Errorf("%w: snapshot payload exceeds limit", ErrInvalid)
 	}
 	return overrides, nil
@@ -630,7 +652,7 @@ func (s *Store) insertSnapshot(ctx context.Context, tx *sql.Tx, site uuid.UUID, 
 		return err
 	}
 	snap.Values = values
-	encodedOverrides, err := snapshotPayload(*snap)
+	encodedOverrides, err := snapshotPayloadWithLimit(*snap, s.maxSnapshotBytes())
 	if err != nil {
 		return err
 	}

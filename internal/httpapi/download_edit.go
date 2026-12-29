@@ -362,7 +362,7 @@ func (a *API) issueDownloadGrant(w http.ResponseWriter, r *http.Request, p acces
 	path := downloads.PathPrefix + grant.ID.String()
 	download, terms := a.publicOrigin.JoinPath(path), a.publicOrigin.JoinPath(path, "terms")
 	issue := DownloadGrantIssue{DownloadGrant: grant, Token: token, DownloadURL: download.String(), TermsURL: terms.String()}
-	linkExpires := time.Now().UTC().Add(min(ttl, downloads.SignedLinkMaxTTL)).Truncate(time.Second)
+	linkExpires := time.Now().UTC().Add(min(ttl, a.store.Limits().SignedDownloadLinkTTL())).Truncate(time.Second)
 	if !grant.ExpiresAt.IsZero() && grant.ExpiresAt.UTC().Before(linkExpires) {
 		linkExpires = grant.ExpiresAt.UTC().Truncate(time.Second)
 	}

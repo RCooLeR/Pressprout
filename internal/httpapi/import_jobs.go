@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -146,7 +147,8 @@ func (a *API) createImportJob(w http.ResponseWriter, r *http.Request, p access.P
 		problem(w, http.StatusUnsupportedMediaType, "media-type", "Send the import as multipart/form-data.")
 		return
 	}
-	limit := wordpressImportWXRLimit + wordpressImportACFLimit + importer.MaxWordPressMappingBytes + importjob.MaxUploadsBytes + 64<<10
+	wxrLimit := a.store.Limits().MaxWXRImportBytes()
+	limit := wxrLimit + int64(wordpressImportACFLimit+importer.MaxWordPressMappingBytes) + importjob.MaxUploadsBytes + 64<<10
 	if r.ContentLength > limit {
 		problem(w, http.StatusRequestEntityTooLarge, "size", "The upload is too large.")
 		return
@@ -197,11 +199,11 @@ func (a *API) createImportJob(w http.ResponseWriter, r *http.Request, p access.P
 		switch name {
 		case "wxr":
 			job.SourceName = uploadName(part.FileName(), "export.xml")
-			if !storeImportPart(w, files, importjob.SourceFile, part, wordpressImportWXRLimit, "wxr-size", "Choose a WordPress export of at most 64 MB.") {
+			if !storeImportPart(w, files, importjob.SourceFile, part, wxrLimit, "wxr-size", fmt.Sprintf("Choose a WordPress export of at most %d MiB.", wxrLimit>>20)) {
 				return
 			}
 		case "acf":
-			if !storeImportPart(w, files, importjob.ACFFile, part, wordpressImportACFLimit, "acf-size", "Choose an ACF Local JSON file of at most 2 MB.") {
+			if !storeImportPart(w, files, importjob.ACFFile, part, wordpressImportACFLimit, "acf-size", "Choose an ACF Local JSON file of at most 16 MiB.") {
 				return
 			}
 		case "mapping":

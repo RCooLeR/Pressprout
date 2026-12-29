@@ -67,6 +67,8 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "engine", Usage: "postgres, mysql or mariadb", Sources: cli.EnvVars("PRESSPROUT_DB_ENGINE")},
 			&cli.StringFlag{Name: "dsn-file", Usage: "File containing the database driver's connection string", Sources: cli.EnvVars("PRESSPROUT_DB_DSN_FILE")},
+			&cli.IntFlag{Name: "db-max-open-conns", Value: storage.DefaultDBMaxOpenConns, Usage: "Maximum open database connections in the pool", Sources: cli.EnvVars("PRESSPROUT_DB_MAX_OPEN_CONNS")},
+			&cli.IntFlag{Name: "db-max-idle-conns", Value: storage.DefaultDBMaxIdleConns, Usage: "Maximum idle database connections in the pool", Sources: cli.EnvVars("PRESSPROUT_DB_MAX_IDLE_CONNS")},
 			mailSearchKeyFlag(),
 			postmarkEventKeyFlag(),
 			&cli.StringFlag{Name: "webhook-secret-key-file", Usage: "Private 64-hex encryption key for outbound webhook signing secrets", Sources: cli.EnvVars("PRESSPROUT_WEBHOOK_SECRET_KEY_FILE")},

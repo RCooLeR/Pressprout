@@ -71,7 +71,7 @@ export const agentMessages = defineMessages("features/remote-mcp/agent-messages"
   "Allow any agent with an https client ID metadata document",
   "Not recommended: any website could then present itself as an agent to your users.",
   "Connection lifetime in hours",
-  "An agent connection ends this long after approval, refreshes included: 1 to 720 hours (30 days). A shorter lifetime also ends live connections sooner. Signing out of the desk keeps agent connections; signing out everywhere else ends them.",
+  "An agent connection ends this long after approval, refreshes included: 1 to 8760 hours (365 days). A shorter lifetime also ends live connections sooner. Signing out of the desk keeps agent connections; signing out everywhere else ends them.",
   "Save",
   "Saved.",
   "Remote MCP is not configured for this site. Agents connect once an operator configures it.",

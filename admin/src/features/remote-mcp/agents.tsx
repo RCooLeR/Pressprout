@@ -413,8 +413,8 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
               <span>{t("Allow any agent with an https client ID metadata document")}</span>
             </label>}
           </FormTableRow>
-          <FormTableRow label={t("Connection lifetime in hours")} description={t("An agent connection ends this long after approval, refreshes included: 1 to 720 hours (30 days). A shorter lifetime also ends live connections sooner. Signing out of the desk keeps agent connections; signing out everywhere else ends them.")}>
-            {control => <input {...control} className="form-control" style={{maxWidth: "10rem"}} type="number" inputMode="numeric" min={1} max={720} step={1} required value={hours} disabled={busy}
+          <FormTableRow label={t("Connection lifetime in hours")} description={t("An agent connection ends this long after approval, refreshes included: 1 to 8760 hours (365 days). A shorter lifetime also ends live connections sooner. Signing out of the desk keeps agent connections; signing out everywhere else ends them.")}>
+            {control => <input {...control} className="form-control" style={{maxWidth: "10rem"}} type="number" inputMode="numeric" min={1} max={8760} step={1} required value={hours} disabled={busy}
               onChange={event => { setHours(event.target.value); setSaved(false); onDirty(true); }}/>}
           </FormTableRow>
         </FormTable>

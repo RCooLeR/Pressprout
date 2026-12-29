@@ -33,14 +33,15 @@ func (s *Server) admitNative(w http.ResponseWriter, r *http.Request, limit int64
 	// Shorter than the request's deadline, so an admitted call has time to run.
 	waiting, stop := context.WithTimeout(r.Context(), s.slotWait)
 	defer stop()
+	slots := s.currentNativeSlots()
 	select {
-	case s.nativeSlots <- struct{}{}:
+	case slots <- struct{}{}:
 	case <-waiting.Done():
 		w.Header().Set("Retry-After", "1")
 		http.Error(w, "busy", http.StatusServiceUnavailable)
 		return nil, false
 	}
-	release = func() { <-s.nativeSlots }
+	release = func() { <-slots }
 	if !small {
 		// The wait does not count against the time allowed to send the body.
 		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))

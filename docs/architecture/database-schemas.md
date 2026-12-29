@@ -12,10 +12,10 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | **MySQL** | 8.4 LTS | MySQL 8.4, 9.x | `github.com/go-sql-driver/mysql` |
 | **MariaDB** | 11.4 LTS | MariaDB 11.4, 12.3+ | `github.com/go-sql-driver/mysql` |
 
-### Core Schema Versioning (`385`)
+### Core Schema Versioning (`493`)
 - Embedded SQL migrations live under `internal/storage/migrations/{postgres,mysql,mariadb}/`; the required version is `coreSchemaVersion` in `internal/storage/migrate.go`.
 - **Squashed baseline**: `000317_baseline.up.sql` establishes the foundation schema.
-- **Incremental migrations (`000318` → `000385`)** pair each change with a downgrade across all three engines. MariaDB uses the MySQL scripts unless it has its own version.
+- **Incremental migrations (`000318` → `000493`)** pair each change with a downgrade across all three engines. MariaDB uses the MySQL scripts unless it has its own version.
 - **Single-statement MySQL/MariaDB invariant**: Because MySQL and MariaDB implicitly commit DDL statements, every post-baseline migration file in `migrations/mysql/` and `migrations/mariadb/` contains **strictly one atomic DDL statement** (enforced automatically in CI by `TestMySQLMigrationsHaveOneStatement`).
 - **Automatic startup migrations**: `site init`, `serve`, and `worker` apply pending core and compiled-module migrations on startup (`--auto-migrate=true` by default), serialized via a database-level migration lock (`schema_migrations` for core, per-module history tables for compiled modules). Set `PRESSPROUT_AUTO_MIGRATE=false` in tightly controlled pipelines to run `pressprout migrate` separately.
 
@@ -50,6 +50,7 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | `383` | Announcements | `site_announcements` holds the ordered messages for a site. A downgrade requires an empty list. |
 | `384` | Announcement analytics | `announcement_statistics` holds the action and browser counts for saved messages. A downgrade requires empty counters. |
 | `385` | Announcement history | `analytics_announcement_days` holds daily views, clicks and dismissals. A downgrade requires empty daily counters. |
+| `490`–`493` | Configurable Site Limits | `site_limits_settings` (versioned JSON limits document synced across serving processes), relaxed `reading_settings` CHECK bounds (`posts_per_page`/`feed_items` up to `500`), relaxed `agent_settings.connection_lifetime_hours` up to `8760` (365 days), and widened `page_tree.ancestry` (`VARCHAR(768)`) for configurable page-tree depth up to 20. |
 
 ---
 
@@ -268,7 +269,7 @@ Pressprout **never runs `ALTER TABLE` when an editor creates a content type or a
 
 | Table | Purpose |
 | --- | --- |
-| `site_installation`, `site_general_settings`, `site_operational_settings`, `site_geoip_settings`, `site_recaptcha_settings`, `storage_upgrades`, `pressprout_restore_state` | Core site/host identity, timezone/date/locale settings, trusted proxies, maintenance mode, GeoIP auto-update settings, public form reCAPTCHA settings, and backup restore epoch fencing. |
+| `site_installation`, `site_general_settings`, `site_operational_settings`, `site_limits_settings`, `site_geoip_settings`, `site_recaptcha_settings`, `storage_upgrades`, `pressprout_restore_state` | Core site/host identity, timezone/date/locale settings, trusted proxies, maintenance mode, configurable site limits, GeoIP auto-update settings, public form reCAPTCHA settings, and backup restore epoch fencing. |
 | `security_events`, `security_ip_rules`, `audit_entries` | Security incident log (Aegrail Gate / auth events), IP allow/deny CIDR rules, and operator/editorial audit log (with Desk UI & CSV export). |
 | `site_announcements` | [Announcements](../storage.md#announcements), including the saved list version, drafts, display rules and schedules. |
 | `theme_activations`, `module_states`, `module_projections` | Active/previous theme releases, enabled/disabled state for all 20 built-in + compiled modules, and compiled-module projection checkpoints. |
