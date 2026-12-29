@@ -7375,7 +7375,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Nieaktywne klucze również wliczają się do limitów przechowywania: {retainedOwner} na właściciela i {retainedSite} na witrynę.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Klucz ma uprawnienia wybrane spośród Twoich. Zawsze obowiązują bieżące uprawnienia Twojego konta.",
     "Your current account has no capability to give a key.": "Twoje obecne konto nie ma uprawnienia, które mogłoby przekazać kluczowi.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Czytanie i podgląd szkiców są zawarte w uprawnieniach do treści, SEO i publikowania. Przy wyborze języka działają tylko uprawnienia do treści, SEO, publikowania, dyskusji i formularzy.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Czytanie i podgląd szkiców są zawarte w uprawnieniach do treści, SEO i publikowania. Przy wyborze języka działają tylko uprawnienia do treści, SEO, publikowania, mediów, dyskusji i formularzy.",
     "Choose at least one permission.": "Wybierz co najmniej jedno uprawnienie.",
     "Leave it empty to use every language your account can.": "Pozostaw puste, aby używać każdego języka dozwolonego dla Twojego konta.",
     "Clear this permission to use a language.": "Aby użyć języka, odznacz to uprawnienie.",

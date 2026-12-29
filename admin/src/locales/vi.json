@@ -7403,7 +7403,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Khóa không hoạt động cũng được tính vào giới hạn lưu giữ: {retainedOwner} cho mỗi chủ sở hữu và {retainedSite} cho mỗi trang.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Khóa có các quyền bạn chọn từ quyền của chính bạn. Quyền hiện tại của tài khoản bạn luôn được áp dụng.",
     "Your current account has no capability to give a key.": "Tài khoản hiện tại của bạn không có quyền nào để cấp cho khóa.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Đọc và xem trước bản nháp đi kèm với nội dung, SEO hoặc xuất bản. Khi có ngôn ngữ, chỉ nội dung, SEO, xuất bản, thảo luận và biểu mẫu được áp dụng.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Đọc và xem trước bản nháp đi kèm với nội dung, SEO hoặc xuất bản. Khi có ngôn ngữ, chỉ nội dung, SEO, xuất bản, đa phương tiện, thảo luận và biểu mẫu được áp dụng.",
     "Choose at least one permission.": "Chọn ít nhất một quyền.",
     "Leave it empty to use every language your account can.": "Để trống để dùng mọi ngôn ngữ mà tài khoản của bạn được phép.",
     "Clear this permission to use a language.": "Bỏ chọn quyền này để dùng một ngôn ngữ.",

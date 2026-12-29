@@ -7451,7 +7451,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Неактивні ключі також враховуються в лімітах зберігання: {retainedOwner} на власника та {retainedSite} на сайт.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "Ключ має можливості, які ви вибираєте зі своїх. Поточні дозволи вашого облікового запису діють завжди.",
     "Your current account has no capability to give a key.": "Ваш поточний обліковий запис не має можливості, яку можна дати ключу.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Читання й перегляд чернеток іде разом із вмістом, SEO або публікацією. З мовою діють лише вміст, SEO, публікація, обговорення та форми.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Читання й перегляд чернеток іде разом із вмістом, SEO або публікацією. З мовою діють лише вміст, SEO, публікація, медіа, обговорення та форми.",
     "Choose at least one permission.": "Виберіть принаймні один дозвіл.",
     "Leave it empty to use every language your account can.": "Залиште порожнім, щоб використовувати кожну мову, доступну вашому обліковому запису.",
     "Clear this permission to use a language.": "Зніміть цей прапорець дозволу, щоб використовувати мову.",

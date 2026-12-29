@@ -7403,7 +7403,7 @@
     "Owner erased": "บัญชีเจ้าของถูกลบแล้ว",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "คีย์มีความสามารถที่คุณเลือกจากความสามารถของคุณเอง สิทธิ์ปัจจุบันของบัญชีคุณจะมีผลเสมอ",
     "Your current account has no capability to give a key.": "บัญชีปัจจุบันของคุณไม่มีความสามารถที่จะให้กับคีย์ได้",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "การอ่านและดูตัวอย่างฉบับร่างมาพร้อมกับเนื้อหา SEO หรือการเผยแพร่ เมื่อระบุภาษา จะมีผลเฉพาะเนื้อหา SEO การเผยแพร่ การสนทนา และแบบฟอร์ม",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "การอ่านและดูตัวอย่างฉบับร่างมาพร้อมกับเนื้อหา SEO หรือการเผยแพร่ เมื่อระบุภาษา จะมีผลเฉพาะเนื้อหา SEO การเผยแพร่ สื่อ การสนทนา และแบบฟอร์ม",
     "Choose at least one permission.": "เลือกสิทธิ์อย่างน้อยหนึ่งรายการ",
     "Leave it empty to use every language your account can.": "เว้นว่างไว้เพื่อใช้ทุกภาษาที่บัญชีของคุณใช้ได้",
     "Clear this permission to use a language.": "ยกเลิกการเลือกสิทธิ์นี้เพื่อใช้ภาษา",

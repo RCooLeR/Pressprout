@@ -52828,7 +52828,7 @@
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "description": "A subset of the owner's area capabilities. Reading and previewing drafts come with content, SEO or publishing. A key narrowed to a language may hold only content, seo, publish, discussion and forms.",
+            "description": "A subset of the owner's area capabilities. Reading and previewing drafts come with content, SEO or publishing. A key narrowed to a language may hold only content, seo, publish, media, discussion and forms.",
             "items": {
               "type": "string",
               "enum": [
@@ -52878,7 +52878,7 @@
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "description": "A subset of the owner's area capabilities. Reading and previewing drafts come with content, SEO or publishing. A key narrowed to a language may hold only content, seo, publish, discussion and forms.",
+            "description": "A subset of the owner's area capabilities. Reading and previewing drafts come with content, SEO or publishing. A key narrowed to a language may hold only content, seo, publish, media, discussion and forms.",
             "items": {
               "type": "string",
               "enum": [

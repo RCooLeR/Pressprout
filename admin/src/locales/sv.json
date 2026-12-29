@@ -7419,7 +7419,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Inaktiva nycklar räknas också mot lagringsgränserna: {retainedOwner} per ägare och {retainedSite} per webbplats.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "En nyckel har de behörigheter du väljer bland dina egna. Kontots aktuella behörigheter gäller alltid.",
     "Your current account has no capability to give a key.": "Ditt nuvarande konto har ingen behörighet att ge en nyckel.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Att läsa och förhandsgranska utkast ingår i innehåll, SEO eller publicering. Med ett språk gäller bara innehåll, SEO, publicering, diskussion och formulär.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "Att läsa och förhandsgranska utkast ingår i innehåll, SEO eller publicering. Med ett språk gäller bara innehåll, SEO, publicering, media, diskussion och formulär.",
     "Choose at least one permission.": "Välj minst en behörighet.",
     "Leave it empty to use every language your account can.": "Lämna tomt för att använda alla språk som ditt konto får använda.",
     "Clear this permission to use a language.": "Avmarkera den här behörigheten för att använda ett språk.",

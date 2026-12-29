@@ -27,7 +27,7 @@ export const integrationKeyMessages = defineMessages("features/integration-keys/
   "All permitted languages",
   "A key holds the capabilities you choose from your own. Your current account permissions always apply.",
   "Your current account has no capability to give a key.",
-  "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.",
+  "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.",
   "Choose at least one permission.", "Leave it empty to use every language your account can.",
   "Created", "Last used", "Never", "Active", "Expired", "Revoked", "Owner permissions changed", "Disabled by restore", "Owner erased",
 ], [usersMessages]);

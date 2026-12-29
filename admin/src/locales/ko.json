@@ -7403,7 +7403,7 @@
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "비활성 키도 보관 한도에 포함됩니다. 소유자당 {retainedOwner}개, 사이트당 {retainedSite}개입니다.",
     "A key holds the capabilities you choose from your own. Your current account permissions always apply.": "키에는 내 권한 중에서 선택한 권한이 부여됩니다. 계정의 현재 권한이 항상 적용됩니다.",
     "Your current account has no capability to give a key.": "현재 계정에는 키에 줄 수 있는 권한이 없습니다.",
-    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "초안 읽기와 미리보기는 콘텐츠, SEO 또는 게시 권한에 포함됩니다. 언어를 지정하면 콘텐츠, SEO, 게시, 토론, 양식만 적용됩니다.",
+    "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.": "초안 읽기와 미리보기는 콘텐츠, SEO 또는 게시 권한에 포함됩니다. 언어를 지정하면 콘텐츠, SEO, 게시, 미디어, 토론, 양식만 적용됩니다.",
     "Choose at least one permission.": "권한을 하나 이상 선택하세요.",
     "Leave it empty to use every language your account can.": "비워 두면 계정이 사용할 수 있는 모든 언어를 사용합니다.",
     "Clear this permission to use a language.": "언어를 지정하려면 이 권한을 선택 해제하세요.",
