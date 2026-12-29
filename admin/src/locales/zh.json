@@ -1305,8 +1305,8 @@
     "Download limit per grant": "每项赠款下载限制",
     "Download limit per account": "每张账户下载限制",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "每个限制都是可选的。留空或输入0为无限。帐户限额是为同一账户分配的奖励。",
-    "Enter a whole number from 0 to 9223372036854775807.": "输入从 0 到 9223372036854775807 的整数。",
-    "Unlimited": "无限"
+    "Unlimited": "无限",
+    "Enter 0 for unlimited, or a positive whole number.": "输入 0 表示无限制，或输入正整数。"
   },
   "download-terms": {
     "Download terms": "下载条款",
@@ -2351,7 +2351,6 @@
     "Could not add the version.": "不能添加版本。",
     "Bound file versions": "附带文件版本",
     "Size": "尺寸",
-    "Uploaded (UTC)": "⁇   ⁇   ⁇  ( UTC )",
     "Newest": "新人",
     "Adding…": "添加...",
     "Add version from the media library": "添加媒体图书馆的版本",
@@ -2367,7 +2366,6 @@
     "Loading grants…": "加载资助...",
     "No grants yet.": "还没有补贴。",
     "Issued grants": "发放的补贴",
-    "Expires (UTC)": "已完工(UTC )",
     "Downloads used": "使用下载",
     "Account": "账户",
     "Actions": "操作",
@@ -2447,8 +2445,6 @@
     "Remove": "移除",
     "Add more files": "添加更多文件",
     "Choose files from the media library": "从媒体库中选择文件",
-    "Available through (UTC)": "可用通过( UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "可选的下载期限到本日结束,UTC。",
     "Choose today or a later day.": "选择今天或稍后一天。",
     "Creating…": "创建...",
     "Create download": "创建下载",
@@ -2463,8 +2459,6 @@
     "Save": "保存",
     "Title saved.": "标题 救命",
     "The download changed elsewhere and was reloaded.": "下载在其他地方更改,并重新加载。",
-    "Enter a whole number from 1 to 9223372036854775807.": "输入从1到9223372036854775807的整数。",
-    "Enter a date and time in UTC.": "输入日期和时间在 UTC 。",
     "Choose a time in the future.": "选择未来时间。",
     "Active grants that stop because they reached the new download limit: {count}.": "活跃的补助金停止,因为他们达到新的下载限制: {count} 。",
     "Active grants that now expire earlier: {count}.": "现有现有资金早期到期: {count}.",
@@ -2480,8 +2474,6 @@
     "At least 1. Shared across the grants of the same account.": "至少1。分享同一账户的捐款。",
     "0 means unlimited. {issued} grants are issued so far.": "0是无限的意思。到目前为止,已发放{issued}个补贴。",
     "0 means unlimited.": "0 是无限的意思。",
-    "Expiry (UTC)": "⁇   ⁇   ⁇  ( UTC )",
-    "The download stops at this moment, UTC.": "此时此刻下载停止, UTC 。",
     "Save limits": "保留限度",
     "Reset": "重置",
     "Save these limits?": "保存这些限制吗?",
@@ -2541,7 +2533,14 @@
     "Account ID": "账号 ID",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "关联文章已更改或不再公开。请为当前公开版本创建新的下载项，并替换旧链接和授权。",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "要归档 {name} 吗？历史授权、备注和下载记录将保留。重新添加此版本即可恢复。",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "请将浏览器链接发送给接收者，并另行分享令牌。直接下载 URL 需要身份验证。"
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "请将浏览器链接发送给接收者，并另行分享令牌。直接下载 URL 需要身份验证。",
+    "Uploaded": "上传时间",
+    "Available through ({zone})": "有效期至（{zone}）",
+    "Optional. The download expires at the end of this day ({zone}).": "可选。下载将在该日结束时（{zone}）过期。",
+    "Enter a positive whole number (1 or more).": "请输入正整数（1 或更大）。",
+    "Enter a valid date and time ({zone}).": "请输入有效的日期和时间（{zone}）。",
+    "Expiry ({zone})": "过期时间（{zone}）",
+    "The download stops at this moment ({zone}).": "下载将在此刻（{zone}）停止。"
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "编辑 编辑",
@@ -6838,7 +6837,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "文章从下一个版本起不再有此字段。早期版本保留其值。",
     "First turn off its use in themes, filters and search, and save the type.": "请先关闭它在主题、筛选和搜索中的使用，并保存类型。",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "要从此类型中删除字段“{name}”吗？文章从下一个版本起不再有此字段。早期版本保留其值。此操作无法撤销。",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "请在创建类型之前设计必填字段。之后添加的字段只能设为发布时必填。"
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "请在创建类型之前设计必填字段。之后添加的字段只能设为发布时必填。",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "留空以使用已注册的标签（{label}）。类型的命名空间和键保持不变。",
+    "Delete field “{name}”?": "删除字段“{name}”？",
+    "Deleting…": "正在删除…",
+    "Field deleted.": "字段已删除。",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "这会从主题、筛选器、搜索及未来的文章修订版本中移除该字段。较早的修订版本仍会保留其值。此操作无法撤销。",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "从主题、筛选器、搜索及未来的文章修订版本中移除此字段。较早的修订版本仍会保留其值。",
+    "Save your other schema changes before deleting this field.": "删除此字段前，请先保存其他架构更改。",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "将可选项限制为这些内容类型。全部取消勾选则允许任意类型。",
+    "Edit option values": "编辑选项值"
   },
   "features/users/identity-messages": {
     "Add role": "添加角色",
@@ -8172,7 +8180,6 @@
   },
   "site-options": {
     "Site options": "网站选项",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "选项页面包含每个语言的网站范围内自定义字段。开发人员用选项命令来定义它们。",
     "Options pages": "选择页面",
     "Loading options pages…": "页面选项下载...",
     "Could not load options pages.": "无法加载选项页面。",
@@ -8200,7 +8207,18 @@
     "Viewing option values for garden: {name}": "正在查看园区选项值：{name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "继承自 {garden}。保存将为此园区创建覆盖值。",
     "Reset to inherited": "重置为继承值",
-    "Reset to inherited values.": "已重置为继承值。"
+    "Reset to inherited values.": "已重置为继承值。",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "选项页为每种语言保存全站自定义字段。在此创建页面，并在字段组构建器中配置其字段。",
+    "Add options page": "添加选项页",
+    "Page title": "页面标题",
+    "Page key": "页面键",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "以字母开头的小写字母、数字和连字符。",
+    "Create & add fields": "创建并添加字段",
+    "Cancel": "取消",
+    "Enter a title.": "请输入标题。",
+    "Enter a key of lowercase letters, digits and hyphens.": "请输入由小写字母、数字和连字符组成的键。",
+    "An options page with this key already exists.": "使用该键的选项页已存在。",
+    "Edit fields": "编辑字段"
   },
   "site-options#termMessages": {
     "Field groups": "场地组",
@@ -8349,7 +8367,9 @@
     "Create translation": "创建翻译",
     "Shared field edition": "共享场地版",
     "Select an edition": "选择一个版",
-    "Adopt in this draft": "在本草案中通过"
+    "Adopt in this draft": "在本草案中通过",
+    "Edition {number} · {date}": "版本 {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "在各译本间采用此时间点保存的共享字段值。"
   },
   "type-tools-messages": {
     "Export active schema": "出口积极计划",

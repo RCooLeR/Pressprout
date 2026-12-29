@@ -8,7 +8,7 @@ import {deskPlural} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../desk/router";
 import type {DeskLocation} from "../../desk/router";
-import {downloadState, formatCount, formatUTC, isZero} from "./download-format";
+import {downloadState, formatCount, formatDownloadDate, isZero} from "./download-format";
 import {accessLost, countDownloads, downloadStates, listDownloads, revokeDownload} from "./downloads-api";
 import type {DownloadCounts, DownloadState, DownloadSummary} from "./downloads-api";
 import {downloadsMessages, downloadsRevoked} from "./downloads-messages";
@@ -140,7 +140,7 @@ export function DownloadsList({session, gardenID, location, onBusy, close}: {ses
     {key: "access", header: t("Access"), render: item => <AccessBadges item={item}/>},
     {key: "date", header: t("Date"), render: item => <>
       <span className="ps-dl-state">{stateLabel(downloadState(item))}</span><br/>
-      {item.created_at ? <time dateTime={item.created_at}>{formatUTC(item.created_at, locale, false)}</time> : <span className="ps-muted">{t("Unknown")}</span>}
+      {item.created_at ? <time dateTime={item.created_at}>{formatDownloadDate(item.created_at, locale, false)}</time> : <span className="ps-muted">{t("Unknown")}</span>}
     </>},
   ];
   const views: ListView[] = [
@@ -218,7 +218,7 @@ export function AccessBadges({item}: {item: DownloadSummary}) {
     !isZero(item.download_limit) && <Badge key="grant" tone="off">{t("{count} per grant", {count: count(item.download_limit ?? 0)})}</Badge>,
     !isZero(item.account_download_limit) && <Badge key="account" tone="off">{t("{count} per account", {count: count(item.account_download_limit ?? 0)})}</Badge>,
     item.expires_at && <Badge key="expiry" tone="warn">{t(downloadState(item) === "expired" ? "Expired {date}" : "Expires {date}",
-      {date: formatUTC(item.expires_at, locale, false)})}</Badge>,
+      {date: formatDownloadDate(item.expires_at, locale, false)})}</Badge>,
     item.content_id && <Badge key="pinned" tone="info" title={item.content_id}>{t("Pinned to an article")}</Badge>,
   ].filter(Boolean);
   return <span className="ps-dl-badges">{badges}</span>;

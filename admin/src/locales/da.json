@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Download grænse per grant",
     "Download limit per account": "Download grænse per konto",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Hver grænse er valgfri. Efterlad tomt eller skriv 0 for ubegrænset. Kontobegrænsningen deles mellem tilskud for samme konto.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Indtast et helt tal fra 0 til 9223372036854775807.",
-    "Unlimited": "Ubegrænset"
+    "Unlimited": "Ubegrænset",
+    "Enter 0 for unlimited, or a positive whole number.": "Indtast 0 for ubegrænset, eller et positivt heltal."
   },
   "download-terms": {
     "Download terms": "Download vilkår",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "Kan ikke tilføje versionen.",
     "Bound file versions": "Bound fil versioner",
     "Size": "Størrelse",
-    "Uploaded (UTC)": "Højrefløjen (UTC)",
     "Newest": "Nyeste",
     "Adding…": "Tilføj...",
     "Add version from the media library": "Tilføj version fra mediebiblioteket",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "Lade tilskud...",
     "No grants yet.": "Ikke tilskud endnu.",
     "Issued grants": "Udstedte tilskud",
-    "Expires (UTC)": "Udløb (UTC)",
     "Downloads used": "Download Brugte",
     "Account": "Kontoen",
     "Actions": "Handlinger",
@@ -2452,8 +2450,6 @@
     "Remove": "Fjern",
     "Add more files": "Tilføj flere filer",
     "Choose files from the media library": "Vælg filer fra mediebiblioteket",
-    "Available through (UTC)": "Tilgængelig via (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Det valgfrie. Download udløber ved udgangen af denne dag, UTC .",
     "Choose today or a later day.": "Vælg i dag eller senere.",
     "Creating…": "Skabelse...",
     "Create download": "Opret download",
@@ -2468,8 +2464,6 @@
     "Save": "Gem",
     "Title saved.": "Titel reddet af.",
     "The download changed elsewhere and was reloaded.": "Download ændret andre steder og blev genindlæst.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Indtast et helt tal fra 1 til 9223372036854775807.",
-    "Enter a date and time in UTC.": "Indtast en dato og tid i UTC.",
     "Choose a time in the future.": "Vælg en tid i fremtiden.",
     "Active grants that stop because they reached the new download limit: {count}.": "Aktive tilskud, der stopper, fordi de nåede den nye downloadgrænse: {count} .",
     "Active grants that now expire earlier: {count}.": "Aktive tilskud, der udløber tidligere: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "Mindst 1 Delt på tværs af tilskud fra samme konto.",
     "0 means unlimited. {issued} grants are issued so far.": "0 betyder ubegrænset. Der er indtil videre udstedt {issued} tilskud.",
     "0 means unlimited.": "0 betyder ubegrænset.",
-    "Expiry (UTC)": "Udlænding (UTC)",
-    "The download stops at this moment, UTC.": "Download stopper på dette tidspunkt, UTC.",
     "Save limits": "Spar grænser",
     "Reset": "Slip af",
     "Save these limits?": "Skal vi holde disse grænser?",
@@ -2547,7 +2539,14 @@
     "Account ID": "Konto-id",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Den tilknyttede artikel er ændret eller ikke længere offentlig. Opret en ny download til den aktuelle offentlige version, og erstat de gamle links og adgangstilladelser.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arkivér {name}? Tidligere adgangstilladelser, noter og downloads forbliver registreret. Tilføj versionen igen for at gendanne den.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Send browserlinket til modtageren, og del tokenet separat. Den direkte URL kræver godkendelse."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Send browserlinket til modtageren, og del tokenet separat. Den direkte URL kræver godkendelse.",
+    "Uploaded": "Uploadet",
+    "Available through ({zone})": "Tilgængelig til og med ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Valgfrit. Downloaden udløber ved slutningen af denne dag ({zone}).",
+    "Enter a positive whole number (1 or more).": "Indtast et positivt heltal (1 eller derover).",
+    "Enter a valid date and time ({zone}).": "Indtast en gyldig dato og tid ({zone}).",
+    "Expiry ({zone})": "Udløb ({zone})",
+    "The download stops at this moment ({zone}).": "Downloaden stopper på dette tidspunkt ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Redaktør",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Artikler mister dette felt med deres næste version. Tidligere versioner beholder dets værdier.",
     "First turn off its use in themes, filters and search, and save the type.": "Slå først dets brug i temaer, filtre og søgning fra, og gem typen.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Slet feltet “{name}” fra denne type? Artikler mister det med deres næste version. Tidligere versioner beholder dets værdier. Det kan ikke fortrydes.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Udform påkrævede felter, før du opretter typen. Et felt, der tilføjes senere, kan kun være krævet for at udgive."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Udform påkrævede felter, før du opretter typen. Et felt, der tilføjes senere, kan kun være krævet for at udgive.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Lad feltet være tomt for at bruge den registrerede etiket ({label}). Typens navnerum og nøgle forbliver faste.",
+    "Delete field “{name}”?": "Slet feltet “{name}”?",
+    "Deleting…": "Sletter…",
+    "Field deleted.": "Felt slettet.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Dette fjerner feltet fra temaer, filtre, søgning og fremtidige artikelrevisioner. Tidligere revisioner beholder dets værdier. Dette kan ikke fortrydes.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Fjerner dette felt fra temaer, filtre, søgning og fremtidige artikelrevisioner. Tidligere revisioner beholder dets værdier.",
+    "Save your other schema changes before deleting this field.": "Gem dine andre skemaændringer, før du sletter dette felt.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Begræns valg til disse indholdstyper. Lad alle være umarkerede for at tillade enhver type.",
+    "Edit option values": "Rediger indstillingsværdier"
   },
   "features/users/identity-messages": {
     "Add role": "Tilføj en rolle",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Websted muligheder",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Indstillinger sider har brugerdefinerede felter på tværs af webstedet for hvert sprog. Udviklerne definerer dem med kommandoen Optioner.",
     "Options pages": "Options sider",
     "Loading options pages…": "Indlæse muligheder sider...",
     "Could not load options pages.": "Kan ikke indlæse sider med indstillinger.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Viser indstillingsværdier for haven: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Nedarvet fra {garden}. Gemning opretter en tilsidesættelse for denne have.",
     "Reset to inherited": "Nulstil til nedarvet",
-    "Reset to inherited values.": "Nulstillet til nedarvede værdier."
+    "Reset to inherited values.": "Nulstillet til nedarvede værdier.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Indstillingssider indeholder tilpassede felter for hele webstedet på hvert sprog. Opret sider her og konfigurer deres felter i feltgruppebyggeren.",
+    "Add options page": "Tilføj indstillingsside",
+    "Page title": "Sidetitel",
+    "Page key": "Sidenøgle",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Små bogstaver, tal og bindestreger, der begynder med et bogstav.",
+    "Create & add fields": "Opret og tilføj felter",
+    "Cancel": "Annuller",
+    "Enter a title.": "Indtast en titel.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Indtast en nøgle med små bogstaver, tal og bindestreger.",
+    "An options page with this key already exists.": "Der findes allerede en indstillingsside med denne nøgle.",
+    "Edit fields": "Rediger felter"
   },
   "site-options#termMessages": {
     "Field groups": "Feltgrupper",
@@ -8364,7 +8382,9 @@
     "Create translation": "Opret oversættelse",
     "Shared field edition": "Delt feltudgave",
     "Select an edition": "Vælg en udgave",
-    "Adopt in this draft": "Godkendt i dette udkast"
+    "Adopt in this draft": "Godkendt i dette udkast",
+    "Edition {number} · {date}": "Udgave {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Overtager de delte feltværdier, der blev gemt på dette tidspunkt på tværs af oversættelser."
   },
   "type-tools-messages": {
     "Export active schema": "Aktiv eksportplan",

@@ -31,7 +31,7 @@ test("Add new download picks files, checks limits and expiry, and opens the crea
     const quota = page.getByRole("textbox", {name: "Grant quota"});
     await quota.fill("9223372036854775808");
     assert.equal(await create.isDisabled(), true);
-    await page.getByText("Enter a whole number from 0 to 9223372036854775807.").first().waitFor();
+    await page.getByText("Enter 0 for unlimited, or a positive whole number.").first().waitFor();
     await quota.fill("9007199254740993");
     await page.getByRole("textbox", {name: "Download limit per grant"}).fill("3");
     await page.getByRole("textbox", {name: "Download limit per account"}).fill("0");

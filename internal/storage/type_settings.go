@@ -24,6 +24,7 @@ import (
 // type's public archive (see SaveTypeSettings). The registered label, namespace and key stay
 // the type's identity and its default archive address.
 type TypeSettings struct {
+	SingularLabel string `json:"singular_label,omitempty"`
 	PluralLabel   string `json:"plural_label,omitempty"`
 	MenuLabel     string `json:"menu_label,omitempty"`
 	AllItemsLabel string `json:"all_items_label,omitempty"`
@@ -85,7 +86,7 @@ func validTypeLabel(value string, limit int, multiline bool) bool {
 
 // ValidateTypeSettings checks the limits the desk and the API share.
 func ValidateTypeSettings(settings TypeSettings) error {
-	for _, label := range []string{settings.PluralLabel, settings.AllItemsLabel, settings.AddNewLabel} {
+	for _, label := range []string{settings.SingularLabel, settings.PluralLabel, settings.AllItemsLabel, settings.AddNewLabel} {
 		if !validTypeLabel(label, maxTypeLabelRunes, false) {
 			return fmt.Errorf("%w: type labels are trimmed text of at most %d characters", ErrInvalid, maxTypeLabelRunes)
 		}

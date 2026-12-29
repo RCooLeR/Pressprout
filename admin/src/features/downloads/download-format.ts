@@ -1,4 +1,6 @@
 import type {Count, DownloadGrant, DownloadLogEntry, DownloadState, DownloadSummary, LimitsImpact} from "./downloads-api";
+import {deskTimeZone} from "../../desk-time";
+import {formatDateTimeInput, zonedScheduleInstants} from "../../scheduling-time";
 
 // Pure helpers shared by the Downloads screens: exact counts, sizes, UTC dates and windows,
 // and the states the lists show. No React, so the unit tests load them directly.
@@ -56,7 +58,16 @@ export function utcDay(value: string) {
   const time = Date.parse(value + "T00:00:00Z");
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
 }
-export const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
+export function dayOf(time: number, timeZone = "UTC") {
+  if (timeZone === "UTC") return new Date(time).toISOString().slice(0, 10);
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {timeZone, year: "numeric", month: "2-digit", day: "2-digit"}).formatToParts(new Date(time));
+    const get = (type: string) => parts.find(part => part.type === type)?.value ?? "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  } catch {
+    return new Date(time).toISOString().slice(0, 10);
+  }
+}
 
 export interface DayWindow {fromDay: string; throughDay: string; from: string; until: string}
 
@@ -81,23 +92,33 @@ export function windowDays(window: DayWindow) {
   return days;
 }
 
-const utcFormats = new Map<string, Intl.DateTimeFormat>();
-/** A date and time in UTC, in the reader's language. */
-export function formatUTC(value: string, locale: string, withTime = true) {
-  const key = `${locale}|${withTime}`;
-  let format = utcFormats.get(key);
+const zoneFormats = new Map<string, Intl.DateTimeFormat>();
+/** A date and time in a given IANA time zone (default: site time zone), in the reader's language. */
+export function formatDownloadDate(value: string, locale: string, withTime = true, timeZone = deskTimeZone()) {
+  const key = `${timeZone}|${locale}|${withTime}`;
+  let format = zoneFormats.get(key);
   if (!format) {
-    format = new Intl.DateTimeFormat(locale, withTime ? {timeZone: "UTC", dateStyle: "medium", timeStyle: "short"} : {timeZone: "UTC", dateStyle: "medium"});
-    utcFormats.set(key, format);
+    format = new Intl.DateTimeFormat(locale, withTime ? {timeZone, dateStyle: "medium", timeStyle: "short"} : {timeZone, dateStyle: "medium"});
+    zoneFormats.set(key, format);
   }
   const instant = Date.parse(value);
   return Number.isFinite(instant) ? format.format(instant) : "—";
 }
 
-/** The expiry a "Available through" day means: the next midnight UTC. */
-export function expiryAfterDay(day: string) {
+/** A date and time in UTC, in the reader's language. */
+export function formatUTC(value: string, locale: string, withTime = true) {
+  return formatDownloadDate(value, locale, withTime, "UTC");
+}
+
+/** The expiry an "Available through" day means: the next midnight in timeZone (default UTC). */
+export function expiryAfterDay(day: string, timeZone = "UTC") {
   const time = utcDay(day);
-  return Number.isFinite(time) && day !== "9999-12-31" ? new Date(time + dayMs).toISOString() : undefined;
+  if (!Number.isFinite(time) || day === "9999-12-31") return undefined;
+  if (timeZone === "UTC") return new Date(time + dayMs).toISOString();
+  const nextDay = new Date(time + dayMs).toISOString().slice(0, 10);
+  const midnight = zonedScheduleInstants(`${nextDay}T00:00:00`, timeZone)[0]
+    ?? zonedScheduleInstants(`${nextDay}T01:00:00`, timeZone)[0];
+  return midnight?.toISOString();
 }
 
 /** The most UTF-8 bytes a version's notes and a title may hold, as the server enforces. */
@@ -107,20 +128,31 @@ const encoder = new TextEncoder();
 export const utf8Bytes = (text: string) => encoder.encode(text).length;
 
 const inputTime = /^[1-9]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
-/** The value a datetime-local input shows for an RFC 3339 instant, in UTC; empty for none. */
-export function expiryInputValue(value?: string) {
+/** The value a datetime-local input shows for an RFC 3339 instant in timeZone (default UTC); empty for none. */
+export function expiryInputValue(value?: string, timeZone = "UTC") {
   const time = value ? Date.parse(value) : NaN;
   if (!Number.isFinite(time)) return "";
-  const seconds = new Date(time).toISOString().slice(0, 19);
-  return inputTime.test(seconds) ? seconds.replace(/:00$/, "") : "";
+  if (timeZone === "UTC") {
+    const seconds = new Date(time).toISOString().slice(0, 19);
+    return inputTime.test(seconds) ? seconds.replace(/:00$/, "") : "";
+  }
+  const formatted = formatDateTimeInput(value, timeZone, true);
+  return inputTime.test(formatted) ? formatted : "";
 }
 /** Keep the server's exact instant, including microseconds, for quota-only edits. */
-export function expiryFromInput(value: string, original?: string) {
+export function expiryFromInput(value: string, original?: string, timeZone = "UTC") {
   if (!inputTime.test(value)) return undefined;
   const seconds = value.length === 16 ? value + ":00" : value;
-  const time = Date.parse(seconds + "Z");
-  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 19) !== seconds) return undefined;
-  return original && expiryInputValue(original) === seconds.replace(/:00$/, "") ? original : seconds + "Z";
+  if (timeZone === "UTC") {
+    const time = Date.parse(seconds + "Z");
+    if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 19) !== seconds) return undefined;
+    return original && expiryInputValue(original) === seconds.replace(/:00$/, "") ? original : seconds + "Z";
+  }
+  const resolved = zonedScheduleInstants(seconds, timeZone)[0];
+  if (!resolved) return undefined;
+  return original && expiryInputValue(original, timeZone) === seconds.replace(/:00$/, "")
+    ? original
+    : resolved.toISOString().replace(/\.000Z$/, "Z");
 }
 
 /** One line of what a limits change does to grants already issued. */

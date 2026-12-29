@@ -10,6 +10,7 @@ import {useMessages} from "../../../desk-language";
 import {FieldDefaultEditor} from "../../../field-default";
 import {schemaMessages} from "../../../schema-messages";
 import type {SchemaMessage} from "../../../schema-messages";
+import {isReusableSectionType} from "../../../sections";
 import {typesMessages} from "../types-messages";
 import {ChoicesEditor, ConditionsEditor, EditorTabEditor, FieldTypeSelect, labelOf} from "./field-settings";
 import {FieldTypeIcon} from "./field-icons";
@@ -189,6 +190,16 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
   </div>;
 
   const canDelete = !!saved?.retired && !fieldThemeVisible(saved) && !saved.filterable && !saved.searchable;
+  const deleteBlockedByDirty = builder.dirty && !canDelete;
+  const deleteSavedAction = () => {
+    if (builder.dirty) {
+      if (canDelete && window.confirm(tt("Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.", {name}))) {
+        builder.remove(field);
+      }
+      return;
+    }
+    builder.deleteSaved?.(field);
+  };
   const canHide = !field.required && !field.required_to_publish && !field.min_rows && !field.editor_default && !field.conditional_defaults?.length &&
     !builder.fields.some(other => other.conditions?.some(group => group.some(rule => rule.field_id === field.id)) ||
       other.conditional_defaults?.some(item => item.when.some(group => group.some(rule => rule.field_id === field.id))));
@@ -219,12 +230,33 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
           onChange={event => patch({max_value: event.target.value.trim() || undefined})}/></label>
       </div>
     </SettingRow>}
-    {field.kind === "reference" && field.reference_editor === "article" && <SettingRow label={tt("Target content types")} hint={tt("Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.")}>
-      <input value={(field.target_types ?? []).join(", ")} disabled={locked} aria-label={tt("Target content types")}
-        onChange={event => {
-          const parsed = event.target.value.split(",").map(s => s.trim()).filter(Boolean);
-          patch({target_types: parsed.length ? parsed : undefined});
-        }}/>
+    {field.kind === "reference" && field.reference_editor === "article" && <SettingRow label={tt("Target content types")} hint={tt("Restrict picks to these content types. Leave all unchecked to allow any type.")}>
+      <div className="ps-fg-checks">
+        {(() => {
+          const selectable = builder.types.filter(item => !isReusableSectionType(item));
+          const knownKeys = new Set(selectable.map(item => item.key));
+          const selected = new Set(field.target_types ?? []);
+          const extras = (field.target_types ?? []).filter(key => !knownKeys.has(key));
+          const toggleTarget = (key: string, checked: boolean) => {
+            const next = new Set(selected);
+            if (checked) next.add(key); else next.delete(key);
+            const ordered = [...selectable.map(item => item.key).filter(k => next.has(k)), ...extras.filter(k => next.has(k))];
+            patch({target_types: ordered.length ? ordered : undefined});
+          };
+          return <>
+            {selectable.map(item => <label className="ps-checkbox" key={item.type_id}>
+              <input type="checkbox" checked={selected.has(item.key)} disabled={locked}
+                onChange={event => toggleTarget(item.key, event.target.checked)}/>
+              {" "}{item.settings?.singular_label || item.label} <code>({item.key})</code>
+            </label>)}
+            {extras.map(key => <label className="ps-checkbox" key={`extra:${key}`}>
+              <input type="checkbox" checked disabled={locked}
+                onChange={event => toggleTarget(key, event.target.checked)}/>
+              {" "}<code>{key}</code>
+            </label>)}
+          </>;
+        })()}
+      </div>
     </SettingRow>}
     {(field.kind === "container" || field.reference_list) && <SettingRow label={tt("Rows")}>
       <div className="ps-fg-inline">
@@ -256,12 +288,10 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
       <Switch checked={!!field.retired} disabled={locked} aria-label={tt("Retire field")}
         onText={tt("Yes")} offText={tt("No")} onChange={checked => patch({retired: checked || undefined})}/>
     </SettingRow>}
-    {registered && saved?.retired && <SettingRow label={tt("Delete field")} hint={canDelete
-      ? tt("Articles lose this field with their next version. Earlier versions keep its values.")
-      : tt("First turn off its use in themes, filters and search, and save the type.")}>
-      <button type="button" className="rc-button ps-danger" disabled={locked || !canDelete} onClick={() => {
-        if (window.confirm(tt("Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.", {name}))) builder.remove(field);
-      }}>{tt("Delete field")}</button>
+    {registered && existing && <SettingRow label={tt("Delete field")} hint={deleteBlockedByDirty
+      ? tt("Save your other schema changes before deleting this field.")
+      : tt("Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.")}>
+      <button type="button" className="rc-button ps-danger" disabled={locked || deleteBlockedByDirty} onClick={deleteSavedAction}>{tt("Delete field")}</button>
     </SettingRow>}
     <SettingRow label={tt("Width")} hint={tt("Fields share a row while their widths add up to 100%.")}>
       <SegmentedControl label={tt("Width")} size="small" disabled={locked} value={String(presentation.width ?? 100)}
@@ -384,6 +414,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
           <button type="button" className="ps-link" ref={moveButton} aria-expanded={moving} disabled={locked || builder.filtered}
             onClick={() => setMoving(!moving)}>{tt("Move")}</button>
           {!existing && <button type="button" className="ps-link ps-danger" disabled={locked} onClick={() => builder.remove(field)}>{tt("Delete")}</button>}
+          {registered && existing && <button type="button" className="ps-link ps-danger" disabled={locked || deleteBlockedByDirty} onClick={deleteSavedAction}>{tt("Delete")}</button>}
         </span>
         <Popover open={moving} anchorRef={moveButton} label={tt("Move {key}", {key: keyName})} onClose={() => setMoving(false)}>
           <div className="ps-fg-move">

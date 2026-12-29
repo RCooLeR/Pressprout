@@ -7,7 +7,7 @@ import {deskHref} from "../../desk/router";
 import {ConfirmDialog} from "../content/ui/confirm-dialog";
 import {MediaPicker} from "../media";
 import type {MediaPick} from "../media";
-import {downloadState, formatBytes, formatCount, formatUTC, isZero} from "./download-format";
+import {downloadState, formatBytes, formatCount, formatDownloadDate, isZero} from "./download-format";
 import {VersionNotes} from "./download-notes";
 import type {NotesFlags} from "./download-notes";
 import {addDownloadVersion, problemCode, removeVersion} from "./downloads-api";
@@ -101,7 +101,7 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
         <thead><tr>
           <th scope="col">{t("File")}</th>
           <th scope="col" className="ps-dl-number">{t("Size")}</th>
-          <th scope="col">{t("Uploaded (UTC)")}</th>
+          <th scope="col">{t("Uploaded")}</th>
           <th scope="col" className="ps-dl-number">{t("Grants")}</th>
           <th scope="col" className="ps-dl-number">{t("Downloads")}</th>
           <th scope="col"><span className="visually-hidden">{t("Actions")}</span></th>
@@ -120,7 +120,7 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
                 <div className="ps-dl-meta">{file.detected_type} · <code title={file.sha256}>SHA-256 {file.sha256.slice(0, 12)}…</code></div>
               </th>
               <td className="ps-dl-number">{formatBytes(file.bytes, locale)}</td>
-              <td><time dateTime={file.uploaded_at}>{formatUTC(file.uploaded_at, locale)}</time></td>
+              <td><time dateTime={file.uploaded_at}>{formatDownloadDate(file.uploaded_at, locale)}</time></td>
               <td className="ps-dl-number">{formatCount(file.grants_issued, locale)}</td>
               <td className="ps-dl-number">{formatCount(file.transfers, locale)}</td>
               <td><button type="button" className="ps-dl-danger-link" disabled={!!reason || removeBusy} title={reason || undefined}

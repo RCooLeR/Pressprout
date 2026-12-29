@@ -1181,6 +1181,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setDraft(previous => ({...previous, locale, termIDs: ""}));
     }} disabled={!can(session, "content") || locked || !!session.locale || (!!source && !group)}/></label> : <p>{languageLabel(article.locale, deskLocale)}</p>}
     {article && <Translations article={article} editableAcrossLocales={editableAcrossLocales}
+      hasSharedFields={Boolean(schema?.definition.fields?.some(field => field.translation_policy === "shared"))}
       disabled={saveBlocked || dirty} canCreate={!!group} open={onOpen} create={()=>onTranslate(article)}
       adopt={editionID => void perform(() => api(`/content/${article.content_id}/shared-editions`, "POST",
         {edition_id:editionID}, article.version), "Shared edition adopted in this draft.", true)}/>}

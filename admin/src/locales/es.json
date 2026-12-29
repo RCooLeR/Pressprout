@@ -1315,8 +1315,8 @@
     "Download limit per grant": "Límite de descarga por donación",
     "Download limit per account": "Límite de descarga por cuenta",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Cada límite es opcional. Deja en blanco o introduzca 0 para ilimitado. El límite de cuenta se comparte entre las subvenciones para la misma cuenta.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Introduzca un número entero desde 0 hasta 9223372036854775807.",
-    "Unlimited": "Ilimitado"
+    "Unlimited": "Ilimitado",
+    "Enter 0 for unlimited, or a positive whole number.": "Introduce 0 para ilimitado o un número entero positivo."
   },
   "download-terms": {
     "Download terms": "Descarga de términos",
@@ -2361,7 +2361,6 @@
     "Could not add the version.": "No se puede añadir la versión.",
     "Bound file versions": "Versiones de archivos en Bound",
     "Size": "Tamaño",
-    "Uploaded (UTC)": "Encuentros (UTC)",
     "Newest": "Nuevo",
     "Adding…": "Añadir...",
     "Add version from the media library": "Añadir versión de la biblioteca de medios",
@@ -2377,7 +2376,6 @@
     "Loading grants…": "Carga de subvenciones...",
     "No grants yet.": "No hay subvenciones todavía.",
     "Issued grants": "Subvenciones concedidas",
-    "Expires (UTC)": "Cualquier otra (UTC)",
     "Downloads used": "Descarga de Usados",
     "Account": "Cuenta",
     "Actions": "Acciones",
@@ -2457,8 +2455,6 @@
     "Remove": "Quitar",
     "Add more files": "Agregar más archivos",
     "Choose files from the media library": "Seleccione archivos de la biblioteca de medios",
-    "Available through (UTC)": "Disponible en: UTC",
-    "Optional. The download expires at the end of this day, UTC.": "Opcional de . La descarga expira al final de este día, UTC .",
     "Choose today or a later day.": "Elige hoy o un día más tarde.",
     "Creating…": "Creando...",
     "Create download": "Creación de descargas",
@@ -2473,8 +2469,6 @@
     "Save": "Guardar",
     "Title saved.": "El título se salvó.",
     "The download changed elsewhere and was reloaded.": "El descargo cambió en otro lugar y se cargó de nuevo.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Introduzca un número entero de 1 a 9223372036854775807.",
-    "Enter a date and time in UTC.": "Introduzca una fecha y hora en UTC.",
     "Choose a time in the future.": "Elige un momento en el futuro.",
     "Active grants that stop because they reached the new download limit: {count}.": "Las subvenciones activas que se detienen porque han alcanzado el nuevo límite de descarga: {count} .",
     "Active grants that now expire earlier: {count}.": "Subvenciones activas que expiran antes: {count} .",
@@ -2490,8 +2484,6 @@
     "At least 1. Shared across the grants of the same account.": "Al menos 1. Dividido entre las subvenciones de la misma cuenta.",
     "0 means unlimited. {issued} grants are issued so far.": "0 significa ilimitado. Hasta el momento se han emitido {issued} subvenciones.",
     "0 means unlimited.": "0 significa ilimitado.",
-    "Expiry (UTC)": "El Cuerpo (UTC)",
-    "The download stops at this moment, UTC.": "El descargo se detiene en este momento, UTC.",
     "Save limits": "Salvar los límites",
     "Reset": "Descargar",
     "Save these limits?": "¿Sacar estos límites?",
@@ -2553,7 +2545,14 @@
     "Account ID": "ID de cuenta",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "El artículo vinculado ha cambiado o ya no es público. Crea una descarga para la revisión pública actual y sustituye los enlaces y permisos anteriores.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "¿Archivar {name}? Se conservará el historial de permisos, notas y descargas. Vuelve a añadir la versión para restaurarla.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Envía al destinatario el enlace para el navegador y comparte el token por separado. La URL directa requiere autenticación."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Envía al destinatario el enlace para el navegador y comparte el token por separado. La URL directa requiere autenticación.",
+    "Uploaded": "Subido",
+    "Available through ({zone})": "Disponible hasta ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Opcional. La descarga caduca al final de este día ({zone}).",
+    "Enter a positive whole number (1 or more).": "Introduce un número entero positivo (1 o más).",
+    "Enter a valid date and time ({zone}).": "Introduce una fecha y hora válidas ({zone}).",
+    "Expiry ({zone})": "Caducidad ({zone})",
+    "The download stops at this moment ({zone}).": "La descarga se detiene en este momento ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Editorial",
@@ -6858,7 +6857,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Los artículos pierden este campo con su próxima versión. Las versiones anteriores conservan sus valores.",
     "First turn off its use in themes, filters and search, and save the type.": "Primero desactiva su uso en temas, filtros y búsqueda, y guarda el tipo.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "¿Eliminar el campo «{name}» de este tipo? Los artículos lo pierden con su próxima versión. Las versiones anteriores conservan sus valores. No se puede deshacer.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Diseña los campos obligatorios antes de crear el tipo. Un campo añadido después solo puede ser necesario para publicar."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Diseña los campos obligatorios antes de crear el tipo. Un campo añadido después solo puede ser necesario para publicar.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Déjalo vacío para usar la etiqueta registrada ({label}). El espacio de nombres y la clave del tipo permanecen fijos.",
+    "Delete field “{name}”?": "¿Eliminar el campo «{name}»?",
+    "Deleting…": "Eliminando…",
+    "Field deleted.": "Campo eliminado.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Esto elimina el campo de los temas, filtros, búsquedas y futuras revisiones de artículos. Las revisiones anteriores conservan sus valores. Esta acción no se puede deshacer.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Elimina este campo de los temas, filtros, búsquedas y futuras revisiones de artículos. Las revisiones anteriores conservan sus valores.",
+    "Save your other schema changes before deleting this field.": "Guarda los demás cambios del esquema antes de eliminar este campo.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Restringe las selecciones a estos tipos de contenido. Deja todos sin marcar para permitir cualquier tipo.",
+    "Edit option values": "Editar valores de opciones"
   },
   "features/users/identity-messages": {
     "Add role": "Añade el rol",
@@ -8202,7 +8210,6 @@
   },
   "site-options": {
     "Site options": "Opciones de sitio",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Las páginas de opciones contienen campos personalizados en todo el sitio para cada idioma. Los desarrolladores las definen con el comando Opciones.",
     "Options pages": "Páginas de opciones",
     "Loading options pages…": "Cargar opciones de páginas...",
     "Could not load options pages.": "No se puede cargar páginas de opciones.",
@@ -8230,7 +8237,18 @@
     "Viewing option values for garden: {name}": "Viendo valores de opciones para el jardín: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Heredado de {garden}. Al guardar se creará una sobrescritura para este jardín.",
     "Reset to inherited": "Restablecer a heredado",
-    "Reset to inherited values.": "Restablecido a los valores heredados."
+    "Reset to inherited values.": "Restablecido a los valores heredados.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Las páginas de opciones almacenan campos personalizados globales para cada idioma. Crea páginas aquí y configura sus campos en el editor de grupos de campos.",
+    "Add options page": "Añadir página de opciones",
+    "Page title": "Título de la página",
+    "Page key": "Clave de la página",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Letras minúsculas, dígitos y guiones, empezando por una letra.",
+    "Create & add fields": "Crear y añadir campos",
+    "Cancel": "Cancelar",
+    "Enter a title.": "Introduce un título.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Introduce una clave con letras minúsculas, dígitos y guiones.",
+    "An options page with this key already exists.": "Ya existe una página de opciones con esta clave.",
+    "Edit fields": "Editar campos"
   },
   "site-options#termMessages": {
     "Field groups": "Grupos de campo",
@@ -8379,7 +8397,9 @@
     "Create translation": "Crear una traducción",
     "Shared field edition": "Edición de campo compartido",
     "Select an edition": "Seleccione una edición",
-    "Adopt in this draft": "Aprobado en este proyecto"
+    "Adopt in this draft": "Aprobado en este proyecto",
+    "Edition {number} · {date}": "Edición {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Adopta los valores de campos compartidos guardados en este momento en todas las traducciones."
   },
   "type-tools-messages": {
     "Export active schema": "Esquema de exportación activo",

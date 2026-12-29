@@ -36,15 +36,15 @@ export function useTypeLabels() {
   return (type: LabelType): TypeLabels => {
     const settings = type.settings ?? {};
     const own = builtInTypeLabels(type);
-    const singular = own && type.label === own.singular ? t(own.singular) : type.label;
+    const singular = settings.singular_label || (own && type.label === own.singular ? t(own.singular) : type.label);
     const plural = settings.plural_label || (own ? t(own.plural) : type.label);
     return {
       singular,
       plural,
-      allItems: settings.all_items_label || (own ? t(own.all) : t("All {label}", {label: plural})),
-      addNew: settings.add_new_label || (own ? t(own.add) : t("Add new {label}", {label: singular})),
-      edit: own ? t(own.edit) : t("Edit {label}", {label: singular}),
-      create: own ? t(own.create) : t("New {label}", {label: singular}),
+      allItems: settings.all_items_label || (own && !settings.plural_label ? t(own.all) : t("All {label}", {label: plural})),
+      addNew: settings.add_new_label || (own && !settings.singular_label ? t(own.add) : t("Add new {label}", {label: singular})),
+      edit: own && !settings.singular_label ? t(own.edit) : t("Edit {label}", {label: singular}),
+      create: own && !settings.singular_label ? t(own.create) : t("New {label}", {label: singular}),
     };
   };
 }

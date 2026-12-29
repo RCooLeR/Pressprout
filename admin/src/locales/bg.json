@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Допълнително ограничение за отпускане на грантове",
     "Download limit per account": "Лимит за изтегляне на акаунт",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Всяко ограничение е опционално. Оставете празно или въведете 0 за неограничено. Лимитът на сметката се разпределя между безвъзмездни средства за една и съща сметка.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Въведете цяло число от 0 до 9223372036854775807.",
-    "Unlimited": "Неограничен"
+    "Unlimited": "Неограничен",
+    "Enter 0 for unlimited, or a positive whole number.": "Въведете 0 за неограничено или положително цяло число."
   },
   "download-terms": {
     "Download terms": "Download Условия",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "Не мога да добавя версията.",
     "Bound file versions": "Версии на файловете",
     "Size": "Размерът",
-    "Uploaded (UTC)": "Изтеглени от (UTC)",
     "Newest": "НОВИН",
     "Adding…": "Добавяне...",
     "Add version from the media library": "Добавяне на версия от медийната библиотека",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "Допълнителни субсидии...",
     "No grants yet.": "Още няма грантове.",
     "Issued grants": "Изпратени безвъзмездни средства",
-    "Expires (UTC)": "Изтичане на срока (UTC)",
     "Downloads used": "Използвани изтегляния",
     "Account": "сметката",
     "Actions": "Действия",
@@ -2452,8 +2450,6 @@
     "Remove": "Премахване",
     "Add more files": "Добавете още файлове",
     "Choose files from the media library": "Изберете файлове от медийната библиотека",
-    "Available through (UTC)": "Достъпно от (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Изборът е опция. Изтеглянето изтича в края на този ден, UTC .",
     "Choose today or a later day.": "Изберете днес или по-късно.",
     "Creating…": "Създаване...",
     "Create download": "Създаване на Download",
@@ -2468,8 +2464,6 @@
     "Save": "Запазване",
     "Title saved.": "Заглавието е спасено.",
     "The download changed elsewhere and was reloaded.": "Изтеглянето се промени на друго място и беше презаредено.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Въведете цяло число от 1 до 9223372036854775807.",
-    "Enter a date and time in UTC.": "Въведете дата и час в UTC.",
     "Choose a time in the future.": "Изберете време в бъдеще.",
     "Active grants that stop because they reached the new download limit: {count}.": "Активни безвъзмездни средства, които спират, защото са достигнали новия лимит за изтегляне: {count} .",
     "Active grants that now expire earlier: {count}.": "Активни безвъзмездни средства, които изтичат по-рано: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "Най-малко 1 от тях. Разпределят се по безвъзмездните средства от същата сметка.",
     "0 means unlimited. {issued} grants are issued so far.": "0 означава неограничен. Към момента са издадени {issued} безвъзмездни средства.",
     "0 means unlimited.": "0 означава неограничен.",
-    "Expiry (UTC)": "Изтегляне на данни (UTC)",
-    "The download stops at this moment, UTC.": "Изтеглянето спира в този момент, UTC.",
     "Save limits": "Спазвайте ограниченията",
     "Reset": "Ресет",
     "Save these limits?": "Да спазваме ли тези граници?",
@@ -2547,7 +2539,14 @@
     "Account ID": "ID на профила",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Свързаната статия е променена или вече не е публична. Създайте ново изтегляне за текущата публична редакция и заменете старите връзки и разрешения за достъп.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Да се архивира ли {name}? Предишните разрешения, бележки и изтегляния ще останат в историята. За да възстановите версията, добавете я отново.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Изпратете на получателя връзката за браузър и споделете токена отделно. Директният URL изисква удостоверяване."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Изпратете на получателя връзката за браузър и споделете токена отделно. Директният URL изисква удостоверяване.",
+    "Uploaded": "Качено",
+    "Available through ({zone})": "Налично до ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "По избор. Изтеглянето изтича в края на този ден ({zone}).",
+    "Enter a positive whole number (1 or more).": "Въведете положително цяло число (1 или повече).",
+    "Enter a valid date and time ({zone}).": "Въведете валидна дата и час ({zone}).",
+    "Expiry ({zone})": "Изтичане ({zone})",
+    "The download stops at this moment ({zone}).": "Изтеглянето спира в този момент ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Редакторът",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Статиите губят това поле със следващата си версия. По-ранните версии запазват стойностите му.",
     "First turn off its use in themes, filters and search, and save the type.": "Първо изключете използването му в темите, филтрите и търсенето и запазете типа.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Да се изтрие ли полето „{name}“ от този тип? Статиите го губят със следващата си версия. По-ранните версии запазват стойностите му. Това не може да се отмени.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Проектирайте задължителните полета, преди да създадете типа. Поле, добавено по-късно, може да бъде само нужно за публикуване."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Проектирайте задължителните полета, преди да създадете типа. Поле, добавено по-късно, може да бъде само нужно за публикуване.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Оставете празно, за да се използва регистрираният етикет ({label}). Пространството от имена и ключът на типа остават непроменени.",
+    "Delete field “{name}”?": "Изтриване на полето „{name}“?",
+    "Deleting…": "Изтриване…",
+    "Field deleted.": "Полето е изтрито.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Това премахва полето от темите, филтрите, търсенето и бъдещите ревизии на статиите. По-ранните ревизии запазват стойностите му. Това действие е необратимо.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Премахва това поле от темите, филтрите, търсенето и бъдещите ревизии на статиите. По-ранните ревизии запазват стойностите му.",
+    "Save your other schema changes before deleting this field.": "Запазете останалите промени в схемата, преди да изтриете това поле.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Ограничете избора до тези типове съдържание. Оставете всички неотметнати, за да позволите всеки тип.",
+    "Edit option values": "Редактиране на стойностите на опциите"
   },
   "features/users/identity-messages": {
     "Add role": "Добавете роля",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Опции за сайт",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Страниците с опции съдържат целеви полета по избор за всеки език. Разработчиците ги определят с командата опции.",
     "Options pages": "Страници за избор",
     "Loading options pages…": "Зареждане на опции страници...",
     "Could not load options pages.": "Не може да се зарежда страници с опции.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Преглед на стойностите на опциите за градина: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Наследено от {garden}. Запазването създава презаписване за тази градина.",
     "Reset to inherited": "Възстанови наследените",
-    "Reset to inherited values.": "Възстановено до наследените стойности."
+    "Reset to inherited values.": "Възстановено до наследените стойности.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Страниците с опции съдържат персонализирани полета за целия сайт за всеки език. Създавайте страници тук и конфигурирайте полетата им в редактора на групи полета.",
+    "Add options page": "Добавяне на страница с опции",
+    "Page title": "Заглавие на страницата",
+    "Page key": "Ключ на страницата",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Малки букви, цифри и тирета, започващи с буква.",
+    "Create & add fields": "Създаване и добавяне на полета",
+    "Cancel": "Отказ",
+    "Enter a title.": "Въведете заглавие.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Въведете ключ от малки букви, цифри и тирета.",
+    "An options page with this key already exists.": "Вече съществува страница с опции с този ключ.",
+    "Edit fields": "Редактиране на полетата"
   },
   "site-options#termMessages": {
     "Field groups": "Полеви групи",
@@ -8364,7 +8382,9 @@
     "Create translation": "Създаване на превод",
     "Shared field edition": "Споделено поле издание",
     "Select an edition": "Изберете едно издание",
-    "Adopt in this draft": "Приети в този проект"
+    "Adopt in this draft": "Приети в този проект",
+    "Edition {number} · {date}": "Издание {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Приема споделените стойности на полетата, запазени в този момент за всички преводи."
   },
   "type-tools-messages": {
     "Export active schema": "Активна схема за износ",

@@ -5,7 +5,7 @@
 import {createContext, useContext, useEffect, useState} from "react";
 import type {ReactNode} from "react";
 import {SortableList} from "@rcooler/react-admin";
-import type {Field, FieldPresentation, LayoutThumbnail} from "../../../api";
+import type {ContentType, Field, FieldPresentation, LayoutThumbnail} from "../../../api";
 import {layoutThumbnails} from "../../../api";
 import {newID} from "../../../blocks";
 import {useMessages} from "../../../desk-language";
@@ -20,6 +20,8 @@ import {nilID, parentOf, placeEditorTabs, removeEditorTab, renameEditorTab, star
 /** What every row of the builder needs: the schema, its state and the edits it can make. */
 export interface Builder {
   fields: readonly Field[];
+  types: readonly ContentType[];
+  dirty: boolean;
   byID: ReadonlyMap<string, Field>;
   containers: readonly Field[];
   savedFields: ReadonlyMap<string, Field>;
@@ -42,6 +44,8 @@ export interface Builder {
   duplicate: (field: Field) => void;
   copyGroup: (field: Field) => void;
   remove: (field: Field) => void;
+  /** Guided single-step deletion for a saved content-type field (retires + unexposes + deletes). */
+  deleteSaved?: (field: Field) => void;
   /** The desk address of the articles whose draft has no value for a saved field. */
   articlesWithout?: (field: Field) => string;
   /** Puts siblings in a new order. */

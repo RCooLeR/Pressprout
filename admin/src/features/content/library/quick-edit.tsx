@@ -3,25 +3,17 @@ import type {FormEvent, KeyboardEvent} from "react";
 import {Notice} from "@rcooler/react-admin";
 import {useMessages} from "../../../desk-language";
 import {chooseInstant, ScheduleOccurrence} from "../../../scheduling";
-import {localScheduleInstants} from "../../../scheduling-time";
+import {formatDateTimeInput, zonedScheduleInstants} from "../../../scheduling-time";
 import {conflictMessage, failureReason, lastPathTakenMessage, pendingMessage, quickEditArticle} from "./library-actions";
 import type {PartialEdit, StatusTarget} from "./library-actions";
 import {hasUnpublishedChanges, libraryState} from "./library-api";
 import type {LibraryItem, PathContext} from "./library-api";
 import {libraryMessages} from "./library-messages";
 import type {LibraryMessage} from "./library-messages";
-import {browserTimeZone as browserZone} from "../../../desk-time";
+import {deskTimeZone} from "../../../desk-time";
 
 // Quick edit: title, slug, status and the publication time of one article, in place of its row.
 // Escape or Cancel closes it without saving. Everything else about the article stays in Edit.
-
-/** An instant as the value of a datetime-local field in this browser's time zone. */
-function localMinute(value: string | undefined) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
 
 export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
   item: LibraryItem;
@@ -37,14 +29,15 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
   const [title, setTitle] = useState(item.title);
   const [slug, setSlug] = useState(item.slug ?? "");
   const [status, setStatus] = useState<StatusTarget | "scheduled">(initialState);
+  const zone = paths.timeZone || deskTimeZone();
   // A published article shows when it went live until another time is scheduled.
-  const [due, setDue] = useState(localMinute(item.scheduled_at ?? item.published_at));
+  const [due, setDue] = useState(() => formatDateTimeInput(item.scheduled_at ?? item.published_at, zone));
   const [occurrence, setOccurrence] = useState("");
   const live = !!item.published_revision;
   const [publishDraft, setPublishDraft] = useState(live && !hasUnpublishedChanges(item));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const instants = useMemo(() => localScheduleInstants(due), [due]);
+  const instants = useMemo(() => zonedScheduleInstants(due, zone), [due, zone]);
   const canChangeStatus = canPublish && !item.scheduled_at;
   const scheduled = canChangeStatus && status === "scheduled";
   const edited = title !== item.title || slug !== (item.slug ?? "");
@@ -65,7 +58,7 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
     setProblem("");
     try {
       let missesPictures = false;
-      const partial = await quickEditArticle(item, {title, slug, status: canChangeStatus ? status : "unchanged", dueAt, timezone: browserZone,
+      const partial = await quickEditArticle(item, {title, slug, status: canChangeStatus ? status : "unchanged", dueAt, timezone: zone,
         publishDraft: offerPublish && publishDraft}, paths, () => { missesPictures = true; });
       onSaved(title || t("Untitled article"), partial, missesPictures);
     } catch (error) {
@@ -108,10 +101,10 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
           <label htmlFor={`${legend}-due`}>{t("Publish on")}</label>
           <input id={`${legend}-due`} className="rc-input" type="datetime-local" value={due} disabled={!scheduled} required={scheduled}
             aria-describedby={`${legend}-zone`} onChange={event => { setDue(event.target.value); setOccurrence(""); setProblem(""); }}/>
-          <small id={`${legend}-zone`} className="ps-muted">{t("Time zone {zone}. Only for Scheduled.", {zone: browserZone})}</small>
+          <small id={`${legend}-zone`} className="ps-muted">{t("Time zone {zone}. Only for Scheduled.", {zone})}</small>
         </div>}
         {scheduled && <div className="ps-quick-field">
-          <ScheduleOccurrence label={t("Occurrence")} instants={instants} value={occurrence} disabled={busy} onChange={setOccurrence}/>
+          <ScheduleOccurrence label={t("Occurrence")} instants={instants} value={occurrence} disabled={busy} timeZone={zone} onChange={setOccurrence}/>
         </div>}
       </div>
       {offerPublish && <div className="ps-quick-check">

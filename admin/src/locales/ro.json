@@ -1315,8 +1315,8 @@
     "Download limit per grant": "Limitarea descărcării prin grant",
     "Download limit per account": "Limită de descărcare per cont",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Fiecare limită este opțională. Lasă gol sau introduce 0 pentru nelimitat. Limita contului este împărțită între granturi pentru același cont.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Introduceți un număr întreg de la 0 la 9223372036854775807.",
-    "Unlimited": "nelimitată"
+    "Unlimited": "nelimitată",
+    "Enter 0 for unlimited, or a positive whole number.": "Introdu 0 pentru nelimitat sau un număr întreg pozitiv."
   },
   "download-terms": {
     "Download terms": "Termeni de descărcare",
@@ -2361,7 +2361,6 @@
     "Could not add the version.": "Nu se poate adăuga versiunea.",
     "Bound file versions": "Versiuni de fișiere bound",
     "Size": "mărimea",
-    "Uploaded (UTC)": "Înălțări (UTC)",
     "Newest": "Noua",
     "Adding…": "Adăugarea...",
     "Add version from the media library": "Adăugați versiunea din biblioteca media",
@@ -2377,7 +2376,6 @@
     "Loading grants…": "Grants pentru încărcare...",
     "No grants yet.": "Nu mai sunt granturi.",
     "Issued grants": "Granturi acordate",
-    "Expires (UTC)": "Închideți (UTC)",
     "Downloads used": "Descărcări utilizate",
     "Account": "contul",
     "Actions": "Acțiuni",
@@ -2457,8 +2455,6 @@
     "Remove": "Elimină",
     "Add more files": "Adăugați mai multe fișiere",
     "Choose files from the media library": "Selectați fișiere din biblioteca media",
-    "Available through (UTC)": "Disponibil prin (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "opțional . Descărcarea expiră la sfârșitul acestei zile, UTC .",
     "Choose today or a later day.": "Alegeți astăzi sau o zi mai târziu.",
     "Creating…": "Crearea...",
     "Create download": "Creați download",
@@ -2473,8 +2469,6 @@
     "Save": "Salvează",
     "Title saved.": "Titlul a fost salvat.",
     "The download changed elsewhere and was reloaded.": "Descărcarea a fost schimbată în altă parte și a fost reîncărcată.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Introduceți un număr întreg de la 1 la 9223372036854775807.",
-    "Enter a date and time in UTC.": "Introduceți o dată și o oră în UTC.",
     "Choose a time in the future.": "Alegeți un moment în viitor.",
     "Active grants that stop because they reached the new download limit: {count}.": "Granturi active care se opresc pentru că au atins noua limită de descărcare: {count} .",
     "Active grants that now expire earlier: {count}.": "Subvenții active care expiră mai devreme: {count} .",
@@ -2490,8 +2484,6 @@
     "At least 1. Shared across the grants of the same account.": "Cel puţin 1. Împărțit între granturile aceluiași cont.",
     "0 means unlimited. {issued} grants are issued so far.": "0 înseamnă nelimitat. Până în prezent, au fost eliberate {issued} de granturi.",
     "0 means unlimited.": "0 înseamnă nelimitat.",
-    "Expiry (UTC)": "Cuvânt cheie (UTC)",
-    "The download stops at this moment, UTC.": "Descărcarea se oprește în acest moment, UTC.",
     "Save limits": "Salvează limitele",
     "Reset": "reînnoire",
     "Save these limits?": "Să păstrăm aceste limite?",
@@ -2553,7 +2545,14 @@
     "Account ID": "ID cont",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Articolul asociat s-a schimbat sau nu mai este public. Creează o descărcare nouă pentru revizia publică actuală și înlocuiește linkurile și permisiunile vechi.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arhivezi „{name}”? Permisiunile, notele și descărcările anterioare rămân în evidență. Adaugă din nou versiunea pentru a o restaura.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Trimite destinatarului linkul pentru browser și comunică-i tokenul separat. URL-ul direct necesită autentificare."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Trimite destinatarului linkul pentru browser și comunică-i tokenul separat. URL-ul direct necesită autentificare.",
+    "Uploaded": "Încărcat",
+    "Available through ({zone})": "Disponibil până la ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Opțional. Descărcarea expiră la sfârșitul acestei zile ({zone}).",
+    "Enter a positive whole number (1 or more).": "Introdu un număr întreg pozitiv (1 sau mai mare).",
+    "Enter a valid date and time ({zone}).": "Introdu o dată și o oră valide ({zone}).",
+    "Expiry ({zone})": "Expirare ({zone})",
+    "The download stops at this moment ({zone}).": "Descărcarea se oprește în acest moment ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Editorială",
@@ -6858,7 +6857,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Articolele pierd acest câmp la versiunea următoare. Versiunile anterioare îi păstrează valorile.",
     "First turn off its use in themes, filters and search, and save the type.": "Dezactivează mai întâi folosirea lui în teme, filtre și căutare, apoi salvează tipul.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Ștergi câmpul „{name}” din acest tip? Articolele îl pierd la versiunea următoare. Versiunile anterioare îi păstrează valorile. Acțiunea nu poate fi anulată.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Proiectează câmpurile obligatorii înainte de a crea tipul. Un câmp adăugat mai târziu poate fi doar necesar pentru publicare."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Proiectează câmpurile obligatorii înainte de a crea tipul. Un câmp adăugat mai târziu poate fi doar necesar pentru publicare.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Lasă gol pentru a folosi eticheta înregistrată ({label}). Spațiul de nume și cheia tipului rămân fixe.",
+    "Delete field “{name}”?": "Ștergi câmpul „{name}”?",
+    "Deleting…": "Se șterge…",
+    "Field deleted.": "Câmp șters.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Aceasta elimină câmpul din teme, filtre, căutare și reviziile viitoare ale articolelor. Reviziile anterioare își păstrează valorile. Acțiunea nu poate fi anulată.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Elimină acest câmp din teme, filtre, căutare și reviziile viitoare ale articolelor. Reviziile anterioare își păstrează valorile.",
+    "Save your other schema changes before deleting this field.": "Salvează celelalte modificări ale schemei înainte de a șterge acest câmp.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Restrânge selecția la aceste tipuri de conținut. Lasă toate debifate pentru a permite orice tip.",
+    "Edit option values": "Editează valorile opțiunilor"
   },
   "features/users/identity-messages": {
     "Add role": "Adaugă rol",
@@ -8202,7 +8210,6 @@
   },
   "site-options": {
     "Site options": "Site opțiuni",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Paginile de opțiuni au câmpuri particularizate pentru fiecare limbă. Dezvoltatorii le definesc cu comanda Opțiuni.",
     "Options pages": "Pagini de opțiuni",
     "Loading options pages…": "Opțiuni de încărcare pagini...",
     "Could not load options pages.": "Nu puteți încărca paginile de opțiuni.",
@@ -8230,7 +8237,18 @@
     "Viewing option values for garden: {name}": "Se afișează valorile opțiunilor pentru grădina: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Moștenit de la {garden}. Salvarea creează o suprascriere pentru această grădină.",
     "Reset to inherited": "Resetează la moștenit",
-    "Reset to inherited values.": "Resetat la valorile moștenite."
+    "Reset to inherited values.": "Resetat la valorile moștenite.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Paginile de opțiuni păstrează câmpuri personalizate la nivelul site-ului pentru fiecare limbă. Creează pagini aici și configurează-le câmpurile în constructorul de grupuri de câmpuri.",
+    "Add options page": "Adaugă pagină de opțiuni",
+    "Page title": "Titlul paginii",
+    "Page key": "Cheia paginii",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Litere mici, cifre și cratime, începând cu o literă.",
+    "Create & add fields": "Creează și adaugă câmpuri",
+    "Cancel": "Anulează",
+    "Enter a title.": "Introdu un titlu.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Introdu o cheie din litere mici, cifre și cratime.",
+    "An options page with this key already exists.": "Există deja o pagină de opțiuni cu această cheie.",
+    "Edit fields": "Editează câmpurile"
   },
   "site-options#termMessages": {
     "Field groups": "Grupuri de teren",
@@ -8379,7 +8397,9 @@
     "Create translation": "Creează traducere",
     "Shared field edition": "Ediția de teren împărtășită",
     "Select an edition": "Selectaţi o ediţie",
-    "Adopt in this draft": "Adoptă în acest proiect"
+    "Adopt in this draft": "Adoptă în acest proiect",
+    "Edition {number} · {date}": "Ediția {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Preia valorile câmpurilor partajate salvate în acest moment în toate traducerile."
   },
   "type-tools-messages": {
     "Export active schema": "Schema activă de export",

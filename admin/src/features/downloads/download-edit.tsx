@@ -7,9 +7,10 @@ import {ItemGardenProvider} from "../../hooks/use-item-garden";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import type {DeskLocation} from "../../desk/router";
+import {deskTimeZone} from "../../desk-time";
 import {DownloadTermsEditor} from "../../download-terms";
 import {DownloadStatus} from "./download-access";
-import {formatUTC} from "./download-format";
+import {formatDownloadDate} from "./download-format";
 import {DownloadGrants} from "./download-grants";
 import {DownloadLimitsBox} from "./download-limits-box";
 import {DownloadPassword} from "./download-password";
@@ -140,7 +141,7 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
   ] : [];
   const side: ColumnBox[] = detail ? [
     {id: "status", title: t("Status"), render: () => <DownloadStatus detail={detail} revoking={revoking} onRevoke={() => void revoke()}/>},
-    {id: "limits", title: t("Limits"), render: () => <DownloadLimitsBox detail={detail} deny={deny} onDirty={limitsDirty} onBusy={limitsBusy} onStale={stale}
+    {id: "limits", title: t("Limits"), render: () => <DownloadLimitsBox detail={detail} timeZone={session.site_dates?.time_zone || deskTimeZone()} deny={deny} onDirty={limitsDirty} onBusy={limitsBusy} onStale={stale}
       onSaved={(next, text) => { setDetail(next); setFlash({tone: "success", text}); }}/>},
     {id: "password", title: t("Password"), render: () => <DownloadPassword key={detail.package_id} detail={detail} deny={deny}
       onDirty={passwordDirty} onBusy={passwordBusy} onSaved={reload}/>},
@@ -170,7 +171,7 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
           onSaved={next => { setDetail(next); setFlash({tone: "success", text: t("Title saved.")}); }}/>
         <p className="ps-dl-lead">
           {t("Download ID")} <code>{detail.package_id}</code>
-          {detail.created_at && <> · {t("created {date}", {date: formatUTC(detail.created_at, locale)})} UTC</>}
+          {detail.created_at && <> · {t("created {date}", {date: formatDownloadDate(detail.created_at, locale)})}</>}
         </p>
       </div>
       <div className="ps-dl-columns">

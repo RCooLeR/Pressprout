@@ -1310,8 +1310,8 @@
     "Download limit per grant": "دانلود محدودیت های Grant",
     "Download limit per account": "محدودیت دانلود هر حساب",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "هر محدودیت انتخابی است. بگذارید خالی یا وارد کنید 0 برای غیر محدود. محدودیت حساب به اشتراک گذاشته می شود در سراسر نصاب برای همان حساب.",
-    "Enter a whole number from 0 to 9223372036854775807.": "شماره کامل از 0 به 9223372036854775807 وارد کنید.",
-    "Unlimited": "نامحدود"
+    "Unlimited": "نامحدود",
+    "Enter 0 for unlimited, or a positive whole number.": "برای نامحدود عدد 0 یا یک عدد صحیح مثبت وارد کنید."
   },
   "download-terms": {
     "Download terms": "Download شرایط",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "نمی توانم نسخه را اضافه کنم.",
     "Bound file versions": "نسخه های فایل های Bound",
     "Size": "اندازه",
-    "Uploaded (UTC)": "دانلود ( UTC )",
     "Newest": "جدیدترین",
     "Adding…": "اضافه کردن...",
     "Add version from the media library": "اضافه کردن نسخه از کتابخانه رسانه",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "پرداخت مالیات ...",
     "No grants yet.": "هنوز به دست نمی آید.",
     "Issued grants": "نصاب های صادر شده",
-    "Expires (UTC)": "پایان نامه ( UTC )",
     "Downloads used": "دانلود های مورد استفاده",
     "Account": "حسابرسی",
     "Actions": "عملیات",
@@ -2452,8 +2450,6 @@
     "Remove": "برداشتن",
     "Add more files": "اضافه کردن فایل های بیشتر",
     "Choose files from the media library": "انتخاب فایل های از کتابخانه رسانه",
-    "Available through (UTC)": "در دسترس است ( UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "انتخابی دانلود در پایان این روز، UTC به پایان می رسد.",
     "Choose today or a later day.": "امروز یا بعد از آن انتخاب کنید.",
     "Creating…": "ایجاد...",
     "Create download": "دانلود دانلود",
@@ -2468,8 +2464,6 @@
     "Save": "ذخیره",
     "Title saved.": "عنوان نجات یافت",
     "The download changed elsewhere and was reloaded.": "دانلود در جای دیگری تغییر کرد و بار دیگر بارگذاری شد.",
-    "Enter a whole number from 1 to 9223372036854775807.": "شماره 1 را از 1 تا 9223372036854775807 وارد کنید.",
-    "Enter a date and time in UTC.": "تاریخ و زمان را در UTC وارد کنید.",
     "Choose a time in the future.": "زمان را در آینده انتخاب کنید.",
     "Active grants that stop because they reached the new download limit: {count}.": "کمک های فعال که متوقف می شوند زیرا حدود دانلود جدید را به دست آورده اند: {count} .",
     "Active grants that now expire earlier: {count}.": "هزینه های فعال که اکنون زودتر پایان می یابد: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "حداقل 1 به اشتراک گذاری در سراسر بخش های حساب یکسان.",
     "0 means unlimited. {issued} grants are issued so far.": "0 به معنای غیر محدود است. تا کنون {issued} نفر از آنها به دست آورده اند.",
     "0 means unlimited.": "0 به معنای غیر محدود است.",
-    "Expiry (UTC)": "تاسیسات ( UTC )",
-    "The download stops at this moment, UTC.": "دانلود در این لحظه متوقف می شود، UTC .",
     "Save limits": "محدودیت های حفظ",
     "Reset": "بازگرداندن",
     "Save these limits?": "این محدودیت ها را حفظ کنید؟",
@@ -2547,7 +2539,14 @@
     "Account ID": "شناسهٔ حساب",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "مقالهٔ پیوندشده تغییر کرده یا دیگر عمومی نیست. برای بازبینی عمومی فعلی یک دانلود جدید ایجاد کنید و پیوندها و مجوزهای دسترسی قبلی را جایگزین کنید.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "آیا {name} بایگانی شود؟ مجوزها، یادداشت‌ها و دانلودهای قبلی در سوابق می‌مانند. برای بازیابی نسخه، آن را دوباره اضافه کنید.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "پیوند مرورگر را برای گیرنده بفرستید و توکن را جداگانه به اشتراک بگذارید. نشانی URL مستقیم به احراز هویت نیاز دارد."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "پیوند مرورگر را برای گیرنده بفرستید و توکن را جداگانه به اشتراک بگذارید. نشانی URL مستقیم به احراز هویت نیاز دارد.",
+    "Uploaded": "بارگذاری‌شده",
+    "Available through ({zone})": "در دسترس تا پایان ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "اختیاری. دانلود در پایان این روز ({zone}) منقضی می‌شود.",
+    "Enter a positive whole number (1 or more).": "یک عدد صحیح مثبت (1 یا بیشتر) وارد کنید.",
+    "Enter a valid date and time ({zone}).": "تاریخ و زمان معتبر وارد کنید ({zone}).",
+    "Expiry ({zone})": "انقضا ({zone})",
+    "The download stops at this moment ({zone}).": "دانلود در این لحظه ({zone}) متوقف می‌شود."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "نویسنده",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "مقاله‌ها این فیلد را با نسخهٔ بعدی خود از دست می‌دهند. نسخه‌های پیشین مقدارهای آن را نگه می‌دارند.",
     "First turn off its use in themes, filters and search, and save the type.": "ابتدا استفاده از آن را در پوسته‌ها، فیلترها و جستجو خاموش کنید و نوع را ذخیره کنید.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "فیلد «{name}» از این نوع حذف شود؟ مقاله‌ها آن را با نسخهٔ بعدی خود از دست می‌دهند. نسخه‌های پیشین مقدارهای آن را نگه می‌دارند. این کار برگشت‌پذیر نیست.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "فیلدهای الزامی را پیش از ساختن نوع طراحی کنید. فیلدی که بعداً افزوده شود فقط می‌تواند برای انتشار لازم باشد."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "فیلدهای الزامی را پیش از ساختن نوع طراحی کنید. فیلدی که بعداً افزوده شود فقط می‌تواند برای انتشار لازم باشد.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "برای استفاده از برچسب ثبت‌شده ({label}) آن را خالی بگذارید. فضای نام و کلید نوع ثابت می‌ماند.",
+    "Delete field “{name}”?": "فیلد «{name}» حذف شود؟",
+    "Deleting…": "در حال حذف…",
+    "Field deleted.": "فیلد حذف شد.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "این کار فیلد را از پوسته‌ها، فیلترها، جستجو و نسخه‌های آینده مقالات حذف می‌کند. نسخه‌های قبلی مقادیر خود را حفظ می‌کنند. این کار قابل بازگشت نیست.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "این فیلد را از پوسته‌ها، فیلترها، جستجو و نسخه‌های آینده مقالات حذف می‌کند. نسخه‌های قبلی مقادیر خود را حفظ می‌کنند.",
+    "Save your other schema changes before deleting this field.": "پیش از حذف این فیلد، سایر تغییرات طرحواره را ذخیره کنید.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "انتخاب‌ها را به این نوع محتواها محدود کنید. برای مجاز بودن همه انواع، همه را بدون تیک بگذارید.",
+    "Edit option values": "ویرایش مقادیر گزینه‌ها"
   },
   "features/users/identity-messages": {
     "Add role": "نقش اضافه کنید",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "گزینه های سایت",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "صفحات گزینه ها زمینه های سفارشی برای هر زبان را در سراسر سایت دارند. توسعه دهندگان آنها را با دستور گزینه ها تعریف می کنند.",
     "Options pages": "گزینه های صفحه",
     "Loading options pages…": "انتخاب صفحه های انتخابی ...",
     "Could not load options pages.": "نمی توانم صفحات گزینه ها را بارگذاری کنم.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "مشاهده مقادیر گزینه‌ها برای باغ: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "ارث‌برده از {garden}. ذخیره کردن یک بازنویسی برای این باغ ایجاد می‌کند.",
     "Reset to inherited": "بازنشانی به مقدار ارث‌برده",
-    "Reset to inherited values.": "به مقادیر ارث‌برده بازنشانی شد."
+    "Reset to inherited values.": "به مقادیر ارث‌برده بازنشانی شد.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "صفحات گزینه‌ها فیلدهای سفارشی سراسری سایت را برای هر زبان نگه می‌دارند. صفحات را اینجا بسازید و فیلدهای آن‌ها را در سازنده گروه فیلد تنظیم کنید.",
+    "Add options page": "افزودن صفحه گزینه‌ها",
+    "Page title": "عنوان صفحه",
+    "Page key": "کلید صفحه",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "حروف کوچک، ارقام و خط تیره، با شروع از یک حرف.",
+    "Create & add fields": "ایجاد و افزودن فیلدها",
+    "Cancel": "لغو",
+    "Enter a title.": "یک عنوان وارد کنید.",
+    "Enter a key of lowercase letters, digits and hyphens.": "کلیدی شامل حروف کوچک، ارقام و خط تیره وارد کنید.",
+    "An options page with this key already exists.": "صفحه گزینه‌ای با این کلید از قبل وجود دارد.",
+    "Edit fields": "ویرایش فیلدها"
   },
   "site-options#termMessages": {
     "Field groups": "گروه های میدان",
@@ -8364,7 +8382,9 @@
     "Create translation": "ایجاد ترجمه",
     "Shared field edition": "اشتراک گذاری Field Edition",
     "Select an edition": "انتخاب یک نسخه",
-    "Adopt in this draft": "تصویب شده در این پروژه"
+    "Adopt in this draft": "تصویب شده در این پروژه",
+    "Edition {number} · {date}": "نسخه {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "مقادیر فیلدهای مشترک ذخیره‌شده در این نقطه را در میان ترجمه‌ها می‌پذیرد."
   },
   "type-tools-messages": {
     "Export active schema": "برنامه فعال صادرات",

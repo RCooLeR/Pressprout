@@ -73,8 +73,8 @@ export function TypeList({context}: {context: DeskScreenContext}) {
   const inView = (type: ContentType) => view === "all" || (view === "hidden") === hidden(type);
   const query = search.trim().toLocaleLowerCase(locale);
   const rows = types.filter(type => inView(type) && (!query ||
-    [type.label, type.key, type.namespace ?? "", type.settings?.plural_label ?? ""].some(text => text.toLocaleLowerCase(locale).includes(query))))
-    .sort((left, right) => left.label.localeCompare(right.label, locale));
+    [type.label, type.settings?.singular_label ?? "", type.key, type.namespace ?? "", type.settings?.plural_label ?? ""].some(text => text.toLocaleLowerCase(locale).includes(query))))
+    .sort((left, right) => (left.settings?.singular_label || left.label).localeCompare(right.settings?.singular_label || right.label, locale));
   const numbers = new Intl.NumberFormat(locale);
   const views: ListView[] = [
     {key: "all", label: t("All"), count: types.length, current: view === "all", href: deskHref("types")},
@@ -91,7 +91,7 @@ export function TypeList({context}: {context: DeskScreenContext}) {
   };
   const columns: ListColumn<ContentType>[] = [
     {key: "type", header: t("Type"), primary: true, render: type => <>
-      <a className="ps-types-name" href={deskHref(`types/${type.type_id}`)}><strong><bdi>{type.label}</bdi></strong></a>
+      <a className="ps-types-name" href={deskHref(`types/${type.type_id}`)}><strong><bdi>{type.settings?.singular_label || type.label}</bdi></strong></a>
       {type.settings?.description && <p className="ps-types-description">{type.settings.description}</p>}
     </>},
     {key: "key", header: t("Key"), render: type => <code>{type.namespace ? `${type.namespace}/${type.key}` : type.key}</code>},

@@ -107,11 +107,24 @@ const privateLocationLabels: Record<Exclude<GroupLocation, "type">, TypesMessage
   options: "Options page", category: "Category terms", tag: "Tag terms", users: "User profiles",
 };
 
+function slugifyOptionKey(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^[^a-z]+/, "")
+    .replace(/-+$/g, "")
+    .slice(0, 64)
+    .replace(/-+$/g, "");
+}
+
 function FieldGroupNew({context}: {context: DeskScreenContext}) {
   const t = useMessages(typesMessages);
   const [location, setLocation] = useState<Exclude<GroupLocation, "type">>("options");
   const [title, setTitle] = useState("");
   const [key, setKey] = useState("");
+  const [keyTouched, setKeyTouched] = useState(false);
   const [problem, setProblem] = useState<TypesMessage | {detail: string}>();
   const [saving, setSaving] = useState(false);
   const dirty = !!(title || key);
@@ -142,11 +155,15 @@ function FieldGroupNew({context}: {context: DeskScreenContext}) {
           </select>}
         </FormTableRow>
         <FormTableRow label={t("Field group title")} error={problem === "Enter a title." ? t(problem) : undefined}>
-          {control => <input {...control} className="form-control" value={title} maxLength={160} required onChange={event => setTitle(event.target.value)}/>}
+          {control => <input {...control} className="form-control" value={title} maxLength={160} required onChange={event => {
+            const next = event.target.value;
+            setTitle(next);
+            if (!keyTouched) setKey(slugifyOptionKey(next));
+          }}/>}
         </FormTableRow>
         <FormTableRow label={t("Key")} description={t("Lowercase letters, digits and hyphens, starting with a letter. It names the group in the API and cannot change.")}
           error={problem === "Enter a key of lowercase letters, digits and hyphens." ? t(problem) : undefined}>
-          {control => <input {...control} className="form-control ps-types-short" value={key} maxLength={64} required pattern="[a-z][a-z0-9-]{0,63}" onChange={event => setKey(event.target.value)}/>}
+          {control => <input {...control} className="form-control ps-types-short" value={key} maxLength={64} required pattern="[a-z][a-z0-9-]{0,63}" onChange={event => { setKeyTouched(true); setKey(event.target.value); }}/>}
         </FormTableRow>
       </FormTable>
       <div className="ps-actions"><button type="submit" className="ps-primary btn btn-primary" disabled={saving}>{t("Create field group")}</button></div>
@@ -194,8 +211,9 @@ function FieldGroupScreen({groupRef, context}: {groupRef?: GroupRef; context: De
     <ScreenHeader title={t("Edit field group")} action={{label: t("Add new field group"), href: deskHref("types/fields/new")}}>
       {created && !saved && <Notice tone="success"><p>{t(groupRef.location === "type" ? "Content type created." : "Field group created.")}</p></Notice>}
       {type && <p className="ps-muted"><a href={deskHref(`types/${type.type_id}`)}>{t("Edit content type: {label}", {label: type.label})}</a></p>}
+      {groupRef.location === "options" && <p className="ps-muted"><a href={deskHref("settings/options")}>{t("Edit option values")}</a></p>}
     </ScreenHeader>
-    <FieldGroupEditor group={groupRef} sources={groups} titleControl={groupRef.location !== "type"} onDirty={context.setDirty} onBusy={context.setBusy}
+    <FieldGroupEditor group={groupRef} types={context.types} sources={groups} titleControl={groupRef.location !== "type"} onDirty={context.setDirty} onBusy={context.setBusy}
       onSaved={() => { setSaved(true); if (groupRef.location === "type") context.reloadTypes(); }}
       aside={({group, dirty, fields, saveButton}) => <>
         <section className="ps-types-box ps-fg-publish" aria-labelledby="field-group-publish">

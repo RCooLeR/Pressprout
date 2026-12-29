@@ -6,7 +6,7 @@
 import {useEffect, useMemo, useState} from "react";
 import type {FormEvent, ReactNode} from "react";
 import {APIError, canonicalJSON, errorText, writeJSON} from "../../../api";
-import type {Definition, Field, SchemaFieldGroup} from "../../../api";
+import type {ContentType, Definition, Field, SchemaFieldGroup} from "../../../api";
 import {newID} from "../../../blocks";
 import {translateConditionalDefaultProblem} from "../../../conditional-field-defaults";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
@@ -15,6 +15,7 @@ import {translateEditorDefaultProblem} from "../../../field-default";
 import {schemaMessages} from "../../../schema-messages";
 import type {SchemaMessage} from "../../../schema-messages";
 import {isReusableSectionType} from "../../../sections";
+import {ConfirmDialog} from "../../content/ui/confirm-dialog";
 import {readGroup, saveGroup} from "../types-api";
 import type {FieldGroupSummary, GroupRef, LoadedGroup} from "../types-api";
 import {isTypesMessage, typesMessages} from "../types-messages";
@@ -24,7 +25,7 @@ import {BuilderProvider, childrenOf, FieldTable, reorderSiblings} from "./field-
 import type {Builder} from "./field-table";
 import {fieldTypeOf, withFieldType} from "./field-types";
 import type {FieldTypeID} from "./field-types";
-import {assignEditorTab, duplicateField, fieldProblem, nilID, parentOf, rebaseSchema, removeInvalidSearchOptIns, subtreeIDs, uniqueKey} from "./schema-model";
+import {assignEditorTab, duplicateField, fieldProblem, fieldThemeVisible, nilID, parentOf, rebaseSchema, removeInvalidSearchOptIns, subtreeIDs, uniqueKey} from "./schema-model";
 import {FieldGroupSelect, groupElementID, SchemaGroups} from "./schema-groups";
 import {assignFieldGroup, cleanSchemaGroups, fieldsByGroup, schemaGroupsProblem} from "./schema-groups-model";
 
@@ -35,7 +36,7 @@ const lookupText = (value: string) => value.normalize("NFC").toLowerCase();
 const clearLookup = {value: "", matches: null};
 
 type Problem = {kind: "validation"; detail: string; field?: string} | {kind: "request" | "refresh"; detail: string; status?: number};
-type Notice = "Schema updated." | "Field group saved.";
+type Notice = "Schema updated." | "Field group saved." | "Field deleted.";
 
 /** Groups compare by their saved form, whatever order their properties came in. */
 const sameGroups = (local: readonly SchemaFieldGroup[], saved?: readonly SchemaFieldGroup[]) =>
@@ -52,6 +53,8 @@ function rebaseFields(base: Field[], local: Field[], latest: Field[]): Field[] {
 
 export interface FieldGroupEditorProps {
   group: GroupRef;
+  /** Registered content types, for article-reference target checkboxes. */
+  types?: readonly ContentType[];
   /** Groups to clone fields from. */
   sources?: readonly FieldGroupSummary[];
   onSaved?: (group: LoadedGroup) => void;
@@ -64,7 +67,7 @@ export interface FieldGroupEditorProps {
   titleControl?: boolean;
 }
 
-export function FieldGroupEditor({group: ref, sources, registration, onSaved, onDirty, onBusy, aside, titleControl}: FieldGroupEditorProps) {
+export function FieldGroupEditor({group: ref, types = [], sources, registration, onSaved, onDirty, onBusy, aside, titleControl}: FieldGroupEditorProps) {
   const {locale} = useDeskLanguage();
   const t = useMessages(schemaMessages);
   const tt = useMessages(typesMessages);
@@ -78,6 +81,8 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
   const [problem, setProblem] = useState<Problem>();
   const [notice, setNotice] = useState<Notice>();
   const [busy, setBusy] = useState(false);
+  const [deletingField, setDeletingField] = useState<Field>();
+  const [deletingBusy, setDeletingBusy] = useState(false);
   const [requestedPage, setRequestedPage] = useState(0);
   const [lookup, setLookup] = useState<{value: string; matches: Set<string> | null}>(clearLookup);
   const [focusField, setFocusField] = useState<string>();
@@ -283,16 +288,57 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
     } finally { setBusy(false); }
   };
 
+  const confirmDeleteSaved = async () => {
+    if (!deletingField || !current || privateFields || registering || locked || dirty) return;
+    const target = deletingField;
+    const subtree = subtreeIDs(current.fields, target.id);
+    const saved = savedFields.get(target.id);
+    if (!saved) { setDeletingField(undefined); return; }
+    const needsRetireStep = !saved.retired || current.fields.some(f =>
+      subtree.has(f.id) && (fieldThemeVisible(f) || f.filterable || f.searchable));
+    setBusy(true); setDeletingBusy(true); setProblem(undefined); setNotice(undefined);
+    let working = current;
+    try {
+      if (needsRetireStep) {
+        const prepared = current.fields.map(f => subtree.has(f.id) ? {
+          ...f,
+          ...(f.id === target.id ? {retired: true} : {}),
+          public: false,
+          visibility: "private" as const,
+          filterable: false,
+          searchable: false,
+        } : f);
+        working = await saveGroup(current, current.title, prepared, cleanSchemaGroups(current.groups ?? []));
+        setCurrent(working); setDraft(working.fields); setTitle(working.title); setGroups(working.groups ?? []);
+        onSaved?.(working);
+      }
+      const remaining = working.fields.filter(f => !subtree.has(f.id));
+      const result = await saveGroup(working, working.title, remaining, cleanSchemaGroups(working.groups ?? []));
+      setCurrent(result); setDraft(result.fields); setTitle(result.title); setGroups(result.groups ?? []); setPendingTypes(new Map());
+      onSaved?.(result); setNotice("Field deleted.");
+      setDeletingField(undefined);
+    } catch (error) {
+      const status = error instanceof APIError ? error.status : undefined;
+      setProblem({kind: "request", detail: errorText(error), status});
+      setDeletingField(undefined);
+      if (status === 412) {
+        try { setConflict(await readGroup(ref)); }
+        catch (refreshError) { setProblem({kind: "refresh", detail: errorText(refreshError)}); }
+      }
+    } finally { setBusy(false); setDeletingBusy(false); }
+  };
+
   const sections = fieldsByGroup(fields, groups);
   const grouped = !privateFields && groups.length > 1 && !paged && !filtered;
   const builder: Builder = {
-    fields, byID, containers, savedFields, registering, pendingTypes, privateFields, locked, canAdd, filtered, isOpen, toggle,
+    fields, types, dirty, byID, containers, savedFields, registering, pendingTypes, privateFields, locked, canAdd, filtered, isOpen, toggle,
     patch, setType, assignTab: (id, label, placement) => {
       const field = byID.get(id);
       if (field) patch(id, {editor_tab: assignEditorTab(fields, field, label, placement, newID)});
     },
     addField: (parent, after) => addField(parent, after), addLayout,
     duplicate: field => duplicate(field, false), copyGroup: field => duplicate(field, true), remove,
+    deleteSaved: !privateFields && !registering ? field => setDeletingField(field) : undefined,
     articlesWithout: current?.definition && (field => deskHref("articles", {type: `${current.definition!.namespace}/${current.definition!.key}`, without: field.id})),
     reorder: siblings => setFields(reorderSiblings(fields, siblings)),
     // A page lists 50 top-level fields; its edge rows swap with the neighbouring page's and follow
@@ -356,6 +402,17 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
   const heading = current ? (privateFields ? current.title : t("{label} fields", {label: registration?.title ?? current.title})) : "";
 
   return <section className="ps-fg" lang={locale} aria-labelledby="field-group-heading">
+    {deletingField && <ConfirmDialog
+      title={tt("Delete field “{name}”?", {name: deletingField.label || deletingField.key || t("New field")})}
+      confirmLabel={tt("Delete field")}
+      cancelLabel={tt("Cancel")}
+      busyLabel={tt("Deleting…")}
+      busy={deletingBusy}
+      tone="danger"
+      onConfirm={() => void confirmDeleteSaved()}
+      onCancel={() => { if (!deletingBusy) setDeletingField(undefined); }}>
+      <p>{tt("This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.")}</p>
+    </ConfirmDialog>}
     {problem && <p className="ps-notice" role="alert">{problemText()}</p>}
     {notice && <p className="ps-notice ps-success" role="status">{knownMessage(notice) ?? notice}</p>}
     {current?.update && !conflict && <div className="ps-notice">

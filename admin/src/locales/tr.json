@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Download limitleri için",
     "Download limit per account": "Download Limit Hesap başına",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Her limit seçmeli. Boş bırakın veya 0 sınırsız için girin. Hesap limitleri, aynı hesabın ödülleri arasında paylaşıldı.",
-    "Enter a whole number from 0 to 9223372036854775807.": "0'dan 9223372036854775807'e kadar bir sayı girin.",
-    "Unlimited": "Sınırsız"
+    "Unlimited": "Sınırsız",
+    "Enter 0 for unlimited, or a positive whole number.": "Sınırsız için 0 veya pozitif bir tam sayı girin."
   },
   "download-terms": {
     "Download terms": "Download Terimleri",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "Versiyon eklemek mümkün değil.",
     "Bound file versions": "Bound File Versiyonları",
     "Size": "boyutları",
-    "Uploaded (UTC)": "İlanı (UTC)",
     "Newest": "Yeniş",
     "Adding…": "Ekleme...",
     "Add version from the media library": "Medya Kütüphanesi'nden versiyon ekle",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "Yükümlülükler için...",
     "No grants yet.": "Henüz hiçbir yardım yok.",
     "Issued grants": "Ödül Verilen",
-    "Expires (UTC)": "İstihdam Etti (UTC)",
     "Downloads used": "Kullanılan Downloads",
     "Account": "Hesaplama",
     "Actions": "İşlemler",
@@ -2452,8 +2450,6 @@
     "Remove": "Kaldır",
     "Add more files": "Daha fazla dosya ekle",
     "Choose files from the media library": "Medya Kütüphanesinden Dosyaları Seçin",
-    "Available through (UTC)": "Kullanılabilir (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "seçeneği ile İndirme bu günün sonunda sona erer, UTC .",
     "Choose today or a later day.": "Bugün veya bir sonraki gün seçin.",
     "Creating…": "yaratmak...",
     "Create download": "Download oluşturmak",
@@ -2468,8 +2464,6 @@
     "Save": "Kaydet",
     "Title saved.": "Adı kurtarılmıştır",
     "The download changed elsewhere and was reloaded.": "Download başka yerde değiştirildi ve yeniden yüklendi.",
-    "Enter a whole number from 1 to 9223372036854775807.": "1 ile 9223372036854775807 arasındaki bir sayı girin.",
-    "Enter a date and time in UTC.": "UTC'de bir tarih ve saat girin.",
     "Choose a time in the future.": "Gelecekte bir zaman seçin.",
     "Active grants that stop because they reached the new download limit: {count}.": "Yeni indirme sınırına ulaştıkları için duran aktif ödüller: {count} .",
     "Active grants that now expire earlier: {count}.": "Daha önce bitiren aktif ödüller: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "En azından 1 Aynı hesabın ödülleri arasında paylaşıldı.",
     "0 means unlimited. {issued} grants are issued so far.": "0 sınırsız anlamına gelir. Şu ana kadar {issued} adet kayıt yapıldı.",
     "0 means unlimited.": "0 sınırsız anlamına gelir.",
-    "Expiry (UTC)": "Çıkış Tarihi (UTC)",
-    "The download stops at this moment, UTC.": "Bu noktada indirme durdurulur, UTC .",
     "Save limits": "Sınırları koruyun",
     "Reset": "Reset Yap",
     "Save these limits?": "Bu sınırları koruyun mu?",
@@ -2547,7 +2539,14 @@
     "Account ID": "Hesap kimliği",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Bağlı makale değişti veya artık herkese açık değil. Herkese açık güncel revizyon için yeni bir indirme oluşturun ve eski bağlantılarla erişim izinlerini değiştirin.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "{name} arşivlensin mi? Geçmiş erişim izinleri, notlar ve indirmeler kayıtlarda kalır. Geri yüklemek için sürümü yeniden ekleyin.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Alıcıya tarayıcı bağlantısını gönderin ve belirteci ayrı olarak paylaşın. Doğrudan URL için kimlik doğrulaması gerekir."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Alıcıya tarayıcı bağlantısını gönderin ve belirteci ayrı olarak paylaşın. Doğrudan URL için kimlik doğrulaması gerekir.",
+    "Uploaded": "Yüklendi",
+    "Available through ({zone})": "Son erişim tarihi ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "İsteğe bağlı. İndirme bu günün sonunda ({zone}) sona erer.",
+    "Enter a positive whole number (1 or more).": "Pozitif bir tam sayı (1 veya daha büyük) girin.",
+    "Enter a valid date and time ({zone}).": "Geçerli bir tarih ve saat girin ({zone}).",
+    "Expiry ({zone})": "Bitiş ({zone})",
+    "The download stops at this moment ({zone}).": "İndirme bu anda ({zone}) durur."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "editörlük",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Yazılar bu alanı sonraki sürümleriyle kaybeder. Önceki sürümler değerlerini korur.",
     "First turn off its use in themes, filters and search, and save the type.": "Önce temalarda, filtrelerde ve aramada kullanımını kapatıp türü kaydedin.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "“{name}” alanı bu türden silinsin mi? Yazılar onu sonraki sürümleriyle kaybeder. Önceki sürümler değerlerini korur. Bu işlem geri alınamaz.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Zorunlu alanları türü oluşturmadan önce tasarlayın. Sonradan eklenen bir alan yalnızca yayımlamak için gerekli olabilir."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Zorunlu alanları türü oluşturmadan önce tasarlayın. Sonradan eklenen bir alan yalnızca yayımlamak için gerekli olabilir.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Kayıtlı etiketi ({label}) kullanmak için boş bırakın. Türün ad alanı ve anahtarı sabit kalır.",
+    "Delete field “{name}”?": "“{name}” alanı silinsin mi?",
+    "Deleting…": "Siliniyor…",
+    "Field deleted.": "Alan silindi.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Bu işlem alanı temalardan, filtrelerden, aramadan ve gelecek makale revizyonlarından kaldırır. Önceki revizyonlar değerlerini korur. Bu işlem geri alınamaz.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Bu alanı temalardan, filtrelerden, aramadan ve gelecek makale revizyonlarından kaldırır. Önceki revizyonlar değerlerini korur.",
+    "Save your other schema changes before deleting this field.": "Bu alanı silmeden önce diğer şema değişikliklerinizi kaydedin.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Seçimleri bu içerik türleriyle sınırlandırın. Herhangi bir türe izin vermek için tümünü işaretsiz bırakın.",
+    "Edit option values": "Seçenek değerlerini düzenle"
   },
   "features/users/identity-messages": {
     "Add role": "Rolü ekle",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Site Seçenekleri",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Seçenekler sayfaları her dil için site çapında özelleştirilmiş alanlar içerir. Geliştiriciler onları seçenek komutları ile tanımlar.",
     "Options pages": "Seçenekler sayfaları",
     "Loading options pages…": "Seçenekler sayfası yükleme...",
     "Could not load options pages.": "Seçenek sayfaları yüklemeyi başaramaz.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Bahçe için seçenek değerleri görüntüleniyor: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "{garden} bahçesinden devralındı. Kaydetmek bu bahçe için özel bir geçersiz kılma oluşturur.",
     "Reset to inherited": "Devralınana sıfırla",
-    "Reset to inherited values.": "Devralınan değerlere sıfırlandı."
+    "Reset to inherited values.": "Devralınan değerlere sıfırlandı.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Seçenek sayfaları her dil için site genelinde özel alanlar tutar. Sayfaları burada oluşturun ve alanlarını alan grubu oluşturucuda yapılandırın.",
+    "Add options page": "Seçenek sayfası ekle",
+    "Page title": "Sayfa başlığı",
+    "Page key": "Sayfa anahtarı",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Bir harfle başlayan küçük harfler, rakamlar ve tireler.",
+    "Create & add fields": "Oluştur ve alan ekle",
+    "Cancel": "İptal",
+    "Enter a title.": "Bir başlık girin.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Küçük harfler, rakamlar ve tirelerden oluşan bir anahtar girin.",
+    "An options page with this key already exists.": "Bu anahtara sahip bir seçenek sayfası zaten var.",
+    "Edit fields": "Alanları düzenle"
   },
   "site-options#termMessages": {
     "Field groups": "alan grupları",
@@ -8364,7 +8382,9 @@
     "Create translation": "Çeviri Oluşturma",
     "Shared field edition": "Shared Field Yayınları",
     "Select an edition": "Bir Editör Seçin",
-    "Adopt in this draft": "Bu projede kabul edilen"
+    "Adopt in this draft": "Bu projede kabul edilen",
+    "Edition {number} · {date}": "Sürüm {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Bu noktada kaydedilen ortak alan değerlerini çeviriler genelinde benimser."
   },
   "type-tools-messages": {
     "Export active schema": "Aktif ihracat planı",

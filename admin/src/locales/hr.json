@@ -1315,8 +1315,8 @@
     "Download limit per grant": "Limit za preuzimanje po grantu",
     "Download limit per account": "Limit za preuzimanje po računu",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Svaka granica je opcionalna. Ostavite prazno ili unesite 0 za neograničeno. Ograničenje računa dijeli se između bespovratnih sredstava za isti račun.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Unesite cijeli broj od 0 do 9223372036854775807.",
-    "Unlimited": "neograničen"
+    "Unlimited": "neograničen",
+    "Enter 0 for unlimited, or a positive whole number.": "Unesite 0 za neograničeno ili pozitivan cijeli broj."
   },
   "download-terms": {
     "Download terms": "Download uvjeti",
@@ -2361,7 +2361,6 @@
     "Could not add the version.": "Ne mogu dodati verziju.",
     "Bound file versions": "Bound File verzije",
     "Size": "veličina",
-    "Uploaded (UTC)": "Uspješno (UTC)",
     "Newest": "Novosti",
     "Adding…": "Dodavanje...",
     "Add version from the media library": "Dodaj verziju iz medijske knjižnice",
@@ -2377,7 +2376,6 @@
     "Loading grants…": "Naknadno plaćanje grants...",
     "No grants yet.": "Još uvijek nema subvencija.",
     "Issued grants": "Izdavanje bespovratnih sredstava",
-    "Expires (UTC)": "Izlazi (UTC)",
     "Downloads used": "Upotrijebljeni downloads",
     "Account": "Račun",
     "Actions": "Radnje",
@@ -2457,8 +2455,6 @@
     "Remove": "Ukloni",
     "Add more files": "Dodaj više datoteka",
     "Choose files from the media library": "Odabir datoteka iz knjižnice medija",
-    "Available through (UTC)": "Dostupno preko (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Opcionalno je Preuzimanje istekne na kraju ovog dana, UTC .",
     "Choose today or a later day.": "Odaberite danas ili kasnije.",
     "Creating…": "Stvaranje...",
     "Create download": "Stvaranje download",
@@ -2473,8 +2469,6 @@
     "Save": "Spremi",
     "Title saved.": "Naslov je spašen.",
     "The download changed elsewhere and was reloaded.": "Snimak je promijenjen negdje drugdje i ponovno je punjen.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Unesite cijeli broj od 1 do 9223372036854775807.",
-    "Enter a date and time in UTC.": "Upišite datum i vrijeme u UTC.",
     "Choose a time in the future.": "Odaberite vrijeme u budućnosti.",
     "Active grants that stop because they reached the new download limit: {count}.": "Aktivne bespovratne donacije koje prestaju jer su dostigle novu granicu preuzimanja: {count} .",
     "Active grants that now expire earlier: {count}.": "Aktivne bespovratne naknade koje su sada istekale ranije: {count} .",
@@ -2490,8 +2484,6 @@
     "At least 1. Shared across the grants of the same account.": "Najmanje jedan. Podijeljene preko bespovratnih sredstava istog računa.",
     "0 means unlimited. {issued} grants are issued so far.": "0 znači neograničeno. Do sada je izdano {issued} bespovratna sredstva.",
     "0 means unlimited.": "0 znači neograničeno.",
-    "Expiry (UTC)": "Sljedeći članakPovijest (UTC)",
-    "The download stops at this moment, UTC.": "U ovom trenutku, preuzimanje prestaje, UTC .",
     "Save limits": "Održavajte granice",
     "Reset": "Skloniti",
     "Save these limits?": "Čuvati te granice?",
@@ -2553,7 +2545,14 @@
     "Account ID": "ID računa",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Povezani članak je izmijenjen ili više nije javan. Izradite novo preuzimanje za trenutačnu javnu reviziju i zamijenite stare poveznice i dozvole pristupa.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arhivirati {name}? Prethodne dozvole, bilješke i preuzimanja ostaju u evidenciji. Za vraćanje verzije ponovno je dodajte.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Pošaljite primatelju poveznicu za preglednik, a token podijelite zasebno. Izravni URL zahtijeva autentifikaciju."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Pošaljite primatelju poveznicu za preglednik, a token podijelite zasebno. Izravni URL zahtijeva autentifikaciju.",
+    "Uploaded": "Učitano",
+    "Available through ({zone})": "Dostupno zaključno s ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Neobavezno. Preuzimanje istječe na kraju ovog dana ({zone}).",
+    "Enter a positive whole number (1 or more).": "Unesite pozitivan cijeli broj (1 ili više).",
+    "Enter a valid date and time ({zone}).": "Unesite valjani datum i vrijeme ({zone}).",
+    "Expiry ({zone})": "Istek ({zone})",
+    "The download stops at this moment ({zone}).": "Preuzimanje prestaje u ovom trenutku ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Urednik",
@@ -6858,7 +6857,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Članci gube ovo polje sa sljedećom verzijom. Ranije verzije zadržavaju njegove vrijednosti.",
     "First turn off its use in themes, filters and search, and save the type.": "Najprije isključite njegovu upotrebu u temama, filtrima i pretraživanju te spremite vrstu.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Izbrisati polje „{name}” iz ove vrste? Članci ga gube sa sljedećom verzijom. Ranije verzije zadržavaju njegove vrijednosti. To se ne može poništiti.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Osmislite obavezna polja prije stvaranja vrste. Polje dodano poslije može biti samo potrebno za objavu."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Osmislite obavezna polja prije stvaranja vrste. Polje dodano poslije može biti samo potrebno za objavu.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Ostavite prazno da biste koristili registriranu oznaku ({label}). Imenski prostor i ključ tipa ostaju nepromijenjeni.",
+    "Delete field “{name}”?": "Izbrisati polje „{name}“?",
+    "Deleting…": "Brisanje…",
+    "Field deleted.": "Polje je izbrisano.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Ovo uklanja polje iz tema, filtara, pretrage i budućih revizija članaka. Ranije revizije zadržavaju njegove vrijednosti. Ova se radnja ne može poništiti.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Uklanja ovo polje iz tema, filtara, pretrage i budućih revizija članaka. Ranije revizije zadržavaju njegove vrijednosti.",
+    "Save your other schema changes before deleting this field.": "Spremite ostale izmjene sheme prije brisanja ovog polja.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Ograničite odabir na ove tipove sadržaja. Ostavite sve neoznačeno da biste dopustili bilo koji tip.",
+    "Edit option values": "Uredi vrijednosti opcija"
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj ulogu",
@@ -8202,7 +8210,6 @@
   },
   "site-options": {
     "Site options": "Web stranice Opcije",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Stranice s opcijama imaju prilagođena polja za svaki jezik diljem web-mjesta. Razvijatelji ih definiraju pomoću zapovijedi za opcije.",
     "Options pages": "Opcije stranica",
     "Loading options pages…": "Opcije za postavljanje stranica...",
     "Could not load options pages.": "Ne mogu otkloniti stranice opcija.",
@@ -8230,7 +8237,18 @@
     "Viewing option values for garden: {name}": "Prikaz vrijednosti opcija za vrt: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Naslijeđeno iz {garden}. Spremanje stvara nadjačavanje za ovaj vrt.",
     "Reset to inherited": "Vrati na naslijeđeno",
-    "Reset to inherited values.": "Vraćeno na naslijeđene vrijednosti."
+    "Reset to inherited values.": "Vraćeno na naslijeđene vrijednosti.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Stranice opcija sadrže prilagođena polja na razini cijele stranice za svaki jezik. Izradite stranice ovdje i konfigurirajte njihova polja u uređivaču grupa polja.",
+    "Add options page": "Dodaj stranicu opcija",
+    "Page title": "Naslov stranice",
+    "Page key": "Ključ stranice",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Mala slova, znamenke i crtice, počevši sa slovom.",
+    "Create & add fields": "Izradi i dodaj polja",
+    "Cancel": "Odustani",
+    "Enter a title.": "Unesite naslov.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Unesite ključ od malih slova, znamenki i crtica.",
+    "An options page with this key already exists.": "Stranica opcija s ovim ključem već postoji.",
+    "Edit fields": "Uredi polja"
   },
   "site-options#termMessages": {
     "Field groups": "Poljska skupina",
@@ -8379,7 +8397,9 @@
     "Create translation": "Stvaranje prijevoda",
     "Shared field edition": "Podijeljeno polje izdanje",
     "Select an edition": "Odaberite izdavanje",
-    "Adopt in this draft": "usvojiti u ovom nacrtu"
+    "Adopt in this draft": "usvojiti u ovom nacrtu",
+    "Edition {number} · {date}": "Izdanje {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Preuzima zajedničke vrijednosti polja spremljene u ovom trenutku u svim prijevodima."
   },
   "type-tools-messages": {
     "Export active schema": "Aktivni program izvoza",

@@ -11,6 +11,7 @@ import {gardensMessages} from "../settings/gardens-messages";
 import {downloadTermsMessages, termsWithinLimit} from "../../download-terms";
 import {packageLimitKeys, packageLimitMessages, packageLimits, parsePackageLimit} from "../../download-limits";
 import type {PackageLimit} from "../../download-limits";
+import {deskTimeZone} from "../../desk-time";
 import {MediaPicker} from "../media";
 import {dayOf, expiryAfterDay, formatBytes} from "./download-format";
 import {accessLost, createDownload} from "./downloads-api";
@@ -43,8 +44,9 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
   const [problem, setProblem] = useState("");
   const termsTooLong = !termsWithinLimit(terms);
   const limitsInvalid = packageLimitKeys.some(key => parsePackageLimit(limits[key] ?? "") === undefined);
-  const today = dayOf(Date.now());
-  const expiryInvalid = through !== "" && (!expiryAfterDay(through) || through < today);
+  const timeZone = session.site_dates?.time_zone || deskTimeZone();
+  const today = dayOf(Date.now(), timeZone);
+  const expiryInvalid = through !== "" && (!expiryAfterDay(through, timeZone) || through < today);
   const dirty = label !== "" || files.length > 0 || terms !== "" || Object.values(limits).some(Boolean) || through !== "";
   // A download holds files of its garden or shared ones, so another garden starts without files.
   useEffect(() => { setFiles([]); }, [gardenID]);
@@ -57,7 +59,7 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
     event.preventDefault();
     if (busy || !ready) return;
     const input: NewDownload = {label: label.trim(), garden_id: gardenID, version_ids: files.map(file => file.version_id), terms: terms.trim() ? terms : undefined,
-      expires_at: through ? expiryAfterDay(through) : undefined};
+      expires_at: through ? expiryAfterDay(through, timeZone) : undefined};
     for (const key of packageLimitKeys) {
       const value = parsePackageLimit(limits[key] ?? "");
       if (value !== undefined && String(value) !== "0") input[key] = value;
@@ -106,12 +108,12 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
         {packageLimitKeys.map(key => {
           const invalid = parsePackageLimit(limits[key] ?? "") === undefined;
           return <FormTableRow key={key} label={tl(packageLimits[key])} description={key === "quota" ? <span id={help}>{tl("Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.")}</span> : undefined}
-            error={invalid ? tl("Enter a whole number from 0 to 9223372036854775807.") : undefined}>
+            error={invalid ? tl("Enter 0 for unlimited, or a positive whole number.") : undefined}>
             {control => <input {...control} type="text" inputMode="numeric" className="ps-dl-short" value={limits[key] ?? ""} disabled={busy}
               onChange={event => setLimits(previous => ({...previous, [key]: event.target.value}))}/>}
           </FormTableRow>;
         })}
-        <FormTableRow label={t("Available through (UTC)")} description={t("Optional. The download expires at the end of this day, UTC.")}
+        <FormTableRow label={t("Available through ({zone})", {zone: timeZone})} description={t("Optional. The download expires at the end of this day ({zone}).", {zone: timeZone})}
           error={expiryInvalid ? t("Choose today or a later day.") : undefined}>
           {control => <input {...control} type="date" className="ps-dl-short" min={today} max="9999-12-30" value={through} disabled={busy} onChange={event => setThrough(event.target.value)}/>}
         </FormTableRow>

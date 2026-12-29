@@ -1305,8 +1305,8 @@
     "Download limit per grant": "Download giới hạn grant",
     "Download limit per account": "Download giới hạn cho mỗi tài khoản",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Mỗi giới hạn là tùy chọn. Để trống hoặc nhập 0 cho không giới hạn. Giới hạn tài khoản được chia sẻ giữa các khoản tài trợ cho cùng một tài khoản.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Nhập một số nguyên từ 0 đến 9223372036854775807.",
-    "Unlimited": "Unlimited Không giới hạn"
+    "Unlimited": "Unlimited Không giới hạn",
+    "Enter 0 for unlimited, or a positive whole number.": "Nhập 0 để không giới hạn, hoặc một số nguyên dương."
   },
   "download-terms": {
     "Download terms": "Download các điều khoản",
@@ -2351,7 +2351,6 @@
     "Could not add the version.": "Không thể thêm phiên bản",
     "Bound file versions": "Phiên bản file bound",
     "Size": "kích thước",
-    "Uploaded (UTC)": "Tải về ( UTC )",
     "Newest": "mới nhất",
     "Adding…": "Thêm...",
     "Add version from the media library": "Thêm phiên bản từ thư viện phương tiện truyền thông",
@@ -2367,7 +2366,6 @@
     "Loading grants…": "Loading Grant...",
     "No grants yet.": "Chưa có tài trợ",
     "Issued grants": "Grant được cấp",
-    "Expires (UTC)": "Đã kết thúc (UTC)",
     "Downloads used": "Download được sử dụng",
     "Account": "Tài khoản",
     "Actions": "Thao tác",
@@ -2447,8 +2445,6 @@
     "Remove": "Gỡ bỏ",
     "Add more files": "Thêm file thêm",
     "Choose files from the media library": "Chọn file từ thư viện media",
-    "Available through (UTC)": "Có sẵn qua ( UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "Tùy chọn Tải về hết hạn vào cuối ngày này, UTC .",
     "Choose today or a later day.": "Chọn hôm nay hoặc ngày sau.",
     "Creating…": "Tạo ...",
     "Create download": "Tạo download",
@@ -2463,8 +2459,6 @@
     "Save": "Lưu",
     "Title saved.": "Tiêu đề được cứu",
     "The download changed elsewhere and was reloaded.": "Tải xuống đã thay đổi ở nơi khác và được tải lại.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Nhập một số nguyên từ 1 đến 9223372036854775807.",
-    "Enter a date and time in UTC.": "Nhập ngày và thời gian vào UTC .",
     "Choose a time in the future.": "Chọn thời gian trong tương lai",
     "Active grants that stop because they reached the new download limit: {count}.": "Tài trợ hoạt động dừng lại vì họ đã đạt đến giới hạn tải xuống mới: {count} .",
     "Active grants that now expire earlier: {count}.": "Các khoản tài trợ hoạt động hiện hết hạn sớm hơn: {count} .",
@@ -2480,8 +2474,6 @@
     "At least 1. Shared across the grants of the same account.": "Ít nhất 1 Chia sẻ qua các khoản tài trợ của cùng một tài khoản.",
     "0 means unlimited. {issued} grants are issued so far.": "0 nghĩa là không giới hạn. Đến nay, đã có {issued} khoản tài trợ được cấp.",
     "0 means unlimited.": "0 có nghĩa là không giới hạn.",
-    "Expiry (UTC)": "Đánh giá ( UTC )",
-    "The download stops at this moment, UTC.": "Download dừng tại thời điểm này, UTC .",
     "Save limits": "Save giới hạn",
     "Reset": "Tháo bỏ",
     "Save these limits?": "Giữ những giới hạn này?",
@@ -2541,7 +2533,14 @@
     "Account ID": "ID tài khoản",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Bài viết liên kết đã thay đổi hoặc không còn công khai. Hãy tạo bản tải xuống mới cho bản sửa đổi đang công khai và thay thế các liên kết cùng quyền truy cập cũ.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Lưu trữ {name}? Lịch sử cấp quyền, ghi chú và lượt tải xuống vẫn được lưu. Thêm lại phiên bản này để khôi phục.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Gửi liên kết trình duyệt cho người nhận và chia sẻ mã truy cập riêng. URL trực tiếp yêu cầu xác thực."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Gửi liên kết trình duyệt cho người nhận và chia sẻ mã truy cập riêng. URL trực tiếp yêu cầu xác thực.",
+    "Uploaded": "Đã tải lên",
+    "Available through ({zone})": "Khả dụng đến hết ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Tùy chọn. Tệp tải xuống hết hạn vào cuối ngày này ({zone}).",
+    "Enter a positive whole number (1 or more).": "Nhập một số nguyên dương (từ 1 trở lên).",
+    "Enter a valid date and time ({zone}).": "Nhập ngày và giờ hợp lệ ({zone}).",
+    "Expiry ({zone})": "Hết hạn ({zone})",
+    "The download stops at this moment ({zone}).": "Tệp tải xuống dừng vào thời điểm này ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "biên tập",
@@ -6838,7 +6837,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Bài viết mất trường này từ phiên bản tiếp theo. Các phiên bản trước giữ nguyên giá trị.",
     "First turn off its use in themes, filters and search, and save the type.": "Trước tiên hãy tắt việc dùng trường trong giao diện, bộ lọc và tìm kiếm rồi lưu loại nội dung.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Xóa trường “{name}” khỏi loại này? Bài viết mất trường từ phiên bản tiếp theo. Các phiên bản trước giữ nguyên giá trị. Không thể hoàn tác.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Hãy thiết kế các trường bắt buộc trước khi tạo loại. Trường thêm sau chỉ có thể là cần có để xuất bản."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Hãy thiết kế các trường bắt buộc trước khi tạo loại. Trường thêm sau chỉ có thể là cần có để xuất bản.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Để trống để dùng nhãn đã đăng ký ({label}). Không gian tên và khóa của loại vẫn giữ nguyên.",
+    "Delete field “{name}”?": "Xóa trường “{name}”?",
+    "Deleting…": "Đang xóa…",
+    "Field deleted.": "Đã xóa trường.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Thao tác này sẽ gỡ trường khỏi giao diện, bộ lọc, tìm kiếm và các bản sửa đổi bài viết sau này. Các bản sửa đổi trước vẫn giữ giá trị của nó. Không thể hoàn tác.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Gỡ trường này khỏi giao diện, bộ lọc, tìm kiếm và các bản sửa đổi bài viết sau này. Các bản sửa đổi trước vẫn giữ giá trị của nó.",
+    "Save your other schema changes before deleting this field.": "Lưu các thay đổi lược đồ khác trước khi xóa trường này.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Giới hạn lựa chọn trong các loại nội dung này. Bỏ chọn tất cả để cho phép mọi loại.",
+    "Edit option values": "Chỉnh sửa giá trị tùy chọn"
   },
   "features/users/identity-messages": {
     "Add role": "Thêm vai trò",
@@ -8172,7 +8180,6 @@
   },
   "site-options": {
     "Site options": "Website lựa chọn",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Các trang tùy chọn chứa các trường tùy chỉnh trên toàn site cho mỗi ngôn ngữ. Các nhà phát triển xác định chúng với lệnh tùy chọn.",
     "Options pages": "Lựa chọn trang",
     "Loading options pages…": "Tải về các tùy chọn trang...",
     "Could not load options pages.": "Không thể tải các trang tùy chọn.",
@@ -8200,7 +8207,18 @@
     "Viewing option values for garden: {name}": "Đang xem giá trị tùy chọn cho khu vườn: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Kế thừa từ {garden}. Lưu lại sẽ tạo ghi đè cho khu vườn này.",
     "Reset to inherited": "Đặt lại về kế thừa",
-    "Reset to inherited values.": "Đã đặt lại về giá trị kế thừa."
+    "Reset to inherited values.": "Đã đặt lại về giá trị kế thừa.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Các trang tùy chọn lưu trữ trường tùy chỉnh toàn trang cho từng ngôn ngữ. Tạo trang tại đây và cấu hình trường trong trình tạo nhóm trường.",
+    "Add options page": "Thêm trang tùy chọn",
+    "Page title": "Tiêu đề trang",
+    "Page key": "Khóa trang",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Chữ thường, chữ số và dấu gạch ngang, bắt đầu bằng chữ cái.",
+    "Create & add fields": "Tạo & thêm trường",
+    "Cancel": "Hủy",
+    "Enter a title.": "Nhập tiêu đề.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Nhập khóa gồm chữ thường, chữ số và dấu gạch ngang.",
+    "An options page with this key already exists.": "Đã tồn tại trang tùy chọn với khóa này.",
+    "Edit fields": "Chỉnh sửa trường"
   },
   "site-options#termMessages": {
     "Field groups": "Field Groups Các",
@@ -8349,7 +8367,9 @@
     "Create translation": "Tạo bản dịch",
     "Shared field edition": "Chia sẻ field edition",
     "Select an edition": "Chọn một edition",
-    "Adopt in this draft": "Chấp nhận trong dự thảo này"
+    "Adopt in this draft": "Chấp nhận trong dự thảo này",
+    "Edition {number} · {date}": "Phiên bản {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Áp dụng các giá trị trường dùng chung đã lưu tại thời điểm này cho các bản dịch."
   },
   "type-tools-messages": {
     "Export active schema": "Chương trình xuất khẩu hoạt động",

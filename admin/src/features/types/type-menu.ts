@@ -78,6 +78,7 @@ export function typeMenu(_session: Session, {types = []}: DeskMenuContext): {sec
   menuTypes(types).forEach((type, index) => {
     const settings = type.settings ?? {};
     const id = `type:${type.type_id}` as const;
+    const singular = settings.singular_label || type.label;
     const plural = settings.plural_label || type.label;
     // Built-in Post and Page are named in the desk language until an operator labels them.
     const own = builtInTypeLabels(type);
@@ -91,7 +92,7 @@ export function typeMenu(_session: Session, {types = []}: DeskMenuContext): {sec
         : own && !settings.plural_label ? deskMessage(typesMessages, own.all) : templated("All {label}", plural)});
     entries.push({section: id, screen: articlesScreen, order: 20, path: "articles/new", query: {type: typeParam}, exact: true,
       label: settings.add_new_label ? literal(settings.add_new_label)
-        : own ? deskMessage(typesMessages, own.add) : templated("Add new {label}", type.label),
+        : own && !settings.singular_label ? deskMessage(typesMessages, own.add) : templated("Add new {label}", singular),
       visible: (_reader, {canCreate}) => canCreate});
   });
   return {sections, entries};

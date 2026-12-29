@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Κατεβάστε το όριο ανά επιχορήγηση",
     "Download limit per account": "Οριοθέτηση λήψης ανά λογαριασμό",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Κάθε όριο είναι προαιρετικό. Αφήστε κενό ή εισάγετε το 0 για απεριόριστο. Το όριο λογαριασμού μοιράζεται μεταξύ επιχορηγήσεων για τον ίδιο λογαριασμό.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Πληκτρολογήστε έναν αριθμό από 0 έως 9223372036854775807.",
-    "Unlimited": "Απεριόριστη"
+    "Unlimited": "Απεριόριστη",
+    "Enter 0 for unlimited, or a positive whole number.": "Εισαγάγετε 0 για απεριόριστο ή έναν θετικό ακέραιο αριθμό."
   },
   "download-terms": {
     "Download terms": "Download όροι",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "Δεν μπορώ να προσθέσω την έκδοση.",
     "Bound file versions": "Bound File εκδόσεις",
     "Size": "μεγέθους",
-    "Uploaded (UTC)": "Αξιολόγηση (UTC)",
     "Newest": "ΝΕΟΙ",
     "Adding…": "Προσθέτοντας...",
     "Add version from the media library": "Προσθήκη εκδόσεων από τη βιβλιοθήκη μέσων ενημέρωσης",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "Δωρεά φορτώσεων...",
     "No grants yet.": "Δεν δίνουμε επιχορηγήσεις ακόμα.",
     "Issued grants": "ΕΓΚΡΙΝΕΣ ΒΟΗΘΕΙΕΣ",
-    "Expires (UTC)": "ΕΠΙΛΗΨΗ (UTC)",
     "Downloads used": "Κατεβάστε χρησιμοποιημένο",
     "Account": "Λογαριασμός",
     "Actions": "Ενέργειες",
@@ -2452,8 +2450,6 @@
     "Remove": "Αφαίρεση",
     "Add more files": "Προσθέστε περισσότερα αρχεία",
     "Choose files from the media library": "Επιλέξτε αρχεία από τη βιβλιοθήκη μέσων ενημέρωσης",
-    "Available through (UTC)": "Διαθέσιμο από (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Το προαιρετικό. Η λήξη της λήξης λήγει στο τέλος αυτής της ημέρας, UTC .",
     "Choose today or a later day.": "Επιλέξτε σήμερα ή αργότερα.",
     "Creating…": "Δημιουργία...",
     "Create download": "Δημιουργία download",
@@ -2468,8 +2464,6 @@
     "Save": "Αποθήκευση",
     "Title saved.": "Τίτλος Σωτηρίου",
     "The download changed elsewhere and was reloaded.": "Το download άλλαξε αλλού και αναφορτώθηκε.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Πληκτρολογήστε έναν αριθμό από το 1 έως το 9223372036854775807.",
-    "Enter a date and time in UTC.": "Εισάγετε ημερομηνία και ώρα στο UTC.",
     "Choose a time in the future.": "Επιλέξτε μια χρονική στιγμή στο μέλλον.",
     "Active grants that stop because they reached the new download limit: {count}.": "Ενεργές επιχορηγήσεις που σταματούν επειδή έφτασαν στο νέο όριο λήψης: {count} .",
     "Active grants that now expire earlier: {count}.": "Ενεργές επιχορηγήσεις που τώρα λήγουν νωρίτερα: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "Τουλάχιστον 1. Χρηματοδοτείται από τους ίδιους λογαριασμούς.",
     "0 means unlimited. {issued} grants are issued so far.": "0 σημαίνει απεριόριστο. Μέχρι στιγμής έχουν εκδοθεί {issued} επιχορηγήσεις.",
     "0 means unlimited.": "0 σημαίνει απεριόριστο.",
-    "Expiry (UTC)": "ΑΓΟΡΑΚΙ (UTC)",
-    "The download stops at this moment, UTC.": "Η λήψη σταματά αυτή τη στιγμή, UTC .",
     "Save limits": "Σώστε τα όρια",
     "Reset": "Επαναφορά",
     "Save these limits?": "Να διατηρήσουμε αυτά τα όρια;",
@@ -2547,7 +2539,14 @@
     "Account ID": "Αναγνωριστικό λογαριασμού",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Το συνδεδεμένο άρθρο άλλαξε ή δεν είναι πλέον δημόσιο. Δημιουργήστε νέα λήψη για την τρέχουσα δημόσια αναθεώρηση και αντικαταστήστε τους παλιούς συνδέσμους και τις παλιές άδειες πρόσβασης.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Να αρχειοθετηθεί το {name}; Οι προηγούμενες άδειες πρόσβασης, οι σημειώσεις και οι λήψεις παραμένουν στο αρχείο. Για επαναφορά, προσθέστε ξανά την έκδοση.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Στείλτε στον παραλήπτη τον σύνδεσμο για το πρόγραμμα περιήγησης και κοινοποιήστε το διακριτικό χωριστά. Το άμεσο URL απαιτεί έλεγχο ταυτότητας."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Στείλτε στον παραλήπτη τον σύνδεσμο για το πρόγραμμα περιήγησης και κοινοποιήστε το διακριτικό χωριστά. Το άμεσο URL απαιτεί έλεγχο ταυτότητας.",
+    "Uploaded": "Μεταφορτώθηκε",
+    "Available through ({zone})": "Διαθέσιμο έως ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Προαιρετικό. Η λήψη λήγει στο τέλος αυτής της ημέρας ({zone}).",
+    "Enter a positive whole number (1 or more).": "Εισαγάγετε έναν θετικό ακέραιο αριθμό (1 ή μεγαλύτερο).",
+    "Enter a valid date and time ({zone}).": "Εισαγάγετε έγκυρη ημερομηνία και ώρα ({zone}).",
+    "Expiry ({zone})": "Λήξη ({zone})",
+    "The download stops at this moment ({zone}).": "Η λήψη σταματά σε αυτή τη χρονική στιγμή ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Εκδότης",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Τα άρθρα χάνουν αυτό το πεδίο με την επόμενη έκδοσή τους. Οι προηγούμενες εκδόσεις διατηρούν τις τιμές του.",
     "First turn off its use in themes, filters and search, and save the type.": "Απενεργοποιήστε πρώτα τη χρήση του στα θέματα, στα φίλτρα και στην αναζήτηση και αποθηκεύστε τον τύπο.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Να διαγραφεί το πεδίο «{name}» από αυτόν τον τύπο; Τα άρθρα το χάνουν με την επόμενη έκδοσή τους. Οι προηγούμενες εκδόσεις διατηρούν τις τιμές του. Η ενέργεια δεν αναιρείται.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Σχεδιάστε τα υποχρεωτικά πεδία πριν δημιουργήσετε τον τύπο. Ένα πεδίο που προστίθεται αργότερα μπορεί μόνο να απαιτείται για δημοσίευση."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Σχεδιάστε τα υποχρεωτικά πεδία πριν δημιουργήσετε τον τύπο. Ένα πεδίο που προστίθεται αργότερα μπορεί μόνο να απαιτείται για δημοσίευση.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Αφήστε το κενό για να χρησιμοποιηθεί η καταχωρημένη ετικέτα ({label}). Ο χώρος ονομάτων και το κλειδί του τύπου παραμένουν σταθερά.",
+    "Delete field “{name}”?": "Διαγραφή του πεδίου «{name}»;",
+    "Deleting…": "Διαγραφή…",
+    "Field deleted.": "Το πεδίο διαγράφηκε.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Αυτό αφαιρεί το πεδίο από θέματα, φίλτρα, αναζήτηση και μελλοντικές αναθεωρήσεις άρθρων. Οι παλαιότερες αναθεωρήσεις διατηρούν τις τιμές του. Η ενέργεια δεν αναιρείται.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Αφαιρεί αυτό το πεδίο από θέματα, φίλτρα, αναζήτηση και μελλοντικές αναθεωρήσεις άρθρων. Οι παλαιότερες αναθεωρήσεις διατηρούν τις τιμές του.",
+    "Save your other schema changes before deleting this field.": "Αποθηκεύστε τις υπόλοιπες αλλαγές σχήματος πριν διαγράψετε αυτό το πεδίο.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Περιορίστε τις επιλογές σε αυτούς τους τύπους περιεχομένου. Αφήστε όλα αποεπιλεγμένα για να επιτρέπεται κάθε τύπος.",
+    "Edit option values": "Επεξεργασία τιμών επιλογών"
   },
   "features/users/identity-messages": {
     "Add role": "Προσθέστε ρόλο",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Επιλογές ιστοσελίδας",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Οι σελίδες επιλογών έχουν προσαρμοσμένα πεδία σε όλη την τοποθεσία για κάθε γλώσσα. Οι προγραμματιστές τα ορίζουν με τις εντολές επιλογών.",
     "Options pages": "Επιλογές σελίδων",
     "Loading options pages…": "Φόρτωση επιλογών σελίδων...",
     "Could not load options pages.": "Δεν μπορώ να φορτώσω τις σελίδες επιλογών.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Προβολή τιμών επιλογών για τον κήπο: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Κληρονομήθηκε από {garden}. Η αποθήκευση δημιουργεί παράκαμψη για αυτόν τον κήπο.",
     "Reset to inherited": "Επαναφορά στα κληρονομημένα",
-    "Reset to inherited values.": "Επαναφέρθηκε στις κληρονομημένες τιμές."
+    "Reset to inherited values.": "Επαναφέρθηκε στις κληρονομημένες τιμές.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Οι σελίδες επιλογών περιέχουν προσαρμοσμένα πεδία για όλο τον ιστότοπο ανά γλώσσα. Δημιουργήστε σελίδες εδώ και ρυθμίστε τα πεδία τους στον επεξεργαστή ομάδων πεδίων.",
+    "Add options page": "Προσθήκη σελίδας επιλογών",
+    "Page title": "Τίτλος σελίδας",
+    "Page key": "Κλειδί σελίδας",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Πεζά γράμματα, ψηφία και παύλες, ξεκινώντας με γράμμα.",
+    "Create & add fields": "Δημιουργία & προσθήκη πεδίων",
+    "Cancel": "Ακύρωση",
+    "Enter a title.": "Εισαγάγετε έναν τίτλο.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Εισαγάγετε ένα κλειδί με πεζά γράμματα, ψηφία και παύλες.",
+    "An options page with this key already exists.": "Υπάρχει ήδη σελίδα επιλογών με αυτό το κλειδί.",
+    "Edit fields": "Επεξεργασία πεδίων"
   },
   "site-options#termMessages": {
     "Field groups": "Ομάδες πεδίου",
@@ -8364,7 +8382,9 @@
     "Create translation": "Δημιουργία μετάφρασης",
     "Shared field edition": "Κοινή έκδοση πεδίου",
     "Select an edition": "Επιλέξτε μια έκδοση",
-    "Adopt in this draft": "Υιοθετείται σε αυτό το σχέδιο"
+    "Adopt in this draft": "Υιοθετείται σε αυτό το σχέδιο",
+    "Edition {number} · {date}": "Έκδοση {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Υιοθετεί τις κοινές τιμές πεδίων που αποθηκεύτηκαν σε αυτό το σημείο σε όλες τις μεταφράσεις."
   },
   "type-tools-messages": {
     "Export active schema": "Ενεργό πρόγραμμα εξαγωγών",

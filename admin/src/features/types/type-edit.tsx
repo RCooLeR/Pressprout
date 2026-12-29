@@ -29,7 +29,7 @@ export function settingsProblem(settings: TypeSettings): {field: keyof TypeSetti
     if ([...value].length > limit) return {field, problem: {message: "Use at most {count} characters." as const, values: {count: limit}}};
     return undefined;
   };
-  return label("plural_label", settings.plural_label, 160) ?? label("menu_label", settings.menu_label, 64) ??
+  return label("singular_label", settings.singular_label, 160) ?? label("plural_label", settings.plural_label, 160) ?? label("menu_label", settings.menu_label, 64) ??
     label("all_items_label", settings.all_items_label, 160) ?? label("add_new_label", settings.add_new_label, 160) ??
     label("description", settings.description, 1000, true) ??
     (settings.menu_position !== undefined && (!Number.isInteger(settings.menu_position) || settings.menu_position < 1 || settings.menu_position > 99)
@@ -39,7 +39,7 @@ export function settingsProblem(settings: TypeSettings): {field: keyof TypeSetti
 /** Empty strings and defaults leave the document, so an untouched setting stays unset. */
 export function cleanSettings(settings: TypeSettings): TypeSettings {
   const clean: TypeSettings = {};
-  for (const key of ["plural_label", "menu_label", "all_items_label", "add_new_label", "description", "menu_icon"] as const) {
+  for (const key of ["singular_label", "plural_label", "menu_label", "all_items_label", "add_new_label", "description", "menu_icon"] as const) {
     if (settings[key]) clean[key] = settings[key];
   }
   if (settings.hide_from_menu) clean.hide_from_menu = true;
@@ -118,8 +118,8 @@ export function TypeEdit({id, context}: {id: string; context: DeskScreenContext}
         <section className="ps-types-panel" aria-labelledby="type-labels">
           <h2 id="type-labels">{t("Labels")}</h2>
           <FormTable>
-            <FormTableRow label={t("Singular label")} description={t("Set when the type was registered. Themes and archive titles use it, so it stays fixed.")}>
-              {control => <input {...control} className="form-control" value={label} readOnly/>}
+            <FormTableRow label={t("Singular label")} description={t("Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.", {label})} error={fieldError("singular_label")}>
+              {control => <input {...control} className="form-control" value={draft.singular_label ?? ""} maxLength={160} placeholder={label} onChange={event => set({singular_label: event.target.value})}/>}
             </FormTableRow>
             <FormTableRow label={t("Plural label")} description={t("The menu section and list titles use it.")} error={fieldError("plural_label")}>
               {control => <input {...control} className="form-control" value={draft.plural_label ?? ""} maxLength={160} onChange={event => set({plural_label: event.target.value})}/>}
@@ -133,7 +133,7 @@ export function TypeEdit({id, context}: {id: string; context: DeskScreenContext}
             </FormTableRow>
             <FormTableRow label={t("Add new label")} error={fieldError("add_new_label")}>
               {control => <input {...control} className="form-control" value={draft.add_new_label ?? ""} maxLength={160}
-                placeholder={t("Add new {label}", {label})} onChange={event => set({add_new_label: event.target.value})}/>}
+                placeholder={t("Add new {label}", {label: draft.singular_label || label})} onChange={event => set({add_new_label: event.target.value})}/>}
             </FormTableRow>
             <FormTableRow label={t("Description")} description={t("Shown in the type list for other operators.")} error={fieldError("description")}>
               {control => <textarea {...control} className="form-control" rows={3} value={draft.description ?? ""} maxLength={1000} onChange={event => set({description: event.target.value})}/>}

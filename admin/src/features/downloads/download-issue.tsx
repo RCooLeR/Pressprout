@@ -5,7 +5,7 @@ import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {listUsers} from "../users/api";
 import type {ManagedUser} from "../users/api";
-import {downloadState, formatUTC, isZero} from "./download-format";
+import {downloadState, formatDownloadDate, isZero} from "./download-format";
 import {issueGrant, problemCode} from "./downloads-api";
 import type {DownloadDetail, IssuedGrant} from "./downloads-api";
 import {downloadsMessages} from "./downloads-messages";
@@ -95,7 +95,7 @@ export function DownloadIssue({canSearch, detail, deny, onDirty, onDone}: {
       <div className="ps-dl-field">
         <label htmlFor={`${field}-version`}>{t("Version")}</label>
         <select id={`${field}-version`} value={versionID} disabled={busy} onChange={event => setVersionID(event.target.value)}>
-          {detail.versions.map(file => <option key={file.version_id} value={file.version_id}>{file.name} · {formatUTC(file.uploaded_at, locale)} UTC · {file.sha256.slice(0, 12)}</option>)}
+          {detail.versions.map(file => <option key={file.version_id} value={file.version_id}>{file.name} · {formatDownloadDate(file.uploaded_at, locale)} · {file.sha256.slice(0, 12)}</option>)}
         </select>
       </div>
       <div className="ps-dl-field">
@@ -187,7 +187,7 @@ function IssuedPanel({grant, locale, onDone}: {grant: IssuedGrant; locale: strin
       <label htmlFor={`${field}-download`}>{t("Direct download URL")}</label>
       <input id={`${field}-download`} type="text" readOnly value={grant.download_url} onFocus={event => event.currentTarget.select()}/>
     </div>
-    <p className="ps-dl-help">{t("Expires {date}", {date: formatUTC(grant.expires_at, locale)})} UTC</p>
+    <p className="ps-dl-help">{t("Expires {date}", {date: formatDownloadDate(grant.expires_at, locale)})}</p>
     <div className="ps-dl-box-actions">
       <button type="button" className="rc-button rc-button-primary" onClick={onDone}>{t("Done")}</button>
     </div>
