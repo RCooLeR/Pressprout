@@ -1,4 +1,4 @@
-import {can, canSiteWide, managesForms} from "../../api";
+import {can, canAnyGarden, canSiteWide, managedGardenFor, managesForms} from "../../api";
 import {Diagnostics} from "../../diagnostics";
 import {SiteOptions} from "../../site-options";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
@@ -47,8 +47,10 @@ export const settingsFeature = defineDeskFeature({
       render: ({refreshSession}) => <ModulesScreen refreshSession={refreshSession}/>},
     {id: "gardens", path: "settings/gardens", title: deskMessage(gardensMessages, "Gardens"), visible: session => can(session, "settings"),
       render: ({types, session, setBusy, refreshSession}) => <GardensScreen types={types} languages={session.site_languages} onBusy={setBusy} refreshSession={refreshSession}/>},
-    {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
-      render: ({session, activeGarden, setDirty, setBusy, refreshSession}) => <Reading session={session} garden={activeGarden} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
+    {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings") || canAnyGarden(session, "settings"),
+      render: ({session, activeGarden, setDirty, setBusy, refreshSession}) => <Reading session={session}
+        garden={can(session, "settings") ? activeGarden : managedGardenFor(session, activeGarden, "settings")}
+        onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "announcements", module: "announcements", path: "settings/announcements", title: deskMessage(modulesMessages, "Announcements"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <AnnouncementsScreen session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => canSiteWide(session, "discussion"),
@@ -58,8 +60,10 @@ export const settingsFeature = defineDeskFeature({
     {id: "permalinks", path: "settings/permalinks", title: deskMessage(permalinksMessages, "Permalink settings"), visible: session => can(session, "settings"),
       render: ({types, reloadTypes, setDirty, setBusy, session, refreshSession}) => <PermalinksScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty} onBusy={setBusy}
         languages={session.site_languages} refreshSession={refreshSession}/>},
-    {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings"),
-      render: ({session, activeGarden, setDirty, setBusy}) => <SiteOptions garden={activeGarden} gardens={session.gardens} onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings") || canAnyGarden(session, "settings"),
+      render: ({session, activeGarden, setDirty, setBusy}) => <SiteOptions
+        garden={can(session, "settings") ? activeGarden : managedGardenFor(session, activeGarden, "settings")}
+        gardens={session.gardens} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "operations", path: "settings/operations", title: deskMessage(operationsMessages, "Operations"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <OperationsSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "limits", path: "settings/limits", title: deskMessage(limitsMessages, "Limits"), visible: session => can(session, "settings"),
@@ -70,7 +74,7 @@ export const settingsFeature = defineDeskFeature({
       render: ({session, setBusy}) => <ImportScreen session={session} onBusy={setBusy}/>},
     {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => can(session, "settings"),
       render: ({session, types}) => <ExportScreen types={types} canEdit={can(session, "content")}/>},
-    {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => canSiteWide(session, "seo"),
+    {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => canSiteWide(session, "seo") || canAnyGarden(session, "seo"),
       keepsArticle: true,
       render: ({location, articles, setBusy}) => <RedirectsScreen view={location.query.get("view") === "prefix" ? "prefix" : "article"}
         onOpenArticle={id => articles.open(id)} onBusy={setBusy}/>},

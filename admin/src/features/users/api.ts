@@ -11,6 +11,8 @@ export interface ManagedUser extends Grant {
   user_id: string; username: string; display_name?: string; version: number;
   grants?: SiteUserGrant[];
   authenticator?: boolean; linked_sign_in?: boolean;
+  active_sessions?: number; active_personal_keys?: number; active_agent_connections?: number;
+  credentials_revoked?: boolean;
 }
 export interface Page<T> {items: T[]; next?: string;}
 export interface CustomRole {id: string; label: string; capabilities: string[]; version: number;}
@@ -44,7 +46,7 @@ export const createUser = (input: {username: string; password?: string; invite_e
 /** Mails the account a password reset link in the operator's desk language. */
 export const sendPasswordReset = (id: string, locale: string, signal?: AbortSignal) =>
   api<{sent: true}>("/users/" + encodeURIComponent(id) + "/password-reset", "POST", {}, undefined, signal, {acceptLanguage: locale});
-export const saveGrant = (user: ManagedUser, grant: Grant | {grants: SiteUserGrant[]}, signal?: AbortSignal) =>
+export const saveGrant = (user: ManagedUser, grant: (Grant | {grants: SiteUserGrant[]}) & {revoke_credentials?: boolean}, signal?: AbortSignal) =>
   api<ManagedUser>("/users/" + encodeURIComponent(user.user_id) + "/grant", "PUT", grant, user.version, signal);
 export const listGrantTypes = (signal?: AbortSignal) =>
   api<Page<ContentType>>("/types" + query({limit: 100}), "GET", undefined, undefined, signal).then(page => page.items ?? []);
@@ -81,6 +83,10 @@ export interface GardenManagedUser {
   version: number;
   grants: SiteUserGrant[];
   has_other_access: boolean;
+  active_sessions?: number;
+  active_personal_keys?: number;
+  active_agent_connections?: number;
+  credentials_revoked?: boolean;
 }
 export interface GardenAssignableRoles {
   built_in: string[];
@@ -100,8 +106,9 @@ export const listGardenUsers = (gardenID: string, filter: {search?: string; has_
   api<Page<GardenManagedUser>>("/gardens/" + encodeURIComponent(gardenID) + "/users" + query(filter), "GET", undefined, undefined, signal);
 export const getGardenUser = (gardenID: string, userID: string, signal?: AbortSignal) =>
   api<GardenManagedUser>("/gardens/" + encodeURIComponent(gardenID) + "/users/" + encodeURIComponent(userID), "GET", undefined, undefined, signal);
-export const setGardenUserGrants = (gardenID: string, user: GardenManagedUser, grants: SiteUserGrant[], signal?: AbortSignal) =>
-  api<GardenManagedUser>("/gardens/" + encodeURIComponent(gardenID) + "/users/" + encodeURIComponent(user.user_id) + "/grants", "PUT", {grants}, user.version, signal);
+export const setGardenUserGrants = (gardenID: string, user: GardenManagedUser, grants: SiteUserGrant[], revokeCredentials?: boolean, signal?: AbortSignal) =>
+  api<GardenManagedUser>("/gardens/" + encodeURIComponent(gardenID) + "/users/" + encodeURIComponent(user.user_id) + "/grants", "PUT",
+    revokeCredentials ? {grants, revoke_credentials: true} : {grants}, user.version, signal);
 export const listGardenAssignableRoles = (gardenID: string, signal?: AbortSignal) =>
   api<GardenAssignableRoles>("/gardens/" + encodeURIComponent(gardenID) + "/roles", "GET", undefined, undefined, signal);
 export const listNetworkSites = (after: string, signal?: AbortSignal) =>

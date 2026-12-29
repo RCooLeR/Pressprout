@@ -18,15 +18,18 @@ const MaxAccountCountRoles = 1024
 var ErrAccountCountTooLarge = errors.New("account count role limit exceeded")
 
 type Account struct {
-	UserID        uuid.UUID       `json:"user_id"`
-	Username      string          `json:"username"`
-	DisplayName   string          `json:"display_name,omitempty"`
-	Role          string          `json:"role"`
-	Locale        string          `json:"locale,omitempty"`
-	Grants        []storage.Grant `json:"grants"`
-	Version       int64           `json:"version"`
-	Authenticator bool            `json:"authenticator"`
-	LinkedSignIn  bool            `json:"linked_sign_in"`
+	UserID                 uuid.UUID       `json:"user_id"`
+	Username               string          `json:"username"`
+	DisplayName            string          `json:"display_name,omitempty"`
+	Role                   string          `json:"role"`
+	Locale                 string          `json:"locale,omitempty"`
+	Grants                 []storage.Grant `json:"grants"`
+	Version                int64           `json:"version"`
+	Authenticator          bool            `json:"authenticator"`
+	LinkedSignIn           bool            `json:"linked_sign_in"`
+	ActiveSessions         *int            `json:"active_sessions,omitempty"`
+	ActivePersonalKeys     *int            `json:"active_personal_keys,omitempty"`
+	ActiveAgentConnections *int            `json:"active_agent_connections,omitempty"`
 }
 type AccountPage struct {
 	Items []Account `json:"items"`
@@ -59,7 +62,20 @@ func accountView(u storage.ManagedSiteUser, strict bool) Account {
 	if grants == nil {
 		grants = []storage.Grant{}
 	}
-	return Account{DisplayName: u.DisplayName, UserID: u.UserID, Username: u.Username, Role: u.Role, Locale: u.Locale, Grants: grants, Version: u.Version, Authenticator: u.Authenticator, LinkedSignIn: u.LinkedSignIn}
+	return Account{
+		DisplayName:            u.DisplayName,
+		UserID:                 u.UserID,
+		Username:               u.Username,
+		Role:                   u.Role,
+		Locale:                 u.Locale,
+		Grants:                 grants,
+		Version:                u.Version,
+		Authenticator:          u.Authenticator,
+		LinkedSignIn:           u.LinkedSignIn,
+		ActiveSessions:         u.ActiveSessions,
+		ActivePersonalKeys:     u.ActivePersonalKeys,
+		ActiveAgentConnections: u.ActiveAgentConnections,
+	}
 }
 func ParseAccountQuery(op, raw string, strict bool) (AccountQuery, error) {
 	invalid := func(category, detail string) (AccountQuery, error) {

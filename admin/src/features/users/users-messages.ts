@@ -312,6 +312,23 @@ export const usersMessages = defineMessages("features/users/users-messages", [
   "The article owner cannot review their own article.",
   "Allowed by another grant.",
   "No matching grant.",
+  "Garden users",
+  "Garden-scoped",
+  "Access saved. Active sessions, personal keys, and AI connections stayed active.",
+  "Access saved. Active sessions, personal keys, and AI connections were revoked.",
+  "Removing or narrowing access revokes credentials immediately: {sessions} active session(s), {keys} personal key(s), {agents} AI connection(s).",
+  "Adding or widening access keeps existing credentials active ({sessions} active session(s), {keys} personal key(s), {agents} AI connection(s)).",
+  "Adding or widening access keeps existing sessions, personal keys, and AI connections active.",
+  "Also sign out and revoke existing keys and AI connections",
+  "Manage who has access to {garden} and its child gardens. Grants outside this garden are preserved untouched.",
+  "Managed garden",
+  "Only users with access in this garden",
+  "Back to garden users",
+  "This person also has access outside this garden, which will not be changed.",
+  "You cannot change your own garden grants here.",
+  "No gardens are assigned for user management.",
+  "Load more users",
+  "Other gardens",
 ]);
 
 /** "Role changed for 3 accounts.", after a bulk role change. */

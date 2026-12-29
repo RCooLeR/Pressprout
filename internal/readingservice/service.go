@@ -28,6 +28,12 @@ func (s Service) Read(ctx context.Context, a storage.OperationAuthority, op stri
 	if err != nil {
 		return Result[storage.ReadingSettings]{}, err
 	}
+	if !release.Access().Place(storage.CapSettings, storage.PlaceIn(s.HostID)) {
+		if fence := s.Store.FenceOperationRelease(ctx, release); fence != nil {
+			return Result[storage.ReadingSettings]{}, fence
+		}
+		return Result[storage.ReadingSettings]{}, storage.ErrForbidden
+	}
 	data, err := s.Store.ReadingSettings(ctx, a.SiteID, s.HostID)
 	if err != nil {
 		if fence := s.Store.FenceOperationRelease(ctx, release); fence != nil {

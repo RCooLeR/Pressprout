@@ -30,8 +30,9 @@ type managedUserResponse struct {
 	Grants  []storage.Grant `json:"grants"`
 	Version int64           `json:"version"`
 	// Whether the account has an authenticator or a provider link; omitted after grant writes.
-	Authenticator *bool `json:"authenticator,omitempty"`
-	LinkedSignIn  *bool `json:"linked_sign_in,omitempty"`
+	Authenticator      *bool `json:"authenticator,omitempty"`
+	LinkedSignIn       *bool `json:"linked_sign_in,omitempty"`
+	CredentialsRevoked *bool `json:"credentials_revoked,omitempty"`
 }
 
 type grantRoleResponse struct {
@@ -60,7 +61,8 @@ func managedUserView(user storage.ManagedSiteUser) managedUserResponse {
 		grants = []storage.Grant{}
 	}
 	return managedUserResponse{UserID: user.UserID, Username: user.Username,
-		userGrantFields: userGrantResponse(user.Role, user.Locale), Grants: grants, Version: user.Version}
+		userGrantFields: userGrantResponse(user.Role, user.Locale), Grants: grants, Version: user.Version,
+		CredentialsRevoked: user.CredentialsRevoked}
 }
 
 // managedAccountView adds the presence of the account's extra sign-in factors.
@@ -163,9 +165,10 @@ func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.
 		return
 	}
 	var in struct {
-		Role   access.Role      `json:"role"`
-		Locale string           `json:"locale,omitempty"`
-		Grants *[]storage.Grant `json:"grants"`
+		Role              access.Role      `json:"role"`
+		Locale            string           `json:"locale,omitempty"`
+		Grants            *[]storage.Grant `json:"grants"`
+		RevokeCredentials bool             `json:"revoke_credentials,omitempty"`
 	}
 	if !decode(w, r, &in, 64<<10) {
 		return
@@ -177,12 +180,17 @@ func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.
 	var user storage.ManagedSiteUser
 	var err error
 	if in.Grants != nil {
-		user, err = a.store.SetDeskSiteUserGrants(r.Context(), authority, userID, expected, *in.Grants)
+		user, err = a.store.SetDeskSiteUserGrantsWithOptions(r.Context(), authority, userID, expected, *in.Grants, in.RevokeCredentials)
 	} else {
 		var grant storage.UserGrant
 		grant, err = access.ParseUserGrant(in.Role, in.Locale)
 		if err == nil {
-			user, err = a.store.SetDeskSiteUserGrant(r.Context(), authority, userID, expected, grant)
+			if in.RevokeCredentials {
+				user, err = a.store.SetDeskSiteUserGrantsWithOptions(r.Context(), authority, userID, expected,
+					[]storage.Grant{storage.LegacyGrant(grant.Role, grant.Locale, grant.Capabilities)}, true)
+			} else {
+				user, err = a.store.SetDeskSiteUserGrant(r.Context(), authority, userID, expected, grant)
+			}
 		}
 	}
 	if err != nil {

@@ -1,7 +1,8 @@
-import {can} from "../../api";
+import {can, canAnyGarden} from "../../api";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {IntegrationKeys} from "../integration-keys/screen";
 import {integrationKeyMessages} from "../integration-keys/messages";
+import {GardenUsersScreen} from "./garden-users";
 import {Profile} from "./profile";
 import {RolesScreen} from "./roles-screen";
 import {UserEdit} from "./user-edit";
@@ -28,6 +29,8 @@ export const usersFeature = defineDeskFeature({
       render: ({rest, session, location, setDirty, setBusy, close}) => rest
         ? <UserEdit key={rest} id={rest} session={session} added={location.query.get("added") === "1"} invited={location.query.get("invited") === "1"} onDirty={setDirty} onBusy={setBusy} close={close}/>
         : <UsersList session={session} location={location} onBusy={setBusy} close={close}/>},
+    {id: "garden-users", path: "users/garden", prefix: true, title: deskMessage(usersMessages, "Garden users"), visible: session => !can(session, "users") && canAnyGarden(session, "users"),
+      render: ({rest, session, activeGarden, setDirty, setBusy, close}) => <GardenUsersScreen selectedUserID={rest} session={session} activeGarden={activeGarden} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     {id: "user-new", path: "users/new", title: deskMessage(usersMessages, "Add user"), visible: session => can(session, "users"),
       render: ({session, setDirty, setBusy, close}) => <UserNew session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     {id: "user-roles", path: "users/roles", title: deskMessage(usersMessages, "Roles"), visible: session => can(session, "users"),
@@ -39,6 +42,7 @@ export const usersFeature = defineDeskFeature({
   menu: [
     {section: "users", screen: "integration-keys", order: 45},
     {section: "users", screen: "users", label: deskMessage(usersMessages, "All users"), order: 10},
+    {section: "users", screen: "garden-users", order: 12},
     {section: "users", screen: "user-new", order: 20},
     {section: "users", screen: "user-roles", order: 30},
     {section: "users", screen: "profile", order: 40},

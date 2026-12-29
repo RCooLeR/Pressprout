@@ -17,7 +17,7 @@ import {CheckAccessPanel} from "./check-access";
 import {MultiGrantEditor} from "./grant-fields";
 import {GrantHistory} from "./grant-history";
 import {identityMessages} from "./identity-messages";
-import {normalizeSiteGrants, sameSiteGrants, siteGrantProblem, siteGrantsFromUser} from "./roles-model";
+import {grantsPreserveExisting, normalizeSiteGrants, sameSiteGrants, siteGrantProblem, siteGrantsFromUser} from "./roles-model";
 import type {SiteGrantProblem} from "./roles-model";
 import {StatusBadge} from "./ui/status-badge";
 import {UserAuthenticatorReset} from "./user-authenticator-reset";
@@ -50,6 +50,8 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
   const [fieldsDirty, setFieldsDirty] = useState(false);
   const [problems, setProblems] = useState<SiteGrantProblem[]>([]);
   const [outcome, setOutcome] = useState<Outcome>("");
+  const [savedPreserved, setSavedPreserved] = useState(false);
+  const [forceRevoke, setForceRevoke] = useState(false);
   const [failure, setFailure] = useState("");
   const [showAdded, setShowAdded] = useState(added);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -60,7 +62,9 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
   };
   const custom = useCustomRoles(deny);
   const roleLabel = useRoleLabel(custom.roles);
-  const dirty = !!user && !sameSiteGrants(siteGrantsFromUser(user), grants);
+  const baselineGrants = user ? siteGrantsFromUser(user) : [];
+  const dirty = !!user && !sameSiteGrants(baselineGrants, grants);
+  const wideningOnly = dirty && grantsPreserveExisting(grants, baselineGrants);
   const locked = saving || fieldsBusy;
   const self = user?.user_id === session.user_id;
   const timeZone = session.site_dates?.time_zone;
@@ -69,6 +73,7 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
     setUser(account);
     setGrants(siteGrantsFromUser(account));
     setProblems([]);
+    setForceRevoke(false);
   };
   useEffect(() => {
     const request = new AbortController();
@@ -109,13 +114,21 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
     setOutcome("");
     setFailure("");
     try {
-      const saved = await saveGrant(user, {grants: normalizeSiteGrants(grants)});
+      const saved = await saveGrant(user, {grants: normalizeSiteGrants(grants), ...(forceRevoke ? {revoke_credentials: true} : {})});
       if (saved.user_id !== user.user_id) throw new Error(t("The server returned another account. Reload this page before editing again."));
-      adopt({...user, ...saved, locale: saved.locale, grants: saved.grants});
-      if (self) {
+      const revoked = saved.credentials_revoked !== false;
+      adopt({
+        ...user,
+        ...saved,
+        locale: saved.locale,
+        grants: saved.grants,
+        ...(revoked ? {active_sessions: 0, active_personal_keys: 0, active_agent_connections: 0} : {}),
+      });
+      if (self && revoked) {
         close(t("Your grant was saved. Sign in again with your updated access."));
         return;
       }
+      setSavedPreserved(!revoked);
       setOutcome("saved");
     } catch (error) {
       if (deny(error)) return;
@@ -160,7 +173,9 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
     {user && <>
       <form className="ps-users-grant" aria-labelledby="ps-users-grant-heading" onSubmit={event => void save(event)} noValidate>
         <h2 id="ps-users-grant-heading" tabIndex={-1} ref={heading}>{t("Access grants")}</h2>
-        {outcome === "saved" && <Notice tone="success" inline><p>{t("Access saved.")}</p></Notice>}
+        {outcome === "saved" && <Notice tone="success" inline><p>{t(savedPreserved
+          ? "Access saved. Active sessions, personal keys, and AI connections stayed active."
+          : "Access saved. Active sessions, personal keys, and AI connections were revoked.")}</p></Notice>}
         {outcome.startsWith("reset-") && <Notice tone="success" inline>
           <p>{ti("Authenticator turned off for {username}. All their sessions ended.", {username: user.username})}</p>
           <p>{outcome === "reset-notified" ? ti("A notice went to their recovery address.") : ti("They have no recovery address: tell them yourself.")}</p>
@@ -193,9 +208,29 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
           gardens={gardens} types={types} timeZone={timeZone} disabled={locked || outcome === "conflict"} problems={problems}/>
         {custom.problem && <p role="alert">{t("Could not load the custom roles.")}{" "}
           <button type="button" className="rc-button" onClick={custom.retry}>{t("Retry")}</button></p>}
-        <Notice tone="warning" inline>
-          <p>{t("Saving access changes signs this person out immediately and revokes their personal keys and AI connections.")}</p>
-        </Notice>
+        {(() => {
+          const sessions = user.active_sessions ?? 0;
+          const personalKeys = user.active_personal_keys ?? 0;
+          const agents = user.active_agent_connections ?? 0;
+          const hasCounts = user.active_sessions !== undefined || user.active_personal_keys !== undefined || user.active_agent_connections !== undefined;
+          const willRevoke = !wideningOnly || forceRevoke;
+          return <Notice tone={willRevoke ? "warning" : "info"} inline>
+            <p>{willRevoke
+              ? (hasCounts
+                ? t("Removing or narrowing access revokes credentials immediately: {sessions} active session(s), {keys} personal key(s), {agents} AI connection(s).",
+                  {sessions: String(sessions), keys: String(personalKeys), agents: String(agents)})
+                : t("Saving access changes signs this person out immediately and revokes their personal keys and AI connections."))
+              : (hasCounts
+                ? t("Adding or widening access keeps existing credentials active ({sessions} active session(s), {keys} personal key(s), {agents} AI connection(s)).",
+                  {sessions: String(sessions), keys: String(personalKeys), agents: String(agents)})
+                : t("Adding or widening access keeps existing sessions, personal keys, and AI connections active."))}</p>
+            {wideningOnly && <label className="form-check" style={{marginTop: "0.35rem"}}>
+              <input className="form-check-input" type="checkbox" checked={forceRevoke} disabled={locked}
+                onChange={event => setForceRevoke(event.target.checked)}/>{" "}
+              {t("Also sign out and revoke existing keys and AI connections")}
+            </label>}
+          </Notice>;
+        })()}
         <FormActions>
           <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || outcome === "conflict"}>{t("Save access")}</button>
         </FormActions>

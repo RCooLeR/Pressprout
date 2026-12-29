@@ -24,6 +24,12 @@ type ManagedSiteUser struct {
 	Grants                 []Grant
 	// Filled by account reads, not by grant writes.
 	Authenticator, LinkedSignIn bool
+	// Active credential counts filled by single-account reads (GET /users/{id}).
+	ActiveSessions         *int
+	ActivePersonalKeys     *int
+	ActiveAgentConnections *int
+	// Filled by grant writes to indicate whether active credentials were revoked.
+	CredentialsRevoked *bool
 }
 
 const managedUserColumns = `user_id,username,credential_version`
@@ -393,7 +399,7 @@ func (s *Store) setManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 		}
 		grants = []Grant{LegacyGrant(grant.Role, grant.Locale, grant.Capabilities)}
 	}
-	return s.setManagedSiteUserGrants(ctx, siteID, actorID, userID, expected, grants, run)
+	return s.setManagedSiteUserGrants(ctx, siteID, actorID, userID, expected, grants, false, run)
 }
 
 // ManagedGrantChange records a change made through managed site access.
@@ -544,7 +550,17 @@ func (s *Store) ReadManagedSiteUser(ctx context.Context, siteID, actorID, userID
 		if err != nil {
 			return err
 		}
-		return s.populateManagedUserGrants(ctx, tx, siteID, &user)
+		if err := s.populateManagedUserGrants(ctx, tx, siteID, &user); err != nil {
+			return err
+		}
+		counts, err := s.countActiveCredentialsTx(ctx, tx, siteID, userID, user.Version, s.now().UTC())
+		if err != nil {
+			return err
+		}
+		user.ActiveSessions = &counts.ActiveSessions
+		user.ActivePersonalKeys = &counts.ActivePersonalKeys
+		user.ActiveAgentConnections = &counts.ActiveAgentConnections
+		return nil
 	})
 	if err != nil {
 		return ManagedSiteUser{}, err

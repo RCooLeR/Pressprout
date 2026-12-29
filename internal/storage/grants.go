@@ -782,11 +782,145 @@ func userHoldsUnrestrictedAdmin(grants []Grant) bool {
 	return false
 }
 
+// ActiveCredentialCounts reports how many live credentials an account currently holds.
+type ActiveCredentialCounts struct {
+	ActiveSessions         int
+	ActivePersonalKeys     int
+	ActiveAgentConnections int
+}
+
+func (s *Store) countActiveCredentialsTx(ctx context.Context, tx *sql.Tx, siteID, userID uuid.UUID, credVersion int64, now time.Time) (ActiveCredentialCounts, error) {
+	var c ActiveCredentialCounts
+	site, user := s.id(siteID), s.id(userID)
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM user_sessions
+		WHERE site_id=? AND user_id=? AND credential_version=? AND expires_at>?`),
+		site, user, credVersion, now).Scan(&c.ActiveSessions); err != nil {
+		return c, err
+	}
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM site_api_keys
+		WHERE site_id=? AND owner_id=? AND credential_version=? AND secret_digest IS NOT NULL AND revoked_at IS NULL AND expires_at>?`),
+		site, user, credVersion, now).Scan(&c.ActivePersonalKeys); err != nil {
+		return c, err
+	}
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM agent_connections
+		WHERE site_id=? AND actor_id=? AND credential_version=? AND revoked_at IS NULL AND expires_at>?`),
+		site, user, credVersion, now).Scan(&c.ActiveAgentConnections); err != nil {
+		return c, err
+	}
+	return c, nil
+}
+
+// grantDominates reports whether active grant wider covers every capability,
+// garden, language, content type, and end-date bound of grant narrower.
+// Both grants must already have custom-role Capabilities and EffectiveGardens populated.
+func grantDominates(wider, narrower Grant, now time.Time) bool {
+	if !wider.nonEmpty() {
+		return false
+	}
+	if wider.EndsAt != nil && !now.Before(*wider.EndsAt) {
+		return false
+	}
+	if narrower.isUnrestrictedAdmin() && !wider.isUnrestrictedAdmin() {
+		return false
+	}
+	widerEff := effectiveCapabilities(wider.Held())
+	narrowerEff := effectiveCapabilities(narrower.Held())
+	if narrowerEff&^widerEff != 0 {
+		return false
+	}
+	if !wider.AllGardens {
+		if narrower.AllGardens {
+			return false
+		}
+		widerGardens := wider.EffectiveGardens()
+		for _, gid := range narrower.EffectiveGardens() {
+			if !slices.Contains(widerGardens, gid) {
+				return false
+			}
+		}
+	}
+	if !wider.AllLocales {
+		if narrower.AllLocales {
+			return false
+		}
+		for _, loc := range narrower.Locales {
+			if !slices.Contains(wider.Locales, loc) {
+				return false
+			}
+		}
+	}
+	if !wider.AllTypes {
+		if narrower.AllTypes {
+			return false
+		}
+		for _, tid := range narrower.Types {
+			if !slices.Contains(wider.Types, tid) {
+				return false
+			}
+		}
+	}
+	if wider.EndsAt != nil {
+		if narrower.EndsAt == nil || wider.EndsAt.Before(*narrower.EndsAt) {
+			return false
+		}
+	}
+	return true
+}
+
+// grantsDominate reports whether every currently active grant in before is
+// dominated by at least one active grant in after (strictly preserving or
+// widening permissions with no active access removed).
+func grantsDominate(after, before []Grant, now time.Time) bool {
+	for _, b := range before {
+		if !b.nonEmpty() {
+			continue
+		}
+		if b.EndsAt != nil && !now.Before(*b.EndsAt) {
+			continue
+		}
+		covered := false
+		for _, a := range after {
+			if grantDominates(a, b, now) {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			return false
+		}
+	}
+	return true
+}
+
+// carryForwardCredentialsTx advances active sessions, personal keys, AI agent
+// connections, and pending recovery links to nextVersion when a grant update
+// strictly preserves or widens permissions.
+func (s *Store) carryForwardCredentialsTx(ctx context.Context, tx *sql.Tx, siteID, userID uuid.UUID, oldVersion, nextVersion int64) error {
+	site, user := s.id(siteID), s.id(userID)
+	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE user_sessions SET credential_version=?
+		WHERE site_id=? AND user_id=? AND credential_version=?`), nextVersion, site, user, oldVersion); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_api_keys SET credential_version=?
+		WHERE site_id=? AND owner_id=? AND credential_version=? AND secret_digest IS NOT NULL AND revoked_at IS NULL`), nextVersion, site, user, oldVersion); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE agent_connections SET credential_version=?
+		WHERE site_id=? AND actor_id=? AND credential_version=? AND revoked_at IS NULL`), nextVersion, site, user, oldVersion); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET credential_version=?
+		WHERE site_id=? AND user_id=? AND credential_version=?`), nextVersion, site, user, oldVersion); err != nil {
+		return err
+	}
+	return nil
+}
+
 // SetManagedSiteUserGrants replaces an account's complete multi-grant list,
-// signs the account out immediately, revokes personal keys/AI connections via
-// credential_version bump (Owner Q4), and records grant history.
+// revoking credentials immediately on any narrowing/removal and preserving
+// active credentials on strictly additive/widening updates, and records grant history.
 func (s *Store) SetManagedSiteUserGrants(ctx context.Context, siteID, actorID, userID uuid.UUID, expected int64, grants []Grant) (ManagedSiteUser, error) {
-	return s.setManagedSiteUserGrants(ctx, siteID, actorID, userID, expected, grants, func(apply func(*sql.Tx, UserGrant) error) error {
+	return s.setManagedSiteUserGrants(ctx, siteID, actorID, userID, expected, grants, false, func(apply func(*sql.Tx, UserGrant) error) error {
 		return s.runWrite(ctx, func(tx *sql.Tx) error {
 			actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
 			if err != nil {
@@ -799,12 +933,18 @@ func (s *Store) SetManagedSiteUserGrants(ctx context.Context, siteID, actorID, u
 
 // SetDeskSiteUserGrants replaces an account's complete multi-grant list under a live desk session.
 func (s *Store) SetDeskSiteUserGrants(ctx context.Context, a EditorialAuthority, userID uuid.UUID, expected int64, grants []Grant) (ManagedSiteUser, error) {
-	return s.setManagedSiteUserGrants(ctx, a.SiteID, a.ActorID, userID, expected, grants, func(apply func(*sql.Tx, UserGrant) error) error {
+	return s.SetDeskSiteUserGrantsWithOptions(ctx, a, userID, expected, grants, false)
+}
+
+// SetDeskSiteUserGrantsWithOptions replaces an account's complete multi-grant list under
+// a live desk session, optionally forcing credential revocation even on additive changes.
+func (s *Store) SetDeskSiteUserGrantsWithOptions(ctx context.Context, a EditorialAuthority, userID uuid.UUID, expected int64, grants []Grant, forceRevoke bool) (ManagedSiteUser, error) {
+	return s.setManagedSiteUserGrants(ctx, a.SiteID, a.ActorID, userID, expected, grants, forceRevoke, func(apply func(*sql.Tx, UserGrant) error) error {
 		return s.runDeskUserWrite(ctx, a, apply)
 	})
 }
 
-func (s *Store) setManagedSiteUserGrants(ctx context.Context, siteID, actorID, userID uuid.UUID, expected int64, grants []Grant,
+func (s *Store) setManagedSiteUserGrants(ctx context.Context, siteID, actorID, userID uuid.UUID, expected int64, grants []Grant, forceRevoke bool,
 	run func(func(*sql.Tx, UserGrant) error) error) (ManagedSiteUser, error) {
 	if siteID == uuid.Nil || actorID == uuid.Nil || userID == uuid.Nil || expected < 1 || expected == 9223372036854775807 {
 		return ManagedSiteUser{}, ErrInvalid
@@ -830,13 +970,15 @@ func (s *Store) setManagedSiteUserGrants(ctx context.Context, siteID, actorID, u
 		if version != expected {
 			return ErrConflict
 		}
-		currentGrants, _, err := s.loadUserGrants(ctx, tx, siteID, userID, false, s.now().UTC())
+		now := s.now().UTC()
+		currentGrants, _, err := s.loadUserGrants(ctx, tx, siteID, userID, false, now)
 		if err != nil {
 			return err
 		}
 		if storedGrantsEqual(currentGrants, clean) {
 			role, locale, _ := summarizeGrants(currentGrants)
-			result = ManagedSiteUser{UserID: userID, Username: username, Role: role, Locale: locale, Version: version, Grants: currentGrants}
+			revoked := false
+			result = ManagedSiteUser{UserID: userID, Username: username, Role: role, Locale: locale, Version: version, Grants: currentGrants, CredentialsRevoked: &revoked}
 			return nil
 		}
 		if err := s.requireManagedAccount(ctx, tx, siteID, actor, userID); err != nil {
@@ -846,6 +988,10 @@ func (s *Store) setManagedSiteUserGrants(ctx context.Context, siteID, actorID, u
 			return err
 		}
 		if err := s.requireManagedGrants(ctx, tx, siteID, actor, clean); err != nil {
+			return err
+		}
+		hydratedAfter, err := s.hydrateCandidateGrantsTx(ctx, tx, siteID, clean)
+		if err != nil {
 			return err
 		}
 		if userHoldsUnrestrictedAdmin(currentGrants) && !userHoldsUnrestrictedAdmin(clean) {
@@ -868,19 +1014,25 @@ func (s *Store) setManagedSiteUserGrants(ctx context.Context, siteID, actorID, u
 			WHERE site_id=? AND user_id=?`), site, user); err != nil {
 			return err
 		}
-		if err := s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, user); err != nil {
-			return err
-		}
-		// Owner Decision Q4: explicitly revoke active personal keys and AI connections
-		// in addition to bumping credential_version.
-		if err := s.disarmPersonalKeysTx(ctx, tx, siteID, userID, "owner_changed", false); err != nil {
-			return err
-		}
-		if err := s.revokeUserAgentConnections(ctx, tx, siteID, userID); err != nil {
-			return err
+		revokeNow := forceRevoke || !grantsDominate(hydratedAfter, currentGrants, now)
+		if revokeNow {
+			if err := s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, user); err != nil {
+				return err
+			}
+			// Revoke active personal keys and AI connections immediately on any narrowing/removal.
+			if err := s.disarmPersonalKeysTx(ctx, tx, siteID, userID, "owner_changed", false); err != nil {
+				return err
+			}
+			if err := s.revokeUserAgentConnections(ctx, tx, siteID, userID); err != nil {
+				return err
+			}
+		} else {
+			if err := s.carryForwardCredentialsTx(ctx, tx, siteID, userID, version, version+1); err != nil {
+				return err
+			}
 		}
 		beforeRole, beforeLocale, _ := summarizeGrants(currentGrants)
 		afterRole, afterLocale, _ := summarizeGrants(clean)
@@ -901,21 +1053,23 @@ func (s *Store) setManagedSiteUserGrants(ctx context.Context, siteID, actorID, u
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_grant_changes
 			(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,after_role,after_locale,before_grants,after_grants)
 			VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
-			site, user, version+1, s.id(actorID), s.now().UTC().Truncate(time.Microsecond),
+			site, user, version+1, s.id(actorID), now.Truncate(time.Microsecond),
 			beforeRole, beforeLocale, afterRole, afterLocale, beforeJSON, afterJSON); err != nil {
 			return err
 		}
-		reloaded, _, err := s.loadUserGrants(ctx, tx, siteID, userID, false, s.now().UTC())
+		reloaded, _, err := s.loadUserGrants(ctx, tx, siteID, userID, false, now)
 		if err != nil {
 			return err
 		}
+		revoked := revokeNow
 		result = ManagedSiteUser{
-			UserID:   userID,
-			Username: username,
-			Role:     afterRole,
-			Locale:   afterLocale,
-			Version:  version + 1,
-			Grants:   reloaded,
+			UserID:             userID,
+			Username:           username,
+			Role:               afterRole,
+			Locale:             afterLocale,
+			Version:            version + 1,
+			Grants:             reloaded,
+			CredentialsRevoked: &revoked,
 		}
 		if afterRole == "none" {
 			result.Role = ""

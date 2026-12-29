@@ -57,7 +57,10 @@ export function RoleMatrix({heldCapabilities, capabilities, columns, draft, busy
     const held = count(column.id);
     const restricted = role && restrictedRole(role);
     return <>
-      <span className="ps-users-matrix-role">{roleLabel(column.id)}{role && <span className="ps-users-tag">{t("custom")}</span>}</span>
+      <span className="ps-users-matrix-role">{roleLabel(column.id)}
+        {role && <span className="ps-users-tag">{t("custom")}</span>}
+        {!role && column.scope === "garden" && <span className="ps-users-tag" title={t("Selected gardens only")}>{t("Garden-scoped")}</span>}
+      </span>
       <a href={deskHref("users", {role: column.id})}>{held ? deskPlural(locale, userLinks, held) : t("No users")}</a>
       {role && <span className="ps-users-role-actions">
         <button type="button" className="rc-button" disabled={busy || !!draft || restricted} title={restricted ? restriction : undefined}
