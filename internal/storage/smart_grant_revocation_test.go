@@ -138,12 +138,12 @@ func TestGardenAdminReadingSettingsScope(t *testing.T) {
 	must(err)
 	gA, err := s.CreateGarden(ctx, CreateGardenInput{
 		SiteID: contractSite, ActorID: admin.ActorID,
-		Key: "docs", Name: "Docs", Address: "/docs", AllTypes: true, DefaultLocale: "en", Locales: []string{"en"},
+		Key: "docs", Name: "Docs", Address: "docs", SegmentsBeforeLanguage: 1, AllTypes: true, DefaultLocale: "en", Locales: []string{"en"},
 	})
 	must(err)
 	gB, err := s.CreateGarden(ctx, CreateGardenInput{
 		SiteID: contractSite, ActorID: admin.ActorID,
-		Key: "blog", Name: "Blog", Address: "/blog", AllTypes: true, DefaultLocale: "en", Locales: []string{"en"},
+		Key: "blog", Name: "Blog", Address: "blog", SegmentsBeforeLanguage: 1, AllTypes: true, DefaultLocale: "en", Locales: []string{"en"},
 	})
 	must(err)
 
