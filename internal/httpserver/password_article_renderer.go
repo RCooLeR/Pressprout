@@ -89,7 +89,9 @@ func NewPasswordArticleRenderer(store PasswordArticleReader, themes func(context
 			passwordArticleReadError(w, r, err)
 			return
 		}
-		value, err := renderPasswordArticle(r.Context(), theme, moduleBlocks, page, serveRendition != nil)
+		// The visitor was let in at the public address of this edition, and its
+		// pictures answer only there. page.Path is the path inside the garden.
+		value, err := renderPasswordArticle(r.Context(), theme, moduleBlocks, page, r.URL.EscapedPath(), serveRendition != nil)
 		if err != nil {
 			publicError(w, r, http.StatusServiceUnavailable)
 			return
@@ -116,8 +118,7 @@ func NewPasswordArticleRenderer(store PasswordArticleReader, themes func(context
 	}
 }
 
-func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, moduleBlocks rendering.ModuleBlocks, page storage.PublicPage, deliverImages bool) ([]byte, error) {
-	path := (&url.URL{Path: page.Path}).EscapedPath()
+func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, moduleBlocks rendering.ModuleBlocks, page storage.PublicPage, publicPath string, deliverImages bool) ([]byte, error) {
 	model := rendering.Page{
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation,
 		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, PublishedAt: page.PublishedAt,
@@ -136,7 +137,7 @@ func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, modul
 	}
 	if deliverImages {
 		assetURL := func(placement, version string) string {
-			return path + "?" + passwordArticleAssetParam + "=" + placement + "." + version
+			return publicPath + "?" + passwordArticleAssetParam + "=" + placement + "." + version
 		}
 		if page.FeaturedImageVersionID != nil {
 			model.FeaturedImageURL = assetURL("featured", page.FeaturedImageVersionID.String())

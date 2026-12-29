@@ -47,6 +47,8 @@ func NewArticlePasswordAccess(site, host uuid.UUID, origin url.URL, store articl
 		hashSlots: make(chan struct{}, 4), now: time.Now}
 }
 
+// serve answers for the protected edition at path, which is the path inside the
+// garden. The request must still name the public address of that edition.
 func (a *ArticlePasswordAccess) serve(w http.ResponseWriter, r *http.Request, path string, asset bool) bool {
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
@@ -168,7 +170,7 @@ func (a *ArticlePasswordAccess) unlock(w http.ResponseWriter, r *http.Request, g
 	}
 	// A password can be replaced while the verifier is running. The renderer
 	// also checks the live policy when reading HTML or media on a later request.
-	current, err := a.store.ArticlePasswordPolicy(r.Context(), a.site, a.host, canonical.EscapedPath())
+	current, err := a.store.ArticlePasswordPolicy(r.Context(), a.site, a.host, gate.Path)
 	if err != nil || current != gate {
 		if err != nil && !errors.Is(err, storage.ErrNotFound) {
 			publicError(w, r, http.StatusServiceUnavailable)

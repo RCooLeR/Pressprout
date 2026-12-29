@@ -80,6 +80,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In Desk, the administrator of a garden can edit its menus. Menus, the texts of media files, the quick draft, the list of translations and the SEO drafts take the languages from the session, so they no longer need the right to read the site settings.
 - In Desk, the garden switcher lists only the gardens that an account may use, and an account with one garden works in it from the start. A new item and the quick draft show their garden and ask for it when the account has several; before, they went into the main garden or were refused. Each account keeps its own choice of garden in a shared browser.
 - The answer to a new translation names its garden, for `POST /api/v1/content/{id}/translations` and the MCP tool `createTranslation`. It was empty before, so terms and uploads failed in Desk until the page was opened again.
+- A page with a password can be opened in every garden, and in a language with an address code. Before, visitors got the form, but the right password was answered with `405`. The pictures of such a page load there too, and in the main garden also when its addresses end with a slash.
 
 ### Schema & Upgrade Notes
 - Core database schema upgraded through version **489** (`000386`–`000489`) with full PostgreSQL (17/19), MySQL (8.4/9.7), and MariaDB (11.4/12.3) parity and verified reversible downgrades.

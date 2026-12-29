@@ -365,7 +365,14 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// renditions never fall through to a public page at a reused route.
 	asset := r.URL.RawQuery != "" && r.URL.Query().Has(passwordArticleAssetParam)
 	if h.passwords != nil && (asset || r.Method == http.MethodPost) {
-		if h.passwords.serve(w, r, path, asset) {
+		ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
+		_, lookupPath, err := h.resolveRequestPath(ctx, path)
+		cancel()
+		if err != nil {
+			publicReadError(w, r, err)
+			return
+		}
+		if h.passwords.serve(w, r, lookupPath, asset) {
 			return
 		}
 	}
