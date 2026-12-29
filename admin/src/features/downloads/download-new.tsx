@@ -95,7 +95,7 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
                 aria-label={t("Remove {name}", {name: file.name})} onClick={() => setFiles(previous => previous.filter(item => item.version_id !== file.version_id))}>
                 {t("Remove")}</button>
             </li>)}</ul>}
-            <button type="button" className="rc-button" disabled={busy || files.length >= maxFiles} onClick={() => setPicking(true)}>
+            <button type="button" className="rc-button" disabled={busy || files.length >= maxFiles || (item.gardens.length > 1 && !gardenID)} onClick={() => setPicking(true)}>
               {files.length ? t("Add more files") : t("Choose files from the media library")}</button>
           </div>}
         </FormTableRow>

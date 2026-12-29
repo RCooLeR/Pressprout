@@ -24,6 +24,7 @@ export interface PublishBoxProps {
   publicOrigin: string;
   canEdit: boolean;
   canPublish: boolean;
+  canTrash?: boolean;
   /** A reusable section: it is approved, not published. */
   section: boolean;
   /** Edits not yet saved as a draft. */
@@ -158,12 +159,12 @@ export function PublishBox(props: PublishBoxProps) {
         </details>}
       </div>
     </div>
-    {article && props.canPublish && <div className="ps-publish-footer">
+    {article && (props.canPublish || props.canTrash) && <div className="ps-publish-footer">
       <div className="ps-publish-removals">
-        <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>
-        {!section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
+        {(props.canTrash ?? props.canPublish) && <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>}
+        {props.canPublish && !section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
       </div>
-      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={dirty && props.canEdit ? props.saveBlocked : props.publishBlocked}>
+      {props.canPublish && !section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={dirty && props.canEdit ? props.saveBlocked : props.publishBlocked}>
         {dirty && props.canEdit ? `${t("Save draft")} → ${t("Publish")}` : changed ? e("Publish draft revision {revision}").replace("{revision}", String(article.draft_revision))
           : article.published_revision ? t("Update") : t("Publish")}
       </button>}

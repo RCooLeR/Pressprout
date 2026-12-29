@@ -56,12 +56,17 @@ export function LanguageStates({data, locales}: {data: PageTreeNodeData; locales
 }
 
 export function PageTreeScreen({context}: {context: DeskScreenContext}) {
+  const {activeGarden, gardenKey} = context;
+  const activeGardenKey = activeGarden ? activeGarden.key : (gardenKey && gardenKey !== "all" ? gardenKey : "");
+  return <PageTreeScreenBody key={activeGardenKey} context={context} activeGardenKey={activeGardenKey}/>;
+}
+
+function PageTreeScreenBody({context, activeGardenKey}: {context: DeskScreenContext; activeGardenKey: string}) {
   const t = useMessages(pagesMessages);
   const tg = useMessages(gardensMessages);
   const labels = useAdminPatternLabels();
-  const {session, activeGarden, gardenKey, types, articles, setBusy} = context;
+  const {session, activeGarden, types, articles, setBusy} = context;
   const multiGarden = (session.gardens?.length ?? 0) > 1;
-  const activeGardenKey = activeGarden ? activeGarden.key : (gardenKey && gardenKey !== "all" ? gardenKey : "");
   const languages = activeGarden ? activeGarden.languages : session.site_languages;
   const locales = useMemo(() => languages?.locales.length ? languages.locales : ["en"], [languages]);
   const defaultLocale = languages?.default ?? locales[0];

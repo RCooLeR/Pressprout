@@ -172,7 +172,7 @@ func (s *Server) resolvePlaceGarden(ctx context.Context, acc storage.Access, nee
 // storage takes the main garden, as for the desk and for keys. That is not the
 // garden of this host when the process serves a garden with a host of its own.
 func (s *Server) resolveDraftGarden(ctx context.Context, acc storage.Access, locale string, typeID uuid.UUID) (uuid.UUID, string) {
-	allGardens, allowed := acc.Reach(storage.CapContent).Narrow(locale).GardenFilter()
+	allGardens, allowed := acc.Reach(storage.CapContent).Narrow(locale).NarrowType(typeID).GardenFilter()
 	if allGardens {
 		return uuid.Nil, ""
 	}

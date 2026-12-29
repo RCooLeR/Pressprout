@@ -230,6 +230,12 @@ func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.
 			data["removed_count"] = changes.RemovedCount
 		}
 	}
+	if len(current.Snapshot.DroppedFieldIDs) > 0 {
+		data["dropped_field_ids"] = current.Snapshot.DroppedFieldIDs
+	}
+	if len(current.Snapshot.DroppedTermIDs) > 0 {
+		data["dropped_term_ids"] = current.Snapshot.DroppedTermIDs
+	}
 	if hidden := editorialservice.HiddenRichTextFields(current.RetainedFields, current.ActiveFields, current.Snapshot.Values); len(hidden) > 0 {
 		data["hidden_rich_text_fields"] = hidden
 	}

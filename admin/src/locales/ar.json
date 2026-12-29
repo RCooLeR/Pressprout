@@ -1086,7 +1086,9 @@
     "Layouts of {label}": "تخطيطات {label}",
     "Search layouts": "البحث في التخطيطات",
     "No layout matches.": "لا يوجد تخطيط مطابق.",
-    "Needed before publishing.": "مطلوب قبل النشر."
+    "Needed before publishing.": "مطلوب قبل النشر.",
+    "Value must be at least {min}.": "يجب أن تكون القيمة على الأقل {min}.",
+    "Value must be at most {max}.": "يجب أن تكون القيمة على الأكثر {max}."
   },
   "desk-language": {
     "Pressprout Admin": "إدارة Pressprout",
@@ -3954,7 +3956,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "يضم كل من الملفات ما يصل إلى {limit} عنصر."
   },
   "features/overview/overview-messages": {
     "Overview": "نظرة عامة",

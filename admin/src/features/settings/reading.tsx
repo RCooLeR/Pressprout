@@ -197,6 +197,7 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
   const [pending, setPending] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<Receipt>();
+  const actionController = useRef<AbortController | undefined>(undefined);
   const reviewDraft = draft && saved && latest ? mergeReading(draft,saved,latest) : undefined;
   const profileLabel = useMessages(settingsMessages);
   const dirty = !!draft && !!saved && fingerprint(draft) !== fingerprint(toDraft(saved));
@@ -208,7 +209,12 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   useEffect(() => onBusy(pending), [pending, onBusy]);
   useEffect(() => {
+    actionController.current?.abort();
     const controller = new AbortController();
+    setPending(false);
+    setNotice(undefined);
+    setTag("");
+    setTagProblem(undefined);
     setSaved(undefined);
     setDraft(undefined);
     setConflict(false);
@@ -219,7 +225,7 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
     }).catch(()=>{
       if (!controller.signal.aborted) setNotice("Could not load reading settings.");
     });
-    return ()=>controller.abort();
+    return ()=>{ controller.abort(); actionController.current?.abort(); };
   }, [attempt, readingEndpoint]);
 
   function add() {
@@ -245,6 +251,9 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
 
   async function save() {
     if (!draft || !saved || !dirty || !complete || !pageSizeValid || !feedSizeValid || pending || conflict) return;
+    actionController.current?.abort();
+    const controller = new AbortController();
+    actionController.current = controller;
     setPending(true);
     setNotice(undefined);
     try {
@@ -264,23 +273,35 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
             content_id,
             posts_page_id:posts_page_id === prior?.posts_page_id ? undefined : posts_page_id ?? null,
           };
-        })},saved.version);
+        })},saved.version,controller.signal);
+      if (controller.signal.aborted) return;
       setSaved(receipt);
       setDraft(toDraft(receipt));
       setNotice("Reading settings saved.");
       await refreshSession?.().catch(() => {});
     } catch (error) {
+      if (controller.signal.aborted) return;
       if (error instanceof APIError && (error.status === 409 || error.status === 412)) setConflict(true);
       else setNotice("Could not save reading settings. Check that each chosen page is still public.");
-    } finally {setPending(false);}
+    } finally {
+      if (!controller.signal.aborted) setPending(false);
+    }
   }
 
   async function review() {
+    actionController.current?.abort();
+    const controller = new AbortController();
+    actionController.current = controller;
     setPending(true);
     setNotice(undefined);
-    try {setLatest(await api<Receipt>(readingEndpoint));}
-    catch {setNotice("Could not load reading settings.");}
-    finally {setPending(false);}
+    try {
+      const value = await api<Receipt>(readingEndpoint,"GET",undefined,undefined,controller.signal);
+      if (!controller.signal.aborted) setLatest(value);
+    } catch {
+      if (!controller.signal.aborted) setNotice("Could not load reading settings.");
+    } finally {
+      if (!controller.signal.aborted) setPending(false);
+    }
   }
 
   function reconcile(useSaved: boolean) {
@@ -342,7 +363,10 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
           {() => <div className="ps-reading-locales">
             {draft.locales.map(row=>{
               const codeErr = codeProblem(draft, row);
-              const served = row.locale === draft.default_locale ? "/" : `/${cleanCode(row.address_code) || row.locale}/`;
+              const gardenBase = garden && !garden.main && garden.full_address ? garden.full_address.replace(/\/+$/, "") : "";
+              const served = row.locale === draft.default_locale
+                ? (gardenBase ? `${gardenBase}/` : "/")
+                : `${gardenBase}/${cleanCode(row.address_code) || row.locale}/`;
               return <div className="ps-reading-locale card" key={row.locale}>
               <p className="ps-reading-locale-name"><strong lang={row.locale}>{languageName(row.locale)}</strong> <code>{row.locale}</code>
                 <br/><span className="ps-muted">{t("Served at {path}",{path:served})}</span></p>
@@ -365,12 +389,12 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
                     <option value="static">{t("Published article or page")}</option>
                   </select>
                 </label>
-                {row.content_id !== undefined && <Picker kind="homepage" language={row.locale} selected={row.content_id}
+                {row.content_id !== undefined && <Picker kind="homepage" gardenKey={gardenKey} language={row.locale} selected={row.content_id}
                   choose={target=>editLocale(row.locale,{content_id:target.content_id})}/>}
               </fieldset>
               <fieldset disabled={pending}>
                 <legend>{t("Posts page for {language}",{language:row.locale})}</legend>
-                <Picker kind="posts-page" language={row.locale} selected={row.posts_page_id}
+                <Picker kind="posts-page" gardenKey={gardenKey} language={row.locale} selected={row.posts_page_id}
                   choose={target=>editLocale(row.locale,{posts_page_id:target.content_id})}/>
                 {samePage(row) && <p role="alert">{t("Choose different pages for the homepage and the Posts page, or clear the Posts page.")}</p>}
                 {row.posts_page_id && <button type="button" className="rc-button" onClick={()=>editLocale(row.locale,{posts_page_id:undefined})}>{t("Clear Posts page")}</button>}
@@ -408,8 +432,8 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
         {row.locale === latest.default_locale ? t("{language} as default",{language:row.locale}) : row.locale}
         {profileFields.map(field=>row[field.key] && <p key={field.key}>{profileLabel(field.label)} <bdi lang={row.locale}>{row[field.key]}</bdi></p>)}
         {reviewDraft?.retained.has(row.locale) && <p role="alert">{t("This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.")}</p>}
-        <SavedTarget kind="homepage" language={row.locale} selected={row.content_id}/>
-        <SavedTarget kind="posts-page" language={row.locale} selected={row.posts_page_id}/>
+        <SavedTarget kind="homepage" gardenKey={gardenKey} language={row.locale} selected={row.content_id}/>
+        <SavedTarget kind="posts-page" gardenKey={gardenKey} language={row.locale} selected={row.posts_page_id}/>
       </li>)}</ul>
       <div className="ps-actions">
         <button type="button" className="ps-primary btn btn-primary" onClick={()=>reconcile(false)}>{t("Keep my changes")}</button>
@@ -419,35 +443,36 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
   </main>;
 }
 
-function targetURL(language: string, kind: PickerKind, params: Record<string,string>) {
+function targetURL(language: string, kind: PickerKind, params: Record<string,string>, gardenKey = "") {
   const query = new URLSearchParams({locale:language,...params});
   if (kind === "posts-page") query.set("kind",kind);
+  if (gardenKey) query.set("garden",gardenKey);
   return `${endpoint}/targets?${query}`;
 }
 
-function SavedTarget({kind,language,selected}: {kind:PickerKind;language:string;selected?:string}) {
+function SavedTarget({kind,gardenKey = "",language,selected}: {kind:PickerKind;gardenKey?:string;language:string;selected?:string}) {
   const t = useMessages(messages);
   const home = kind === "homepage";
-  const [value,setValue] = useState<{id:string;target?:Target;failed?:boolean}>();
+  const [value,setValue] = useState<{id:string;gardenKey:string;target?:Target;failed?:boolean}>();
   useEffect(()=>{
     if (!selected) return;
     const controller = new AbortController();
-    api<Targets>(targetURL(language,kind,{content_id:selected}),"GET",undefined,undefined,controller.signal).then(result=>{
-      setValue({id:selected,target:result.items[0]});
+    api<Targets>(targetURL(language,kind,{content_id:selected},gardenKey),"GET",undefined,undefined,controller.signal).then(result=>{
+      setValue({id:selected,gardenKey,target:result.items[0]});
     }).catch(()=>{
-      if (!controller.signal.aborted) setValue({id:selected,failed:true});
+      if (!controller.signal.aborted) setValue({id:selected,gardenKey,failed:true});
     });
     return ()=>controller.abort();
-  },[kind,language,selected]);
+  },[kind,gardenKey,language,selected]);
   if (selected === undefined) return <p>{t(home ? "Latest articles" : "No Posts page assigned.")}</p>;
-  if (!selected || value?.id !== selected) return null;
+  if (!selected || value?.id !== selected || value?.gardenKey !== gardenKey) return null;
   if (value.failed) return <p role="status">{t(home ? "Could not look up the saved homepage." : "Could not look up the saved Posts page.")}</p>;
   if (!value.target) return <p role="status">{t(home ? "The saved homepage is no longer available. Choose another page or show the latest articles." :
     "The saved Posts page is no longer available. Choose another page or clear the selection.")}</p>;
   return <p>{t(home ? "Selected homepage: {title}" : "Selected Posts page: {title}",{title:value.target.title})} <bdi>{value.target.path}</bdi></p>;
 }
 
-function Picker({kind,language,selected,choose}: {kind:PickerKind;language:string;selected?:string;choose:(target:Target)=>void}) {
+function Picker({kind,gardenKey = "",language,selected,choose}: {kind:PickerKind;gardenKey?:string;language:string;selected?:string;choose:(target:Target)=>void}) {
   const t = useMessages(messages);
   const [open,setOpen] = useState(false);
   const [term,setTerm] = useState("");
@@ -466,7 +491,7 @@ function Picker({kind,language,selected,choose}: {kind:PickerKind;language:strin
     setFailed(false);
     if (!after) {setResults(undefined);setApplied(query);}
     try {
-      const page = await api<Targets>(targetURL(language,kind,{...(query ? {q:query} : {}),...(after ? {after} : {})}),
+      const page = await api<Targets>(targetURL(language,kind,{...(query ? {q:query} : {}),...(after ? {after} : {})},gardenKey),
         "GET",undefined,undefined,controller.signal);
       if (!controller.signal.aborted) setResults(previous=>after && previous ? {...page,items:[...previous.items,...page.items]} : page);
     } catch {
@@ -477,7 +502,7 @@ function Picker({kind,language,selected,choose}: {kind:PickerKind;language:strin
   }
 
   return <>
-    <SavedTarget kind={kind} language={language} selected={selected}/>
+    <SavedTarget kind={kind} gardenKey={gardenKey} language={language} selected={selected}/>
     <details open={open} onToggle={event=>{
       const expanded=event.currentTarget.open;
       setOpen(expanded);

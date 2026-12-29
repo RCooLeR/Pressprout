@@ -803,6 +803,52 @@ func (r Reach) Narrow(locale string) Reach {
 	return Reach{clauses: out}
 }
 
+// NarrowType restricts r to one content type. A nil typeID leaves r unchanged.
+func (r Reach) NarrowType(typeID uuid.UUID) Reach {
+	if r.Empty() {
+		return Reach{}
+	}
+	if typeID == uuid.Nil {
+		return r
+	}
+	if r.all {
+		return Reach{clauses: []ReachClause{{allGardens: true, allLocales: true, types: []uuid.UUID{typeID}}}}
+	}
+	var out []ReachClause
+	for _, c := range r.clauses {
+		if !c.allTypes && !slices.Contains(c.types, typeID) {
+			continue
+		}
+		cp := c
+		cp.allTypes = false
+		cp.types = []uuid.UUID{typeID}
+		out = append(out, cp)
+	}
+	if len(out) == 0 {
+		return Reach{}
+	}
+	return Reach{clauses: out}
+}
+
+// CoversType reports whether r includes typeID in at least one clause.
+func (r Reach) CoversType(typeID uuid.UUID) bool {
+	if r.Empty() || typeID == uuid.Nil {
+		return false
+	}
+	if r.all {
+		return true
+	}
+	for _, c := range r.clauses {
+		if c.empty() {
+			continue
+		}
+		if c.allTypes || slices.Contains(c.types, typeID) {
+			return true
+		}
+	}
+	return false
+}
+
 // covers reports whether r includes locale in at least one clause.
 func (r Reach) covers(locale string) bool {
 	if r.all {

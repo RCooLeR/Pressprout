@@ -243,11 +243,11 @@ function Literal({id, value, integer, optional, minValue, maxValue, locale, disa
         }
         const n = BigInt(input.value);
         if (minValue && /^-?(0|[1-9]\d*)$/.test(minValue) && n < BigInt(minValue)) {
-          input.setCustomValidity(`Value must be at least ${minValue}.`);
+          input.setCustomValidity(fillFieldMessage(t("Value must be at least {min}."), {min: minValue}));
           return;
         }
         if (maxValue && /^-?(0|[1-9]\d*)$/.test(maxValue) && n > BigInt(maxValue)) {
-          input.setCustomValidity(`Value must be at most ${maxValue}.`);
+          input.setCustomValidity(fillFieldMessage(t("Value must be at most {max}."), {max: maxValue}));
           return;
         }
       }
@@ -588,8 +588,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
           const raw = e.target.value.trim();
           const num = raw === "" ? NaN : Number(raw);
           if (raw !== "" && Number.isFinite(num)) {
-            if (f.min_value && num < Number(f.min_value)) e.target.setCustomValidity(`Value must be at least ${f.min_value}.`);
-            else if (f.max_value && num > Number(f.max_value)) e.target.setCustomValidity(`Value must be at most ${f.max_value}.`);
+            if (f.min_value && num < Number(f.min_value)) e.target.setCustomValidity(fillFieldMessage(t("Value must be at least {min}."), {min: f.min_value}));
+            else if (f.max_value && num > Number(f.max_value)) e.target.setCustomValidity(fillFieldMessage(t("Value must be at most {max}."), {max: f.max_value}));
             else e.target.setCustomValidity("");
           } else {
             e.target.setCustomValidity("");
@@ -810,6 +810,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
           {needsSelections && <Missing message={missingMessage}/>}
         </> : <ReferencePicker key={referenceScope} kind={kind} label={addLabel} value=""
           articleFilter={kind === "article" && field.target_types?.length ? {typeKeys: field.target_types} : undefined}
+          articleLocale={locale} fallbackDefaultLocale={!!field.fallback_default_locale}
           disabled={false} required={needsSelections} autoOpen={false} loading={false} loadFailed={false}
           chooseLabel={addLabel} missingMessage={missingMessage} selectedIDs={selectedIDs} onChange={append}/>)}
         {/* An explicit clear (null) tells themes the list is empty on purpose. */}

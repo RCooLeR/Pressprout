@@ -1066,7 +1066,9 @@
     "Layouts of {label}": "{label} のレイアウト",
     "Search layouts": "レイアウトを検索",
     "No layout matches.": "一致するレイアウトはありません。",
-    "Needed before publishing.": "公開前に必要です。"
+    "Needed before publishing.": "公開前に必要です。",
+    "Value must be at least {min}.": "値は {min} 以上にしてください。",
+    "Value must be at most {max}.": "値は {max} 以下にしてください。"
   },
   "desk-language": {
     "Pressprout Admin": "Pressprout 管理画面",
@@ -3924,7 +3926,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "メニューは{limit}個まで収納できます。"
   },
   "features/overview/overview-messages": {
     "Overview": "概要",

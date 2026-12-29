@@ -137,6 +137,39 @@ func (s *Store) imageJobOperator(ctx context.Context, tx *sql.Tx, site, actor uu
 	return nil
 }
 
+// ReplayImageJob checks for an idempotent replay of an already-created image
+// job when the active daily quota is paused (0). It never allocates new quota.
+func (s *Store) ReplayImageJob(ctx context.Context, input ImageJobInput) (ImageJob, error) {
+	probe := input
+	probe.DailyLimit = 1
+	in, fingerprint, err := canonicalImageJob(probe)
+	if err != nil {
+		return ImageJob{}, err
+	}
+	var result ImageJob
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.imageJobOperator(ctx, tx, in.SiteID, in.ActorID); err != nil {
+			return err
+		}
+		prior, err := scanImageJob(tx.QueryRowContext(ctx, s.bind(`SELECT `+imageJobColumns+` FROM image_jobs WHERE site_id=? AND job_id=? FOR UPDATE`), s.id(in.SiteID), s.id(in.RequestID)))
+		if errors.Is(err, ErrNotFound) {
+			return ErrImageJobQuota
+		}
+		if err != nil {
+			return err
+		}
+		if prior.ActorID != in.ActorID || prior.fingerprint != fingerprint {
+			return ErrConflict
+		}
+		result = prior.ImageJob
+		return nil
+	})
+	if err != nil {
+		return ImageJob{}, err
+	}
+	return result, nil
+}
+
 // CreateImageJob compares a replay before reserving one UTC daily job slot.
 // The site budget row serializes both first-row creation and concurrent retries.
 func (s *Store) CreateImageJob(ctx context.Context, input ImageJobInput) (ImageJob, bool, error) {

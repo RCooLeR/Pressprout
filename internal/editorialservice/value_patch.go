@@ -585,6 +585,32 @@ func ApplyValuePatch(defs []storage.FieldDefinition, existing []storage.FieldVal
 		}
 	}
 
+	// Prune optional non-repeatable group containers left with zero children
+	// after removals so empty optional groups do not linger as hollow rows.
+	if len(removed) > 0 {
+		for changed := true; changed; {
+			changed = false
+			hasChild := make(map[uuid.UUID]bool, len(values))
+			for _, v := range values {
+				if v.ParentID != nil {
+					hasChild[*v.ParentID] = true
+				}
+			}
+			kept := make([]storage.FieldValue, 0, len(values))
+			for _, v := range values {
+				def, ok := defsByID[v.FieldID]
+				if ok && v.State == "container" && def.MaxRows == 1 && !def.OneLayout && !def.Required && def.MinRows == 0 && !hasChild[v.ID] {
+					if _, wasExisting := existingByID[v.ID]; wasExisting {
+						changed = true
+						continue
+					}
+				}
+				kept = append(kept, v)
+			}
+			values = kept
+		}
+	}
+
 	result.Values = values
 	return result, nil
 }
@@ -667,6 +693,7 @@ func applyAddValue(
 
 	// Shorthand support: adding a OneLayout layout choice directly under the
 	// OneLayout list's parent automatically creates its enclosing flexible row.
+	shorthandWrapped := false
 	if def.ParentID != uuid.Nil {
 		if schemaParent, ok := defsByID[def.ParentID]; ok && schemaParent.OneLayout && parentFieldID == schemaParent.ParentID {
 			inner := add
@@ -684,6 +711,7 @@ func applyAddValue(
 			}
 			def = schemaParent
 			add = wrapped
+			shorthandWrapped = true
 		}
 	}
 
@@ -701,7 +729,7 @@ func applyAddValue(
 	var built []storage.FieldValue
 	var builtEntries []ValueChangeEntry
 	var builtPointers []string
-	if err := buildAddedSubtree(defsByID, add, targetParent, ptr, 0, len(*values), &built, &builtEntries, &builtPointers); err != nil {
+	if err := buildAddedSubtree(defsByID, add, targetParent, ptr, 0, shorthandWrapped, len(*values), &built, &builtEntries, &builtPointers); err != nil {
 		return err
 	}
 
@@ -824,6 +852,7 @@ func buildAddedSubtree(
 	parentID *uuid.UUID,
 	ptr string,
 	depth int,
+	shorthandWrapped bool,
 	existingCount int,
 	built *[]storage.FieldValue,
 	entries *[]ValueChangeEntry,
@@ -886,6 +915,9 @@ func buildAddedSubtree(
 
 		for ci, child := range add.Children {
 			cPtr := ptr + "/children/" + strconv.Itoa(ci)
+			if shorthandWrapped && ci == 0 {
+				cPtr = ptr
+			}
 			if child.FieldID == uuid.Nil {
 				return &ValuePatchError{Pointer: cPtr + "/field_id", Reason: "field_id is required"}
 			}
@@ -894,17 +926,19 @@ func buildAddedSubtree(
 				return &ValuePatchError{Pointer: cPtr + "/field_id", FieldID: child.FieldID, Reason: "unknown field_id"}
 			}
 			// Nested OneLayout shorthand inside children (e.g., adding a layout child under a repeater row).
+			nestedWrapped := false
 			if cDef.ParentID != uuid.Nil {
 				if cSchemaParent, ok := defsByID[cDef.ParentID]; ok && cSchemaParent.OneLayout && def.ID == cSchemaParent.ParentID {
 					child = AddFieldValue{FieldID: cSchemaParent.ID, Children: []AddFieldValue{child}}
 					cDef = cSchemaParent
+					nestedWrapped = true
 				}
 			}
 			if cDef.ParentID != def.ID {
 				return &ValuePatchError{Pointer: cPtr + "/field_id", FieldID: cDef.ID, FieldKey: cDef.Key, Reason: fmt.Sprintf("field %q is not a direct child of %q", cDef.Key, def.Key)}
 			}
 			childStart := len(*built)
-			if err := buildAddedSubtree(defsByID, child, &v.ID, cPtr, depth+1, existingCount, built, entries, pointers); err != nil {
+			if err := buildAddedSubtree(defsByID, child, &v.ID, cPtr, depth+1, nestedWrapped, existingCount, built, entries, pointers); err != nil {
 				return err
 			}
 			ord := int64(ci)

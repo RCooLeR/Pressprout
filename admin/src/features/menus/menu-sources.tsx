@@ -24,18 +24,20 @@ export interface SourcesProps {
   disabled: boolean;
   /** How many more items the menu holds. */
   capacity: number;
+  /** Maximum entries allowed per menu (configured in Settings > Limits). */
+  maxItems?: number;
   onAdd: (items: MenuItem[], articles: ArticleSummary[]) => void;
 }
 
-export function MenuSources({garden, locale, types, disabled, capacity, onAdd}: SourcesProps) {
+export function MenuSources({garden, locale, types, disabled, capacity, maxItems = 300, onAdd}: SourcesProps) {
   const t = useMessages(menusMessages);
   const [open, setOpen] = useState(() => types[0] ? `type:${types[0].key}` : "category");
   const sections = [
     ...types.map(type => ({key: `type:${type.key}`, title: type.label,
-      content: <ArticleSource type={type} locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>})),
-    {key: "category", title: t("Categories"), content: <TermSource kind="category" garden={garden} locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
-    {key: "tag", title: t("Tags"), content: <TermSource kind="tag" garden={garden} locale={locale} disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
-    {key: "custom", title: t("Custom links"), content: <CustomLinkSource disabled={disabled} capacity={capacity} onAdd={onAdd}/>},
+      content: <ArticleSource type={type} garden={garden} locale={locale} disabled={disabled} capacity={capacity} maxItems={maxItems} onAdd={onAdd}/>})),
+    {key: "category", title: t("Categories"), content: <TermSource kind="category" garden={garden} locale={locale} disabled={disabled} capacity={capacity} maxItems={maxItems} onAdd={onAdd}/>},
+    {key: "tag", title: t("Tags"), content: <TermSource kind="tag" garden={garden} locale={locale} disabled={disabled} capacity={capacity} maxItems={maxItems} onAdd={onAdd}/>},
+    {key: "custom", title: t("Custom links"), content: <CustomLinkSource disabled={disabled} capacity={capacity} maxItems={maxItems} onAdd={onAdd}/>},
   ];
   return <section className={`ps-menus-sources${disabled ? " is-disabled" : ""}`} aria-labelledby="ps-menus-sources-heading">
     <h2 id="ps-menus-sources-heading" className="ps-menus-column-heading">{t("Add menu items")}</h2>
@@ -51,12 +53,13 @@ interface Choice {
 }
 
 /** A checklist of choices with "Select all" and "Add to menu" under it. */
-function ChoiceList({label, choices, empty, disabled, capacity, onAdd}: {
+function ChoiceList({label, choices, empty, disabled, capacity, maxItems = 300, onAdd}: {
   label: string;
   choices: readonly Choice[];
   empty: string;
   disabled: boolean;
   capacity: number;
+  maxItems?: number;
   onAdd: (ids: string[]) => void;
 }) {
   const t = useMessages(menusMessages);
@@ -79,7 +82,7 @@ function ChoiceList({label, choices, empty, disabled, capacity, onAdd}: {
         {choice.note}
       </li>)}</ul>
       : <p className="ps-menus-empty-choices">{empty}</p>}
-    {tooMany && <p className="ps-menus-error">{t("A menu holds up to 300 items.")}</p>}
+    {tooMany && <p className="ps-menus-error">{t("A menu holds up to {limit} items.", {limit: maxItems})}</p>}
     <div className="ps-menus-choices-foot">
       <label className="ps-menus-check">
         <input type="checkbox" className="form-check-input" disabled={disabled || !choices.length} checked={all}
@@ -94,7 +97,7 @@ function ChoiceList({label, choices, empty, disabled, capacity, onAdd}: {
   </div>;
 }
 
-function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: ContentType} & Omit<SourcesProps, "types">) {
+function ArticleSource({type, garden, locale, disabled, capacity, maxItems, onAdd}: {type: ContentType} & Omit<SourcesProps, "types">) {
   const t = useMessages(menusMessages);
   const patterns = useAdminPatternLabels();
   const id = useId();
@@ -113,10 +116,10 @@ function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: Content
     const request = new AbortController();
     setProblem("");
     setResult(undefined);
-    loadArticles(type.type_id, locale, order, page, search, request.signal).then(setResult,
+    loadArticles(type.type_id, locale, order, page, search, request.signal, garden).then(setResult,
       error => { if (!request.signal.aborted) setProblem(errorText(error)); });
     return () => request.abort();
-  }, [type.type_id, locale, order, page, search, attempt]);
+  }, [type.type_id, garden, locale, order, page, search, attempt]);
   const pages = result?.maxPage ?? (result ? Math.max(1, Math.ceil(result.total / result.perPage)) : 1);
   const untitled = t("(no title)");
   const choices = (result?.items ?? []).map(article => ({id: article.content_id, label: article.title || untitled,
@@ -144,7 +147,7 @@ function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: Content
         <button type="button" className="rc-button" onClick={() => setAttempt(previous => previous + 1)}>{t("Retry")}</button></div>
       : order === "search" && !search ? <p className="ps-menus-empty-choices">{t("Type words from the title, then search.")}</p>
         : !result ? <p role="status" className="ps-menus-empty-choices">{patterns.listTable.loading}</p>
-          : <ChoiceList key={`${order}/${page}/${search}`} label={type.label} choices={choices} disabled={disabled} capacity={capacity} onAdd={add}
+          : <ChoiceList key={`${order}/${page}/${search}`} label={type.label} choices={choices} disabled={disabled} capacity={capacity} maxItems={maxItems} onAdd={add}
             empty={order === "search" ? t("No results.") : t("No items of this type in this language yet.")}/>}
     {order === "all" && pages > 1 && <nav className="ps-menus-source-pages" aria-label={t("{type} pages", {type: type.label})}>
       <button type="button" className="rc-button" disabled={page <= 1} onClick={() => setPage(previous => previous - 1)}>{patterns.paginationLabels.previous}</button>
@@ -156,7 +159,7 @@ function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: Content
 
 type TermView = "used" | "all" | "search";
 
-function TermSource({kind, garden, locale, disabled, capacity, onAdd}: {kind: "category" | "tag"} & Omit<SourcesProps, "types">) {
+function TermSource({kind, garden, locale, disabled, capacity, maxItems, onAdd}: {kind: "category" | "tag"} & Omit<SourcesProps, "types">) {
   const t = useMessages(menusMessages);
   const patterns = useAdminPatternLabels();
   const id = useId();
@@ -211,13 +214,13 @@ function TermSource({kind, garden, locale, disabled, capacity, onAdd}: {kind: "c
       ? <div className="ps-menus-source-problem" role="alert"><p>{t("Could not load these terms.")} <span lang="en">{problem}</span></p>
         <button type="button" className="rc-button" onClick={() => setAttempt(previous => previous + 1)}>{t("Retry")}</button></div>
       : !terms ? <p role="status" className="ps-menus-empty-choices">{patterns.listTable.loading}</p>
-        : <ChoiceList key={view} label={title} choices={choices} disabled={disabled} capacity={capacity} onAdd={add}
+        : <ChoiceList key={view} label={title} choices={choices} disabled={disabled} capacity={capacity} maxItems={maxItems} onAdd={add}
           empty={view === "search" ? (query.trim() ? t("No results.") : t("Type part of a name.")) : view === "used" && terms.length
             ? t("No published articles use these terms yet. Try View all.") : t("No terms of this kind in this language yet.")}/>}
   </PanelTabs>;
 }
 
-function CustomLinkSource({disabled, capacity, onAdd}: Pick<SourcesProps, "disabled" | "capacity" | "onAdd">) {
+function CustomLinkSource({disabled, capacity, maxItems = 300, onAdd}: Pick<SourcesProps, "disabled" | "capacity" | "maxItems" | "onAdd">) {
   const t = useMessages(menusMessages);
   const id = useId();
   const [url, setURL] = useState("https://");
@@ -258,7 +261,7 @@ function CustomLinkSource({disabled, capacity, onAdd}: Pick<SourcesProps, "disab
       <input type="checkbox" className="form-check-input" checked={group} disabled={disabled} onChange={event => setGroup(event.target.checked)}/>
       <span>{t("A group heading without a link (it needs sub items)")}</span>
     </label>
-    {capacity < 1 && !disabled && <p className="ps-menus-error">{t("A menu holds up to 300 items.")}</p>}
+    {capacity < 1 && !disabled && <p className="ps-menus-error">{t("A menu holds up to {limit} items.", {limit: maxItems})}</p>}
     <div className="ps-menus-choices-foot">
       <span/>
       <button type="submit" className="rc-button" disabled={disabled || capacity < 1}>{t("Add to menu")}</button>

@@ -157,12 +157,28 @@ func shortIDPlace(pointer string, values, fields ShortIDs) (ShortIDs, string) {
 		return fields, "field of this type"
 	case parts[0] != "changes" || len(parts) < 3:
 		return ShortIDs{}, ""
+	case parts[1] == "values" && len(parts) == 4 && name == "field_id":
+		return fields, "field of this type"
 	case parts[1] == "remove_values" && len(parts) == 3,
 		parts[1] == "set_values" && len(parts) == 4 && name == "value_id",
 		parts[1] == "add_values" && len(parts) == 4 && (name == "parent_value_id" || name == "after" || name == "before"):
 		return values, "value of this article"
-	case parts[1] == "add_values" && name == "field_id":
+	case parts[1] == "add_values" && isAddValueFieldIDPath(parts[2:]):
 		return fields, "field of this type"
 	}
 	return ShortIDs{}, ""
+}
+
+// isAddValueFieldIDPath matches structural add_values paths (<idx>/field_id or
+// <idx>/children/<idx>/.../field_id) while ignoring keys inside json_value payloads.
+func isAddValueFieldIDPath(tail []string) bool {
+	if len(tail) < 2 || len(tail)%2 != 0 || tail[len(tail)-1] != "field_id" {
+		return false
+	}
+	for i := 1; i < len(tail)-1; i += 2 {
+		if tail[i] != "children" {
+			return false
+		}
+	}
+	return true
 }

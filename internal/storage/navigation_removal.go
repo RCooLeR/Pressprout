@@ -104,7 +104,8 @@ func (s *Store) rewriteNavigationTargets(ctx context.Context, tx *sql.Tx, site, 
 			return removed, err
 		}
 		var entries []NavigationEntry
-		if len(raw) > maxNavigationBytes || json.Unmarshal(raw, &entries) != nil {
+		maxReadBytes := max(maxNavigationBytes, maxMenuItemsCeiling*4096)
+		if len(raw) > maxReadBytes || json.Unmarshal(raw, &entries) != nil {
 			return removed, fmt.Errorf("%w: stored navigation menu is invalid", ErrInvalid)
 		}
 		kept, n := rewrite(entries)
@@ -114,7 +115,7 @@ func (s *Store) rewriteNavigationTargets(ctx context.Context, tx *sql.Tx, site, 
 		if version == math.MaxInt64 {
 			return removed, ErrInvalid
 		}
-		targets, err := navigationTargets(kept)
+		targets, err := navigationTargetsWithLimits(kept, maxMenuItemsCeiling, maxMenuDepthCeiling)
 		if err != nil {
 			return removed, err
 		}

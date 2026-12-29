@@ -132,6 +132,25 @@ func (s *Server) requestTimeout() time.Duration {
 	return s.limits().MCPRequestTimeout()
 }
 
+// bodyReadTimeout scales the MCP HTTP body read deadline with the active MCP
+// request timeout so large base64 uploads on slower links are not cut off at the
+// default 15s floor, while respecting explicit non-default test overrides.
+func (s *Server) bodyReadTimeout() time.Duration {
+	const defaultBodyTimeout = 15 * time.Second
+	if s.bodyTimeout > 0 && s.bodyTimeout != defaultBodyTimeout {
+		return s.bodyTimeout
+	}
+	return max(defaultBodyTimeout, s.requestTimeout())
+}
+
+// currentSlots returns the outer request concurrency semaphore channel.
+func (s *Server) currentSlots() chan struct{} {
+	s.nativeSlotsMu.RLock()
+	slots := s.slots
+	s.nativeSlotsMu.RUnlock()
+	return slots
+}
+
 // currentNativeSlots returns the active concurrency semaphore channel.
 func (s *Server) currentNativeSlots() chan struct{} {
 	s.nativeSlotsMu.RLock()
@@ -146,9 +165,13 @@ func (s *Server) SetLimits(limits storage.LimitsSettings) {
 		return
 	}
 	concurrent := max(1, limits.MCPMaxConcurrentCalls)
+	outerCap := max(16, concurrent*4)
 	s.nativeSlotsMu.Lock()
 	if cap(s.nativeSlots) != concurrent {
 		s.nativeSlots = make(chan struct{}, concurrent)
+	}
+	if cap(s.slots) != outerCap {
+		s.slots = make(chan struct{}, outerCap)
 	}
 	s.nativeSlotsMu.Unlock()
 }
@@ -224,9 +247,10 @@ func (s *Server) TokenHandler() http.Handler {
 			return
 		}
 		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))
+		slots := s.currentSlots()
 		select {
-		case s.slots <- struct{}{}:
-			defer func() { <-s.slots }()
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
 		default:
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
@@ -284,7 +308,7 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}
-		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyReadTimeout()))
 		reject := func() {
 			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s/.well-known/oauth-protected-resource/mcp", scope="%s"`, s.Origin, strings.Join(storage.AgentScopeNames(), " ")))
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -304,9 +328,10 @@ func (s *Server) Handler() http.Handler {
 			reject()
 			return
 		}
+		slots := s.currentSlots()
 		select {
-		case s.slots <- struct{}{}:
-			defer func() { <-s.slots }()
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
 		default:
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
@@ -420,9 +445,10 @@ func (s *Server) AuthorizationMetadataHandler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		slots := s.currentSlots()
 		select {
-		case s.slots <- struct{}{}:
-			defer func() { <-s.slots }()
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
 		default:
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
@@ -460,9 +486,10 @@ func (s *Server) ResourceMetadataHandler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		slots := s.currentSlots()
 		select {
-		case s.slots <- struct{}{}:
-			defer func() { <-s.slots }()
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
 		default:
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return

@@ -24,6 +24,7 @@ import (
 type compactArticle struct {
 	ContentID uuid.UUID `json:"content_id"`
 	GardenID  uuid.UUID `json:"garden_id,omitzero"`
+	TypeID    uuid.UUID `json:"type_id,omitzero"`
 	Type      string    `json:"type"`
 	Locale    string    `json:"locale"`
 	Title     string    `json:"title"`
@@ -56,7 +57,7 @@ type compactArticlePage struct {
 }
 
 func (p *compactArticlePage) add(item storage.EditorialItem) *compactArticle {
-	row := compactArticle{ContentID: item.ContentID, GardenID: item.GardenID, Type: item.TypeKey, Locale: item.Locale, Title: item.Title, LastPath: item.LastPath}
+	row := compactArticle{ContentID: item.ContentID, GardenID: item.GardenID, TypeID: item.TypeID, Type: item.TypeKey, Locale: item.Locale, Title: item.Title, LastPath: item.LastPath}
 	if item.Path != nil {
 		row.Path = *item.Path
 	}

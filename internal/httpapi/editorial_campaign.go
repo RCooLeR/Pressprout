@@ -91,7 +91,8 @@ func (a *API) proposeEditorialCampaign(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	var proposal storage.CampaignProposal
-	if !decode(w, r, &proposal, 512<<10) {
+	limit := int64(max(512<<10, a.store.Limits().MaxCampaignMembers*4096))
+	if !decode(w, r, &proposal, limit) {
 		return
 	}
 	result, err := a.store.ProposeCampaign(r.Context(), p.SiteID, a.hostID, p.UserID, proposal)
@@ -129,7 +130,8 @@ func (a *API) authorizeEditorialCampaign(w http.ResponseWriter, r *http.Request,
 	var consent struct {
 		Replace map[uuid.UUID]int64 `json:"replace_generations"`
 	}
-	if r.ContentLength != 0 && !decode(w, r, &consent, 4096) {
+	replaceLimit := int64(max(4096, a.store.Limits().MaxCampaignMembers*80+256))
+	if r.ContentLength != 0 && !decode(w, r, &consent, replaceLimit) {
 		return
 	}
 	result, err := a.store.AuthorizeCampaignReplacing(r.Context(), scope(p, access.ReadDraft), a.hostID, p.UserID, id, consent.Replace)

@@ -65,6 +65,20 @@ func TestValidateLimitsSettings(t *testing.T) {
 	if overlaid.MaxUploadMiB != 256 || overlaid.MaxMenuItems != 600 || overlaid.MaxPageTreeNodes != defaults.MaxPageTreeNodes {
 		t.Fatalf("unexpected overlay result: %+v", overlaid)
 	}
+
+	// SetLimits rejects stale lower-version overwrites.
+	var s Store
+	v2 := defaults
+	v2.Version = 2
+	v2.MaxUploadMiB = 256
+	s.SetLimits(v2)
+	v1 := defaults
+	v1.Version = 1
+	v1.MaxUploadMiB = 64
+	s.SetLimits(v1)
+	if got := s.Limits(); got.Version != 2 || got.MaxUploadMiB != 256 {
+		t.Fatalf("stale version overwrote active limits: %+v", got)
+	}
 }
 
 func TestLimitsSettingsContract(t *testing.T) {

@@ -25,7 +25,7 @@ export function CheckAccessPanel({userID, username, deny}: {
     searchCheckAccessArticles(search, request.signal).then(items => {
       if (!request.signal.aborted) {
         setArticles(items);
-        if (!selectedID && items.length > 0) setSelectedID(items[0].content_id);
+        setSelectedID(prev => items.some(item => item.content_id === prev) ? prev : (items[0]?.content_id ?? ""));
       }
     }).catch(() => {});
     return () => request.abort();

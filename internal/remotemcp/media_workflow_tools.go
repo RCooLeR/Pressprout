@@ -254,7 +254,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 							return toolFailure(err.Error() + "."), nil
 						case errors.Is(err, downloads.ErrFeaturedImageFormat):
 							if inline {
-								return toolFailure("Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG."), nil
+								return toolFailure(fmt.Sprintf("Inline images require a decodable JPEG, PNG, GIF or WebP of at most %d megapixels, or an SVG.", s.limits().MaxImageMegapixels)), nil
 							}
 							return toolFailure(downloads.ErrFeaturedImageFormat.Error()), nil
 						case errors.Is(err, storage.ErrNotFound):

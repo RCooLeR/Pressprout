@@ -1064,7 +1064,7 @@ func sessionCapabilities(p access.Principal) []string {
 		access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true,
 		access.View: true, access.OwnContent: true, access.Review: true, access.Trash: true,
 	}
-	gardenPlace := map[access.Capability]bool{access.Menus: true, access.Taxonomy: true}
+	gardenPlace := map[access.Capability]bool{access.Menus: true, access.Taxonomy: true, access.Downloads: true}
 	usable := []string{}
 	for _, name := range storage.CapabilityNames() {
 		capability := access.Capability(name)

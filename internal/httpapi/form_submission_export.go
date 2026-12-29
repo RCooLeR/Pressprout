@@ -76,7 +76,8 @@ func (a *API) writeFormSubmissions(ctx context.Context, authority storage.Operat
 
 	var release storage.FormReviewRelease
 	var columns formExportFields
-	rows := json.NewEncoder(spool)
+	boundedSpool := &boundedCSVWriter{w: spool, limit: maxCSVExportBytes}
+	rows := json.NewEncoder(boundedSpool)
 	for after := (*storage.FormReceiptCursor)(nil); ; {
 		page, current, err := a.store.ReadOperationFormSubmissions(ctx, authority, filter, after, formExportPage)
 		if err != nil {

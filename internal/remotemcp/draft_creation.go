@@ -109,12 +109,14 @@ func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.Ca
 			TypeID uuid.UUID `json:"type_id"`
 		}
 		if json.Unmarshal(raw, &selected) == nil && selected.TypeID != uuid.Nil {
-			if schema, err := s.Store.TypeSchemaStatus(ctx, s.Site, selected.TypeID); err == nil {
-				expanded, unknown := editorialservice.ExpandShortIDs(raw, editorialservice.ShortIDs{}, editorialservice.FieldShortIDs(schema.Definition.Fields))
-				if unknown != nil {
-					return inputProblem(unknown.Pointer, unknown.Reason).result(), nil
+			if live, gErr := s.readCallerGrant(ctx, remote); gErr == nil && live.Access.Reach(storage.CapContent).CoversType(selected.TypeID) {
+				if schema, err := s.Store.TypeSchemaStatus(ctx, s.Site, selected.TypeID); err == nil {
+					expanded, unknown := editorialservice.ExpandShortIDs(raw, editorialservice.ShortIDs{}, editorialservice.FieldShortIDs(schema.Definition.Fields))
+					if unknown != nil {
+						return inputProblem(unknown.Pointer, unknown.Reason).result(), nil
+					}
+					raw = expanded
 				}
-				raw = expanded
 			}
 		}
 	}

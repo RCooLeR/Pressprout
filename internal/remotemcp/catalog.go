@@ -16,8 +16,9 @@ type registeredTool struct {
 }
 
 type toolCatalog struct {
-	items []registeredTool
-	names map[string]bool
+	items     []registeredTool
+	names     map[string]bool
+	hiddenUse map[string]string
 }
 
 func (c *toolCatalog) AddTool(tool *mcp.Tool, handle mcp.ToolHandler) {

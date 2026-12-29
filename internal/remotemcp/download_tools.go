@@ -42,8 +42,9 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 	}
 	write := &mcp.ToolAnnotations{OpenWorldHint: new(false)}
 	id := map[string]any{"type": "string", "format": "uuid"}
+	maxFiles := max(storage.MaxDownloadPackageFiles, s.limits().MaxDownloadPackageFiles)
 	ids := func(minimum int) map[string]any {
-		return map[string]any{"type": "array", "minItems": minimum, "maxItems": storage.MaxDownloadPackageFiles, "uniqueItems": true, "items": id}
+		return map[string]any{"type": "array", "minItems": minimum, "maxItems": maxFiles, "uniqueItems": true, "items": id}
 	}
 	count := map[string]any{"type": "integer", "minimum": 0}
 	// The live rights of the caller, when it may still change downloads somewhere.
@@ -63,7 +64,7 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 			in, ok := decodeTool[struct {
 				Name     string      `json:"name"`
 				Versions []uuid.UUID `json:"version_ids"`
-			}](req.Params.Arguments, 8192)
+			}](req.Params.Arguments, max(8192, s.limits().MaxDownloadPackageFiles*64+4096))
 			if !ok || !validFileName(in.Name) {
 				return toolFailure("Provide a .zip name and a list of version_ids."), nil
 			}
@@ -95,7 +96,7 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 			ExpiresAt    *time.Time  `json:"expires_at"`
 			ContentID    uuid.UUID   `json:"content_id"`
 			GardenID     uuid.UUID   `json:"garden_id"`
-		}](req.Params.Arguments, 6*storage.MaxDownloadTermsBytes+(16<<10))
+		}](req.Params.Arguments, max(6*storage.MaxDownloadTermsBytes+(16<<10), 6*storage.MaxDownloadTermsBytes+s.limits().MaxDownloadPackageFiles*64+4096))
 		if !ok || len(in.Versions) == 0 || in.Label == "" || (in.ExpiresAt != nil && in.ExpiresAt.IsZero()) {
 			return toolFailure("Provide label and version_ids. Omit expires_at or use a future RFC 3339 time."), nil
 		}

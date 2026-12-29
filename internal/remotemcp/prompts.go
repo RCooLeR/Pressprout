@@ -11,10 +11,17 @@ import (
 
 // Workflow steps are assembled from this connection's tools. Optional steps
 // disappear when their module, profile or the necessary grant is absent.
-func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools map[string]bool) {
+func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools map[string]bool, hiddenUse ...map[string]string) {
+	var hidden map[string]string
+	if len(hiddenUse) > 0 {
+		hidden = hiddenUse[0]
+	}
 	step := func(name, action string) string {
 		if !tools[name] {
 			return ""
+		}
+		if via := hidden[name]; via != "" {
+			return "\n- " + action + " with " + name + " (inspect via find_tools and call through " + via + ")."
 		}
 		return "\n- " + action + " with " + name + "."
 	}

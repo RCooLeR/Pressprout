@@ -403,13 +403,46 @@ func (s *Store) Limits() LimitsSettings {
 	return DefaultLimitsSettings()
 }
 
-// SetLimits updates this store's active runtime limits in memory.
+// SetLimits updates this store's active runtime limits in memory, guarding
+// against stale lower-version overwrites from concurrent saves or pollers.
 func (s *Store) SetLimits(l LimitsSettings) {
 	if s == nil {
 		return
 	}
 	copyVal := l
-	s.limits.Store(&copyVal)
+	for {
+		cur := s.limits.Load()
+		if cur != nil && copyVal.Version > 0 && cur.Version > copyVal.Version {
+			return
+		}
+		if s.limits.CompareAndSwap(cur, &copyVal) {
+			return
+		}
+	}
+}
+
+// VerifyLimitsSettings verifies every persisted site_limits_settings row after restore.
+func (s *Store) VerifyLimitsSettings(ctx context.Context) error {
+	rows, err := s.db.QueryContext(ctx, `SELECT site_id, limits, version FROM site_limits_settings`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var siteID uuid.UUID
+		var raw string
+		var version int64
+		if err := rows.Scan(&siteID, &raw, &version); err != nil {
+			return err
+		}
+		if siteID == uuid.Nil || version < 1 {
+			return fmt.Errorf("%w: invalid site limits row", ErrInvalid)
+		}
+		if _, err := decodeLimitsOverlay([]byte(raw)); err != nil {
+			return fmt.Errorf("%w: site limits JSON: %v", ErrInvalid, err)
+		}
+	}
+	return rows.Err()
 }
 
 // decodeLimitsOverlay starts from defaults so newly added fields inherit their

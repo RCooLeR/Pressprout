@@ -1074,7 +1074,9 @@
     "Layouts of {label}": "Layouts de {label}",
     "Search layouts": "Pesquisar layouts",
     "No layout matches.": "Nenhum layout corresponde.",
-    "Needed before publishing.": "Necessário antes de publicar."
+    "Needed before publishing.": "Necessário antes de publicar.",
+    "Value must be at least {min}.": "O valor deve ser pelo menos {min}.",
+    "Value must be at most {max}.": "O valor deve ser no máximo {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Administração do Pressprout",
@@ -3936,7 +3938,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Um menu pode conter até {limit} itens."
   },
   "features/overview/overview-messages": {
     "Overview": "Visão geral",

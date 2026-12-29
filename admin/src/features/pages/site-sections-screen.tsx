@@ -48,7 +48,8 @@ export function SiteSectionsScreen({context}: {context: DeskScreenContext}) {
 
 function useLabels(context: DeskScreenContext, data: Loaded | undefined) {
   const t = useMessages(pagesMessages);
-  const defaultLocale = context.session.site_languages?.default ?? "en";
+  const languages = context.activeGarden?.languages ?? context.session.site_languages;
+  const defaultLocale = languages?.default ?? "en";
   const nodes = data?.tree.nodes ?? [];
   const rootTitle = (group: string) => {
     const node = nodes.find(item => item.translation_group_id === group);
@@ -159,7 +160,7 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
   const [keyTouched, setKeyTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<{tone: "success" | "error" | "warning"; text: Message}>();
-  const locales = session.site_languages?.locales ?? [];
+  const locales = (activeGarden?.languages ?? session.site_languages)?.locales ?? [];
   const [menuLocale, setMenuLocale] = useState(defaultLocale);
   const [menus, setMenus] = useState<{key: string; name?: string}[]>();
   const [menusFailed, setMenusFailed] = useState(false);

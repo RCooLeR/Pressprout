@@ -255,7 +255,7 @@ func splitPromotionBlocks(raw json.RawMessage) (contentPromotionBlocks, bool) {
 		return view, false
 	}
 	var blocks []json.RawMessage
-	if json.Unmarshal(view.meta["blocks"], &blocks) != nil || blocks == nil || len(blocks) > content.MaxBlocks {
+	if json.Unmarshal(view.meta["blocks"], &blocks) != nil || blocks == nil || len(blocks) > content.MaxConfigurableBlocks {
 		return view, false
 	}
 	delete(view.meta, "blocks")

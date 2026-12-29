@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -173,9 +174,9 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			case errors.Is(err, storage.ErrConflict):
 				return toolFailure("The page tree changed. Reload it with get_page_tree before moving pages again."), nil
 			case errors.Is(err, storage.ErrPageTreePlacement):
-				return toolFailure("Choose a parent in the page tree that is not the page itself or below it, within eight levels."), nil
+				return toolFailure(fmt.Sprintf("Choose a parent in the page tree that is not the page itself or below it, within %d levels.", s.limits().MaxPageTreeDepth)), nil
 			case errors.Is(err, storage.ErrPageTreeFull):
-				return toolFailure("The page tree holds at most 2000 pages."), nil
+				return toolFailure(fmt.Sprintf("The page tree holds at most %d pages.", s.limits().MaxPageTreeNodes)), nil
 			case err != nil:
 				return toolFailure("Could not update the page tree."), nil
 			}
@@ -348,13 +349,13 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			if !ok || in.Key == "" || in.ExpectedVersion < 0 {
 				return toolFailure("Invalid site section arguments."), nil
 			}
-			gardenID, err := s.resolveGarden(ctx, in.Garden)
-			if err != nil {
-				return toolFailure("Garden not found."), nil
-			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapContent, s.gardenPlace(gardenID)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+			if err != nil || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Managing site sections requires an all-language content OAuth grant covering this garden."), nil
+			}
+			gardenID, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapContent, uuid.Nil, in.Garden, "Managing site sections requires an all-language content OAuth grant covering this garden.")
+			if msg != "" {
+				return toolFailure(msg), nil
 			}
 			if in.Navigation == "" && in.MenuKey != "" {
 				in.Navigation = storage.SiteSectionNavigationMenu
@@ -408,13 +409,13 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			if !ok || in.Key == "" || in.ExpectedVersion < 1 {
 				return toolFailure("Provide key and expected_version >= 1."), nil
 			}
-			gardenID, err := s.resolveGarden(ctx, in.Garden)
-			if err != nil {
-				return toolFailure("Garden not found."), nil
-			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Access.Place(storage.CapContent, s.gardenPlace(gardenID)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+			if err != nil || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Deleting site sections requires an all-language content OAuth grant covering this garden."), nil
+			}
+			gardenID, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapContent, uuid.Nil, in.Garden, "Deleting site sections requires an all-language content OAuth grant covering this garden.")
+			if msg != "" {
+				return toolFailure(msg), nil
 			}
 			current, err := s.Store.SiteSectionInGarden(ctx, s.Site, gardenID, in.Key)
 			if err != nil {

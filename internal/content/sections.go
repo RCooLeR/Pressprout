@@ -14,7 +14,7 @@ import (
 
 const maxSectionDepth = 8
 const maxSectionExpansions = 100
-const maxSectionBodyBytes = 2 << 20
+const maxSectionBodyBytes = 16 << 20
 
 var ErrInvalidSection = errors.New("invalid reusable section")
 
@@ -49,7 +49,7 @@ func sectionDocument(raw json.RawMessage) (document, bool, error) {
 		return document{}, false, nil
 	}
 	var doc document
-	if err := decodeObject(raw, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil || len(doc.Blocks) > MaxBlocks {
+	if err := decodeObject(raw, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil || len(doc.Blocks) > MaxConfigurableBlocks {
 		return document{}, true, errors.New("invalid native section document")
 	}
 	return doc, true, nil
@@ -87,7 +87,7 @@ func ValidateSectionBody(raw json.RawMessage) error {
 			return errors.New("reusable sections support text, lists, inline images and pinned sections")
 		}
 	}
-	_, _, err = ParseBlocks(raw)
+	_, _, err = ParseBlocksWithMax(raw, MaxConfigurableBlocks)
 	return err
 }
 
@@ -268,7 +268,7 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 				keepDesign(id.String(), design)
 			}
 			totalBytes += len(rawBlock)
-			if len(result.Blocks) >= MaxBlocks || totalBytes > maxSectionBodyBytes {
+			if len(result.Blocks) >= MaxConfigurableBlocks || totalBytes > maxSectionBodyBytes {
 				return errors.New("expanded reusable section exceeds the body limit")
 			}
 			result.Blocks = append(result.Blocks, rawBlock)
@@ -297,7 +297,7 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 	if err != nil || len(expanded) > maxSectionBodyBytes {
 		return nil, fmt.Errorf("%w: expanded document exceeds the limit", ErrInvalidSection)
 	}
-	if _, _, err := ParseBlocksRetainingOpaqueImages(expanded, func(uuid.UUID, json.RawMessage) bool { return true }); err != nil {
+	if _, _, err := ParseBlocksRetainingOpaqueImagesWithMax(expanded, func(uuid.UUID, json.RawMessage) bool { return true }, MaxConfigurableBlocks); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidSection, err)
 	}
 	return expanded, nil

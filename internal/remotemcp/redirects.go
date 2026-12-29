@@ -104,13 +104,13 @@ func (s *Server) redirectReadTool(ctx context.Context, remote caller, operation 
 	if err != nil {
 		return toolFailure("Invalid redirect discovery arguments."), nil
 	}
-	hostID := s.HostID
-	if live, gErr := s.readCallerGrant(ctx, remote); gErr == nil {
-		resolved, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapSEO, parsed.gardenID, parsed.garden, "Redirect discovery is unavailable for this garden.")
-		if msg != "" {
-			return toolFailure(msg), nil
-		}
-		hostID = resolved
+	live, gErr := s.readCallerGrant(ctx, remote)
+	if gErr != nil {
+		return toolFailure("Redirect discovery is unavailable."), nil
+	}
+	hostID, msg := s.resolvePlaceGarden(ctx, live.Access, storage.CapSEO, parsed.gardenID, parsed.garden, "Redirect discovery is unavailable for this garden.")
+	if msg != "" {
+		return toolFailure(msg), nil
 	}
 	service := redirectservice.Service{Store: s.Store, HostID: hostID}
 	result, err := service.Read(ctx, authority, operation, parsed.query)

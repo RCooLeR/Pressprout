@@ -7,12 +7,13 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-// BodyLimit permits all 32 locale profiles at their native limits even when
+// BodyLimit permits up to 100 locale profiles at their native limits even when
 // supplementary Unicode characters use JSON surrogate-pair escapes.
-const BodyLimit = 192 << 10
+const BodyLimit = 640 << 10
 
 var ErrInput = errors.New("invalid reading settings JSON fields")
 
@@ -59,7 +60,7 @@ func (input Input) Change() (storage.ReadingSettingsChange, error) {
 		return result, err
 	}
 	for _, n := range []*int{result.PostsPerPage, result.FeedItems} {
-		if n != nil && (*n < 1 || *n > 100) {
+		if n != nil && (*n < 1 || *n > content.MaxArchivePageSize) {
 			return result, storage.ErrInvalid
 		}
 	}

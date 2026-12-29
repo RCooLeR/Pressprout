@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "Layout-и на {label}",
     "Search layouts": "Търсене на layout-и",
     "No layout matches.": "Няма съвпадащ layout.",
-    "Needed before publishing.": "Нужно преди публикуване."
+    "Needed before publishing.": "Нужно преди публикуване.",
+    "Value must be at least {min}.": "Стойността трябва да е поне {min}.",
+    "Value must be at most {max}.": "Стойността трябва да е най-много {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Администрация на Pressprout",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Едно меню съдържа до {limit} елемента."
   },
   "features/overview/overview-messages": {
     "Overview": "Общ преглед",

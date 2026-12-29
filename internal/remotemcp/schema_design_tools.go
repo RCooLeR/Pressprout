@@ -345,17 +345,13 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				ID      string `json:"id"`
 				Version string `json:"version"`
 				Digest  string `json:"digest"`
 			}](req.Params.Arguments, 2048)
 			if !ok {
-				in = struct {
-					ID      string `json:"id"`
-					Version string `json:"version"`
-					Digest  string `json:"digest"`
-				}{}
+				return toolFailure("Invalid get_site_design arguments. Supply id, version, and digest together, or omit all three."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.Access.Site(storage.CapThemes) {

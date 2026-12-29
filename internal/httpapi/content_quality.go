@@ -90,7 +90,15 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	publicURL := a.publicOrigin.Clone()
 	if item.Path != nil {
-		publicURL.Path = *item.Path
+		if policy, pErr := a.store.AddressPolicy(ctx, a.siteID, item.GardenID); pErr == nil {
+			if full, ok := policy.PublicURL(*publicURL, *item.Path); ok {
+				publicURL = &full
+			} else {
+				publicURL.Path = *item.Path
+			}
+		} else {
+			publicURL.Path = *item.Path
+		}
 	}
 	report, err := quality.Analyze(ctx, quality.Document(draft), publicURL, quality.HandlerChecker(a.publicHandler, a.publicOrigin))
 	if err != nil {

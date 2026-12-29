@@ -1,4 +1,4 @@
-import {can, readsDrafts} from "../../../api";
+import {can, canTrash, readsDrafts} from "../../../api";
 import type {ReactNode} from "react";
 import type {ContentType, Session} from "../../../api";
 import {DeskIcon} from "../../../desk-icons";
@@ -48,7 +48,7 @@ export function AtAGlance({session, types, paths}: {session: Session; types: Con
       <a key={view.status} href={deskHref("articles", {type: typeParam, status: view.status})}>
         {t(view.label)} ({number.format(Number(count.counts[view.status]))})
       </a>);
-    if (count.counts.trash) parts.push(<a key="trash" href={deskHref("trash", {type: typeParam})}>{t("Trash")} ({number.format(count.counts.trash)})</a>);
+    if (count.counts.trash && canTrash(session)) parts.push(<a key="trash" href={deskHref("trash", {type: typeParam})}>{t("Trash")} ({number.format(count.counts.trash)})</a>);
     return <li key={count.type_id} className="ps-glance-type">
       <a className="ps-glance-count" href={deskHref("articles", {type: typeParam})}>
         <DeskIcon name="articles"/><span><strong>{number.format(count.counts.all)}</strong> <bdi>{label}</bdi></span>

@@ -1078,7 +1078,9 @@
     "Layouts of {label}": "Layouty poľa {label}",
     "Search layouts": "Hľadať layouty",
     "No layout matches.": "Žiadny layout nezodpovedá.",
-    "Needed before publishing.": "Potrebné pred publikovaním."
+    "Needed before publishing.": "Potrebné pred publikovaním.",
+    "Value must be at least {min}.": "Hodnota musí byť aspoň {min}.",
+    "Value must be at most {max}.": "Hodnota môže byť najviac {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Správa Pressprout",
@@ -3942,7 +3944,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Jedno menu obsahuje až {limit} položiek."
   },
   "features/overview/overview-messages": {
     "Overview": "Prehľad",

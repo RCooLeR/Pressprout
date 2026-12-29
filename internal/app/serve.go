@@ -251,21 +251,24 @@ func serveCommand(output io.Writer) *cli.Command {
 			} else if savedLimits.Version > 0 {
 				activeLimits = savedLimits
 			} else {
+				candidate := activeLimits
 				if c.IsSet("ai-image-daily-limit") {
-					activeLimits.AIImageDailyLimit = c.Int("ai-image-daily-limit")
+					candidate.AIImageDailyLimit = c.Int("ai-image-daily-limit")
 				}
 				if c.IsSet("html-cache-entries") && c.Int("html-cache-entries") > 0 {
-					activeLimits.HTMLCacheMaxEntries = c.Int("html-cache-entries")
+					candidate.HTMLCacheMaxEntries = c.Int("html-cache-entries")
 				}
 				if c.IsSet("html-cache-bytes") && c.Int("html-cache-bytes") > 0 {
-					activeLimits.HTMLCacheMaxMiB = max(1, c.Int("html-cache-bytes")>>20)
+					candidate.HTMLCacheMaxMiB = max(1, c.Int("html-cache-bytes")>>20)
 				}
 				if c.IsSet("html-cache-entry-bytes") && c.Int("html-cache-entry-bytes") > 0 {
-					activeLimits.HTMLCacheMaxEntryKiB = max(1, c.Int("html-cache-entry-bytes")>>10)
+					candidate.HTMLCacheMaxEntryKiB = max(1, c.Int("html-cache-entry-bytes")>>10)
 				}
-				if validated, valErr := storage.ValidateLimitsSettings(activeLimits); valErr == nil {
-					activeLimits = validated
+				validated, valErr := storage.ValidateLimitsSettings(candidate)
+				if valErr != nil {
+					return fmt.Errorf("invalid CLI limit flag values: %w", valErr)
 				}
+				activeLimits = validated
 			}
 			store.SetLimits(activeLimits)
 			downloads.ConfigurePublicImageVariants(activeLimits.ImageVariantCacheEntries, activeLimits.ImageVariantCacheBytes(), activeLimits.ImageQuality)
@@ -655,7 +658,7 @@ func runOperationalSettingsSync(
 			if err != nil {
 				continue
 			}
-			if saved.Version != lastVersion {
+			if saved.Version > lastVersion {
 				lastVersion = saved.Version
 				apply(saved)
 			}
@@ -688,7 +691,7 @@ func runLimitsSettingsSync(
 			if err != nil {
 				continue
 			}
-			if saved.Version != lastVersion {
+			if saved.Version > lastVersion {
 				lastVersion = saved.Version
 				apply(saved)
 			}

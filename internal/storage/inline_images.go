@@ -29,6 +29,14 @@ func prepareRevisionBody(raw json.RawMessage) (revisionBody, error) {
 	return prepareCanonicalRevisionBodyWithMax(data, nil, content.MaxBlocks)
 }
 
+func prepareRevisionBodyCeiling(raw json.RawMessage) (revisionBody, error) {
+	data, err := validatedJSONWithLimit(raw, 16<<20)
+	if err != nil {
+		return revisionBody{}, err
+	}
+	return prepareCanonicalRevisionBodyWithMax(data, nil, content.MaxConfigurableBlocks)
+}
+
 func (s *Store) prepareRevisionBody(raw json.RawMessage) (revisionBody, error) {
 	limits := s.Limits()
 	data, err := validatedJSONWithLimit(raw, limits.MaxArticleBodyBytes())

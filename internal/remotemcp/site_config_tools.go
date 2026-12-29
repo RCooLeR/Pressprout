@@ -311,7 +311,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				"key":           map[string]any{"type": "string"},
 				"version":       map[string]any{"type": "integer", "minimum": 1},
 				"submission_id": map[string]any{"type": "string", "format": "uuid"},
-				"fields":        map[string]any{"type": "object", "maxProperties": 32, "additionalProperties": map[string]any{"type": "string"}, "description": "Map each field UUID to its string value, including numbers as strings."},
+				"fields":        map[string]any{"type": "object", "maxProperties": 200, "additionalProperties": map[string]any{"type": "string"}, "description": "Map each field UUID to its string value, including numbers as strings."},
 			}, "key", "version", "submission_id", "fields"), Annotations: writePublic,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
@@ -379,7 +379,18 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 			}
 			targetGarden := in.GardenID
 			if in.ExpectedVersion == 0 {
-				if targetGarden == uuid.Nil {
+				if targetGarden == uuid.Nil && !in.AllGardens {
+					capKind := storage.CapForms
+					if !live.Access.AnyPlace(storage.CapForms) {
+						capKind = storage.CapSettings
+					}
+					resolved, msg := s.resolvePlaceGarden(ctx, live.Access, capKind, uuid.Nil, "", "Saving public forms in this garden requires a forms or settings OAuth grant.")
+					if msg != "" {
+						return toolFailure(msg), nil
+					}
+					targetGarden = resolved
+					in.GardenID = targetGarden
+				} else if targetGarden == uuid.Nil {
 					targetGarden = s.HostID
 					in.GardenID = targetGarden
 				}

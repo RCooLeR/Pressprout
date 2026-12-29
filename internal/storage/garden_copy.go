@@ -1175,12 +1175,19 @@ func (s *Store) copyGardenPageTreeTx(ctx context.Context, tx *sql.Tx, siteID, so
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}
+	maxNodes := s.Limits().MaxPageTreeNodes
+	if maxNodes < 1 {
+		maxNodes = MaxPageTreeNodes
+	}
 	copied := 0
 	copiedAncestry := make(map[uuid.UUID]string, len(list))
 	for _, r := range list {
 		newGroup, ok := groupMap[r.groupID]
 		if !ok {
 			continue
+		}
+		if copied >= maxNodes {
+			return 0, ErrPageTreeFull
 		}
 		// Rebuild parent and ancestry exclusively from already-copied ancestors
 		// so a trashed middle parent never produces parent_group_id=NULL with

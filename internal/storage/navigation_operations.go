@@ -28,12 +28,14 @@ func (s *Store) WriteOperationNavigationMenuInGarden(ctx context.Context, a Oper
 	if err != nil || expected < 0 || expected == math.MaxInt64 || entries == nil || (name != nil && !ValidNavigationMenuName(*name)) {
 		return OperationNavigationResult{}, ErrInvalid
 	}
-	targets, err := navigationTargets(entries)
+	limits := s.Limits()
+	targets, err := navigationTargetsWithLimits(entries, limits.MaxMenuItems, limits.MaxMenuDepth)
 	if err != nil {
 		return OperationNavigationResult{}, err
 	}
 	raw, err := json.Marshal(entries)
-	if err != nil || len(raw) > maxNavigationBytes {
+	maxBytes := max(maxNavigationBytes, limits.MaxMenuItems*4096)
+	if err != nil || len(raw) > maxBytes {
 		return OperationNavigationResult{}, ErrInvalid
 	}
 	var result OperationNavigationResult

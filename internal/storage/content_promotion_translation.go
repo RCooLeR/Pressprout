@@ -444,7 +444,7 @@ func (s *Store) preparePromotionTranslationSeed(ctx context.Context, tx *sql.Tx,
 	if err != nil {
 		return nil, err
 	}
-	body, err := prepareRevisionBody(work.entry.Document.Body)
+	body, err := s.prepareRevisionBody(work.entry.Document.Body)
 	if err != nil {
 		return nil, err
 	}
