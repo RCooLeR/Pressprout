@@ -37,4 +37,6 @@ export const editorMessages = defineMessages("features/editor/editor-messages", 
   "Insert into article",
   "This content type has no body text. Use the title and its fields.",
   "This article still has body text from before. Saving it removes the body; earlier revisions keep it.",
+  "Reader password (optional)",
+  "At least 15 characters",
 ]);

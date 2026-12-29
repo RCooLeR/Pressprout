@@ -50,6 +50,9 @@ export interface PublishBoxProps {
   suggestedPath?: string;
   visibility: string;
   setVisibility: (visibility: string) => void;
+  /** Optional initial reader password set atomically when publishing privately for the first time. */
+  initialPassword?: string;
+  setInitialPassword?: (value: string) => void;
   onPublish: (event: FormEvent) => void;
   onChangeVisibility: () => void;
   onWithdraw: () => void;
@@ -78,13 +81,15 @@ export function PublishBox(props: PublishBoxProps) {
   const live = article ? liveURL(article, props.publicOrigin) : "";
   const status = article?.visibility === "public" ? "Published" : article?.visibility === "private" ? "Private" : "Draft";
   const changed = !!article?.published_revision && String(article.published_revision) !== String(article.draft_revision);
-  const publishing = !!article && props.canPublish && !section;
+  const publishing = props.canPublish && !section && (!!article || (props.canEdit && props.canCreate));
+  const showInitialPassword = props.visibility === "private" && !article?.published_revision && props.setInitialPassword;
   return <>
     <div className="ps-publish-body">
       <div className="ps-actions ps-publish-draft-actions">
-        {props.canEdit && <button form="article-draft-form" type="submit" className={article ? undefined : "ps-primary"}
+        {props.canEdit && <button form="article-draft-form" type="submit" className={article || props.canPublish ? undefined : "ps-primary"}
           disabled={props.saveBlocked || (article ? !dirty : !props.canCreate)}>{t(article ? "Save draft" : "Create draft")}</button>}
-        {article && props.canPreview && <button type="button" disabled={props.previewBlocked} onClick={props.onPreview}>{t("Create preview link")}</button>}
+        {props.canPreview && (article || (props.canEdit && props.canCreate)) && <button type="button" disabled={props.previewBlocked} onClick={props.onPreview}>
+          {t(article && !dirty ? "Create preview link" : "Save & preview")}</button>}
       </div>
       {article && props.canPreview && <>
         <details className="ps-publish-options"><summary>{t("Preview options")}</summary>{props.previewOptions}</details>
@@ -101,7 +106,7 @@ export function PublishBox(props: PublishBoxProps) {
         })}
         {props.currentPreview && !dirty && <UnpreparedPicturesNote key={props.currentPreview} contentID={article.content_id} revision={article.draft_revision}/>}
       </>}
-      {!article && <p className="ps-muted ps-publish-hint">{e("Save the draft to preview, schedule or publish it.")}</p>}
+      {!article && !publishing && <p className="ps-muted ps-publish-hint">{e("Save the draft to preview, schedule or publish it.")}</p>}
       {!!article?.hidden_rich_text_fields?.length && <div className="ps-notice" role="alert">
         <p>{t("Visitors will not see this text. It contains formatting that is not supported.")}</p>
         <p className="ps-muted">{article.hidden_rich_text_fields.map(field => field.label || field.field_key).join(", ")}</p>
@@ -122,10 +127,15 @@ export function PublishBox(props: PublishBoxProps) {
               <option value="public">{t("Public")}</option><option value="private">{t("Private")}</option>
             </select>
           </label>
-          <div id="private-reader-access" role="status" className="ps-muted">
-            {props.visibility === "private" && t("After publishing privately, set a publication password to give readers access.")}
-          </div>
-          {changed && article.path && props.visibility !== article.visibility &&
+          {showInitialPassword ? <label className="ps-publish-row">
+            <span className="ps-publish-label">{e("Reader password (optional)")}</span>
+            <input type="password" autoComplete="new-password" minLength={15} maxLength={1024} value={props.initialPassword ?? ""}
+              placeholder={e("At least 15 characters")} disabled={locked}
+              onChange={event => props.setInitialPassword?.(event.target.value)}/>
+          </label> : <div id="private-reader-access" role="status" className="ps-muted">
+            {props.visibility === "private" && !article?.published_revision && t("After publishing privately, set a publication password to give readers access.")}
+          </div>}
+          {changed && article?.path && props.visibility !== article.visibility &&
             <div className="ps-publish-row">
               <button type="button" disabled={props.publishBlocked} onClick={props.onChangeVisibility}>
                 {e(props.visibility === "public" ? "Make revision {revision} public" : "Make revision {revision} private")
@@ -135,11 +145,11 @@ export function PublishBox(props: PublishBoxProps) {
             </div>}
           <label className="ps-publish-row ps-publish-path">
             <span className="ps-publish-label">{t("Path")}</span>
-            <input lang={article.locale} value={props.path} onChange={event => props.setPath(event.target.value)} disabled={locked}
-              placeholder={props.suggestedPath || `/${article.locale}/${article.slug || "article"}`} required/>
+            <input lang={article?.locale} value={props.path} onChange={event => props.setPath(event.target.value)} disabled={locked}
+              placeholder={props.suggestedPath || (article ? `/${article.locale}/${article.slug || "article"}` : "/en/article")} required/>
           </label>
-          <PathSuggestion suggested={props.suggestedPath ?? ""} path={props.path} currentPath={article.path ?? ""}
-            lastPath={article.last_path ?? ""} lastPathTaken={!!article.last_path_taken} disabled={locked} onUse={props.setPath}/>
+          <PathSuggestion suggested={props.suggestedPath ?? ""} path={props.path} currentPath={article?.path ?? ""}
+            lastPath={article?.last_path ?? ""} lastPathTaken={!!article?.last_path_taken} disabled={locked} onUse={props.setPath}/>
           {dirty && !props.canEdit && <p className="ps-muted">{t("Save your changes before publishing the draft.")}</p>}
         </form>}
         {publishing && props.password}
@@ -154,18 +164,17 @@ export function PublishBox(props: PublishBoxProps) {
           <dl>
             <div><dt>{t("Draft revision")}</dt><dd>{String(article.draft_revision)}</dd></div>
             <div><dt>{t("Published revision")}</dt><dd>{article.published_revision ? String(article.published_revision) : t("None")}</dd></div>
-            <div><dt>{t("Version")}</dt><dd>{String(article.version)}</dd></div>
           </dl>
         </details>}
       </div>
     </div>
-    {article && (props.canPublish || props.canTrash) && <div className="ps-publish-footer">
+    {((article && (props.canPublish || props.canTrash)) || publishing) && <div className="ps-publish-footer">
       <div className="ps-publish-removals">
-        {(props.canTrash ?? props.canPublish) && <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>}
-        {props.canPublish && !section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
+        {article && (props.canTrash ?? props.canPublish) && <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>}
+        {article && props.canPublish && !section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
       </div>
-      {props.canPublish && !section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={dirty && props.canEdit ? props.saveBlocked : props.publishBlocked}>
-        {dirty && props.canEdit ? `${t("Save draft")} → ${t("Publish")}` : changed ? e("Publish draft revision {revision}").replace("{revision}", String(article.draft_revision))
+      {publishing && <button form="article-publication-form" type="submit" className="ps-primary" disabled={!article ? (props.saveBlocked || !props.canCreate) : (dirty && props.canEdit ? props.saveBlocked : props.publishBlocked)}>
+        {!article ? t("Publish") : dirty && props.canEdit ? `${t("Save draft")} → ${t("Publish")}` : changed ? e("Publish draft revision {revision}").replace("{revision}", String(article.draft_revision))
           : article.published_revision ? t("Update") : t("Publish")}
       </button>}
     </div>}

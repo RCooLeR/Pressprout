@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} sida(or) ligger under {old}. Flytta dem till {next} också?",
     "Move them too": "Flytta dem också",
     "Dismiss": "Avfärda",
-    "Moved {count} descendant page(s) to {next}.": "Flyttade {count} underordnad(e) sida(or) till {next}."
+    "Moved {count} descendant page(s) to {next}.": "Flyttade {count} underordnad(e) sida(or) till {next}.",
+    "Duplicate": "Duplicera",
+    "Save & preview": "Spara och förhandsgranska",
+    "Copy link": "Kopiera länk",
+    "Link copied": "Länk kopierad",
+    "Parent page": "Överordnad sida",
+    "Outside page tree": "Utanför sidträdet",
+    "Top-level page": "Sida på toppnivå",
+    "Parent page updated.": "Överordnad sida uppdaterad."
   },
   "article-module-actions": {
     "Module actions": "Modulåtgärder",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Publicera opublicerade ändringar",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publicera även det senaste utkastet för valda publicerade artiklar som har opublicerade ändringar.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Endast artiklar utan värde i ett fält visas."
+    "Only articles without a value for one field are shown.": "Endast artiklar utan värde i ett fält visas.",
+    "Duplicate": "Duplicera",
+    "Duplicate “{title}”": "Duplicera ”{title}”",
+    "Draft copy “{title}” created.": "Utkastskopia ”{title}” skapad.",
+    "Open copy": "Öppna kopia",
+    "Add category to drafts": "Lägg till kategori i utkast",
+    "Remove category from drafts": "Ta bort kategori från utkast",
+    "Select articles in one language to edit categories.": "Välj artiklar på ett språk för att redigera kategorier."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Radera permanent",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Kan inte ladda översättningar.",
     "Make revision {revision} public": "Gör version {revision} offentlig",
     "Make revision {revision} private": "Gör version {revision} privat",
-    "Publish draft revision {revision}": "Publicera utkastversion {revision}"
+    "Publish draft revision {revision}": "Publicera utkastversion {revision}",
+    "Reader password (optional)": "Läsarlösenord (valfritt)",
+    "At least 15 characters": "Minst 15 tecken"
   },
   "features/editor/fields/design": {
     "Content": "Innehåll",

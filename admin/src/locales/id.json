@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} halaman berada di bawah {old}. Pindahkan juga ke {next}?",
     "Move them too": "Pindahkan juga",
     "Dismiss": "Tutup",
-    "Moved {count} descendant page(s) to {next}.": "{count} halaman turunan dipindahkan ke {next}."
+    "Moved {count} descendant page(s) to {next}.": "{count} halaman turunan dipindahkan ke {next}.",
+    "Duplicate": "Duplikasikan",
+    "Save & preview": "Simpan & pratinjau",
+    "Copy link": "Salin tautan",
+    "Link copied": "Tautan disalin",
+    "Parent page": "Halaman induk",
+    "Outside page tree": "Di luar pohon halaman",
+    "Top-level page": "Halaman tingkat atas",
+    "Parent page updated.": "Halaman induk diperbarui."
   },
   "article-module-actions": {
     "Module actions": "Modul kegiatan",
@@ -2219,7 +2227,14 @@
     "Publish unpublished changes": "Terbitkan perubahan yang belum diterbitkan",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Terbitkan juga draf terbaru dari artikel tayang terpilih yang memiliki perubahan belum diterbitkan.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Hanya artikel tanpa nilai untuk satu bidang yang ditampilkan."
+    "Only articles without a value for one field are shown.": "Hanya artikel tanpa nilai untuk satu bidang yang ditampilkan.",
+    "Duplicate": "Duplikasikan",
+    "Duplicate “{title}”": "Duplikasikan “{title}”",
+    "Draft copy “{title}” created.": "Draf salinan “{title}” dibuat.",
+    "Open copy": "Buka salinan",
+    "Add category to drafts": "Tambahkan kategori ke draf",
+    "Remove category from drafts": "Hapus kategori dari draf",
+    "Select articles in one language to edit categories.": "Pilih artikel dalam satu bahasa untuk mengedit kategori."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Hapus permanen",
@@ -2729,7 +2744,9 @@
     "Could not load translations.": "Tidak dapat mengisi terjemahan.",
     "Make revision {revision} public": "Jadikan revisi {revision} publik",
     "Make revision {revision} private": "Jadikan revisi {revision} privat",
-    "Publish draft revision {revision}": "Terbitkan draf revisi {revision}"
+    "Publish draft revision {revision}": "Terbitkan draf revisi {revision}",
+    "Reader password (optional)": "Kata sandi pembaca (opsional)",
+    "At least 15 characters": "Minimal 15 karakter"
   },
   "features/editor/fields/design": {
     "Content": "Konten",

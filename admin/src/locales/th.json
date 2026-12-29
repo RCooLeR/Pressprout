@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "มี {count} หน้าอยู่ภายใต้ {old} ต้องการย้ายไปยัง {next} ด้วยหรือไม่?",
     "Move them too": "ย้ายไปด้วย",
     "Dismiss": "ปิด",
-    "Moved {count} descendant page(s) to {next}.": "ย้ายหน้าย่อย {count} หน้าไปยัง {next} แล้ว"
+    "Moved {count} descendant page(s) to {next}.": "ย้ายหน้าย่อย {count} หน้าไปยัง {next} แล้ว",
+    "Duplicate": "ทำสำเนา",
+    "Save & preview": "บันทึกและดูตัวอย่าง",
+    "Copy link": "คัดลอกลิงก์",
+    "Link copied": "คัดลอกลิงก์แล้ว",
+    "Parent page": "หน้าหลัก",
+    "Outside page tree": "นอกโครงสร้างหน้า",
+    "Top-level page": "หน้าระดับบนสุด",
+    "Parent page updated.": "อัปเดตหน้าหลักแล้ว"
   },
   "article-module-actions": {
     "Module actions": "โมดูลการกระทํา",
@@ -2219,7 +2227,14 @@
     "Publish unpublished changes": "เผยแพร่การเปลี่ยนแปลงที่ยังไม่เผยแพร่",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "เผยแพร่ฉบับร่างล่าสุดของบทความที่เผยแพร่อยู่แล้วซึ่งเลือกไว้และมีการเปลี่ยนแปลงที่ยังไม่เผยแพร่ด้วย",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "แสดงเฉพาะบทความที่ไม่มีค่าในฟิลด์หนึ่ง"
+    "Only articles without a value for one field are shown.": "แสดงเฉพาะบทความที่ไม่มีค่าในฟิลด์หนึ่ง",
+    "Duplicate": "ทำสำเนา",
+    "Duplicate “{title}”": "ทำสำเนา “{title}”",
+    "Draft copy “{title}” created.": "สร้างฉบับร่างสำเนา “{title}” แล้ว",
+    "Open copy": "เปิดสำเนา",
+    "Add category to drafts": "เพิ่มหมวดหมู่ในฉบับร่าง",
+    "Remove category from drafts": "ลบหมวดหมู่ออกจากฉบับร่าง",
+    "Select articles in one language to edit categories.": "เลือกบทความในภาษาเดียวกันเพื่อแก้ไขหมวดหมู่"
   },
   "features/content/trash-messages": {
     "Delete permanently": "ลบอย่างถาวร",
@@ -2729,7 +2744,9 @@
     "Could not load translations.": "ไม่สามารถโหลดการแปล",
     "Make revision {revision} public": "ตั้งฉบับแก้ไข {revision} เป็นสาธารณะ",
     "Make revision {revision} private": "ตั้งฉบับแก้ไข {revision} เป็นส่วนตัว",
-    "Publish draft revision {revision}": "เผยแพร่ฉบับร่างของฉบับแก้ไข {revision}"
+    "Publish draft revision {revision}": "เผยแพร่ฉบับร่างของฉบับแก้ไข {revision}",
+    "Reader password (optional)": "รหัสผ่านสำหรับผู้อ่าน (ไม่บังคับ)",
+    "At least 15 characters": "อย่างน้อย 15 อักขระ"
   },
   "features/editor/fields/design": {
     "Content": "เนื้อหา",

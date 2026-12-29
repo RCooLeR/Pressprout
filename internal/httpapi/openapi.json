@@ -34202,6 +34202,78 @@
         }
       }
     },
+    "/content/{id}/duplicate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/origin"
+        }
+      ],
+      "post": {
+        "operationId": "duplicateArticle",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "article",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Duplicate an article into a new unpublished draft",
+        "description": "Creates a new unpublished draft in a fresh translation group by cloning the latest draft revision's title, slug, body blocks (with fresh IDs), custom field values (with fresh IDs), featured image, categories, tags, layout, and module overrides.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Duplicated draft created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Article"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/content/{id}/trash": {
       "parameters": [
         {

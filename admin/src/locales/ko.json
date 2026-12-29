@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{old} 아래에 {count}개의 페이지가 있습니다. 이 페이지들도 {next}(으)로 이동할까요?",
     "Move them too": "함께 이동",
     "Dismiss": "닫기",
-    "Moved {count} descendant page(s) to {next}.": "하위 페이지 {count}개를 {next}(으)로 이동했습니다."
+    "Moved {count} descendant page(s) to {next}.": "하위 페이지 {count}개를 {next}(으)로 이동했습니다.",
+    "Duplicate": "복제",
+    "Save & preview": "저장 및 미리보기",
+    "Copy link": "링크 복사",
+    "Link copied": "링크 복사됨",
+    "Parent page": "상위 페이지",
+    "Outside page tree": "페이지 트리 외부",
+    "Top-level page": "최상위 페이지",
+    "Parent page updated.": "상위 페이지가 업데이트되었습니다."
   },
   "article-module-actions": {
     "Module actions": "모듈 활동",
@@ -2219,7 +2227,14 @@
     "Publish unpublished changes": "게시되지 않은 변경 사항 게시",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "게시되지 않은 변경 사항이 있는 선택한 공개 글의 최신 초안도 함께 게시합니다.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "한 필드에 값이 없는 글만 표시됩니다."
+    "Only articles without a value for one field are shown.": "한 필드에 값이 없는 글만 표시됩니다.",
+    "Duplicate": "복제",
+    "Duplicate “{title}”": "“{title}” 복제",
+    "Draft copy “{title}” created.": "초안 복사본 “{title}”이(가) 생성되었습니다.",
+    "Open copy": "복사본 열기",
+    "Add category to drafts": "초안에 카테고리 추가",
+    "Remove category from drafts": "초안에서 카테고리 제거",
+    "Select articles in one language to edit categories.": "카테고리를 편집하려면 같은 언어의 글을 선택하세요."
   },
   "features/content/trash-messages": {
     "Delete permanently": "영구 삭제",
@@ -2729,7 +2744,9 @@
     "Could not load translations.": "번역을 할 수 없었다.",
     "Make revision {revision} public": "리비전 {revision} 공개",
     "Make revision {revision} private": "리비전 {revision} 비공개",
-    "Publish draft revision {revision}": "초안 리비전 {revision} 발행"
+    "Publish draft revision {revision}": "초안 리비전 {revision} 발행",
+    "Reader password (optional)": "독자 비밀번호 (선택 사항)",
+    "At least 15 characters": "최소 15자"
   },
   "features/editor/fields/design": {
     "Content": "콘텐츠",

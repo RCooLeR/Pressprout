@@ -20,7 +20,7 @@ import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
 import {unpreparedPicturesMessages} from "../../editor/unprepared-pictures-messages";
-import {conflictMessage, formatStatusOutcome, lastPathTakenMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
+import {conflictMessage, duplicateArticle, formatStatusOutcome, lastPathTakenMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
 import type {ActionResult, StatusOptions, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
 import type {LibraryFilters, LibraryItem} from "./library-api";
@@ -66,7 +66,7 @@ export interface ContentListProps {
   notice?: ReactNode;
 }
 
-type Outcome = ActionResult & {action: "trash" | "restore" | "purge" | "status" | "tags" | "transfer" | "quick"; title?: string; savedRevision?: number; menuItems?: number};
+type Outcome = ActionResult & {action: "trash" | "restore" | "purge" | "status" | "tags" | "transfer" | "quick" | "duplicate"; title?: string; duplicatedID?: string; savedRevision?: number; menuItems?: number};
 type FilterDraft = Pick<LibraryQuery, "type" | "lang" | "category" | "author" | "month">;
 
 const perPageKey = "pressprout.desk.articles.per-page";
@@ -123,7 +123,7 @@ export function ContentList(props: ContentListProps) {
   const [searchText, setSearchText] = useState(query.s);
   const [draft, setDraft] = useState<FilterDraft>(() => filterDraft(query));
   const [editing, setEditing] = useState<string>();
-  const [bulkEditing, setBulkEditing] = useState<false | "transfer" | "edit" | "add-tag" | "remove-tag">(false);
+  const [bulkEditing, setBulkEditing] = useState<false | "transfer" | "edit" | "add-tag" | "remove-tag" | "add-category" | "remove-category">(false);
   const [purging, setPurging] = useState<LibraryItem[]>();
   const [movingItems, setMovingItems] = useState<LibraryItem[]>();
   const [moveNotice, setMoveNotice] = useState<string>("");
@@ -282,7 +282,7 @@ export function ContentList(props: ContentListProps) {
     else if (action === "purge") { if (selectedItems.length) setPurging(selectedItems); }
     else if (action === "trash") trashSome(selectedItems);
     else if (action === "move-garden") { if (selectedItems.length) { setEditing(undefined); setBulkEditing(false); setMovingItems(selectedItems); } }
-    else if (action === "transfer" || action === "edit" || action === "add-tag" || action === "remove-tag") { setEditing(undefined); setBulkEditing(action); }
+    else if (action === "transfer" || action === "edit" || action === "add-tag" || action === "remove-tag" || action === "add-category" || action === "remove-category") { setEditing(undefined); setBulkEditing(action); }
   };
   const paths = {types, timeZone: session.site_dates?.time_zone, defaultLocale: session.site_languages?.default ?? "en"};
   const applyStatus = (target: StatusTarget, options?: StatusOptions) => void run("status", () => setArticleStatus(selectedItems, target, paths, options));
@@ -312,6 +312,20 @@ export function ContentList(props: ContentListProps) {
       ariaLabel: can(session, "content") ? t("Edit “{title}”", {title}) : undefined}];
     if (can(session, "content")) actions.push({key: "quick", label: t("Quick edit"), ariaLabel: t("Quick edit “{title}”", {title}), disabled: busy,
       onSelect: () => { setBulkEditing(false); setOutcome(undefined); setEditing(item.content_id); }});
+    if (can(session, "content") || can(session, "own_content")) actions.push({key: "duplicate", label: t("Duplicate"), ariaLabel: t("Duplicate “{title}”", {title}), disabled: busy,
+      onSelect: () => {
+        setBulkEditing(false);
+        setEditing(undefined);
+        setBusy(true);
+        setOutcome(undefined);
+        void duplicateArticle(item.content_id).then(copy => {
+          setOutcome({action: "duplicate", title: copy.title || title, duplicatedID: copy.content_id, done: [item], failed: []});
+          setReload(value => value + 1);
+          props.onChanged();
+        }, error => {
+          setOutcome({action: "duplicate", done: [], failed: [{item, reason: errorText(error)}]});
+        }).finally(() => setBusy(false));
+      }});
     if (gardenState.multiGarden && can(session, "content") && item.translation_group_id) actions.push({
       key: "move-garden", label: tg("Move to garden"), disabled: busy,
       onSelect: () => { setBulkEditing(false); setEditing(undefined); setMovingItems([item]); },
@@ -373,7 +387,12 @@ export function ContentList(props: ContentListProps) {
       ...(canTrash(session) ? [{value: "trash", label: t("Move to Trash")}] : []),
       ...(can(session, "users") ? [{value: "transfer", label: t("Transfer ownership")}] : []),
       ...(gardenState.multiGarden && can(session, "content") ? [{value: "move-garden", label: tg("Move to garden")}] : []),
-      ...(can(session, "content") ? [{value: "add-tag", label: t("Add tag to drafts")}, {value: "remove-tag", label: t("Remove tag from drafts")}] : [])];
+      ...(can(session, "content") ? [
+        {value: "add-category", label: t("Add category to drafts")},
+        {value: "remove-category", label: t("Remove category from drafts")},
+        {value: "add-tag", label: t("Add tag to drafts")},
+        {value: "remove-tag", label: t("Remove tag from drafts")},
+      ] : [])];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
   const activeType = !trash ? matchedType : undefined;
   const emptyMessage = trash ? t(filtered ? "No matching articles in Trash." : "Trash is empty.") :
@@ -402,6 +421,7 @@ export function ContentList(props: ContentListProps) {
     case "purge": return [count === 1 ? tt("Article deleted permanently.") : tt("{count} articles deleted permanently.", {count}),
       current.menuItems ? tt("Menu items removed: {count}.", {count: current.menuItems}) : ""].filter(Boolean).join(" ");
     case "quick": return t("“{title}” updated.", {title: current.title ?? articleTitle(current.done[0], t)});
+    case "duplicate": return t("Draft copy “{title}” created.", {title: current.title ?? ""});
     default: return count === 1 ? t("“{title}” updated.", {title: articleTitle(current.done[0], t)}) : t("{count} articles updated.", {count});
     }
   };
@@ -441,6 +461,8 @@ export function ContentList(props: ContentListProps) {
           onClick={() => void run("restore", () => restoreArticles(outcome.done))}>{t(outcome.done.length === 1 ? "Restore as draft" : "Restore as drafts")}</button>}
         {outcome.action === "restore" && outcome.done.length === 1 && <button type="button" className="rc-button"
           onClick={() => props.onOpen(outcome.done[0].content_id)}>{t("Open restored draft")}</button>}
+        {outcome.action === "duplicate" && outcome.duplicatedID && <button type="button" className="rc-button"
+          onClick={() => props.onOpen(outcome.duplicatedID!)}>{t("Open copy")}</button>}
       </Notice>}
       {query.without && <Notice tone="info"><p>{t("Only articles without a value for one field are shown.")}</p></Notice>}
       {outcome && !!outcome.missingPictures?.length && <Notice tone="warning" dismissLabel={labels.dismiss} onDismiss={() => setOutcome({...outcome, missingPictures: []})}>
@@ -497,7 +519,7 @@ export function ContentList(props: ContentListProps) {
       panel={bulkEditing === "transfer" && selectedItems.length > 0 ? <TransferOwner count={selectedItems.length} busy={busy}
         cancel={() => setBulkEditing(false)} transfer={owner => void run("transfer", () => transferOwnership(selectedItems, owner))}/> :
         bulkEditing && bulkEditing !== "transfer" && selectedItems.length > 0 ? <BulkEdit key={bulkEditing + selectedItems[0].locale} action={bulkEditing}
-        onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag", session.max_terms_per_revision))} items={selectedItems} types={types} busy={busy}
+        onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag" || bulkEditing === "add-category", session.max_terms_per_revision))} items={selectedItems} types={types} busy={busy}
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
         onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>}
     {purging && <PurgeDialog items={purging} busy={busy} onConfirm={confirmPurge} onCancel={() => setPurging(undefined)}/>}

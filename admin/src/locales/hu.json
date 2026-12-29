@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} oldal található a(z) {old} alatt. Ezeket is áthelyezi ide: {next}?",
     "Move them too": "Áthelyezés azokkal együtt",
     "Dismiss": "Bezárás",
-    "Moved {count} descendant page(s) to {next}.": "{count} aloldal áthelyezve ide: {next}."
+    "Moved {count} descendant page(s) to {next}.": "{count} aloldal áthelyezve ide: {next}.",
+    "Duplicate": "Duplikálás",
+    "Save & preview": "Mentés és előnézet",
+    "Copy link": "Hivatkozás másolása",
+    "Link copied": "Hivatkozás másolva",
+    "Parent page": "Szülőoldal",
+    "Outside page tree": "Oldalfán kívül",
+    "Top-level page": "Legfelső szintű oldal",
+    "Parent page updated.": "Szülőoldal frissítve."
   },
   "article-module-actions": {
     "Module actions": "Modulok tevékenységek",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Közzé nem tett módosítások közzététele",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Tegye közzé a kiválasztott, közzé nem tett módosításokat tartalmazó közzétett cikkek legújabb piszkozatát is.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Csak azok a cikkek láthatók, amelyekben egy mezőnek nincs értéke."
+    "Only articles without a value for one field are shown.": "Csak azok a cikkek láthatók, amelyekben egy mezőnek nincs értéke.",
+    "Duplicate": "Duplikálás",
+    "Duplicate “{title}”": "„{title}” duplikálása",
+    "Draft copy “{title}” created.": "„{title}” piszkozatmásolat létrehozva.",
+    "Open copy": "Másolat megnyitása",
+    "Add category to drafts": "Kategória hozzáadása piszkozatokhoz",
+    "Remove category from drafts": "Kategória eltávolítása piszkozatokból",
+    "Select articles in one language to edit categories.": "A kategóriák szerkesztéséhez válasszon azonos nyelvű cikkeket."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Végleges törlés",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "A fordításokat nem tudjuk feltölteni.",
     "Make revision {revision} public": "A(z) {revision}. változat nyilvánossá tétele",
     "Make revision {revision} private": "A(z) {revision}. változat priváttá tétele",
-    "Publish draft revision {revision}": "A vázlat {revision}. változatának közzététele"
+    "Publish draft revision {revision}": "A vázlat {revision}. változatának közzététele",
+    "Reader password (optional)": "Olvasói jelszó (opcionális)",
+    "At least 15 characters": "Legalább 15 karakter"
   },
   "features/editor/fields/design": {
     "Content": "Tartalom",

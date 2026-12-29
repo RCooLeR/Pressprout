@@ -11,8 +11,8 @@ import type {BoxLayout, EditorPreferences} from "./editor-preferences";
 // their own column: the sidebar ("side"), the field groups after the title or under the editor
 // (inside the draft form) and the boxes after them ("advanced").
 
-/** Boxes that start collapsed until the reader opens them: tools and raw data. */
-export const startCollapsed = ["tools", "field-data"];
+/** Boxes that start collapsed until the reader opens them: tools, revisions and raw data. */
+export const startCollapsed = ["tools", "revisions", "field-data"];
 
 /** Boxes that start hidden until the reader turns them on in Screen options: the raw field values. */
 export const startHidden = ["field-data"];

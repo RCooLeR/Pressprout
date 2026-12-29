@@ -72,6 +72,11 @@ import {LocaleSelector, useTranslationGroup} from "./features/editor/locale-sele
 import {PreviewGrants} from "./preview-grants";
 import {usePreviewLinks, revokePreview, previewChanges} from "./use-preview-links";
 import {PublishBox, type PublishPreview} from "./features/editor/publish-box";
+import {duplicateArticle} from "./features/content/library/library-actions";
+import {buildPageTree, displayItem, maxPageTreeDepth, placementParents} from "./features/pages/page-tree-model";
+import type {PageNode} from "./features/pages/page-tree-model";
+import {loadPageTree, placePage, removePage} from "./features/pages/pages-api";
+import type {PageTreeData, PageTreeNodeData} from "./features/pages/pages-api";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
 import {languageChoices, publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
@@ -242,6 +247,13 @@ function translationPath(type: ContentType | undefined, locale: string, slug: st
   return suggestedArticlePath(type, locale, slug, session.site_dates?.time_zone, undefined, main) || (locale === main ? `/${slug}` : `/${locale}/${slug}`);
 }
 
+function filterPageTreeBranch(nodes: readonly PageNode[], excludeID?: string): PageNode[] {
+  if (!excludeID) return [...nodes];
+  return nodes
+    .filter(node => node.id !== excludeID)
+    .map(node => ({...node, children: filterPageTreeBranch(node.children, excludeID)}));
+}
+
 function editorPath(article: Article | null | undefined): string {
   return article?.path ?? (article?.last_path && !article.last_path_taken ? article.last_path : "");
 }
@@ -269,8 +281,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [overrideEdits, setOverrideEdits] = useState<Record<string, string>>({});
   const defaultTypeID = (initialTypeID ? types.find(type => type.type_id === initialTypeID)?.type_id : undefined) ?? types[0]?.type_id ?? "";
   const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? defaultTypeID);
+  const [slugTouched, setSlugTouched] = useState(() => Boolean(initial?.slug || translationSource?.slug));
+  const [pathTouched, setPathTouched] = useState(() => Boolean(editorPath(initial)));
   const [path, setPath] = useState(() => editorPath(initial));
   const [visibility, setVisibility] = useState(initial?.visibility ?? "public");
+  const [initialPassword, setInitialPassword] = useState("");
   const [conflict, setConflict] = useState<Article | null>(null);
   const [overlaps, setOverlaps] = useState<RecoveryConflict[]>([]);
   const [artworkReview, setArtworkReview] = useState<{artwork:ApprovedArtwork; attempt:number}>();
@@ -280,7 +295,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [termsBusy, setTermsBusy] = useState(false);
   const [stagingProposal, setStagingProposal] = useState(false);
   const [pendingBodySource, setPendingBodySource] = useState(false);
-  const [message, setMessage] = useState<{text: ArticleMessage; eventID?: string; revision?: string; dropped?: string[]}>();
+  const [message, setMessage] = useState<{text: ArticleMessage; eventID?: string; revision?: string; dropped?: string[]; liveURL?: string; previewURL?: string}>();
+  const [linkCopied, setLinkCopied] = useState(false);
   const [problem, setProblem] = useState<{detail: string; prefix?: ArticleMessage; suffix?: ArticleMessage}>();
   const reportProblem = (detail: string, prefix?: ArticleMessage, suffix?: ArticleMessage) => setProblem({detail, prefix, suffix});
   const [previews, setPreviews] = usePreviewLinks<PublishPreview>();
@@ -409,7 +425,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setPreview(null);
     setPreviewProblem("");
   }, [article?.content_id, article?.draft_revision, dirty]);
-  const unsaved = dirty || pendingBodySource || (article != null && (path !== editorPath(article) || visibility !== (article.visibility ?? "public")));
+  const unsaved = dirty || pendingBodySource || (article != null && ((pathTouched && path !== editorPath(article)) || visibility !== (article.visibility ?? "public")));
   const canRedirect = can(session, "seo") && article?.visibility === "public" && !!article.published_revision;
   useEffect(() => onDirty(unsaved || (canRedirect && !!redirectPath)), [unsaved, canRedirect, redirectPath, onDirty]);
   const group = useTranslationGroup(article ?? source);
@@ -466,6 +482,73 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const choosesGarden = !article && !source && newItem.gardens.length > 1;
   const awaitsGarden = choosesGarden && !gardenID;
   const articleLanguages = siteLanguagesForGarden(session, gardenID);
+  const currentType = types.find(item => item.type_id === (article?.type_id ?? selectedTypeID));
+  const currentSuggestedPath = suggestedArticlePath(currentType, draft.locale, draft.slug, session.site_dates?.time_zone,
+    undefined, articleLanguages?.default ?? "en");
+  useEffect(() => {
+    if (!article?.published_revision && !pathTouched && currentSuggestedPath) {
+      setPath(currentSuggestedPath);
+    }
+  }, [article?.published_revision, pathTouched, currentSuggestedPath]);
+  const [pageTree, setPageTree] = useState<PageTreeData | null>(null);
+  const [savedParentPage, setSavedParentPage] = useState("");
+  const [parentPage, setParentPage] = useState("");
+  const [parentPageTouched, setParentPageTouched] = useState(false);
+  const isCorePageType = currentType?.key === "page" && (currentType.namespace ?? "core") === "core";
+  const pageTreeGarden = session.gardens?.find(garden => garden.garden_id === gardenID);
+  const pageTreeGardenKey = pageTreeGarden && !pageTreeGarden.main ? pageTreeGarden.key : "";
+  const canEditParentPage = can(session, "content") && !session.locale && !isReusableSectionType(currentType) && !creatingTranslation && !awaitsGarden && isCorePageType;
+  useEffect(() => {
+    if (!canEditParentPage) { setPageTree(null); return; }
+    const controller = new AbortController();
+    loadPageTree(controller.signal, "", "", pageTreeGardenKey).then(data => {
+      if (controller.signal.aborted) return;
+      setPageTree(data);
+      const existing = article?.translation_group_id
+        ? data.nodes.find(node => node.translation_group_id === article.translation_group_id)
+        : undefined;
+      const current = existing ? (existing.parent_group_id || "__root__") : "";
+      setSavedParentPage(current);
+      if (!parentPageTouched) setParentPage(current);
+    }, () => {
+      if (!controller.signal.aborted) setPageTree(null);
+    });
+    return () => controller.abort();
+  }, [canEditParentPage, pageTreeGardenKey, article?.translation_group_id]);
+  const parentPageDirty = canEditParentPage && pageTree !== null && parentPage !== savedParentPage;
+  const parentPageChoices = useMemo(() => {
+    if (!pageTree) return [];
+    const treeNodes = filterPageTreeBranch(buildPageTree(pageTree.nodes), article?.translation_group_id);
+    const defaultLocale = articleLanguages?.default ?? "en";
+    const titleOf = (data: PageTreeNodeData) => displayItem(data, draft.locale || defaultLocale, defaultLocale)?.title.trim() || t("Untitled article");
+    return placementParents(treeNodes, titleOf, session.limits?.max_page_tree_depth ?? maxPageTreeDepth);
+  }, [pageTree, article?.translation_group_id, articleLanguages?.default, draft.locale, session.limits?.max_page_tree_depth, t]);
+  const syncParentPage = async (target: Article) => {
+    if (!parentPageDirty || !target.translation_group_id || !pageTree) return;
+    const applyWith = async (treeData: PageTreeData) => {
+      if (parentPage === "") {
+        await removePage(target.translation_group_id!, treeData.version);
+      } else {
+        const parentID = parentPage === "__root__" ? undefined : parentPage;
+        const siblings = treeData.nodes.filter(node => (node.parent_group_id ?? "") === (parentID ?? "") && node.translation_group_id !== target.translation_group_id).length;
+        await placePage(target.translation_group_id!, parentID, siblings, treeData.version);
+      }
+    };
+    try {
+      await applyWith(pageTree);
+    } catch (error) {
+      if (error instanceof APIError && error.status === 412) {
+        const fresh = await loadPageTree(undefined, "", "", pageTreeGardenKey);
+        await applyWith(fresh);
+      } else {
+        throw error;
+      }
+    }
+    const refreshed = await loadPageTree(undefined, "", "", pageTreeGardenKey).catch(() => null);
+    if (refreshed) setPageTree(refreshed);
+    setSavedParentPage(parentPage);
+    setParentPageTouched(false);
+  };
   // Another garden has other terms and languages: a new item that changes gardens starts without those of the first.
   const termGarden = useRef(gardenID);
   useEffect(() => {
@@ -496,7 +579,13 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setDraft(draftFromArticle(updated, preferredLocale));
       setOverrideEdits({});
     }
-    if (!preservePublication || path === editorPath(article)) setPath(editorPath(updated));
+    if (!preservePublication || path === editorPath(article)) {
+      const nextPath = editorPath(updated);
+      if (nextPath || !preservePublication) {
+        setPath(nextPath);
+        if (updated.published_revision) setPathTouched(false);
+      }
+    }
     if (!preservePublication || visibility === (article?.visibility ?? "public")) setVisibility(updated.visibility ?? "public");
     onSaved(updated);
   };
@@ -695,8 +784,13 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const publishRevision = async (saved: Article) => {
     await pictures.check(saved.content_id, saved.draft_revision);
     const previousPath = saved.path ?? "";
-    const published = await api<Article>(`/content/${saved.content_id}/publication`, "POST",
-      {revision: saved.draft_revision, path, visibility}, saved.version);
+    const effectivePath = path.trim() || suggestedArticlePath(currentType, saved.locale, saved.slug, session.site_dates?.time_zone, undefined, articleLanguages?.default ?? "en");
+    const payload: Record<string, unknown> = {revision: saved.draft_revision, path: effectivePath, visibility};
+    if (visibility === "private" && !saved.published_revision && initialPassword) {
+      payload.password = initialPassword;
+    }
+    const published = await api<Article>(`/content/${saved.content_id}/publication`, "POST", payload, saved.version);
+    if (payload.password) setInitialPassword("");
     if (previousPath && published.path && previousPath !== published.path && previousPath !== "/" && published.path !== "/") {
       const gardenParam = saved.garden_id ? `?garden_id=${encodeURIComponent(saved.garden_id)}` : "";
       api<{old_prefix: string; new_prefix: string; can_rename: boolean; items: {content_id: string; locale: string; title: string; current_path: string; new_path: string; conflict?: string}[]}>(
@@ -732,21 +826,44 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setPrefixRenameBusy(false);
     }
   };
+  const issuePreviewFor = async (saved: Article) => {
+    const theme = previewTheme ? {id:previewTheme.id.trim(), version:previewTheme.version.trim()} : undefined;
+    const link = await api<PreviewLink>(`/content/${saved.content_id}/previews`, "POST", {revision:saved.draft_revision, theme});
+    const issued = {...link, url:previewURL(link.url), revision:saved.draft_revision, theme};
+    previewChanges.dispatchEvent(new Event("created"));
+    setPreviews(current => [...current, issued]);
+    setPreview(link.id);
+    return issued;
+  };
+  const liveURLFor = (published: Article) => {
+    if (published.visibility !== "public") return undefined;
+    if (published.public_url && /^https?:\/\//i.test(published.public_url)) return published.public_url;
+    return publicURLDisplay(session.public_origin, published.path, siteLanguagesForGarden(session, published.garden_id));
+  };
   const perform = async (request: () => Promise<Article>, success: ArticleMessage, reload: boolean, preservePublication = reload,
-    revision?: string, publishSaved = false) => {
+    revision?: string, after?: "publish" | "preview") => {
     let saved: Article | undefined;
-    setBusy(true); setProblem(undefined); setMessage(undefined);
+    setBusy(true); setProblem(undefined); setMessage(undefined); setLinkCopied(false);
     try {
       const updated = await request();
       if (reload) recovery.clearSaved();
       accept(updated, reload, preservePublication);
-      if (publishSaved) {
+      if (reload && parentPageDirty) {
+        saved = updated;
+        await syncParentPage(updated);
+      }
+      if (after === "publish") {
         saved = updated;
         const published = await publishRevision(saved);
         accept(published, false);
-        setMessage({text: "Publication updated.", eventID: published.publication_event_id, dropped: saved.dropped_term_ids});
+        setMessage({text: "Publication updated.", eventID: published.publication_event_id, dropped: saved.dropped_term_ids, liveURL: liveURLFor(published)});
+      } else if (after === "preview") {
+        saved = updated;
+        const issued = await issuePreviewFor(saved);
+        setMessage({text: success, dropped: saved.dropped_term_ids, previewURL: issued.url});
       } else {
-        setMessage({text: success, eventID: updated.publication_event_id, revision, dropped: updated.dropped_term_ids});
+        setMessage({text: success, eventID: updated.publication_event_id, revision, dropped: updated.dropped_term_ids,
+          liveURL: success === "Publication updated." ? liveURLFor(updated) : undefined});
       }
       return true;
     } catch (error) {
@@ -776,9 +893,17 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const message = redirect.method === "DELETE" ? "Redirect removed." : redirect.editing ? "Redirect updated." : "Redirect added.";
     return perform(request, message, false, true);
   };
-  const save = (event: FormEvent, publishSaved = false) => {
-    event.preventDefault();
+  const save = (event?: FormEvent, after?: "publish" | "preview") => {
+    event?.preventDefault();
     if (saveBlocked) return;
+    if (article && !dirty && parentPageDirty && !after) {
+      setBusy(true); setProblem(undefined); setMessage(undefined);
+      void syncParentPage(article).then(
+        () => setMessage({text: "Parent page updated."}),
+        error => reportProblem(errorText(error)),
+      ).finally(() => setBusy(false));
+      return;
+    }
     let body: unknown;
     let values: unknown;
     if (!sideFieldsValid()) return;
@@ -807,7 +932,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         return;
       }
       const layoutKey = draft.layoutKey !== baseline.layoutKey ? draft.layoutKey : undefined;
-      void perform(() => api(`/content/${article.content_id}`, "PUT", {...changes, layout_key: layoutKey}, article.version), "Draft saved.", true, true, undefined, publishSaved);
+      void perform(() => api(`/content/${article.content_id}`, "PUT", {...changes, layout_key: layoutKey}, article.version), "Draft saved.", true, true, undefined, after);
     } else if (source) {
       const allowed = new Set(schemaFields.map(field => field.id));
       const incompatible = values.findIndex(value => !allowed.has(value?.field_id));
@@ -817,9 +942,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       }
       void perform(() => api(`/content/${source.content_id}/translations`, "POST",
         {...changes, locale:draft.locale, source_revision:source.draft_revision}, source.version),
-        "Translation draft created.", true);
+        "Translation draft created.", true, true, undefined, after);
     } else {
-      void perform(() => api("/content", "POST", {...changes, ...(newItem.garden && !newItem.garden.main ? {garden_id: newItem.garden.garden_id} : {}), type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
+      void perform(() => api("/content", "POST", {...changes, ...(newItem.garden && !newItem.garden.main ? {garden_id: newItem.garden.garden_id} : {}), type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true, true, undefined, after);
     }
   };
   /** Field groups in the sidebar sit outside the draft form: check their controls before saving. */
@@ -848,13 +973,25 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   };
   const publish = (event: FormEvent) => {
     event.preventDefault();
-    if (!article || saveBlocked || !can(session, "publish")) return;
-    if (dirty) {
+    if (saveBlocked || !can(session, "publish")) return;
+    if (!article || dirty || parentPageDirty) {
       const form = document.getElementById("article-draft-form");
-      if (can(session, "content") && form instanceof HTMLFormElement && form.reportValidity()) save(event, true);
+      if (can(session, "content") && form instanceof HTMLFormElement && form.reportValidity()) save(event, "publish");
       return;
     }
     void perform(() => publishRevision(article), "Publication updated.", false);
+  };
+  const duplicateCurrent = async () => {
+    if (!article || locked || dirty) return;
+    setBusy(true); setProblem(undefined); setMessage(undefined);
+    try {
+      const copy = await duplicateArticle(article.content_id);
+      onOpen(copy.content_id);
+    } catch (error) {
+      reportProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
   };
   const changeVisibility = () => {
     if (!article?.published_revision || !article.path || publishBlocked || visibility === article.visibility) return;
@@ -920,15 +1057,17 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   };
   const createPreview = async () => {
     const theme = previewTheme ? {id:previewTheme.id.trim(), version:previewTheme.version.trim()} : undefined;
-    if (!session.can_preview || !article || locked || dirty || pendingBodySource || (theme && (!theme.id || !theme.version))) return;
+    if (!session.can_preview || locked || pendingBodySource || (theme && (!theme.id || !theme.version))) return;
+    if (!article || dirty) {
+      if (!can(session, "content") || (!article && !types.length) || saveBlocked) return;
+      const form = document.getElementById("article-draft-form");
+      if (form instanceof HTMLFormElement && form.reportValidity()) save(undefined, "preview");
+      return;
+    }
     setBusy(true); setProblem(undefined); setMessage(undefined);
     setPreview(null); setPreviewProblem("");
     try {
-      const link = await api<PreviewLink>(`/content/${article.content_id}/previews`, "POST", {revision:article.draft_revision, theme});
-      const issued = {...link, url:previewURL(link.url), revision:article.draft_revision, theme};
-      previewChanges.dispatchEvent(new Event("created"));
-      setPreviews(current => [...current, issued]);
-      setPreview(link.id);
+      await issuePreviewFor(article);
     } catch (error) { setPreviewProblem(errorText(error)); }
     finally { setBusy(false); }
   };
@@ -1024,6 +1163,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       </div>}
       {layouts === undefined && <p className="ps-muted" role="status">{t("Loading article layouts…")}</p>}
     </>}
+    {canEditParentPage && pageTree && <div className="ps-form-row">
+      <label>{t("Parent page")}<select form="article-draft-form" aria-label={t("Parent page")} value={parentPage}
+        onChange={event => { setParentPage(event.target.value); setParentPageTouched(true); }}
+        disabled={locked}>
+        <option value="">{t("Outside page tree")}</option>
+        <option value="__root__">{t("Top-level page")}</option>
+        {parentPageChoices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+      </select></label>
+    </div>}
   </>};
   const languageBox: ColumnBox = {id:"language", title:t("Language"), className:"ps-language-box", render:() => <>
     {!article && source && group === null && <p role="alert">{e("Could not load translations.")}</p>}
@@ -1056,8 +1204,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const sideBoxes: ColumnBox[] = [
     {id:"publish", title:t("Publish"), anchor:"publication-box", className:"ps-publish-box", render:() => <PublishBox article={article}
       publicOrigin={session.public_origin} canEdit={can(session, "content")} canPublish={can(session, "publish")} canTrash={canTrash(session)} section={reusableSection}
-      dirty={dirty} unsaved={unsaved} locked={locked} saveBlocked={saveBlocked} publishBlocked={publishBlocked} canCreate={types.length > 0}
-      previewBlocked={locked || dirty || pendingBodySource || (!!previewTheme && (!previewTheme.id.trim() || !previewTheme.version.trim()))}
+      dirty={dirty || parentPageDirty} unsaved={unsaved || parentPageDirty} locked={locked} saveBlocked={saveBlocked} publishBlocked={publishBlocked || parentPageDirty} canCreate={types.length > 0}
+      previewBlocked={locked || pendingBodySource || (!!previewTheme && (!previewTheme.id.trim() || !previewTheme.version.trim())) || ((!article || dirty) && (!can(session, "content") || (!article && !types.length) || saveBlocked))}
       canPreview={!!session.can_preview} previews={previews} currentPreview={preview} onRevokePreview={revokeArticlePreview}
       previewProblem={previewProblem ? problemDetail(previewProblem) : undefined} onPreview={() => void createPreview()}
       previewOptions={<>
@@ -1067,9 +1215,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {previewTheme && <PreviewThemePicker theme={previewTheme} change={changePreviewTheme}
           disabled={locked} canList={!!session.can_list_theme_releases}/>}
       </>}
-      path={path} setPath={setPath} visibility={visibility} setVisibility={setVisibility} onPublish={publish} onChangeVisibility={changeVisibility} onWithdraw={withdraw}
-      suggestedPath={suggestedArticlePath(types.find(type => type.type_id === selectedTypeID), draft.locale, draft.slug, session.site_dates?.time_zone,
-        undefined, articleLanguages?.default ?? "en")}
+      path={path} setPath={next => { setPathTouched(true); setPath(next); }}
+      visibility={visibility} setVisibility={next => { setVisibility(next); if (next !== "private") setInitialPassword(""); }}
+      initialPassword={initialPassword} setInitialPassword={setInitialPassword}
+      onPublish={publish} onChangeVisibility={changeVisibility} onWithdraw={withdraw}
+      suggestedPath={currentSuggestedPath}
       onTrash={() => void moveToTrash()} onBrowseRevisions={() => revealInBox(boxes, "revisions", "article-revisions-box", true)}
       password={article && article.visibility === "private" && !!article.published_revision ? <ArticlePassword key={`${article.content_id}:${article.generation}`} article={article} publicOrigin={session.public_origin}
           disabled={locked} refresh={async () => applyLive.current(await api<Article>(`/content/${article.content_id}`), undefined, true)} change={changePublicationPassword}/> : undefined}
@@ -1159,6 +1309,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     <div className="ps-page-heading ps-editor-heading">
       <div className="ps-editor-heading-actions">
         <h1 id="article-heading">{heading}</h1>
+        {article && (can(session, "content") || can(session, "own_content")) && <button type="button" onClick={() => void duplicateCurrent()} disabled={locked || dirty}>{t("Duplicate")}</button>}
         {article && onNew && <button type="button" onClick={onNew} disabled={locked}>{t("New article")}</button>}
       </div>
       <div className="ps-editor-quick-links">
@@ -1181,6 +1332,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       {t("The restored draft omits terms no longer available in this language.")} <code>{message.dropped.join(", ")}</code>
     </p>}
     {message && <p className="ps-notice ps-success" role="status"><span>{t(message.text).replace("{revision}", message.revision ?? "")}</span>
+      {message.liveURL && <>{" "}<a href={message.liveURL} target="_blank" rel="noreferrer">{t("View live page ↗")}</a>{" "}
+        <button type="button" className="ps-link-button" onClick={() => {
+          void navigator.clipboard?.writeText(message.liveURL!).then(() => setLinkCopied(true), () => undefined);
+        }}>{t(linkCopied ? "Link copied" : "Copy link")}</button></>}
+      {message.previewURL && <>{" "}<a href={message.previewURL} target="_blank" rel="noreferrer">{t("Open preview ↗")}</a></>}
       {can(session, "settings") && message.eventID && <> <PublicationEventLink id={message.eventID} label={t("View publication event")}/></>}
     </p>}
     <DraftRecovery copies={recovery.copies} version={recoveryVersion} blocked={unsaved || locked}
@@ -1241,7 +1397,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>
           <PresenceScope path="title"><textarea id={titleID} rows={1} placeholder={t("Add a title")} lang={draft.locale || undefined} dir="auto" required value={draft.title}
-            onChange={event => set("title", event.target.value.replace(/[\r\n]+/g, " "))}
+            onChange={event => {
+              const nextTitle = event.target.value.replace(/[\r\n]+/g, " ");
+              setDraft(previous => {
+                if (!article && !slugTouched) {
+                  return {...previous, title: nextTitle, slug: suggestSlugFromTitle(nextTitle)};
+                }
+                return {...previous, title: nextTitle};
+              });
+            }}
             onKeyDown={event => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                 event.preventDefault();
@@ -1255,10 +1419,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           {article?.visibility === "public" && publicURL
             ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{serverPublicURL ? (() => { try { return decodeURI(serverPublicURL); } catch { return serverPublicURL; } })() : `${session.public_origin}${publicPathDisplay(article.path ?? "", articleLanguages)}`}</a>
             : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session, articleLanguages?.default ?? "en") : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
-          <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
+          <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => { setSlugTouched(true); set("slug", event.target.value); }} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
           {can(session, "content") && !locked && draft.title.trim() && <button type="button" className="ps-link-button" onClick={() => {
             const suggested = suggestSlugFromTitle(draft.title);
-            if (suggested) set("slug", suggested);
+            if (suggested) { setSlugTouched(true); set("slug", suggested); }
           }}>{t("Suggest from title")}</button>}
         </div>
         {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}

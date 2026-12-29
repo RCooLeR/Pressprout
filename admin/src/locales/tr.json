@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{old} altında {count} sayfa bulunuyor. Bunlar da {next} konumuna taşınsın mı?",
     "Move them too": "Onları da taşı",
     "Dismiss": "Kapat",
-    "Moved {count} descendant page(s) to {next}.": "{count} alt sayfa {next} konumuna taşındı."
+    "Moved {count} descendant page(s) to {next}.": "{count} alt sayfa {next} konumuna taşındı.",
+    "Duplicate": "Çoğalt",
+    "Save & preview": "Kaydet ve önizle",
+    "Copy link": "Bağlantıyı kopyala",
+    "Link copied": "Bağlantı kopyalandı",
+    "Parent page": "Üst sayfa",
+    "Outside page tree": "Sayfa ağacının dışında",
+    "Top-level page": "Üst düzey sayfa",
+    "Parent page updated.": "Üst sayfa güncellendi."
   },
   "article-module-actions": {
     "Module actions": "Modül Etkinlikleri",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Yayımlanmamış değişiklikleri yayımla",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Yayımlanmamış değişiklikleri olan seçili yayındaki makalelerin en son taslağını da yayımla.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Yalnızca bir alanda değeri olmayan yazılar gösteriliyor."
+    "Only articles without a value for one field are shown.": "Yalnızca bir alanda değeri olmayan yazılar gösteriliyor.",
+    "Duplicate": "Çoğalt",
+    "Duplicate “{title}”": "“{title}” öğesini çoğalt",
+    "Draft copy “{title}” created.": "“{title}” taslak kopyası oluşturuldu.",
+    "Open copy": "Kopyayı aç",
+    "Add category to drafts": "Taslaklara kategori ekle",
+    "Remove category from drafts": "Taslaklardan kategori kaldır",
+    "Select articles in one language to edit categories.": "Kategorileri düzenlemek için aynı dildeki yazıları seçin."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Kalıcı olarak sil",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Çeviriyi yükleyemiyordum.",
     "Make revision {revision} public": "{revision} numaralı revizyonu herkese aç",
     "Make revision {revision} private": "{revision} numaralı revizyonu özel yap",
-    "Publish draft revision {revision}": "{revision} numaralı taslak revizyonunu yayımla"
+    "Publish draft revision {revision}": "{revision} numaralı taslak revizyonunu yayımla",
+    "Reader password (optional)": "Okuyucu parolası (isteğe bağlı)",
+    "At least 15 characters": "En az 15 karakter"
   },
   "features/editor/fields/design": {
     "Content": "İçerik",

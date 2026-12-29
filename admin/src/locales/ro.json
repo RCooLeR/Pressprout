@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} pagină(i) se află sub {old}. Le mutați și pe ele la {next}?",
     "Move them too": "Mută-le și pe ele",
     "Dismiss": "Respinge",
-    "Moved {count} descendant page(s) to {next}.": "Au fost mutate {count} pagină(i) descendentă(e) la {next}."
+    "Moved {count} descendant page(s) to {next}.": "Au fost mutate {count} pagină(i) descendentă(e) la {next}.",
+    "Duplicate": "Duplică",
+    "Save & preview": "Salvează și previzualizează",
+    "Copy link": "Copiază linkul",
+    "Link copied": "Link copiat",
+    "Parent page": "Pagină părinte",
+    "Outside page tree": "În afara arborelui de pagini",
+    "Top-level page": "Pagină de nivel superior",
+    "Parent page updated.": "Pagina părinte a fost actualizată."
   },
   "article-module-actions": {
     "Module actions": "Modulul de acțiune",
@@ -2229,7 +2237,14 @@
     "Publish unpublished changes": "Publică modificările nepublicate",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publică și cea mai recentă ciornă a articolelor publicate selectate care au modificări nepublicate.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Sunt afișate doar articolele fără valoare pentru un câmp."
+    "Only articles without a value for one field are shown.": "Sunt afișate doar articolele fără valoare pentru un câmp.",
+    "Duplicate": "Duplică",
+    "Duplicate “{title}”": "Duplică „{title}”",
+    "Draft copy “{title}” created.": "Schița copie „{title}” a fost creată.",
+    "Open copy": "Deschide copia",
+    "Add category to drafts": "Adaugă categorie la schițe",
+    "Remove category from drafts": "Elimină categorie din schițe",
+    "Select articles in one language to edit categories.": "Selectați articole într-o singură limbă pentru a edita categoriile."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Șterge definitiv",
@@ -2741,7 +2756,9 @@
     "Could not load translations.": "Nu se pot încărca traduceri.",
     "Make revision {revision} public": "Fă publică revizia {revision}",
     "Make revision {revision} private": "Fă privată revizia {revision}",
-    "Publish draft revision {revision}": "Publică revizia {revision} a ciornei"
+    "Publish draft revision {revision}": "Publică revizia {revision} a ciornei",
+    "Reader password (optional)": "Parolă pentru cititori (opțional)",
+    "At least 15 characters": "Cel puțin 15 caractere"
   },
   "features/editor/fields/design": {
     "Content": "Conținut",

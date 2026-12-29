@@ -51,6 +51,10 @@ export const ownershipMessages = [
   "Check that the new owner can edit content in this language.",
 ] as const;
 
+export function duplicateArticle(id: string) {
+  return api<Article>(`/content/${encodeURIComponent(id)}/duplicate`, "POST");
+}
+
 export function transferOwnership(items: readonly LibraryItem[], ownerID: string) {
   return each(items, async item => {
     await api<void>(`/content/${item.content_id}/owner`, "PUT", {owner_id: ownerID}, item.version);

@@ -138,6 +138,13 @@ export const libraryMessages = defineMessages("features/content/library/library-
   "Body, fields and categories change in Edit.",
   "Choose a valid future time in your local time zone.",
   "Choose which occurrence of this local time to schedule.",
+  "Duplicate",
+  "Duplicate “{title}”",
+  "Draft copy “{title}” created.",
+  "Open copy",
+  "Add category to drafts",
+  "Remove category from drafts",
+  "Select articles in one language to edit categories.",
 ]);
 
 export type LibraryMessage = Extract<keyof typeof libraryMessages, string>;

@@ -6,6 +6,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/password"
 	"github.com/google/uuid"
 )
 
@@ -39,6 +40,7 @@ type PublicationOperationInput struct {
 	Revision         int64
 	Path, Visibility string
 	FirstPublishedAt *time.Time
+	PasswordVerifier string
 }
 
 func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, id uuid.UUID, lockItem bool) (PublicationAccess, time.Time, error) {
@@ -133,6 +135,9 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 	var path string
 	var err error
 	if op == "publish" {
+		if in.PasswordVerifier != "" && (in.Visibility != "private" || !password.ValidVerifier(in.PasswordVerifier)) {
+			return PublicationOperationResult{}, ErrInvalid
+		}
 		path, err = normalizedPublishPath(PublishInput{PublicationChange: PublicationChange{SiteID: a.SiteID, ContentID: in.ContentID, ExpectedVersion: in.ExpectedVersion}, HostID: in.HostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility})
 		if err != nil {
 			return PublicationOperationResult{}, err
@@ -210,10 +215,21 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 			if err = s.publishLocked(ctx, tx, publish, path, transition, &item, &event); err != nil {
 				return err
 			}
+			if in.PasswordVerifier != "" {
+				if _, gen, err := s.replaceArticlePassword(ctx, tx, change, in.PasswordVerifier); err != nil {
+					return err
+				} else if gen > 0 {
+					pwTarget := transition
+					pwTarget.generation = gen
+					if err = s.recordPublicationAudit(ctx, tx, pwTarget, item.Revision, "content.article_password_set", s.now().UTC()); err != nil {
+						return err
+					}
+				}
+			}
 			if err = s.notifyPublishedTx(ctx, tx, item, actor, false); err != nil {
 				return err
 			}
-			if unprepared, err = s.unpreparedPictures(ctx, tx, a.SiteID, in.ContentID, in.Revision, access.Release.access); err != nil {
+			if unprepared, err = s.unpreparedPicturesForActor(ctx, tx, a.SiteID, in.ContentID, actor, in.Revision, access.Release.access); err != nil {
 				return err
 			}
 			current.PublishedRevision, current.Path, current.Visibility = &item.Revision, &item.Path, &in.Visibility

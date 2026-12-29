@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} stranica nalazi se ispod {old}. Premjestiti ih i na {next}?",
     "Move them too": "Premjesti i njih",
     "Dismiss": "Odbaci",
-    "Moved {count} descendant page(s) to {next}.": "Premješteno {count} podređenih stranica na {next}."
+    "Moved {count} descendant page(s) to {next}.": "Premješteno {count} podređenih stranica na {next}.",
+    "Duplicate": "Dupliciraj",
+    "Save & preview": "Spremi i pregledaj",
+    "Copy link": "Kopiraj poveznicu",
+    "Link copied": "Poveznica kopirana",
+    "Parent page": "Nadređena stranica",
+    "Outside page tree": "Izvan stabla stranica",
+    "Top-level page": "Stranica najviše razine",
+    "Parent page updated.": "Nadređena stranica je ažurirana."
   },
   "article-module-actions": {
     "Module actions": "Modularne akcije",
@@ -2229,7 +2237,14 @@
     "Publish unpublished changes": "Objavi neobjavljene promjene",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Objavi i najnoviju skicu odabranih objavljenih članaka s neobjavljenim promjenama.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Prikazuju se samo članci bez vrijednosti jednog polja."
+    "Only articles without a value for one field are shown.": "Prikazuju se samo članci bez vrijednosti jednog polja.",
+    "Duplicate": "Dupliciraj",
+    "Duplicate “{title}”": "Dupliciraj „{title}“",
+    "Draft copy “{title}” created.": "Stvorena je skica kopije „{title}“.",
+    "Open copy": "Otvori kopiju",
+    "Add category to drafts": "Dodaj kategoriju skicama",
+    "Remove category from drafts": "Ukloni kategoriju iz skica",
+    "Select articles in one language to edit categories.": "Odaberite članke na jednom jeziku za uređivanje kategorija."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trajno izbriši",
@@ -2741,7 +2756,9 @@
     "Could not load translations.": "Ne mogu preuzeti prijevode.",
     "Make revision {revision} public": "Učini reviziju {revision} javnom",
     "Make revision {revision} private": "Učini reviziju {revision} privatnom",
-    "Publish draft revision {revision}": "Objavi reviziju nacrta {revision}"
+    "Publish draft revision {revision}": "Objavi reviziju nacrta {revision}",
+    "Reader password (optional)": "Lozinka za čitatelje (neobavezno)",
+    "At least 15 characters": "Najmanje 15 znakova"
   },
   "features/editor/fields/design": {
     "Content": "Sadržaj",

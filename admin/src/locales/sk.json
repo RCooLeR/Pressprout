@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} stránok sa nachádza pod {old}. Presunúť ich tiež do {next}?",
     "Move them too": "Presunúť aj tie",
     "Dismiss": "Zavrieť",
-    "Moved {count} descendant page(s) to {next}.": "Presunutých {count} podriadených stránok do {next}."
+    "Moved {count} descendant page(s) to {next}.": "Presunutých {count} podriadených stránok do {next}.",
+    "Duplicate": "Duplikovať",
+    "Save & preview": "Uložiť a zobraziť náhľad",
+    "Copy link": "Kopírovať odkaz",
+    "Link copied": "Odkaz skopírovaný",
+    "Parent page": "Nadradená stránka",
+    "Outside page tree": "Mimo stromu stránok",
+    "Top-level page": "Stránka najvyššej úrovne",
+    "Parent page updated.": "Nadradená stránka bola aktualizovaná."
   },
   "article-module-actions": {
     "Module actions": "Modulové akcie",
@@ -2234,7 +2242,14 @@
     "Publish unpublished changes": "Zverejniť nezverejnené zmeny",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Zverejniť aj najnovší koncept vybraných zverejnených článkov s nezverejnenými zmenami.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Zobrazujú sa len články bez hodnoty jedného poľa."
+    "Only articles without a value for one field are shown.": "Zobrazujú sa len články bez hodnoty jedného poľa.",
+    "Duplicate": "Duplikovať",
+    "Duplicate “{title}”": "Duplikovať „{title}“",
+    "Draft copy “{title}” created.": "Vytvorený koncept kópie „{title}“.",
+    "Open copy": "Otvoriť kópiu",
+    "Add category to drafts": "Pridať kategóriu ku konceptom",
+    "Remove category from drafts": "Odstrániť kategóriu z konceptov",
+    "Select articles in one language to edit categories.": "Ak chcete upravovať kategórie, vyberte články v jednom jazyku."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Natrvalo odstrániť",
@@ -2747,7 +2762,9 @@
     "Could not load translations.": "Nemôžem nahrať preklady.",
     "Make revision {revision} public": "Nastaviť revíziu {revision} ako verejnú",
     "Make revision {revision} private": "Nastaviť revíziu {revision} ako súkromnú",
-    "Publish draft revision {revision}": "Zverejniť koncept revízie {revision}"
+    "Publish draft revision {revision}": "Zverejniť koncept revízie {revision}",
+    "Reader password (optional)": "Heslo pre čitateľov (voliteľné)",
+    "At least 15 characters": "Aspoň 15 znakov"
   },
   "features/editor/fields/design": {
     "Content": "Obsah",

@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "Під адресою {old} є ще {count} стор. Перенести їх також на {next}?",
     "Move them too": "Перенести також",
     "Dismiss": "Закрити",
-    "Moved {count} descendant page(s) to {next}.": "Перенесено дочірніх сторінок: {count} на {next}."
+    "Moved {count} descendant page(s) to {next}.": "Перенесено дочірніх сторінок: {count} на {next}.",
+    "Duplicate": "Дублювати",
+    "Save & preview": "Зберегти та переглянути",
+    "Copy link": "Копіювати посилання",
+    "Link copied": "Посилання скопійовано",
+    "Parent page": "Батьківська сторінка",
+    "Outside page tree": "Поза деревом сторінок",
+    "Top-level page": "Сторінка верхнього рівня",
+    "Parent page updated.": "Батьківську сторінку оновлено."
   },
   "article-module-actions": {
     "Module actions": "Дії модулів",
@@ -2234,7 +2242,14 @@
     "Publish unpublished changes": "Опублікувати неопубліковані зміни",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Також опублікувати останню чернетку обраних опублікованих статей із неопублікованими змінами.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Відкрийте редактор, щоб вибрати новий шлях.",
-    "Only articles without a value for one field are shown.": "Показано лише статті без значення в одному полі."
+    "Only articles without a value for one field are shown.": "Показано лише статті без значення в одному полі.",
+    "Duplicate": "Дублювати",
+    "Duplicate “{title}”": "Дублювати «{title}»",
+    "Draft copy “{title}” created.": "Створено чернетку-копію «{title}».",
+    "Open copy": "Відкрити копію",
+    "Add category to drafts": "Додати категорію до чернеток",
+    "Remove category from drafts": "Прибрати категорію з чернеток",
+    "Select articles in one language to edit categories.": "Виберіть статті однією мовою, щоб редагувати категорії."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
@@ -2747,7 +2762,9 @@
     "Could not load translations.": "Не вдалося завантажити переклади.",
     "Make revision {revision} public": "Зробити редакцію {revision} публічною",
     "Make revision {revision} private": "Зробити редакцію {revision} приватною",
-    "Publish draft revision {revision}": "Опублікувати редакцію чернетки {revision}"
+    "Publish draft revision {revision}": "Опублікувати редакцію чернетки {revision}",
+    "Reader password (optional)": "Пароль для читачів (необов’язково)",
+    "At least 15 characters": "Щонайменше 15 символів"
   },
   "features/editor/fields/design": {
     "Content": "Вміст",

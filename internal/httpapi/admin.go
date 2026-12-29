@@ -502,6 +502,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/content/{id}/shared-editions", api.auth(api.sharedEditions))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/shared-editions", api.auth(api.sharedEditions))
 	api.mux.HandleFunc("PUT /api/v1/content/{id}", api.auth(api.content))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/duplicate", api.auth(api.duplicateArticle))
 	api.mux.HandleFunc("DELETE /api/v1/content/{id}", api.auth(api.purgeContent))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/publication", api.auth(api.content))
 	api.mux.HandleFunc("DELETE /api/v1/content/{id}/publication", api.auth(api.content))

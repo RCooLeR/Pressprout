@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} stron(y) znajduje się poniżej {old}. Przenieść je również do {next}?",
     "Move them too": "Przenieś również je",
     "Dismiss": "Odrzuć",
-    "Moved {count} descendant page(s) to {next}.": "Przeniesiono {count} podrzędnych stron do {next}."
+    "Moved {count} descendant page(s) to {next}.": "Przeniesiono {count} podrzędnych stron do {next}.",
+    "Duplicate": "Duplikuj",
+    "Save & preview": "Zapisz i podgląd",
+    "Copy link": "Kopiuj link",
+    "Link copied": "Skopiowano link",
+    "Parent page": "Strona nadrzędna",
+    "Outside page tree": "Poza drzewem stron",
+    "Top-level page": "Strona najwyższego poziomu",
+    "Parent page updated.": "Zaktualizowano stronę nadrzędną."
   },
   "article-module-actions": {
     "Module actions": "Działania modułów",
@@ -2234,7 +2242,14 @@
     "Publish unpublished changes": "Opublikuj nieopublikowane zmiany",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Opublikuj również najnowszy szkic zaznaczonych opublikowanych artykułów z nieopublikowanymi zmianami.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Jego poprzedni adres {path} jest już używany przez inną stronę. Otwórz Edycję, aby wybrać nową ścieżkę.",
-    "Only articles without a value for one field are shown.": "Wyświetlane są tylko artykuły bez wartości w jednym polu."
+    "Only articles without a value for one field are shown.": "Wyświetlane są tylko artykuły bez wartości w jednym polu.",
+    "Duplicate": "Duplikuj",
+    "Duplicate “{title}”": "Duplikuj „{title}”",
+    "Draft copy “{title}” created.": "Utworzono szkic kopii „{title}”.",
+    "Open copy": "Otwórz kopię",
+    "Add category to drafts": "Dodaj kategorię do szkiców",
+    "Remove category from drafts": "Usuń kategorię ze szkiców",
+    "Select articles in one language to edit categories.": "Wybierz artykuły w jednym języku, aby edytować kategorie."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Usuń trwale",
@@ -2747,7 +2762,9 @@
     "Could not load translations.": "Nie udało się wczytać tłumaczeń.",
     "Make revision {revision} public": "Ustaw wersję {revision} jako publiczną",
     "Make revision {revision} private": "Ustaw wersję {revision} jako prywatną",
-    "Publish draft revision {revision}": "Opublikuj wersję szkicu {revision}"
+    "Publish draft revision {revision}": "Opublikuj wersję szkicu {revision}",
+    "Reader password (optional)": "Hasło dla czytelników (opcjonalne)",
+    "At least 15 characters": "Co najmniej 15 znaków"
   },
   "features/editor/fields/design": {
     "Content": "Treść",

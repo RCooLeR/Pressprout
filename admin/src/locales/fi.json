@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} sivu(a) on polun {old} alla. Siirretäänkö nekin kohteeseen {next}?",
     "Move them too": "Siirrä myös ne",
     "Dismiss": "Ohita",
-    "Moved {count} descendant page(s) to {next}.": "Siirrettiin {count} alasivu(a) kohteeseen {next}."
+    "Moved {count} descendant page(s) to {next}.": "Siirrettiin {count} alasivu(a) kohteeseen {next}.",
+    "Duplicate": "Monista",
+    "Save & preview": "Tallenna ja esikatsele",
+    "Copy link": "Kopioi linkki",
+    "Link copied": "Linkki kopioitu",
+    "Parent page": "Ylätason sivu",
+    "Outside page tree": "Sivupuun ulkopuolella",
+    "Top-level page": "Ylimmän tason sivu",
+    "Parent page updated.": "Ylätason sivu päivitetty."
   },
   "article-module-actions": {
     "Module actions": "Moduuli toiminnot",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Julkaise julkaisemattomat muutokset",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Julkaise myös valittujen julkaistujen artikkelien uusin luonnos, jos niissä on julkaisemattomia muutoksia.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Näytetään vain artikkelit, joilta puuttuu yhden kentän arvo."
+    "Only articles without a value for one field are shown.": "Näytetään vain artikkelit, joilta puuttuu yhden kentän arvo.",
+    "Duplicate": "Monista",
+    "Duplicate “{title}”": "Monista ”{title}”",
+    "Draft copy “{title}” created.": "Luonnoskopio ”{title}” luotu.",
+    "Open copy": "Avaa kopio",
+    "Add category to drafts": "Lisää kategoria luonnoksiin",
+    "Remove category from drafts": "Poista kategoria luonnoksista",
+    "Select articles in one language to edit categories.": "Valitse yhden kielen artikkelit kategorioiden muokkaamiseen."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Poista pysyvästi",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Käännöksiä ei voi ladata.",
     "Make revision {revision} public": "Muuta versio {revision} julkiseksi",
     "Make revision {revision} private": "Muuta versio {revision} yksityiseksi",
-    "Publish draft revision {revision}": "Julkaise luonnoksen versio {revision}"
+    "Publish draft revision {revision}": "Julkaise luonnoksen versio {revision}",
+    "Reader password (optional)": "Lukijan salasana (valinnainen)",
+    "At least 15 characters": "Vähintään 15 merkkiä"
   },
   "features/editor/fields/design": {
     "Content": "Sisältö",

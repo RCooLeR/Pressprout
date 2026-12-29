@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} σελίδα(ες) βρίσκονται κάτω από το {old}. Να μετακινηθούν και αυτές στο {next};",
     "Move them too": "Μετακίνηση και αυτών",
     "Dismiss": "Απόρριψη",
-    "Moved {count} descendant page(s) to {next}.": "Μετακινήθηκαν {count} υποσελίδα(ες) στο {next}."
+    "Moved {count} descendant page(s) to {next}.": "Μετακινήθηκαν {count} υποσελίδα(ες) στο {next}.",
+    "Duplicate": "Αντιγραφή",
+    "Save & preview": "Αποθήκευση και προεπισκόπηση",
+    "Copy link": "Αντιγραφή συνδέσμου",
+    "Link copied": "Ο σύνδεσμος αντιγράφηκε",
+    "Parent page": "Γονική σελίδα",
+    "Outside page tree": "Εκτός δέντρου σελίδων",
+    "Top-level page": "Σελίδα ανώτατου επιπέδου",
+    "Parent page updated.": "Η γονική σελίδα ενημερώθηκε."
   },
   "article-module-actions": {
     "Module actions": "Ενεργειακές ενότητες",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Δημοσίευση μη δημοσιευμένων αλλαγών",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Δημοσιεύστε επίσης το πιο πρόσφατο πρόχειρο των επιλεγμένων δημοσιευμένων άρθρων που έχουν μη δημοσιευμένες αλλαγές.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Εμφανίζονται μόνο άρθρα χωρίς τιμή σε ένα πεδίο."
+    "Only articles without a value for one field are shown.": "Εμφανίζονται μόνο άρθρα χωρίς τιμή σε ένα πεδίο.",
+    "Duplicate": "Αντιγραφή",
+    "Duplicate “{title}”": "Αντιγραφή «{title}»",
+    "Draft copy “{title}” created.": "Δημιουργήθηκε πρόχειρο αντίγραφο «{title}».",
+    "Open copy": "Άνοιγμα αντιγράφου",
+    "Add category to drafts": "Προσθήκη κατηγορίας στα πρόχειρα",
+    "Remove category from drafts": "Αφαίρεση κατηγορίας από τα πρόχειρα",
+    "Select articles in one language to edit categories.": "Επιλέξτε άρθρα σε μία γλώσσα για επεξεργασία κατηγοριών."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Δεν μπορώ να φορτώσω μεταφράσεις.",
     "Make revision {revision} public": "Ορισμός της αναθεώρησης {revision} ως δημόσιας",
     "Make revision {revision} private": "Ορισμός της αναθεώρησης {revision} ως ιδιωτικής",
-    "Publish draft revision {revision}": "Δημοσίευση της αναθεώρησης {revision} του προσχεδίου"
+    "Publish draft revision {revision}": "Δημοσίευση της αναθεώρησης {revision} του προσχεδίου",
+    "Reader password (optional)": "Κωδικός αναγνώστη (προαιρετικό)",
+    "At least 15 characters": "Τουλάχιστον 15 χαρακτήρες"
   },
   "features/editor/fields/design": {
     "Content": "Περιεχόμενο",

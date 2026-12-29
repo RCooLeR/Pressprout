@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) se trouvent sous {old}. Les déplacer aussi vers {next} ?",
     "Move them too": "Les déplacer aussi",
     "Dismiss": "Ignorer",
-    "Moved {count} descendant page(s) to {next}.": "{count} page(s) descendante(s) déplacée(s) vers {next}."
+    "Moved {count} descendant page(s) to {next}.": "{count} page(s) descendante(s) déplacée(s) vers {next}.",
+    "Duplicate": "Dupliquer",
+    "Save & preview": "Enregistrer et prévisualiser",
+    "Copy link": "Copier le lien",
+    "Link copied": "Lien copié",
+    "Parent page": "Page parente",
+    "Outside page tree": "Hors de l’arborescence",
+    "Top-level page": "Page de premier niveau",
+    "Parent page updated.": "Page parente mise à jour."
   },
   "article-module-actions": {
     "Module actions": "Module d’action",
@@ -2229,7 +2237,14 @@
     "Publish unpublished changes": "Publier les modifications non publiées",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Publier également le dernier brouillon des articles publiés sélectionnés qui ont des modifications non publiées.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Son adresse précédente {path} est déjà utilisée par une autre page. Ouvrez Modifier pour choisir un nouveau chemin.",
-    "Only articles without a value for one field are shown.": "Seuls les articles sans valeur pour un champ sont affichés."
+    "Only articles without a value for one field are shown.": "Seuls les articles sans valeur pour un champ sont affichés.",
+    "Duplicate": "Dupliquer",
+    "Duplicate “{title}”": "Dupliquer « {title} »",
+    "Draft copy “{title}” created.": "Brouillon copié « {title} » créé.",
+    "Open copy": "Ouvrir la copie",
+    "Add category to drafts": "Ajouter une catégorie aux brouillons",
+    "Remove category from drafts": "Retirer une catégorie des brouillons",
+    "Select articles in one language to edit categories.": "Sélectionnez des articles dans une seule langue pour modifier les catégories."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Supprimer définitivement",
@@ -2741,7 +2756,9 @@
     "Could not load translations.": "Je n'arrive pas à charger les traductions.",
     "Make revision {revision} public": "Rendre publique la révision {revision}",
     "Make revision {revision} private": "Rendre privée la révision {revision}",
-    "Publish draft revision {revision}": "Publier la révision {revision} du brouillon"
+    "Publish draft revision {revision}": "Publier la révision {revision} du brouillon",
+    "Reader password (optional)": "Mot de passe lecteur (facultatif)",
+    "At least 15 characters": "Au moins 15 caractères"
   },
   "features/editor/fields/design": {
     "Content": "Contenu",

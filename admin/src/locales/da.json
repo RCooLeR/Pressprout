@@ -571,7 +571,15 @@
     "{count} page(s) stand below {old}. Move them to {next} too?": "{count} side(r) ligger under {old}. Flyt dem også til {next}?",
     "Move them too": "Flyt dem også",
     "Dismiss": "Afvis",
-    "Moved {count} descendant page(s) to {next}.": "Flyttede {count} underordnet(de) side(r) til {next}."
+    "Moved {count} descendant page(s) to {next}.": "Flyttede {count} underordnet(de) side(r) til {next}.",
+    "Duplicate": "Dupliker",
+    "Save & preview": "Gem og forhåndsvis",
+    "Copy link": "Kopiér link",
+    "Link copied": "Link kopieret",
+    "Parent page": "Overordnet side",
+    "Outside page tree": "Uden for sidetræet",
+    "Top-level page": "Side på øverste niveau",
+    "Parent page updated.": "Overordnet side opdateret."
   },
   "article-module-actions": {
     "Module actions": "Modulindsatser",
@@ -2224,7 +2232,14 @@
     "Publish unpublished changes": "Udgiv ikke-udgivne ændringer",
     "Also publish the latest draft of selected live articles that have unpublished changes.": "Udgiv også den seneste kladde for valgte udgivne artikler med ikke-udgivne ændringer.",
     "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
-    "Only articles without a value for one field are shown.": "Kun artikler uden en værdi for ét felt vises."
+    "Only articles without a value for one field are shown.": "Kun artikler uden en værdi for ét felt vises.",
+    "Duplicate": "Dupliker",
+    "Duplicate “{title}”": "Dupliker “{title}”",
+    "Draft copy “{title}” created.": "Kladdekopi “{title}” oprettet.",
+    "Open copy": "Åbn kopi",
+    "Add category to drafts": "Tilføj kategori til kladder",
+    "Remove category from drafts": "Fjern kategori fra kladder",
+    "Select articles in one language to edit categories.": "Vælg artikler på ét sprog for at redigere kategorier."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slet permanent",
@@ -2735,7 +2750,9 @@
     "Could not load translations.": "Kan ikke lade oversættelser.",
     "Make revision {revision} public": "Gør version {revision} offentlig",
     "Make revision {revision} private": "Gør version {revision} privat",
-    "Publish draft revision {revision}": "Udgiv kladdeversion {revision}"
+    "Publish draft revision {revision}": "Udgiv kladdeversion {revision}",
+    "Reader password (optional)": "Læseradgangskode (valgfri)",
+    "At least 15 characters": "Mindst 15 tegn"
   },
   "features/editor/fields/design": {
     "Content": "Indhold",
