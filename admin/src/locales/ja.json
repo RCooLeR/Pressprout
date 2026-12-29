@@ -4218,7 +4218,8 @@
     "Menu language": "言語メニュー",
     "Pages without a menu in their language show no navigation links.": "ページの言語に対応するメニューがない場合、ナビゲーションリンクは表示されません。",
     "Position {position}.": "位置 {position}。",
-    "The page tree changed. Review the updated inherited settings before saving again.": "ページツリーが変更されました。更新された継承設定を確認してから再保存してください。"
+    "The page tree changed. Review the updated inherited settings before saving again.": "ページツリーが変更されました。更新された継承設定を確認してから再保存してください。",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "サイトセクションは現在のガーデン内のページ分岐のレイアウト・色・ナビゲーションを変更します。別の言語や権限が必要な場合はガーデンを使用します。"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "接続中のエージェント",
@@ -4318,7 +4319,8 @@
     "Publication may have changed. Check the article before retrying.": "公開状態が変わった可能性があります。記事を確認してから再試行してください。",
     "Show full value": "値をすべて表示",
     "Campaigns waiting for a decision": "承認待ちのキャンペーン",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "このアドレスでは、エージェントは最初によく使うツールだけを表示し、ほかのツールは必要なときに探します。最初から全ツールを表示するには {address} を使用してください。"
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "このアドレスでは、エージェントは最初によく使うツールだけを表示し、ほかのツールは必要なときに探します。最初から全ツールを表示するには {address} を使用してください。",
+    "Article-share clients": "記事共有クライアント"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "接続中のアプリ",
@@ -5151,7 +5153,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "未公開コピーは下書きとして作成されます。内部リンク、メニュー、ページツリー、タクソノミー、ガーデン専用メディアが新しいガーデンに複製されます。",
     "Garden copied ({articles} articles, {menus} menus).": "ガーデンをコピーしました（記事 {articles} 件、メニュー {menus} 件）。",
     "Leave out this start of the address": "アドレスの先頭のこの部分を省く",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "後でガーデンがアドレスを引き継ぐセクション向けです。{prefix} を指定すると、ページ {before} はガーデン内で {after} になります。"
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "後でガーデンがアドレスを引き継ぐセクション向けです。{prefix} を指定すると、ページ {before} はガーデン内で {after} になります。",
+    "Gardens (Sub-sites)": "ガーデン（サブサイト）",
+    "Choose a menu": "メニューを選択",
+    "For different styling inside one garden, use Site sections.": "同じガーデン内で見た目だけを変える場合はサイトセクションを使用します。",
+    "Viewing languages for garden: {name}": "ガーデンの言語を表示中: {name}",
+    "Viewing redirects for garden: {name}": "ガーデンのリダイレクトを表示中: {name}",
+    "Manage gardens…": "ガーデンを管理…"
   },
   "features/settings/limits-messages": {
     "Limits": "上限",
@@ -5698,7 +5706,21 @@
     "Confirm address": "アドレスを確認",
     "Resend code": "コードを再送",
     "Cancel address change": "アドレス変更をキャンセル",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "サイトの通知はこのアドレスに届きます。通知が有効な場合、新しいアドレスで通知を受け取るには確認が必要です。"
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "サイトの通知はこのアドレスに届きます。通知が有効な場合、新しいアドレスで通知を受け取るには確認が必要です。",
+    "Manage languages, URL codes, and site titles in Languages settings.": "言語、URL コード、サイトタイトルは言語設定で管理できます。",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "言語、デフォルト言語、短縮 URL コード、サイトタイトル、キャッチフレーズ、フォールバック言語を設定します。",
+    "Choose homepages and posts pages in Reading settings.": "ホームページや投稿ページは表示設定で選択できます。",
+    "Configured languages": "設定済みの言語",
+    "Default language": "デフォルト言語",
+    "The default language is served at /. Every other language is served at /<code>/.": "デフォルト言語は / で配信されます。他の言語は /<code>/ で配信されます。",
+    "Languages & site profiles": "言語とサイトプロフィール",
+    "Default": "デフォルト",
+    "URL address code": "URL アドレスコード",
+    "Remove language": "言語を削除",
+    "Add language": "言語を追加",
+    "Enter a supported language tag, such as en or uk.": "en や uk などの対応する言語タグを入力してください。",
+    "This language is already configured.": "この言語はすでに設定されています。",
+    "Language fallbacks": "フォールバック言語"
   },
   "features/settings/tools-messages": {
     "Import": "輸入",
@@ -5969,7 +5991,18 @@
     "This address is already in use. Choose a different source path.": "このアドレスは使用中です。転送元に別のパスを選択してください。",
     "All listed paths are hidden by the bot filter.": "一覧のすべてのパスがボットフィルターで非表示になっています。",
     "Next 100 paths": "次の 100 件のパス",
-    "Previous 100 paths": "前の 100 件のパス"
+    "Previous 100 paths": "前の 100 件のパス",
+    "External & custom redirects": "外部・カスタムリダイレクト",
+    "Save external redirect": "外部リダイレクトを保存",
+    "External redirect saved.": "外部リダイレクトを保存しました。",
+    "External redirect removed.": "外部リダイレクトを削除しました。",
+    "Source path": "転送元パス",
+    "Target URL or path": "転送先 URL またはパス",
+    "Target garden (optional)": "転送先ガーデン（任意）",
+    "Current garden or external URL": "現在のガーデンまたは外部 URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "完全一致パス（/old）、ワイルドカード接頭辞（/old/*）、#フラグメント、外部 https:// URL、他ガーデンへの転送に対応します。",
+    "No external or custom redirects.": "外部・カスタムリダイレクトはありません。",
+    "Remove the external redirect {source}?": "外部リダイレクト {source} を削除しますか？"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "タクシー",
@@ -6330,7 +6363,9 @@
     "Review restore to default": "デフォルトに戻す内容を確認",
     "Save or discard changes before activating a release.": "リリースを有効にする前に変更を保存または破棄してください。",
     "View release {version}": "リリース {version} を表示",
-    "Reinstall this exact release to roll back.": "元に戻すにはこのリリースを再インストールしてください。"
+    "Reinstall this exact release to roll back.": "元に戻すにはこのリリースを再インストールしてください。",
+    "Save & publish": "保存して公開",
+    "Save draft for preview": "プレビュー用に下書き保存"
   },
   "features/types/types-messages": {
     "All types": "すべてのタイプ",

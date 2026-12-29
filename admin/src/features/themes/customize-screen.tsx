@@ -3,12 +3,13 @@
 // is previewed and activated like any release. ?id=&version=&digest= opens another installed
 // release or a saved customization.
 import {useEffect, useMemo, useRef, useState} from "react";
-import {Notice, ScreenHeader} from "@rcooler/react-admin";
+import {NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {errorText} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref} from "../../desk/router";
+import {customizePath} from "./themes-paths";
 import {designPath, themesPath} from "./themes-screen";
 import type {TokenValues} from "./customize-model";
 import {changedValues, contrast, invalidTokens, sameValues, sampleRoles, tokenGroups, tokenValues} from "./customize-model";
@@ -82,7 +83,7 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
   const changes = subject ? changedValues(subject.base.tokens, values) : {};
   const baseName = subject ? subject.base.name ?? subject.base.id : "";
 
-  async function save() {
+  async function save(publishNow: boolean) {
     if (!subject || invalid.length || !Object.keys(changes).length || mutation.current) return;
     const controller = new AbortController();
     mutation.current = controller;
@@ -93,6 +94,12 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
       const {release} = await saveCustomization(subject.base, changes, controller.signal);
       if (controller.signal.aborted) return;
       setLoad({state: "ready", subject: {...subject, opened: {...tokenValues(subject.base.tokens), ...changes}, saved: release}});
+      if (publishNow) {
+        mutation.current = null;
+        setSaving(false);
+        await state.activateNow(release);
+        return;
+      }
     } catch (error) {
       if (!controller.signal.aborted) setSaveProblem(errorText(error));
     } finally {
@@ -111,10 +118,13 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
     <ScreenHeader title={t("Customize")} actions={<>
       {dirty && <span className="ps-theme-chip is-draft">{t("Unsaved changes")}</span>}
       {subject && <span className="ps-theme-muted">{t("Theme: {name} {version}", {name: baseName, version: subject.base.version})}</span>}
+      <a className="rc-button" href={deskHref(themesPath)}>{t("All themes")}</a>
     </>}/>
-    <p className="ps-theme-intro">{t("Change the colours, sizes and fonts the active theme declares as design tokens. Saving creates a release of your values on top of the theme, ready to preview with real articles before it goes live.")}
-      {" "}<a href={deskHref(designPath)}>{t("To build the site's own theme instead, use Site design.")}</a>
-      {" "}<a href={deskHref(themesPath)}>{t("All themes")}</a></p>
+    <NavTabs label={t("Theme screens")} items={[
+      {key: "customize", label: t("Customize"), href: deskHref(customizePath), current: true},
+      {key: "design", label: t("Site design"), href: deskHref(designPath), current: false},
+    ]}/>
+    <p className="ps-theme-intro">{t("Change the colours, sizes and fonts the active theme declares as design tokens. Saving creates a release of your values on top of the theme, ready to preview with real articles before it goes live.")}</p>
     {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
       onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}><p>{t(state.notice)}</p></Notice>}
     {state.writeProblem && <Notice tone="error"><p>{t("Could not update the theme selection.")} <span lang="en">{state.writeProblem}</span></p></Notice>}
@@ -130,10 +140,12 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
       <p><a href={deskHref(designPath)}>{t("Open Site design")}</a></p></Notice>}
     {load.state === "untokened" && <Notice tone="info"><p>{t("{name} declares no design tokens, so it has nothing to customize. Its author can add tokens to theme.json.", {name: load.base.name ?? load.base.id})}</p></Notice>}
     {subject && <div className="ps-site-design-layout">
-      <form className="ps-site-design-panel" aria-label={t("Design tokens")} onSubmit={event => { event.preventDefault(); void save(); }}>
+      <form className="ps-site-design-panel" aria-label={t("Design tokens")} onSubmit={event => { event.preventDefault(); void save(true); }}>
         <div className="ps-site-design-actions">
           <button type="submit" className="rc-button rc-button-primary" disabled={disabled || !dirty || !!invalid.length || !Object.keys(changes).length}>
-            {t("Save customization")}</button>
+            {t("Save & publish")}</button>
+          <button type="button" className="rc-button" disabled={disabled || !dirty || !!invalid.length || !Object.keys(changes).length}
+            onClick={() => void save(false)}>{t("Save draft for preview")}</button>
           <button type="button" className="rc-button" disabled={disabled || !dirty} onClick={() => setValues(subject.opened)}>{t("Discard changes")}</button>
           <button type="button" className="rc-button" disabled={disabled || !Object.keys(changes).length}
             onClick={() => setValues(tokenValues(subject.base.tokens))}>{t("Use the theme's values")}</button>

@@ -4228,7 +4228,8 @@
     "Menu language": "Språk Menu",
     "Pages without a menu in their language show no navigation links.": "Sidor utan en meny på sitt språk visar inga navigeringslänkar.",
     "Position {position}.": "Position {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Sidträdet har ändrats. Granska de uppdaterade ärvda inställningarna innan du sparar igen."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Sidträdet har ändrats. Granska de uppdaterade ärvda inställningarna innan du sparar igen.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Webbplatssektioner ändrar layout, färger och navigering för en sidgren inom aktuell trädgård. Använd Trädgårdar för separata språk eller behörigheter."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Anslutna agenter",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "Publiceringen kan ha ändrats. Kontrollera artikeln innan du försöker igen.",
     "Show full value": "Visa hela värdet",
     "Campaigns waiting for a decision": "Kampanjer som väntar på beslut",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Med den här adressen ser agenten först de mest använda verktygen och hittar resten vid behov. Använd {address} för att få hela listan på en gång."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Med den här adressen ser agenten först de mest använda verktygen och hittar resten vid behov. Använd {address} för att få hela listan på en gång.",
+    "Article-share clients": "Artikeldelningsklienter"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Anslutna appar",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Opublicerade kopior börjar som utkast. Interna länkar, menyer, sidträd, taxonomier och sektionsspecifika medier klonas till den nya sektionen.",
     "Garden copied ({articles} articles, {menus} menus).": "Sektion kopierad ({articles} artiklar, {menus} menyer).",
     "Leave out this start of the address": "Utelämna den här början av adressen",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "För en sektion vars adress trädgården senare tar över: med {prefix} blir sidan {before} till {after} i trädgården."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "För en sektion vars adress trädgården senare tar över: med {prefix} blir sidan {before} till {after} i trädgården.",
+    "Gardens (Sub-sites)": "Trädgårdar (Undersidor)",
+    "Choose a menu": "Välj en meny",
+    "For different styling inside one garden, use Site sections.": "För annan formgivning inom en trädgård, använd Webbplatssektioner.",
+    "Viewing languages for garden: {name}": "Visar språk för trädgården: {name}",
+    "Viewing redirects for garden: {name}": "Visar omdirigeringar för trädgården: {name}",
+    "Manage gardens…": "Hantera trädgårdar…"
   },
   "features/settings/limits-messages": {
     "Limits": "Gränser",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Bekräfta adress",
     "Resend code": "Skicka koden igen",
     "Cancel address change": "Avbryt adressändring",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meddelanden från webbplatsen skickas till den här adressen. När aviseringar är aktiverade måste en ny adress bekräftas innan den får meddelanden."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meddelanden från webbplatsen skickas till den här adressen. När aviseringar är aktiverade måste en ny adress bekräftas innan den får meddelanden.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Hantera språk, URL-koder och webbplatstitlar i språkinställningarna.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Konfigurera språk, standardspråk, korta URL-adresskoder, webbplatstitlar, underrubriker och reservspråk.",
+    "Choose homepages and posts pages in Reading settings.": "Välj startsidor och inläggssidor i läsinställningarna.",
+    "Configured languages": "Konfigurerade språk",
+    "Default language": "Standardspråk",
+    "The default language is served at /. Every other language is served at /<code>/.": "Standardspråket visas på /. Alla andra språk visas på /<code>/.",
+    "Languages & site profiles": "Språk och webbplatsprofiler",
+    "Default": "Standard",
+    "URL address code": "URL-adresskod",
+    "Remove language": "Ta bort språk",
+    "Add language": "Lägg till språk",
+    "Enter a supported language tag, such as en or uk.": "Ange en språkkod som stöds, till exempel en eller uk.",
+    "This language is already configured.": "Detta språk är redan konfigurerat.",
+    "Language fallbacks": "Reservspråk"
   },
   "features/settings/tools-messages": {
     "Import": "Import av",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Adressen används redan. Välj en annan källsökväg.",
     "All listed paths are hidden by the bot filter.": "Botfiltret döljer alla sökvägar i listan.",
     "Next 100 paths": "Nästa 100 sökvägar",
-    "Previous 100 paths": "Föregående 100 sökvägar"
+    "Previous 100 paths": "Föregående 100 sökvägar",
+    "External & custom redirects": "Externa och anpassade omdirigeringar",
+    "Save external redirect": "Spara extern omdirigering",
+    "External redirect saved.": "Extern omdirigering sparad.",
+    "External redirect removed.": "Extern omdirigering borttagen.",
+    "Source path": "Källsökväg",
+    "Target URL or path": "Mål-URL eller sökväg",
+    "Target garden (optional)": "Målträdgård (valfritt)",
+    "Current garden or external URL": "Aktuell trädgård eller extern URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Stöder exakta sökvägar (/old), prefix (/old/*), #fragment, externa https://-adresser och mål mellan trädgårdar.",
+    "No external or custom redirects.": "Inga externa eller anpassade omdirigeringar.",
+    "Remove the external redirect {source}?": "Ta bort den externa omdirigeringen {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomier",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Granska återställning till standardvärdet",
     "Save or discard changes before activating a release.": "Spara eller förkasta ändringarna innan du aktiverar en utgåva.",
     "View release {version}": "Visa version {version}",
-    "Reinstall this exact release to roll back.": "Installera om exakt den här versionen för att återgå till den."
+    "Reinstall this exact release to roll back.": "Installera om exakt den här versionen för att återgå till den.",
+    "Save & publish": "Spara och publicera",
+    "Save draft for preview": "Spara utkast för förhandsgranskning"
   },
   "features/types/types-messages": {
     "All types": "Alla typer",

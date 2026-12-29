@@ -4228,7 +4228,8 @@
     "Menu language": "Езиково меню",
     "Pages without a menu in their language show no navigation links.": "Страниците без меню на своя език не показват връзки за навигация.",
     "Position {position}.": "Позиция {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Дървото на страниците е променено. Прегледайте обновените наследени настройки, преди да запазите отново."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Дървото на страниците е променено. Прегледайте обновените наследени настройки, преди да запазите отново.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Секциите на сайта променят оформлението, цветовете и навигацията за клон от страници в текущата градина. За отделни езици или права използвайте Градини."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Свързани агенти",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "Публикацията може да е променена. Проверете статията, преди да опитате отново.",
     "Show full value": "Показване на цялата стойност",
     "Campaigns waiting for a decision": "Кампании, които чакат решение",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "С този адрес агентът първо вижда най-използваните инструменти и намира останалите, когато му потрябват. За целия списък наведнъж използвайте {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "С този адрес агентът първо вижда най-използваните инструменти и намира останалите, когато му потрябват. За целия списък наведнъж използвайте {address}.",
+    "Article-share clients": "Клиенти за споделяне на статии"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Свързани приложения",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Непубликуваните копия започват като чернови. Вътрешните връзки, менюта, дървото на страниците, таксономиите и медиите на градината се клонират в новата градина.",
     "Garden copied ({articles} articles, {menus} menus).": "Градината е копирана ({articles} статии, {menus} менюта).",
     "Leave out this start of the address": "Пропускане на това начало на адреса",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "За раздел, чийто адрес градината ще поеме по-късно: с {prefix} страницата {before} става {after} в градината."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "За раздел, чийто адрес градината ще поеме по-късно: с {prefix} страницата {before} става {after} в градината.",
+    "Gardens (Sub-sites)": "Градини (Подсайтове)",
+    "Choose a menu": "Изберете меню",
+    "For different styling inside one garden, use Site sections.": "За различен стил в рамките на една градина използвайте Секции на сайта.",
+    "Viewing languages for garden: {name}": "Преглед на езиците за градина: {name}",
+    "Viewing redirects for garden: {name}": "Преглед на пренасочванията за градина: {name}",
+    "Manage gardens…": "Управление на градините…"
   },
   "features/settings/limits-messages": {
     "Limits": "Ограничения",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Потвърждаване на адреса",
     "Resend code": "Повторно изпращане на кода",
     "Cancel address change": "Отказ от промяната на адреса",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Известията от сайта се изпращат на този адрес. Когато са включени, новият адрес трябва да се потвърди, преди да получава известия."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Известията от сайта се изпращат на този адрес. Когато са включени, новият адрес трябва да се потвърди, преди да получава известия.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Управлявайте езиците, URL кодовете и заглавията на сайта в настройките за езици.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Конфигурирайте езици, език по подразбиране, кратки URL кодове, заглавия на сайта, подзаглавия и резервни езици.",
+    "Choose homepages and posts pages in Reading settings.": "Изберете начални страници и страници за публикации в настройките за четене.",
+    "Configured languages": "Конфигурирани езици",
+    "Default language": "Език по подразбиране",
+    "The default language is served at /. Every other language is served at /<code>/.": "Езикът по подразбиране се обслужва на /. Всеки друг език се обслужва на /<code>/.",
+    "Languages & site profiles": "Езици и профили на сайта",
+    "Default": "По подразбиране",
+    "URL address code": "URL код на адрес",
+    "Remove language": "Премахване на език",
+    "Add language": "Добавяне на език",
+    "Enter a supported language tag, such as en or uk.": "Въведете поддържан езиков таг, като en или uk.",
+    "This language is already configured.": "Този език вече е конфигуриран.",
+    "Language fallbacks": "Резервни езици"
   },
   "features/settings/tools-messages": {
     "Import": "внос",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Този адрес вече се използва. Изберете друг изходен път.",
     "All listed paths are hidden by the bot filter.": "Филтърът за ботове скрива всички пътища в списъка.",
     "Next 100 paths": "Следващите 100 пътя",
-    "Previous 100 paths": "Предишните 100 пътя"
+    "Previous 100 paths": "Предишните 100 пътя",
+    "External & custom redirects": "Външни и персонализирани пренасочвания",
+    "Save external redirect": "Запазване на външно пренасочване",
+    "External redirect saved.": "Външното пренасочване е запазено.",
+    "External redirect removed.": "Външното пренасочване е премахнато.",
+    "Source path": "Изходен път",
+    "Target URL or path": "Целеви URL или път",
+    "Target garden (optional)": "Целева градина (по избор)",
+    "Current garden or external URL": "Текуща градина или външен URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Поддържа точни пътища (/old), префикси (/old/*), #фрагменти, външни https:// адреси и цели в други градини.",
+    "No external or custom redirects.": "Няма външни или персонализирани пренасочвания.",
+    "Remove the external redirect {source}?": "Премахване на външното пренасочване {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Таксиномия",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Преглед на възстановяването на стойностите по подразбиране",
     "Save or discard changes before activating a release.": "Запазете или отхвърлете промените, преди да активирате издание.",
     "View release {version}": "Преглед на версия {version}",
-    "Reinstall this exact release to roll back.": "За връщане назад инсталирайте отново точно тази версия."
+    "Reinstall this exact release to roll back.": "За връщане назад инсталирайте отново точно тази версия.",
+    "Save & publish": "Запазване и публикуване",
+    "Save draft for preview": "Запазване на чернова за преглед"
   },
   "features/types/types-messages": {
     "All types": "Всички видове",

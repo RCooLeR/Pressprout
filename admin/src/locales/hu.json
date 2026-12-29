@@ -4228,7 +4228,8 @@
     "Menu language": "Menü nyelvek",
     "Pages without a menu in their language show no navigation links.": "Azokon az oldalakon, amelyek nyelvén nincs menü, nem jelennek meg navigációs hivatkozások.",
     "Position {position}.": "Pozíció: {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Az oldalfa megváltozott. Újabb mentés előtt ellenőrizze a frissített örökölt beállításokat."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Az oldalfa megváltozott. Újabb mentés előtt ellenőrizze a frissített örökölt beállításokat.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "A webhelyszakaszok az aktuális kerten belül egy oldalág elrendezését, színeit és navigációját módosítják. Külön nyelvekhez vagy jogosultságokhoz használja a Kerteket."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Csatlakoztatott ügynökök",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "A közzététel megváltozhatott. Újabb próbálkozás előtt ellenőrizze a cikket.",
     "Show full value": "Teljes érték megjelenítése",
     "Campaigns waiting for a decision": "Döntésre váró kampányok",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Ezzel a címmel az ügynök először a leggyakrabban használt eszközöket látja, a többit szükség szerint keresi meg. A teljes listához használja ezt: {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Ezzel a címmel az ügynök először a leggyakrabban használt eszközöket látja, a többit szükség szerint keresi meg. A teljes listához használja ezt: {address}.",
+    "Article-share clients": "Cikkmegosztási kliensek"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Kapcsolt alkalmazások",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "A nem közzétett másolatok piszkozatként indulnak. A belső hivatkozások, menük, oldalfa, taxonómiák és a kert saját médiái az új kertbe klónozódnak.",
     "Garden copied ({articles} articles, {menus} menus).": "Kert lemásolva ({articles} cikk, {menus} menü).",
     "Leave out this start of the address": "A cím ezen elejének elhagyása",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Olyan szakaszhoz, amelynek címét a kert később átveszi: {prefix} esetén a(z) {before} oldal a kertben {after} lesz."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Olyan szakaszhoz, amelynek címét a kert később átveszi: {prefix} esetén a(z) {before} oldal a kertben {after} lesz.",
+    "Gardens (Sub-sites)": "Kertek (Alwebhelyek)",
+    "Choose a menu": "Válasszon menüt",
+    "For different styling inside one garden, use Site sections.": "Egy kerten belüli eltérő stílushoz használja a Webhelyszakaszokat.",
+    "Viewing languages for garden: {name}": "Kert nyelveinek megtekintése: {name}",
+    "Viewing redirects for garden: {name}": "Kert átirányításainak megtekintése: {name}",
+    "Manage gardens…": "Kertek kezelése…"
   },
   "features/settings/limits-messages": {
     "Limits": "Korlátok",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Cím megerősítése",
     "Resend code": "Kód újraküldése",
     "Cancel address change": "Címmódosítás visszavonása",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "A webhely értesítései erre a címre érkeznek. Ha az értesítések be vannak kapcsolva, az új címet meg kell erősíteni, mielőtt értesítéseket kaphat."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "A webhely értesítései erre a címre érkeznek. Ha az értesítések be vannak kapcsolva, az új címet meg kell erősíteni, mielőtt értesítéseket kaphat.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Kezelje a nyelveket, URL-kódokat és webhelycímeket a Nyelvi beállításokban.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Állítsa be a nyelveket, az alapértelmezett nyelvet, a rövid URL-kódokat, a webhelycímeket, a szlogeneket és a tartalék nyelveket.",
+    "Choose homepages and posts pages in Reading settings.": "Válassza ki a kezdőlapokat és bejegyzésoldalakat az Olvasási beállításokban.",
+    "Configured languages": "Beállított nyelvek",
+    "Default language": "Alapértelmezett nyelv",
+    "The default language is served at /. Every other language is served at /<code>/.": "Az alapértelmezett nyelv a / címen érhető el. Minden más nyelv a /<code>/ címen.",
+    "Languages & site profiles": "Nyelvek és webhelyprofilok",
+    "Default": "Alapértelmezett",
+    "URL address code": "URL-címkód",
+    "Remove language": "Nyelv eltávolítása",
+    "Add language": "Nyelv hozzáadása",
+    "Enter a supported language tag, such as en or uk.": "Adjon meg egy támogatott nyelvkódot, például en vagy uk.",
+    "This language is already configured.": "Ez a nyelv már be van állítva.",
+    "Language fallbacks": "Tartalék nyelvek"
   },
   "features/settings/tools-messages": {
     "Import": "importálás",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Ez a cím már használatban van. Válasszon másik forrásútvonalat.",
     "All listed paths are hidden by the bot filter.": "A botszűrő a lista összes útvonalát elrejti.",
     "Next 100 paths": "Következő 100 útvonal",
-    "Previous 100 paths": "Előző 100 útvonal"
+    "Previous 100 paths": "Előző 100 útvonal",
+    "External & custom redirects": "Külső és egyéni átirányítások",
+    "Save external redirect": "Külső átirányítás mentése",
+    "External redirect saved.": "Külső átirányítás mentve.",
+    "External redirect removed.": "Külső átirányítás eltávolítva.",
+    "Source path": "Forrásútvonal",
+    "Target URL or path": "Cél-URL vagy útvonal",
+    "Target garden (optional)": "Célkert (opcionális)",
+    "Current garden or external URL": "Aktuális kert vagy külső URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Támogatja a pontos útvonalakat (/old), előtagokat (/old/*), #horgonyokat, külső https:// URL-eket és kertek közötti célokat.",
+    "No external or custom redirects.": "Nincsenek külső vagy egyéni átirányítások.",
+    "Remove the external redirect {source}?": "Eltávolítja a(z) {source} külső átirányítást?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxikártyák",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Alapérték visszaállításának áttekintése",
     "Save or discard changes before activating a release.": "A kiadás aktiválása előtt mentsd vagy vesd el a módosításokat.",
     "View release {version}": "A(z) {version} kiadás megtekintése",
-    "Reinstall this exact release to roll back.": "A visszaállításhoz telepítse újra pontosan ezt a kiadást."
+    "Reinstall this exact release to roll back.": "A visszaállításhoz telepítse újra pontosan ezt a kiadást.",
+    "Save & publish": "Mentés és közzététel",
+    "Save draft for preview": "Piszkozat mentése előnézethez"
   },
   "features/types/types-messages": {
     "All types": "Minden típus",

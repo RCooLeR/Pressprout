@@ -4238,7 +4238,8 @@
     "Menu language": "Jezici Menu",
     "Pages without a menu in their language show no navigation links.": "Stranice bez izbornika na svojem jeziku ne prikazuju navigacijske poveznice.",
     "Position {position}.": "Položaj {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Stablo stranica je promijenjeno. Pregledajte ažurirane naslijeđene postavke prije ponovnog spremanja."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Stablo stranica je promijenjeno. Pregledajte ažurirane naslijeđene postavke prije ponovnog spremanja.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Odjeljci web-mjesta mijenjaju izgled, boje i navigaciju za granu stranica unutar trenutnog vrta. Za zasebne jezike ili dozvole koristite Vrtove."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Povezani agenti",
@@ -4338,7 +4339,8 @@
     "Publication may have changed. Check the article before retrying.": "Objava se možda promijenila. Provjerite članak prije ponovnog pokušaja.",
     "Show full value": "Prikaži cijelu vrijednost",
     "Campaigns waiting for a decision": "Kampanje koje čekaju odluku",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "S ovom adresom agent najprije vidi najčešće korištene alate, a ostale pronalazi po potrebi. Za cijeli popis odjednom upotrijebite {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "S ovom adresom agent najprije vidi najčešće korištene alate, a ostale pronalazi po potrebi. Za cijeli popis odjednom upotrijebite {address}.",
+    "Article-share clients": "Klijenti za dijeljenje članaka"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Povezane aplikacije",
@@ -5171,7 +5173,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Neobjavljene kopije počinju kao skice. Unutarnje poveznice, izbornici, stablo stranica, taksonomije i mediji vrta kloniraju se u novi vrt.",
     "Garden copied ({articles} articles, {menus} menus).": "Vrt kopiran ({articles} članaka, {menus} izbornika).",
     "Leave out this start of the address": "Izostavi ovaj početak adrese",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Za odjeljak čiju će adresu vrt poslije preuzeti: uz {prefix} stranica {before} u vrtu postaje {after}."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Za odjeljak čiju će adresu vrt poslije preuzeti: uz {prefix} stranica {before} u vrtu postaje {after}.",
+    "Gardens (Sub-sites)": "Vrtovi (Podweb-mjesta)",
+    "Choose a menu": "Odaberite izbornik",
+    "For different styling inside one garden, use Site sections.": "Za drugačiji izgled unutar jednog vrta koristite Odjeljke web-mjesta.",
+    "Viewing languages for garden: {name}": "Prikaz jezika za vrt: {name}",
+    "Viewing redirects for garden: {name}": "Prikaz preusmjeravanja za vrt: {name}",
+    "Manage gardens…": "Upravljaj vrtovima…"
   },
   "features/settings/limits-messages": {
     "Limits": "Ograničenja",
@@ -5718,7 +5726,21 @@
     "Confirm address": "Potvrdi adresu",
     "Resend code": "Ponovno pošalji kod",
     "Cancel address change": "Odustani od promjene adrese",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Obavijesti web-stranice šalju se na ovu adresu. Kad su obavijesti uključene, nova adresa mora se potvrditi prije primanja obavijesti."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Obavijesti web-stranice šalju se na ovu adresu. Kad su obavijesti uključene, nova adresa mora se potvrditi prije primanja obavijesti.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Upravljajte jezicima, URL kodovima i naslovima web-mjesta u postavkama jezika.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Postavite jezike, zadani jezik, kratke URL kodove, naslove web-mjesta, slogane i zamjenske jezike.",
+    "Choose homepages and posts pages in Reading settings.": "Odaberite početne stranice i stranice objava u postavkama čitanja.",
+    "Configured languages": "Postavljeni jezici",
+    "Default language": "Zadani jezik",
+    "The default language is served at /. Every other language is served at /<code>/.": "Zadani jezik poslužuje se na /. Svaki drugi jezik poslužuje se na /<code>/.",
+    "Languages & site profiles": "Jezici i profili web-mjesta",
+    "Default": "Zadano",
+    "URL address code": "Kôd URL adrese",
+    "Remove language": "Ukloni jezik",
+    "Add language": "Dodaj jezik",
+    "Enter a supported language tag, such as en or uk.": "Unesite podržanu oznaku jezika, poput en ili uk.",
+    "This language is already configured.": "Ovaj je jezik već postavljen.",
+    "Language fallbacks": "Zamjenski jezici"
   },
   "features/settings/tools-messages": {
     "Import": "uvoz",
@@ -5989,7 +6011,18 @@
     "This address is already in use. Choose a different source path.": "Ova se adresa već koristi. Odaberite drugu izvornu putanju.",
     "All listed paths are hidden by the bot filter.": "Filtar botova skriva sve putanje s popisa.",
     "Next 100 paths": "Sljedećih 100 putanja",
-    "Previous 100 paths": "Prethodnih 100 putanja"
+    "Previous 100 paths": "Prethodnih 100 putanja",
+    "External & custom redirects": "Vanjska i prilagođena preusmjeravanja",
+    "Save external redirect": "Spremi vanjsko preusmjeravanje",
+    "External redirect saved.": "Vanjsko preusmjeravanje je spremljeno.",
+    "External redirect removed.": "Vanjsko preusmjeravanje je uklonjeno.",
+    "Source path": "Izvorna putanja",
+    "Target URL or path": "Odredišni URL ili putanja",
+    "Target garden (optional)": "Odredišni vrt (neobavezno)",
+    "Current garden or external URL": "Trenutni vrt ili vanjski URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Podržava točne putanje (/old), prefikse (/old/*), #fragmente, vanjske https:// adrese i odredišta u drugim vrtovima.",
+    "No external or custom redirects.": "Nema vanjskih ni prilagođenih preusmjeravanja.",
+    "Remove the external redirect {source}?": "Ukloniti vanjsko preusmjeravanje {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "taksonomiju",
@@ -6350,7 +6383,9 @@
     "Review restore to default": "Pregledaj vraćanje zadanih vrijednosti",
     "Save or discard changes before activating a release.": "Spremite ili odbacite izmjene prije aktivacije izdanja.",
     "View release {version}": "Prikaži izdanje {version}",
-    "Reinstall this exact release to roll back.": "Za povratak na ovu verziju ponovno instalirajte upravo ovo izdanje."
+    "Reinstall this exact release to roll back.": "Za povratak na ovu verziju ponovno instalirajte upravo ovo izdanje.",
+    "Save & publish": "Spremi i objavi",
+    "Save draft for preview": "Spremi skicu za pregled"
   },
   "features/types/types-messages": {
     "All types": "Svi tipovi",

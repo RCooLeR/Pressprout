@@ -267,3 +267,57 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     </section>}
   </main>;
 }
+
+/** Legacy per-article MCP client connections embedded as a secondary tab inside Connected agents. */
+export function ArticleShareClientsPanel() {
+  const {locale} = useDeskLanguage();
+  const t = useMessages(remoteMCPMessages);
+  const historyText = useMessages(articleHistoryMessages);
+  const [connections, setConnections] = useState<Connection[]>([]);
+  const [next, setNext] = useState<string>();
+  const [after, setAfter] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = new URLSearchParams({limit: "20"});
+    if (after) query.set("after", after);
+    api<{items: Connection[]; next?: string}>(`/remote-mcp/connections?${query}`, "GET", undefined, undefined, controller.signal).then(
+      result => { if (!controller.signal.aborted) { setConnections(result.items); setNext(result.next); } },
+      error => { if (!controller.signal.aborted) setProblem(errorText(error)); },
+    );
+    return () => controller.abort();
+  }, [after]);
+
+  const revoke = async (id: string) => {
+    if (busy) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      await api(`/remote-mcp/connections/${encodeURIComponent(id)}/revoke`, "POST", {});
+      setConnections(items => items.map(item => item.id === id ? {...item, revoked: true} : item));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <section className="ps-remote-mcp">
+    {problem && <p role="alert">{problem}</p>}
+    {connections.length === 0 ? <p>{t("No article connections yet. When an AI client asks to open one article, you approve it here.")}</p> : <ul>{connections.map(item =>
+      <li key={item.id}><bdi>{item.client_id}</bdi> - {item.content_id} - {t("Expires")}: {formatDeskDateTime(item.expires_at, locale)}{" "}
+        {item.scope && <div>{t("Granted access")}: <ul>
+          {item.scope.share_text && <li>{t("Article text")}</li>}
+          {item.scope.share_seo && <li>{t("Search description")}</li>}
+          {item.scope.share_media && <li>{t("Eligible cover images")}</li>}
+          {item.scope.share_full_read && <li>{t("Read saved article and fields")}</li>}
+          {item.scope.share_save && <li>{t("Save changes to this article")}</li>}
+          {item.scope.share_history && <li>{historyText("Read revision history")}</li>}
+        </ul></div>}
+        {item.revoked ? <span>{t("Revoked")}</span> : <button type="button" disabled={busy} onClick={() => void revoke(item.id)}>{t("Revoke")}</button>}
+      </li>)}</ul>}
+    {next && <button type="button" disabled={busy} onClick={() => setAfter(next)}>{t("Next")}</button>}
+  </section>;
+}

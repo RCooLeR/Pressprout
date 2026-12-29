@@ -4228,7 +4228,8 @@
     "Menu language": "Menu kieli",
     "Pages without a menu in their language show no navigation links.": "Jos sivun kielellä ei ole valikkoa, sivulla ei näy navigointilinkkejä.",
     "Position {position}.": "Sijainti {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Sivupuu muuttui. Tarkista päivitetyt periytyvät asetukset ennen uutta tallennusta."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Sivupuu muuttui. Tarkista päivitetyt periytyvät asetukset ennen uutta tallennusta.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Sivuston osiot muuttavat asettelua, värejä ja navigaatiota yhdelle sivuhaaralle nykyisen puutarhan sisällä. Erillisiä kieliä tai käyttöoikeuksia varten käytä Puutarhoja."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Yhdistetyt agentit",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "Julkaisu on saattanut muuttua. Tarkista artikkeli ennen uutta yritystä.",
     "Show full value": "Näytä koko arvo",
     "Campaigns waiting for a decision": "Päätöstä odottavat kampanjat",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Tällä osoitteella agentti näkee ensin käytetyimmät työkalut ja löytää muut tarvittaessa. Koko luettelon saa kerralla osoitteesta {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Tällä osoitteella agentti näkee ensin käytetyimmät työkalut ja löytää muut tarvittaessa. Koko luettelon saa kerralla osoitteesta {address}.",
+    "Article-share clients": "Artikkelin jakoasiakkaat"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Yhdistetyt sovellukset",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Julkaisemattomat kopiot alkavat luonnoksina. Sisäiset linkit, valikot, sivupuu, taksonomiat ja osion oma media kloonataan uuteen osioon.",
     "Garden copied ({articles} articles, {menus} menus).": "Osio kopioitu ({articles} artikkelia, {menus} valikkoa).",
     "Leave out this start of the address": "Jätä tämä osoitteen alku pois",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Osiolle, jonka osoitteen puutarha ottaa myöhemmin: kun alku on {prefix}, sivusta {before} tulee puutarhassa {after}."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Osiolle, jonka osoitteen puutarha ottaa myöhemmin: kun alku on {prefix}, sivusta {before} tulee puutarhassa {after}.",
+    "Gardens (Sub-sites)": "Puutarhat (Alisivustot)",
+    "Choose a menu": "Valitse valikko",
+    "For different styling inside one garden, use Site sections.": "Jos haluat eri ulkoasun saman puutarhan sisällä, käytä Sivuston osioita.",
+    "Viewing languages for garden: {name}": "Tarkastellaan puutarhan kieliä: {name}",
+    "Viewing redirects for garden: {name}": "Tarkastellaan puutarhan uudelleenohjauksia: {name}",
+    "Manage gardens…": "Hallitse puutarhoja…"
   },
   "features/settings/limits-messages": {
     "Limits": "Rajoitukset",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Vahvista osoite",
     "Resend code": "Lähetä koodi uudelleen",
     "Cancel address change": "Peru osoitteen muutos",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Sivuston ilmoitukset lähetetään tähän osoitteeseen. Kun ilmoitukset ovat käytössä, uusi osoite on vahvistettava ennen kuin siihen lähetetään ilmoituksia."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Sivuston ilmoitukset lähetetään tähän osoitteeseen. Kun ilmoitukset ovat käytössä, uusi osoite on vahvistettava ennen kuin siihen lähetetään ilmoituksia.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Hallitse kieliä, URL-koodeja ja sivuston otsikoita kieliasetuksissa.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Määritä kielet, oletuskieli, lyhyet URL-osoitekoodit, sivuston otsikot, kuvaukset ja varakielet.",
+    "Choose homepages and posts pages in Reading settings.": "Valitse etusivut ja artikkelisivut lukuasetuksissa.",
+    "Configured languages": "Määritetyt kielet",
+    "Default language": "Oletuskieli",
+    "The default language is served at /. Every other language is served at /<code>/.": "Oletuskieli näytetään osoitteessa /. Muut kielet näytetään osoitteessa /<code>/.",
+    "Languages & site profiles": "Kielet ja sivustoprofiilit",
+    "Default": "Oletus",
+    "URL address code": "URL-osoitekoodi",
+    "Remove language": "Poista kieli",
+    "Add language": "Lisää kieli",
+    "Enter a supported language tag, such as en or uk.": "Anna tuettu kielitunniste, kuten en tai uk.",
+    "This language is already configured.": "Tämä kieli on jo määritetty.",
+    "Language fallbacks": "Varakielet"
   },
   "features/settings/tools-messages": {
     "Import": "tuonti",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Osoite on jo käytössä. Valitse toinen lähdepolku.",
     "All listed paths are hidden by the bot filter.": "Bottisuodatin piilottaa kaikki luettelon polut.",
     "Next 100 paths": "Seuraavat 100 polkua",
-    "Previous 100 paths": "Edelliset 100 polkua"
+    "Previous 100 paths": "Edelliset 100 polkua",
+    "External & custom redirects": "Ulkoiset ja mukautetut uudelleenohjaukset",
+    "Save external redirect": "Tallenna ulkoinen uudelleenohjaus",
+    "External redirect saved.": "Ulkoinen uudelleenohjaus tallennettu.",
+    "External redirect removed.": "Ulkoinen uudelleenohjaus poistettu.",
+    "Source path": "Lähdepolku",
+    "Target URL or path": "Kohde-URL tai polku",
+    "Target garden (optional)": "Kohdepuutarha (valinnainen)",
+    "Current garden or external URL": "Nykyinen puutarha tai ulkoinen URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Tukee tarkkoja polkuja (/old), etuliitteitä (/old/*), #ankkureita, ulkoisia https://-osoitteita ja puutarhojen välisiä kohteita.",
+    "No external or custom redirects.": "Ei ulkoisia tai mukautettuja uudelleenohjauksia.",
+    "Remove the external redirect {source}?": "Poistetaanko ulkoinen uudelleenohjaus {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "taksonomiaa",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Tarkista oletusarvon palautus",
     "Save or discard changes before activating a release.": "Tallenna tai hylkää muutokset ennen julkaisuversion aktivointia.",
     "View release {version}": "Näytä julkaisu {version}",
-    "Reinstall this exact release to roll back.": "Palaa tähän versioon asentamalla juuri tämä julkaisu uudelleen."
+    "Reinstall this exact release to roll back.": "Palaa tähän versioon asentamalla juuri tämä julkaisu uudelleen.",
+    "Save & publish": "Tallenna ja julkaise",
+    "Save draft for preview": "Tallenna luonnos esikatselua varten"
   },
   "features/types/types-messages": {
     "All types": "Kaikki tyypit",

@@ -4238,7 +4238,8 @@
     "Menu language": "Menu Lingua",
     "Pages without a menu in their language show no navigation links.": "Le pagine senza un menu nella propria lingua non mostrano link di navigazione.",
     "Position {position}.": "Posizione {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "L’albero delle pagine è cambiato. Controlla le impostazioni ereditate aggiornate prima di salvare di nuovo."
+    "The page tree changed. Review the updated inherited settings before saving again.": "L’albero delle pagine è cambiato. Controlla le impostazioni ereditate aggiornate prima di salvare di nuovo.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Le sezioni del sito cambiano layout, colori e navigazione per un ramo di pagine nel giardino corrente. Per lingue o permessi separati, usa i Giardini."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Agenti collegati",
@@ -4338,7 +4339,8 @@
     "Publication may have changed. Check the article before retrying.": "La pubblicazione potrebbe essere cambiata. Controlla l’articolo prima di riprovare.",
     "Show full value": "Mostra valore completo",
     "Campaigns waiting for a decision": "Campagne in attesa di una decisione",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Con questo indirizzo l’agente vede prima gli strumenti più usati e trova gli altri quando servono. Per l’elenco completo subito, usa {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Con questo indirizzo l’agente vede prima gli strumenti più usati e trova gli altri quando servono. Per l’elenco completo subito, usa {address}.",
+    "Article-share clients": "Client di condivisione articoli"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "App collegate",
@@ -5171,7 +5173,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Le copie non pubblicate iniziano come bozze. Link interni, menu, albero pagine, tassonomie e media propri del giardino vengono clonati nel nuovo giardino.",
     "Garden copied ({articles} articles, {menus} menus).": "Giardino copiato ({articles} articoli, {menus} menu).",
     "Leave out this start of the address": "Ometti questo inizio dell’indirizzo",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Per una sezione di cui il giardino prenderà poi l’indirizzo: con {prefix}, la pagina {before} diventa {after} nel giardino."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Per una sezione di cui il giardino prenderà poi l’indirizzo: con {prefix}, la pagina {before} diventa {after} nel giardino.",
+    "Gardens (Sub-sites)": "Giardini (Sottositi)",
+    "Choose a menu": "Scegli un menu",
+    "For different styling inside one garden, use Site sections.": "Per uno stile diverso nello stesso giardino, usa le Sezioni del sito.",
+    "Viewing languages for garden: {name}": "Lingue del giardino: {name}",
+    "Viewing redirects for garden: {name}": "Reindirizzamenti del giardino: {name}",
+    "Manage gardens…": "Gestisci giardini…"
   },
   "features/settings/limits-messages": {
     "Limits": "Limiti",
@@ -5718,7 +5726,21 @@
     "Confirm address": "Conferma indirizzo",
     "Resend code": "Invia di nuovo il codice",
     "Cancel address change": "Annulla modifica indirizzo",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Gli avvisi del sito vengono inviati a questo indirizzo. Se le notifiche sono attive, devi confermare il nuovo indirizzo prima di ricevervi avvisi."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Gli avvisi del sito vengono inviati a questo indirizzo. Se le notifiche sono attive, devi confermare il nuovo indirizzo prima di ricevervi avvisi.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Gestisci lingue, codici URL e titoli del sito nelle impostazioni Lingue.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Configura lingue, lingua predefinita, codici URL brevi, titoli del sito, motti e lingue di riserva.",
+    "Choose homepages and posts pages in Reading settings.": "Scegli le homepage e le pagine degli articoli nelle impostazioni Lettura.",
+    "Configured languages": "Lingue configurate",
+    "Default language": "Lingua predefinita",
+    "The default language is served at /. Every other language is served at /<code>/.": "La lingua predefinita è servita su /. Ogni altra lingua è servita su /<code>/.",
+    "Languages & site profiles": "Lingue e profili del sito",
+    "Default": "Predefinita",
+    "URL address code": "Codice indirizzo URL",
+    "Remove language": "Rimuovi lingua",
+    "Add language": "Aggiungi lingua",
+    "Enter a supported language tag, such as en or uk.": "Inserisci un codice lingua supportato, come en o uk.",
+    "This language is already configured.": "Questa lingua è già configurata.",
+    "Language fallbacks": "Lingue di riserva"
   },
   "features/settings/tools-messages": {
     "Import": "importare",
@@ -5989,7 +6011,18 @@
     "This address is already in use. Choose a different source path.": "Questo indirizzo è già in uso. Scegli un altro percorso di origine.",
     "All listed paths are hidden by the bot filter.": "Il filtro dei bot nasconde tutti i percorsi in elenco.",
     "Next 100 paths": "100 percorsi successivi",
-    "Previous 100 paths": "100 percorsi precedenti"
+    "Previous 100 paths": "100 percorsi precedenti",
+    "External & custom redirects": "Reindirizzamenti esterni e personalizzati",
+    "Save external redirect": "Salva reindirizzamento esterno",
+    "External redirect saved.": "Reindirizzamento esterno salvato.",
+    "External redirect removed.": "Reindirizzamento esterno rimosso.",
+    "Source path": "Percorso di origine",
+    "Target URL or path": "URL o percorso di destinazione",
+    "Target garden (optional)": "Giardino di destinazione (facoltativo)",
+    "Current garden or external URL": "Giardino corrente o URL esterno",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Supporta percorsi esatti (/old), prefissi (/old/*), #frammenti, URL https:// esterni e destinazioni tra giardini.",
+    "No external or custom redirects.": "Nessun reindirizzamento esterno o personalizzato.",
+    "Remove the external redirect {source}?": "Rimuovere il reindirizzamento esterno {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Tassonomia",
@@ -6350,7 +6383,9 @@
     "Review restore to default": "Verifica il ripristino dei valori predefiniti",
     "Save or discard changes before activating a release.": "Salva o scarta le modifiche prima di attivare una versione.",
     "View release {version}": "Vedi versione {version}",
-    "Reinstall this exact release to roll back.": "Reinstalla esattamente questa versione per ripristinarla."
+    "Reinstall this exact release to roll back.": "Reinstalla esattamente questa versione per ripristinarla.",
+    "Save & publish": "Salva e pubblica",
+    "Save draft for preview": "Salva bozza per anteprima"
   },
   "features/types/types-messages": {
     "All types": "Tutti i tipi",

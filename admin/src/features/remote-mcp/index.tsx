@@ -25,7 +25,7 @@ export const remoteMCPFeature = defineDeskFeature({
     title: deskMessage(agentMessages, "Connected agents"),
     visible: session => !!session.remote_mcp && (can(session, "agents") || can(session, "users")),
     keepsArticle: true,
-    render: ({session}) => <AgentsScreen session={session}/>,
+    render: ({session, location}) => <AgentsScreen session={session} tab={location.query.get("tab") === "clients" ? "clients" : "agents"}/>,
   }, {
     id: "agent-requests",
     path: "agents/requests",
@@ -43,7 +43,6 @@ export const remoteMCPFeature = defineDeskFeature({
   menu: [
     {section: "ai", screen: "agent-requests", order: 10},
     {section: "ai", screen: "agents", order: 20},
-    {section: "ai", screen: "remote-mcp", order: 30},
     {section: "ai", screen: "agent-settings", order: 50},
   ],
 });

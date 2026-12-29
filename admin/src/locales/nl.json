@@ -4228,7 +4228,8 @@
     "Menu language": "Menu taal",
     "Pages without a menu in their language show no navigation links.": "Pagina’s zonder menu in hun eigen taal tonen geen navigatielinks.",
     "Position {position}.": "Positie {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "De paginastructuur is gewijzigd. Controleer de bijgewerkte overgenomen instellingen voordat u opnieuw opslaat."
+    "The page tree changed. Review the updated inherited settings before saving again.": "De paginastructuur is gewijzigd. Controleer de bijgewerkte overgenomen instellingen voordat u opnieuw opslaat.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Sitesecties wijzigen lay-out, kleuren en navigatie voor een paginatak binnen de huidige tuin. Gebruik Tuinen voor aparte talen of rechten."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Verbonden agents",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "De publicatie is mogelijk gewijzigd. Controleer het artikel voordat u het opnieuw probeert.",
     "Show full value": "Volledige waarde tonen",
     "Campaigns waiting for a decision": "Campagnes die op een beslissing wachten",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Met dit adres ziet de agent eerst de meestgebruikte hulpmiddelen en vindt hij de andere wanneer dat nodig is. Gebruik {address} voor de volledige lijst in één keer."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Met dit adres ziet de agent eerst de meestgebruikte hulpmiddelen en vindt hij de andere wanneer dat nodig is. Gebruik {address} voor de volledige lijst in één keer.",
+    "Article-share clients": "Artikeldeel-clients"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Verbonden apps",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Niet-gepubliceerde kopieën starten als concept. Interne links, menu's, paginaboom, taxonomieën en tuinspecifieke media worden gekloond naar de nieuwe tuin.",
     "Garden copied ({articles} articles, {menus} menus).": "Tuin gekopieerd ({articles} artikelen, {menus} menu's).",
     "Leave out this start of the address": "Dit begin van het adres weglaten",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Voor een sectie waarvan de tuin later het adres overneemt: met {prefix} wordt de pagina {before} in de tuin {after}."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Voor een sectie waarvan de tuin later het adres overneemt: met {prefix} wordt de pagina {before} in de tuin {after}.",
+    "Gardens (Sub-sites)": "Tuinen (Subsites)",
+    "Choose a menu": "Kies een menu",
+    "For different styling inside one garden, use Site sections.": "Gebruik Sitesecties voor een andere stijl binnen één tuin.",
+    "Viewing languages for garden: {name}": "Talen weergeven voor tuin: {name}",
+    "Viewing redirects for garden: {name}": "Omleidingen weergeven voor tuin: {name}",
+    "Manage gardens…": "Tuinen beheren…"
   },
   "features/settings/limits-messages": {
     "Limits": "Limieten",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Adres bevestigen",
     "Resend code": "Code opnieuw versturen",
     "Cancel address change": "Adreswijziging annuleren",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Sitemeldingen gaan naar dit adres. Als meldingen zijn ingeschakeld, moet een nieuw adres eerst worden bevestigd voordat het meldingen ontvangt."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Sitemeldingen gaan naar dit adres. Als meldingen zijn ingeschakeld, moet een nieuw adres eerst worden bevestigd voordat het meldingen ontvangt.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Beheer talen, URL-codes en sitetitels bij Taalinstellingen.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Stel talen, standaardtaal, korte URL-adrescodes, sitetitels, ondertitels en terugvaltalen in.",
+    "Choose homepages and posts pages in Reading settings.": "Kies startpagina's en berichtenpagina's bij Leesinstellingen.",
+    "Configured languages": "Geconfigureerde talen",
+    "Default language": "Standaardtaal",
+    "The default language is served at /. Every other language is served at /<code>/.": "De standaardtaal staat op /. Elke andere taal staat op /<code>/.",
+    "Languages & site profiles": "Talen en siteprofielen",
+    "Default": "Standaard",
+    "URL address code": "URL-adrescode",
+    "Remove language": "Taal verwijderen",
+    "Add language": "Taal toevoegen",
+    "Enter a supported language tag, such as en or uk.": "Voer een ondersteunde taalcode in, zoals en of uk.",
+    "This language is already configured.": "Deze taal is al geconfigureerd.",
+    "Language fallbacks": "Terugvaltalen"
   },
   "features/settings/tools-messages": {
     "Import": "Importen",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Dit adres is al in gebruik. Kies een ander bronpad.",
     "All listed paths are hidden by the bot filter.": "Het botfilter verbergt alle vermelde paden.",
     "Next 100 paths": "Volgende 100 paden",
-    "Previous 100 paths": "Vorige 100 paden"
+    "Previous 100 paths": "Vorige 100 paden",
+    "External & custom redirects": "Externe en aangepaste omleidingen",
+    "Save external redirect": "Externe omleiding opslaan",
+    "External redirect saved.": "Externe omleiding opgeslagen.",
+    "External redirect removed.": "Externe omleiding verwijderd.",
+    "Source path": "Bronpad",
+    "Target URL or path": "Doel-URL of pad",
+    "Target garden (optional)": "Doeltuin (optioneel)",
+    "Current garden or external URL": "Huidige tuin of externe URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Ondersteunt exacte paden (/old), voorvoegsels (/old/*), #fragmenten, externe https://-URL's en doelen in andere tuinen.",
+    "No external or custom redirects.": "Geen externe of aangepaste omleidingen.",
+    "Remove the external redirect {source}?": "De externe omleiding {source} verwijderen?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomieën",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Herstel van standaardwaarden controleren",
     "Save or discard changes before activating a release.": "Sla je wijzigingen op of verwerp ze voordat je een versie activeert.",
     "View release {version}": "Versie {version} bekijken",
-    "Reinstall this exact release to roll back.": "Installeer precies deze versie opnieuw om terug te keren."
+    "Reinstall this exact release to roll back.": "Installeer precies deze versie opnieuw om terug te keren.",
+    "Save & publish": "Opslaan en publiceren",
+    "Save draft for preview": "Concept opslaan voor voorvertoning"
   },
   "features/types/types-messages": {
     "All types": "Alle soorten",

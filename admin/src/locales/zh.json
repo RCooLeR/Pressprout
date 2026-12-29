@@ -4218,7 +4218,8 @@
     "Menu language": "语言菜单",
     "Pages without a menu in their language show no navigation links.": "如果没有对应语言的菜单，页面将不显示导航链接。",
     "Position {position}.": "位置 {position}。",
-    "The page tree changed. Review the updated inherited settings before saving again.": "页面树已更改。再次保存前请检查更新后的继承设置。"
+    "The page tree changed. Review the updated inherited settings before saving again.": "页面树已更改。再次保存前请检查更新后的继承设置。",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "站点分区可更改当前花园中某一页面分支的布局、配色和导航。如需独立语言或权限，请使用花园。"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "已连接的智能体",
@@ -4318,7 +4319,8 @@
     "Publication may have changed. Check the article before retrying.": "发布状态可能已更改。请先检查文章再重试。",
     "Show full value": "显示完整值",
     "Campaigns waiting for a decision": "等待决定的活动",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "使用此地址时，代理会先看到最常用的工具，并在需要时查找其他工具。若要一次获得完整列表，请使用 {address}。"
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "使用此地址时，代理会先看到最常用的工具，并在需要时查找其他工具。若要一次获得完整列表，请使用 {address}。",
+    "Article-share clients": "单篇文章共享客户端"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "已连接的应用",
@@ -5151,7 +5153,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "未发布的副本将以草稿开始。内部链接、菜单、页面树、分类法以及园区专属媒体都会克隆到新园区。",
     "Garden copied ({articles} articles, {menus} menus).": "园区已复制（{articles} 篇文章，{menus} 个菜单）。",
     "Leave out this start of the address": "省略地址的这段开头",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "适用于花园稍后将接管其地址的栏目：填写 {prefix} 后，页面 {before} 在花园中变为 {after}。"
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "适用于花园稍后将接管其地址的栏目：填写 {prefix} 后，页面 {before} 在花园中变为 {after}。",
+    "Gardens (Sub-sites)": "花园（子站点）",
+    "Choose a menu": "选择菜单",
+    "For different styling inside one garden, use Site sections.": "如需在同一花园内使用不同样式，请使用站点分区。",
+    "Viewing languages for garden: {name}": "正在查看花园的语言：{name}",
+    "Viewing redirects for garden: {name}": "正在查看花园的重定向：{name}",
+    "Manage gardens…": "管理花园…"
   },
   "features/settings/limits-messages": {
     "Limits": "限制",
@@ -5698,7 +5706,21 @@
     "Confirm address": "确认地址",
     "Resend code": "重新发送验证码",
     "Cancel address change": "取消地址更改",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "站点通知将发送到此地址。启用通知后，新地址须经确认才能接收通知。"
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "站点通知将发送到此地址。启用通知后，新地址须经确认才能接收通知。",
+    "Manage languages, URL codes, and site titles in Languages settings.": "在语言设置中管理语言、URL 代码和站点标题。",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "配置语言、默认语言、短 URL 地址代码、站点标题、副标题和回退语言。",
+    "Choose homepages and posts pages in Reading settings.": "在阅读设置中选择首页和文章页。",
+    "Configured languages": "已配置的语言",
+    "Default language": "默认语言",
+    "The default language is served at /. Every other language is served at /<code>/.": "默认语言位于 /。其他所有语言位于 /<code>/。",
+    "Languages & site profiles": "语言与站点信息",
+    "Default": "默认",
+    "URL address code": "URL 地址代码",
+    "Remove language": "移除语言",
+    "Add language": "添加语言",
+    "Enter a supported language tag, such as en or uk.": "请输入受支持的语言标签，例如 en 或 uk。",
+    "This language is already configured.": "该语言已配置。",
+    "Language fallbacks": "回退语言"
   },
   "features/settings/tools-messages": {
     "Import": "进口",
@@ -5969,7 +5991,18 @@
     "This address is already in use. Choose a different source path.": "该地址已被使用。请选择其他源路径。",
     "All listed paths are hidden by the bot filter.": "机器人筛选器已隐藏列表中的所有路径。",
     "Next 100 paths": "后 100 条路径",
-    "Previous 100 paths": "前 100 条路径"
+    "Previous 100 paths": "前 100 条路径",
+    "External & custom redirects": "外部与自定义重定向",
+    "Save external redirect": "保存外部重定向",
+    "External redirect saved.": "已保存外部重定向。",
+    "External redirect removed.": "已移除外部重定向。",
+    "Source path": "源路径",
+    "Target URL or path": "目标 URL 或路径",
+    "Target garden (optional)": "目标花园（可选）",
+    "Current garden or external URL": "当前花园或外部 URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "支持精确路径（/old）、通配前缀（/old/*）、#片段、外部 https:// URL 以及跨花园目标。",
+    "No external or custom redirects.": "暂无外部或自定义重定向。",
+    "Remove the external redirect {source}?": "移除外部重定向 {source}？"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "税收",
@@ -6330,7 +6363,9 @@
     "Review restore to default": "检查恢复默认设置的更改",
     "Save or discard changes before activating a release.": "请先保存或放弃更改，再激活发布版本。",
     "View release {version}": "查看版本 {version}",
-    "Reinstall this exact release to roll back.": "请重新安装此版本以回滚。"
+    "Reinstall this exact release to roll back.": "请重新安装此版本以回滚。",
+    "Save & publish": "保存并发布",
+    "Save draft for preview": "保存草稿以供预览"
   },
   "features/types/types-messages": {
     "All types": "所有类型",

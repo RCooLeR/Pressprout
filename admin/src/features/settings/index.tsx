@@ -13,6 +13,7 @@ import {gardensMessages} from "./gardens-messages";
 import {GardensScreen} from "./gardens-screen";
 import {GeneralSettings} from "./general";
 import {ImportScreen} from "./import";
+import {LanguagesSettings} from "./languages";
 import {limitsMessages} from "./limits-messages";
 import {LimitsSettingsScreen, limitsTab} from "./limits";
 import {modulesMessages} from "./modules-messages";
@@ -27,7 +28,6 @@ import {QueueScreen} from "./queue-screen";
 import {WebhooksScreen} from "./webhooks-screen";
 import {Reading} from "./reading";
 import {SearchSettings} from "./search";
-import {WritingSettings} from "./writing";
 import {searchMessages} from "./search-messages";
 import {RedirectsScreen} from "./redirects";
 import {settingsMessages} from "./settings-messages";
@@ -42,7 +42,11 @@ export const settingsFeature = defineDeskFeature({
     {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy, refreshSession}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "writing", module: "collaboration", path: "settings/writing", title: deskMessage(settingsMessages, "Writing settings"), visible: session => can(session, "settings"),
-      render: ({setDirty, setBusy}) => <WritingSettings onDirty={setDirty} onBusy={setBusy}/>},
+      render: ({session, setDirty, setBusy, refreshSession}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
+    {id: "languages", path: "settings/languages", title: deskMessage(settingsMessages, "Languages"), visible: session => can(session, "settings") || canAnyGarden(session, "settings"),
+      render: ({session, activeGarden, setDirty, setBusy, refreshSession}) => <LanguagesSettings session={session}
+        garden={can(session, "settings") ? activeGarden : managedGardenFor(session, activeGarden, "settings")}
+        onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "modules", path: "settings/modules", title: deskMessage(modulesMessages, "Modules"), visible: session => can(session, "settings"),
       render: ({refreshSession}) => <ModulesScreen refreshSession={refreshSession}/>},
     {id: "gardens", path: "settings/gardens", title: deskMessage(gardensMessages, "Gardens"), visible: session => can(session, "settings"),
@@ -76,8 +80,12 @@ export const settingsFeature = defineDeskFeature({
       render: ({session, types}) => <ExportScreen types={types} canEdit={can(session, "content")}/>},
     {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => canSiteWide(session, "seo") || canAnyGarden(session, "seo"),
       keepsArticle: true,
-      render: ({location, articles, setBusy}) => <RedirectsScreen view={location.query.get("view") === "prefix" ? "prefix" : "article"}
-        onOpenArticle={id => articles.open(id)} onBusy={setBusy}/>},
+      render: ({session, activeGarden, location, articles, setBusy}) => {
+        const rawView = location.query.get("view");
+        const view = rawView === "prefix" ? "prefix" : rawView === "external" ? "external" : "article";
+        const garden = can(session, "settings") ? activeGarden : managedGardenFor(session, activeGarden, "seo");
+        return <RedirectsScreen view={view} garden={garden} gardens={session.gardens} onOpenArticle={id => articles.open(id)} onBusy={setBusy}/>;
+      }},
     {id: "not-found", module: "analytics", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => canSiteWide(session, "seo"),
       keepsArticle: true,
       render: ({session, articles}) => <NotFoundReport canRedirect={canSiteWide(session, "seo")} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
@@ -101,7 +109,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "settings", screen: "general", order: 5},
     {section: "settings", screen: "modules", order: 6},
     {section: "settings", screen: "gardens", order: 7},
-    {section: "settings", screen: "writing", order: 8},
+    {section: "settings", screen: "languages", order: 9},
     {section: "settings", screen: "reading", order: 10},
     {section: "settings", screen: "discussion", order: 15},
     {section: "settings", screen: "search", order: 16},

@@ -2,7 +2,7 @@
 // preview, save it as an immutable release for private previews, then review its activation.
 // ?version=&digest= reopens a saved design; without them the active design (or the defaults) opens.
 import {useEffect, useId, useMemo, useRef, useState} from "react";
-import {Notice, ScreenHeader} from "@rcooler/react-admin";
+import {NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {api} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
@@ -18,7 +18,7 @@ import {themesMessages} from "./themes-messages";
 import {ThemeLivePreview} from "./theme-live-preview";
 import {ThemeReview} from "./theme-review";
 import {customizePath} from "./themes-paths";
-import {themesPath} from "./themes-screen";
+import {designPath, themesPath} from "./themes-screen";
 import {ReorderList} from "./ui/reorder-list";
 import {SegmentedButtons} from "./ui/segmented-buttons";
 import {useThemeSelection} from "./use-theme-selection";
@@ -74,7 +74,7 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
     if (template !== "header") setExample(template);
     setDraft(previous => previous && withOrder(previous, template, blocks));
   }
-  async function save() {
+  async function save(publishNow: boolean) {
     if (!draft || !visualPartsValid(draft.parts) || mutation.current) return;
     const controller = new AbortController();
     mutation.current = controller;
@@ -86,6 +86,12 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
       if (controller.signal.aborted) return;
       setReceipt(saved);
       setDraft(saved.design);
+      if (publishNow && saved.release) {
+        mutation.current = null;
+        setSaving(false);
+        await state.activateNow(saved.release);
+        return;
+      }
     } catch {
       if (!controller.signal.aborted) setProblem("save");
     } finally {
@@ -109,10 +115,13 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
     <ScreenHeader title={t("Site design")} actions={<>
       {dirty && <span className="ps-theme-chip is-draft">{t("Unsaved changes")}</span>}
       {release && <span className="ps-theme-muted">{t("Based on saved version {version}", {version: release.version})}</span>}
+      <a className="rc-button" href={deskHref(themesPath)}>{t("All themes")}</a>
     </>}/>
-    <p className="ps-theme-intro">{t("Design the site's own theme: colours, width, typeface, header and the order of blocks. Saving creates a release you can preview with real articles before it goes live.")}{" "}
-      <a href={deskHref(customizePath)}>{t("To adjust the active theme's colours and fonts instead, use Customize.")}</a>{" "}
-      <a href={deskHref(themesPath)}>{t("All themes")}</a></p>
+    <NavTabs label={t("Theme screens")} items={[
+      {key: "customize", label: t("Customize"), href: deskHref(customizePath), current: false},
+      {key: "design", label: t("Site design"), href: deskHref(designPath), current: true},
+    ]}/>
+    <p className="ps-theme-intro">{t("Design the site's own theme: colours, width, typeface, header and the order of blocks. Saving creates a release you can preview with real articles before it goes live.")}</p>
     {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
       onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}><p>{t(state.notice)}</p></Notice>}
     {state.writeProblem && <Notice tone="error"><p>{t("Could not update the theme selection.")} <span lang="en">{state.writeProblem}</span></p></Notice>}
@@ -122,10 +131,12 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
     </Notice>}
     {!draft && !problem && <p role="status" className="ps-theme-loading">{t("Loading the visual design…")}</p>}
     {draft && <div className="ps-site-design-layout">
-      <form className="ps-site-design-panel" aria-label={t("Design settings")} onSubmit={event => { event.preventDefault(); void save(); }}>
+      <form className="ps-site-design-panel" aria-label={t("Design settings")} onSubmit={event => { event.preventDefault(); void save(true); }}>
         <div className="ps-site-design-actions">
           <button type="submit" className="rc-button rc-button-primary" disabled={disabled || (!!release && !dirty) || !visualPartsValid(draft.parts)}>
-            {t("Save a version for preview")}</button>
+            {t("Save & publish")}</button>
+          <button type="button" className="rc-button" disabled={disabled || (!!release && !dirty) || !visualPartsValid(draft.parts)}
+            onClick={() => void save(false)}>{t("Save draft for preview")}</button>
           <button type="button" className="rc-button" disabled={disabled || !dirty} onClick={() => receipt && setDraft(receipt.design)}>
             {t("Discard changes")}</button>
           {saving && <p role="status">{t("Saving the design…")}</p>}

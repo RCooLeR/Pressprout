@@ -1,10 +1,11 @@
 import {lazy, Suspense, type ReactNode} from "react";
 import {useMessages} from "../../desk-language";
 import {accountMessages} from "../../account-messages";
-import {can} from "../../api";
+import {can, canSiteWide} from "../../api";
 import {moduleOn} from "../../desk/modules";
 import {deskMessage, defineDeskFeature, type DeskMenuEntry, type DeskScreen} from "../../desk/registry";
 import {modulesMessages} from "../settings/modules-messages";
+import {NotFoundReport} from "../settings/not-found-report";
 import {canViewAnalytics} from "./analytics-api";
 import {analyticsMessages} from "./analytics-messages";
 import {AnalyticsAnnouncements} from "./announcements";
@@ -87,7 +88,9 @@ export const analyticsFeature = defineDeskFeature({
     {id: "analytics-searches", module: "analytics", path: "analytics/searches", title: deskMessage(analyticsMessages, "Site searches"), visible: canViewAnalytics,
       render: ({session, location}) => (zoned(session), <AnalyticsSearches location={location}/>)},
     {id: "analytics-not-found", module: "analytics", path: "analytics/not-found", title: deskMessage(analyticsMessages, "Not found"), visible: canViewAnalytics,
-      render: ({session}) => <AnalyticsNotFound session={session}/>},
+      render: ({session, articles}) => canSiteWide(session, "seo")
+        ? <NotFoundReport canRedirect onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>
+        : <AnalyticsNotFound session={session}/>},
     {id: "analytics-settings", module: "analytics", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => can(session, "analytics"),
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "analytics-google", path: "analytics/google", aliases: ["analytics/measurement"], title: deskMessage(providerMessages, "Google"),
@@ -108,7 +111,6 @@ export const analyticsFeature = defineDeskFeature({
     {section: "analytics", screen: "analytics-listings", order: 25},
     {section: "analytics", screen: "analytics-referrers", order: 30},
     {section: "analytics", screen: "analytics-searches", label: deskMessage(analyticsMessages, "Searches"), order: 40},
-    {section: "analytics", screen: "analytics-not-found", order: 50},
     {section: "analytics", screen: "analytics-settings", order: 60},
     {section: "announcements", screen: "analytics-announcements", label: deskMessage(analyticsMessages, "Statistics"), order: 20},
     {section: "settings", screen: "consent-settings", order: 19},

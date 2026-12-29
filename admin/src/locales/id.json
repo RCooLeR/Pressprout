@@ -4218,7 +4218,8 @@
     "Menu language": "Menu Bahasa",
     "Pages without a menu in their language show no navigation links.": "Halaman tanpa menu dalam bahasanya tidak menampilkan tautan navigasi.",
     "Position {position}.": "Posisi {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Struktur halaman berubah. Tinjau pengaturan turunan yang diperbarui sebelum menyimpan lagi."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Struktur halaman berubah. Tinjau pengaturan turunan yang diperbarui sebelum menyimpan lagi.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Bagian situs mengubah tata letak, warna, dan navigasi untuk cabang halaman dalam taman saat ini. Untuk bahasa atau izin terpisah, gunakan Taman."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Agen terhubung",
@@ -4318,7 +4319,8 @@
     "Publication may have changed. Check the article before retrying.": "Publikasi mungkin berubah. Periksa artikel sebelum mencoba lagi.",
     "Show full value": "Tampilkan nilai lengkap",
     "Campaigns waiting for a decision": "Kampanye yang menunggu keputusan",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Dengan alamat ini, agen lebih dulu melihat alat yang paling sering dipakai dan menemukan yang lain saat diperlukan. Untuk daftar lengkap sekaligus, gunakan {address}."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Dengan alamat ini, agen lebih dulu melihat alat yang paling sering dipakai dan menemukan yang lain saat diperlukan. Untuk daftar lengkap sekaligus, gunakan {address}.",
+    "Article-share clients": "Klien berbagi artikel"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Aplikasi terhubung",
@@ -5151,7 +5153,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Salinan yang belum diterbitkan dimulai sebagai draf. Tautan internal, menu, pohon halaman, taksonomi, dan media khusus taman dikloning ke taman baru.",
     "Garden copied ({articles} articles, {menus} menus).": "Taman disalin ({articles} artikel, {menus} menu).",
     "Leave out this start of the address": "Hilangkan awal alamat ini",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Untuk bagian yang alamatnya nanti diambil alih taman: dengan {prefix}, halaman {before} menjadi {after} di taman."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Untuk bagian yang alamatnya nanti diambil alih taman: dengan {prefix}, halaman {before} menjadi {after} di taman.",
+    "Gardens (Sub-sites)": "Taman (Sub-situs)",
+    "Choose a menu": "Pilih menu",
+    "For different styling inside one garden, use Site sections.": "Untuk gaya berbeda dalam satu taman, gunakan Bagian situs.",
+    "Viewing languages for garden: {name}": "Melihat bahasa untuk taman: {name}",
+    "Viewing redirects for garden: {name}": "Melihat pengalihan untuk taman: {name}",
+    "Manage gardens…": "Kelola taman…"
   },
   "features/settings/limits-messages": {
     "Limits": "Batas",
@@ -5698,7 +5706,21 @@
     "Confirm address": "Konfirmasi alamat",
     "Resend code": "Kirim ulang kode",
     "Cancel address change": "Batalkan perubahan alamat",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Pemberitahuan situs dikirim ke alamat ini. Jika notifikasi diaktifkan, alamat baru harus dikonfirmasi sebelum dapat menerima pemberitahuan."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Pemberitahuan situs dikirim ke alamat ini. Jika notifikasi diaktifkan, alamat baru harus dikonfirmasi sebelum dapat menerima pemberitahuan.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Kelola bahasa, kode URL, dan judul situs di pengaturan Bahasa.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Atur bahasa, bahasa default, kode alamat URL singkat, judul situs, slogan, dan bahasa cadangan.",
+    "Choose homepages and posts pages in Reading settings.": "Pilih beranda dan halaman pos di pengaturan Membaca.",
+    "Configured languages": "Bahasa terkonfigurasi",
+    "Default language": "Bahasa default",
+    "The default language is served at /. Every other language is served at /<code>/.": "Bahasa default disajikan di /. Bahasa lain disajikan di /<code>/.",
+    "Languages & site profiles": "Bahasa & profil situs",
+    "Default": "Default",
+    "URL address code": "Kode alamat URL",
+    "Remove language": "Hapus bahasa",
+    "Add language": "Tambah bahasa",
+    "Enter a supported language tag, such as en or uk.": "Masukkan tag bahasa yang didukung, seperti en atau uk.",
+    "This language is already configured.": "Bahasa ini sudah dikonfigurasi.",
+    "Language fallbacks": "Bahasa cadangan"
   },
   "features/settings/tools-messages": {
     "Import": "Imporsi",
@@ -5969,7 +5991,18 @@
     "This address is already in use. Choose a different source path.": "Alamat ini sudah digunakan. Pilih jalur sumber lain.",
     "All listed paths are hidden by the bot filter.": "Filter bot menyembunyikan semua jalur dalam daftar.",
     "Next 100 paths": "100 jalur berikutnya",
-    "Previous 100 paths": "100 jalur sebelumnya"
+    "Previous 100 paths": "100 jalur sebelumnya",
+    "External & custom redirects": "Pengalihan eksternal & kustom",
+    "Save external redirect": "Simpan pengalihan eksternal",
+    "External redirect saved.": "Pengalihan eksternal disimpan.",
+    "External redirect removed.": "Pengalihan eksternal dihapus.",
+    "Source path": "Jalur sumber",
+    "Target URL or path": "URL atau jalur tujuan",
+    "Target garden (optional)": "Taman tujuan (opsional)",
+    "Current garden or external URL": "Taman saat ini atau URL eksternal",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Mendukung jalur persis (/old), awalan (/old/*), #fragmen, URL https:// eksternal, dan tujuan lintas taman.",
+    "No external or custom redirects.": "Belum ada pengalihan eksternal atau kustom.",
+    "Remove the external redirect {source}?": "Hapus pengalihan eksternal {source}?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomisasi",
@@ -6330,7 +6363,9 @@
     "Review restore to default": "Tinjau pemulihan ke nilai bawaan",
     "Save or discard changes before activating a release.": "Simpan atau buang perubahan sebelum mengaktifkan rilis.",
     "View release {version}": "Lihat rilis {version}",
-    "Reinstall this exact release to roll back.": "Pasang ulang rilis yang sama persis ini untuk mengembalikan versi."
+    "Reinstall this exact release to roll back.": "Pasang ulang rilis yang sama persis ini untuk mengembalikan versi.",
+    "Save & publish": "Simpan & terbitkan",
+    "Save draft for preview": "Simpan draf untuk pratinjau"
   },
   "features/types/types-messages": {
     "All types": "Semua jenis",

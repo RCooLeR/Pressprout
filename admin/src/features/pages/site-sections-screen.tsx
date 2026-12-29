@@ -96,6 +96,7 @@ function SiteSectionList({context}: {context: DeskScreenContext}) {
     <ScreenHeader title={<span id="ps-site-sections-title">{t("Site sections")}</span>}
       action={writable ? {label: t("Add site section"), href: deskHref("pages/sections/new")} : undefined}
       actions={<a className="rc-button" href={deskHref("pages/tree")}>{t("Open the page tree")}</a>}>
+      <p className="ps-screen-lead">{t("Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.")}</p>
       {context.activeGarden && !context.activeGarden.main && <Notice tone="info">{gt("Viewing site sections for garden: {name}", {name: context.activeGarden.name})}</Notice>}
       {notice && <Notice tone={notice.tone} onDismiss={() => setNotice(undefined)} dismissLabel={labels.dismiss}>{t(notice.text)}</Notice>}
     </ScreenHeader>

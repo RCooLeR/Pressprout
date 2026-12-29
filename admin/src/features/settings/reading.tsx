@@ -359,7 +359,7 @@ export function Reading({session,garden,onDirty,onBusy,refreshSession}: {session
           </label>)}
         </FormTableRow>
         <FormTableRow group label={t("Languages")}
-          description={<a href={deskHref("settings/general")}>{t("Site titles and taglines are in General settings.")}</a>}>
+          description={<a href={deskHref("settings/languages")}>{profileLabel("Manage languages, URL codes, and site titles in Languages settings.")}</a>}>
           {() => <div className="ps-reading-locales">
             {draft.locales.map(row=>{
               const codeErr = codeProblem(draft, row);

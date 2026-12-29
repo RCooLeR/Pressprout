@@ -4218,7 +4218,8 @@
     "Menu language": "Menu 언어",
     "Pages without a menu in their language show no navigation links.": "페이지 언어에 맞는 메뉴가 없으면 탐색 링크가 표시되지 않습니다.",
     "Position {position}.": "위치 {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "페이지 트리가 변경되었습니다. 다시 저장하기 전에 갱신된 상속 설정을 검토하세요."
+    "The page tree changed. Review the updated inherited settings before saving again.": "페이지 트리가 변경되었습니다. 다시 저장하기 전에 갱신된 상속 설정을 검토하세요.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "사이트 섹션은 현재 가든 내 페이지 분기의 레이아웃, 색상 및 탐색을 변경합니다. 별도의 언어나 권한이 필요하면 가든을 사용하세요."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "연결된 에이전트",
@@ -4318,7 +4319,8 @@
     "Publication may have changed. Check the article before retrying.": "게시 상태가 변경되었을 수 있습니다. 다시 시도하기 전에 글을 확인하세요.",
     "Show full value": "전체 값 표시",
     "Campaigns waiting for a decision": "결정을 기다리는 캠페인",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "이 주소를 쓰면 에이전트가 먼저 자주 쓰는 도구를 보고 나머지는 필요할 때 찾습니다. 전체 목록을 한 번에 보려면 {address}을(를) 사용하세요."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "이 주소를 쓰면 에이전트가 먼저 자주 쓰는 도구를 보고 나머지는 필요할 때 찾습니다. 전체 목록을 한 번에 보려면 {address}을(를) 사용하세요.",
+    "Article-share clients": "글 공유 클라이언트"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "연결된 앱",
@@ -5151,7 +5153,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "게시되지 않은 복사본은 초안으로 시작합니다. 내부 링크, 메뉴, 페이지 트리, 분류 및 가든 전용 미디어가 새 가든으로 복제됩니다.",
     "Garden copied ({articles} articles, {menus} menus).": "가든이 복사되었습니다(글 {articles}개, 메뉴 {menus}개).",
     "Leave out this start of the address": "주소 앞의 이 부분 빼기",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "나중에 가든이 주소를 이어받을 섹션에 사용합니다. {prefix}을(를) 입력하면 {before} 페이지가 가든에서 {after}이(가) 됩니다."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "나중에 가든이 주소를 이어받을 섹션에 사용합니다. {prefix}을(를) 입력하면 {before} 페이지가 가든에서 {after}이(가) 됩니다.",
+    "Gardens (Sub-sites)": "가든 (하위 사이트)",
+    "Choose a menu": "메뉴 선택",
+    "For different styling inside one garden, use Site sections.": "같은 가든 안에서 스타일만 다르게 하려면 사이트 섹션을 사용하세요.",
+    "Viewing languages for garden: {name}": "가든 언어 보기: {name}",
+    "Viewing redirects for garden: {name}": "가든 리디렉션 보기: {name}",
+    "Manage gardens…": "가든 관리…"
   },
   "features/settings/limits-messages": {
     "Limits": "제한",
@@ -5698,7 +5706,21 @@
     "Confirm address": "주소 확인",
     "Resend code": "코드 다시 보내기",
     "Cancel address change": "주소 변경 취소",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "사이트 알림은 이 주소로 전송됩니다. 알림을 켠 경우 새 주소를 확인해야 알림을 받을 수 있습니다."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "사이트 알림은 이 주소로 전송됩니다. 알림을 켠 경우 새 주소를 확인해야 알림을 받을 수 있습니다.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "언어, URL 코드, 사이트 제목은 언어 설정에서 관리할 수 있습니다.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "언어, 기본 언어, 짧은 URL 주소 코드, 사이트 제목, 태그라인 및 대체 언어를 설정합니다.",
+    "Choose homepages and posts pages in Reading settings.": "홈페이지와 글 목록 페이지는 읽기 설정에서 선택할 수 있습니다.",
+    "Configured languages": "구성된 언어",
+    "Default language": "기본 언어",
+    "The default language is served at /. Every other language is served at /<code>/.": "기본 언어는 /에서 제공되며 다른 언어는 /<code>/에서 제공됩니다.",
+    "Languages & site profiles": "언어 및 사이트 프로필",
+    "Default": "기본값",
+    "URL address code": "URL 주소 코드",
+    "Remove language": "언어 제거",
+    "Add language": "언어 추가",
+    "Enter a supported language tag, such as en or uk.": "en 또는 uk 같은 지원되는 언어 태그를 입력하세요.",
+    "This language is already configured.": "이 언어는 이미 구성되어 있습니다.",
+    "Language fallbacks": "대체 언어"
   },
   "features/settings/tools-messages": {
     "Import": "수입",
@@ -5969,7 +5991,18 @@
     "This address is already in use. Choose a different source path.": "이미 사용 중인 주소입니다. 다른 원본 경로를 선택하세요.",
     "All listed paths are hidden by the bot filter.": "봇 필터가 목록의 모든 경로를 숨겼습니다.",
     "Next 100 paths": "다음 경로 100개",
-    "Previous 100 paths": "이전 경로 100개"
+    "Previous 100 paths": "이전 경로 100개",
+    "External & custom redirects": "외부 및 사용자 지정 리디렉션",
+    "Save external redirect": "외부 리디렉션 저장",
+    "External redirect saved.": "외부 리디렉션이 저장되었습니다.",
+    "External redirect removed.": "외부 리디렉션이 제거되었습니다.",
+    "Source path": "원본 경로",
+    "Target URL or path": "대상 URL 또는 경로",
+    "Target garden (optional)": "대상 가든 (선택 사항)",
+    "Current garden or external URL": "현재 가든 또는 외부 URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "정확한 경로(/old), 와일드카드 접두사(/old/*), #프래그먼트, 외부 https:// URL 및 다른 가든 대상을 지원합니다.",
+    "No external or custom redirects.": "외부 또는 사용자 지정 리디렉션이 없습니다.",
+    "Remove the external redirect {source}?": "외부 리디렉션 {source}을(를) 제거할까요?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "택시",
@@ -6330,7 +6363,9 @@
     "Review restore to default": "기본값 복원 내용 검토",
     "Save or discard changes before activating a release.": "릴리스를 활성화하기 전에 변경 사항을 저장하거나 버리세요.",
     "View release {version}": "릴리스 {version} 보기",
-    "Reinstall this exact release to roll back.": "되돌리려면 이 릴리스를 그대로 다시 설치하세요."
+    "Reinstall this exact release to roll back.": "되돌리려면 이 릴리스를 그대로 다시 설치하세요.",
+    "Save & publish": "저장 및 게시",
+    "Save draft for preview": "미리보기용 초안 저장"
   },
   "features/types/types-messages": {
     "All types": "모든 종류",

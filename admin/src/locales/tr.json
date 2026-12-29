@@ -4228,7 +4228,8 @@
     "Menu language": "Menu dilini",
     "Pages without a menu in their language show no navigation links.": "Kendi dilinde menüsü olmayan sayfalarda gezinme bağlantıları gösterilmez.",
     "Position {position}.": "Konum {position}.",
-    "The page tree changed. Review the updated inherited settings before saving again.": "Sayfa ağacı değişti. Yeniden kaydetmeden önce güncellenen devralınmış ayarları gözden geçirin."
+    "The page tree changed. Review the updated inherited settings before saving again.": "Sayfa ağacı değişti. Yeniden kaydetmeden önce güncellenen devralınmış ayarları gözden geçirin.",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "Site bölümleri geçerli bahçe içindeki bir sayfa dalının düzenini, renklerini ve gezinmesini değiştirir. Ayrı diller veya yetkiler için Bahçeler'i kullanın."
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Bağlı ajanlar",
@@ -4328,7 +4329,8 @@
     "Publication may have changed. Check the article before retrying.": "Yayın değişmiş olabilir. Yeniden denemeden önce yazıyı kontrol edin.",
     "Show full value": "Tam değeri göster",
     "Campaigns waiting for a decision": "Karar bekleyen kampanyalar",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Bu adresle ajan önce en çok kullanılan araçları görür, diğerlerini gerektiğinde bulur. Tüm listeyi tek seferde almak için {address} adresini kullanın."
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Bu adresle ajan önce en çok kullanılan araçları görür, diğerlerini gerektiğinde bulur. Tüm listeyi tek seferde almak için {address} adresini kullanın.",
+    "Article-share clients": "Makale paylaşım istemcileri"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "Bağlı uygulamalar",
@@ -5161,7 +5163,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "Yayınlanmayan kopyalar taslak olarak başlar. Dahili bağlantılar, menüler, sayfa ağacı, taksonomiler ve bahçeye özel medya yeni bahçeye klonlanır.",
     "Garden copied ({articles} articles, {menus} menus).": "Bahçe kopyalandı ({articles} makale, {menus} menü).",
     "Leave out this start of the address": "Adresin bu başlangıcını çıkar",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Adresini daha sonra bahçenin alacağı bir bölüm için: {prefix} ile {before} sayfası bahçede {after} olur."
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "Adresini daha sonra bahçenin alacağı bir bölüm için: {prefix} ile {before} sayfası bahçede {after} olur.",
+    "Gardens (Sub-sites)": "Bahçeler (Alt siteler)",
+    "Choose a menu": "Bir menü seçin",
+    "For different styling inside one garden, use Site sections.": "Tek bir bahçe içinde farklı görünüm için Site bölümleri'ni kullanın.",
+    "Viewing languages for garden: {name}": "Bahçe dilleri görüntüleniyor: {name}",
+    "Viewing redirects for garden: {name}": "Bahçe yönlendirmeleri görüntüleniyor: {name}",
+    "Manage gardens…": "Bahçeleri yönet…"
   },
   "features/settings/limits-messages": {
     "Limits": "Sınırlar",
@@ -5708,7 +5716,21 @@
     "Confirm address": "Adresi onayla",
     "Resend code": "Kodu yeniden gönder",
     "Cancel address change": "Adres değişikliğini iptal et",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Site duyuruları bu adrese gönderilir. Bildirimler etkinken yeni adresin duyuru alabilmesi için onaylanması gerekir."
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Site duyuruları bu adrese gönderilir. Bildirimler etkinken yeni adresin duyuru alabilmesi için onaylanması gerekir.",
+    "Manage languages, URL codes, and site titles in Languages settings.": "Dilleri, URL kodlarını ve site başlıklarını Dil ayarlarından yönetin.",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "Dilleri, varsayılan dili, kısa URL adres kodlarını, site başlıklarını, sloganları ve yedek dilleri yapılandırın.",
+    "Choose homepages and posts pages in Reading settings.": "Ana sayfaları ve yazı sayfalarını Okuma ayarlarından seçin.",
+    "Configured languages": "Yapılandırılmış diller",
+    "Default language": "Varsayılan dil",
+    "The default language is served at /. Every other language is served at /<code>/.": "Varsayılan dil / adresinde sunulur. Diğer tüm diller /<code>/ altında sunulur.",
+    "Languages & site profiles": "Diller ve site profilleri",
+    "Default": "Varsayılan",
+    "URL address code": "URL adres kodu",
+    "Remove language": "Dili kaldır",
+    "Add language": "Dil ekle",
+    "Enter a supported language tag, such as en or uk.": "en veya uk gibi desteklenen bir dil etiketi girin.",
+    "This language is already configured.": "Bu dil zaten yapılandırılmış.",
+    "Language fallbacks": "Yedek diller"
   },
   "features/settings/tools-messages": {
     "Import": "İthalat",
@@ -5979,7 +6001,18 @@
     "This address is already in use. Choose a different source path.": "Bu adres zaten kullanılıyor. Farklı bir kaynak yolu seçin.",
     "All listed paths are hidden by the bot filter.": "Bot filtresi listedeki tüm yolları gizliyor.",
     "Next 100 paths": "Sonraki 100 yol",
-    "Previous 100 paths": "Önceki 100 yol"
+    "Previous 100 paths": "Önceki 100 yol",
+    "External & custom redirects": "Harici ve özel yönlendirmeler",
+    "Save external redirect": "Harici yönlendirmeyi kaydet",
+    "External redirect saved.": "Harici yönlendirme kaydedildi.",
+    "External redirect removed.": "Harici yönlendirme kaldırıldı.",
+    "Source path": "Kaynak yol",
+    "Target URL or path": "Hedef URL veya yol",
+    "Target garden (optional)": "Hedef bahçe (isteğe bağlı)",
+    "Current garden or external URL": "Geçerli bahçe veya harici URL",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "Tam yolları (/old), önekleri (/old/*), #parçaları, harici https:// URL'lerini ve bahçeler arası hedefleri destekler.",
+    "No external or custom redirects.": "Harici veya özel yönlendirme yok.",
+    "Remove the external redirect {source}?": "{source} harici yönlendirmesi kaldırılsın mı?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "taksonomik",
@@ -6340,7 +6373,9 @@
     "Review restore to default": "Varsayılana geri yükleme işlemini incele",
     "Save or discard changes before activating a release.": "Bir sürümü etkinleştirmeden önce değişiklikleri kaydedin veya atın.",
     "View release {version}": "{version} sürümünü görüntüle",
-    "Reinstall this exact release to roll back.": "Geri almak için tam olarak bu sürümü yeniden kurun."
+    "Reinstall this exact release to roll back.": "Geri almak için tam olarak bu sürümü yeniden kurun.",
+    "Save & publish": "Kaydet ve yayınla",
+    "Save draft for preview": "Önizleme için taslak kaydet"
   },
   "features/types/types-messages": {
     "All types": "Tüm türleri",

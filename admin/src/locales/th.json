@@ -4218,7 +4218,8 @@
     "Menu language": "เมนูภาษา",
     "Pages without a menu in their language show no navigation links.": "หน้าที่ไม่มีเมนูในภาษาของตนจะไม่แสดงลิงก์นำทาง",
     "Position {position}.": "ตำแหน่ง {position}",
-    "The page tree changed. Review the updated inherited settings before saving again.": "โครงสร้างหน้ามีการเปลี่ยนแปลง โปรดตรวจสอบการตั้งค่าที่สืบทอดมาซึ่งอัปเดตแล้วก่อนบันทึกอีกครั้ง"
+    "The page tree changed. Review the updated inherited settings before saving again.": "โครงสร้างหน้ามีการเปลี่ยนแปลง โปรดตรวจสอบการตั้งค่าที่สืบทอดมาซึ่งอัปเดตแล้วก่อนบันทึกอีกครั้ง",
+    "Site sections change layout, colors, and navigation for a branch of pages inside the current garden. For separate languages or permissions, use Gardens.": "ส่วนของเว็บไซต์จะเปลี่ยนเลย์เอาต์ สี และการนำทางสำหรับกลุ่มหน้าภายในสวนปัจจุบัน หากต้องการภาษาหรือสิทธิ์แยกต่างหาก ให้ใช้สวน"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "เอเจนต์ที่เชื่อมต่อ",
@@ -4318,7 +4319,8 @@
     "Publication may have changed. Check the article before retrying.": "การเผยแพร่อาจเปลี่ยนไป โปรดตรวจสอบบทความก่อนลองอีกครั้ง",
     "Show full value": "แสดงค่าเต็ม",
     "Campaigns waiting for a decision": "แคมเปญที่รอการตัดสินใจ",
-    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "เมื่อใช้ที่อยู่นี้ เอเจนต์จะเห็นเครื่องมือที่ใช้บ่อยที่สุดก่อน และค้นหาเครื่องมืออื่นเมื่อจำเป็น หากต้องการรายการทั้งหมดในครั้งเดียว ให้ใช้ {address}"
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "เมื่อใช้ที่อยู่นี้ เอเจนต์จะเห็นเครื่องมือที่ใช้บ่อยที่สุดก่อน และค้นหาเครื่องมืออื่นเมื่อจำเป็น หากต้องการรายการทั้งหมดในครั้งเดียว ให้ใช้ {address}",
+    "Article-share clients": "ไคลเอนต์แชร์บทความ"
   },
   "features/remote-mcp/messages": {
     "Connected clients": "แอปที่เชื่อมต่อ",
@@ -5151,7 +5153,13 @@
     "Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.": "สำเนาที่ยังไม่เผยแพร่จะเริ่มเป็นฉบับร่าง ลิงก์ภายใน เมนู โครงสร้างหน้า อนุกรมวิธาน และสื่อเฉพาะสวนจะถูกโคลนไปยังสวนใหม่",
     "Garden copied ({articles} articles, {menus} menus).": "คัดลอกสวนแล้ว ({articles} บทความ, {menus} เมนู)",
     "Leave out this start of the address": "ตัดส่วนต้นของที่อยู่นี้ออก",
-    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "สำหรับส่วนที่สวนจะรับช่วงที่อยู่ต่อในภายหลัง: เมื่อใช้ {prefix} หน้า {before} จะเป็น {after} ในสวน"
+    "For a section whose address the garden takes over later: with {prefix}, the page {before} becomes {after} in the garden.": "สำหรับส่วนที่สวนจะรับช่วงที่อยู่ต่อในภายหลัง: เมื่อใช้ {prefix} หน้า {before} จะเป็น {after} ในสวน",
+    "Gardens (Sub-sites)": "สวน (เว็บไซต์ย่อย)",
+    "Choose a menu": "เลือกเมนู",
+    "For different styling inside one garden, use Site sections.": "หากต้องการปรับสไตล์ที่ต่างกันภายในสวนเดียว ให้ใช้ส่วนของเว็บไซต์",
+    "Viewing languages for garden: {name}": "กำลังดูภาษาของสวน: {name}",
+    "Viewing redirects for garden: {name}": "กำลังดูการเปลี่ยนเส้นทางของสวน: {name}",
+    "Manage gardens…": "จัดการสวน…"
   },
   "features/settings/limits-messages": {
     "Limits": "ขีดจำกัด",
@@ -5698,7 +5706,21 @@
     "Confirm address": "ยืนยันที่อยู่",
     "Resend code": "ส่งรหัสอีกครั้ง",
     "Cancel address change": "ยกเลิกการเปลี่ยนที่อยู่",
-    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "ประกาศของไซต์จะส่งไปยังที่อยู่นี้ เมื่อเปิดการแจ้งเตือน ต้องยืนยันที่อยู่ใหม่ก่อนจึงจะรับประกาศได้"
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "ประกาศของไซต์จะส่งไปยังที่อยู่นี้ เมื่อเปิดการแจ้งเตือน ต้องยืนยันที่อยู่ใหม่ก่อนจึงจะรับประกาศได้",
+    "Manage languages, URL codes, and site titles in Languages settings.": "จัดการภาษา รหัส URL และชื่อเว็บไซต์ในการตั้งค่าภาษา",
+    "Configure languages, default language, short URL address codes, site titles, taglines, and fallback languages.": "กำหนดค่าภาษา ภาษาเริ่มต้น รหัสที่อยู่ URL แบบสั้น ชื่อเว็บไซต์ คำโปรย และภาษาสำรอง",
+    "Choose homepages and posts pages in Reading settings.": "เลือกหน้าแรกและหน้าบทความในการตั้งค่าการอ่าน",
+    "Configured languages": "ภาษาที่กำหนดค่าไว้",
+    "Default language": "ภาษาเริ่มต้น",
+    "The default language is served at /. Every other language is served at /<code>/.": "ภาษาเริ่มต้นจะแสดงที่ / ส่วนภาษาอื่นจะแสดงที่ /<code>/",
+    "Languages & site profiles": "ภาษาและโปรไฟล์เว็บไซต์",
+    "Default": "ค่าเริ่มต้น",
+    "URL address code": "รหัสที่อยู่ URL",
+    "Remove language": "ลบภาษา",
+    "Add language": "เพิ่มภาษา",
+    "Enter a supported language tag, such as en or uk.": "ป้อนแท็กภาษาที่รองรับ เช่น en หรือ uk",
+    "This language is already configured.": "ภาษานี้ถูกกำหนดค่าไว้แล้ว",
+    "Language fallbacks": "ภาษาสำรอง"
   },
   "features/settings/tools-messages": {
     "Import": "การนําเข้า",
@@ -5969,7 +5991,18 @@
     "This address is already in use. Choose a different source path.": "ที่อยู่นี้ถูกใช้แล้ว โปรดเลือกเส้นทางต้นทางอื่น",
     "All listed paths are hidden by the bot filter.": "ตัวกรองบอตซ่อนเส้นทางทั้งหมดในรายการ",
     "Next 100 paths": "100 เส้นทางถัดไป",
-    "Previous 100 paths": "100 เส้นทางก่อนหน้า"
+    "Previous 100 paths": "100 เส้นทางก่อนหน้า",
+    "External & custom redirects": "การเปลี่ยนเส้นทางภายนอกและกำหนดเอง",
+    "Save external redirect": "บันทึกการเปลี่ยนเส้นทางภายนอก",
+    "External redirect saved.": "บันทึกการเปลี่ยนเส้นทางภายนอกแล้ว",
+    "External redirect removed.": "ลบการเปลี่ยนเส้นทางภายนอกแล้ว",
+    "Source path": "เส้นทางต้นทาง",
+    "Target URL or path": "URL หรือเส้นทางปลายทาง",
+    "Target garden (optional)": "สวนปลายทาง (ไม่บังคับ)",
+    "Current garden or external URL": "สวนปัจจุบันหรือ URL ภายนอก",
+    "Supports exact paths (/old), wildcard prefixes (/old/*), #fragments, external https:// URLs, and cross-garden targets.": "รองรับเส้นทางแบบตรงตัว (/old), คำนำหน้า (/old/*), #fragment, URL https:// ภายนอก และปลายทางข้ามสวน",
+    "No external or custom redirects.": "ไม่มีการเปลี่ยนเส้นทางภายนอกหรือกำหนดเอง",
+    "Remove the external redirect {source}?": "ลบการเปลี่ยนเส้นทางภายนอก {source} หรือไม่?"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "การแท็กโซนิก",
@@ -6330,7 +6363,9 @@
     "Review restore to default": "ตรวจสอบการคืนค่าเริ่มต้น",
     "Save or discard changes before activating a release.": "บันทึกหรือทิ้งการเปลี่ยนแปลงก่อนเปิดใช้งานรุ่นเผยแพร่",
     "View release {version}": "ดูรุ่น {version}",
-    "Reinstall this exact release to roll back.": "ติดตั้งรุ่นนี้ซ้ำเพื่อย้อนกลับ"
+    "Reinstall this exact release to roll back.": "ติดตั้งรุ่นนี้ซ้ำเพื่อย้อนกลับ",
+    "Save & publish": "บันทึกและเผยแพร่",
+    "Save draft for preview": "บันทึกฉบับร่างเพื่อดูตัวอย่าง"
   },
   "features/types/types-messages": {
     "All types": "ชนิดทั้งหมด",

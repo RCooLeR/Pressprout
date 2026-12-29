@@ -3,6 +3,7 @@ import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} fro
 import {api, APIError, errorText, type Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {deskHref} from "../../desk/router";
 import {operationsMessages} from "./operations-messages";
 
 interface OperationalSettings {
@@ -27,7 +28,7 @@ interface OperationalResponse {
   backup_dir_configured: boolean;
 }
 
-export function OperationsSettings({session, onDirty, onBusy}: {
+export function OperationsSettings({onDirty, onBusy}: {
   session: Session;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
@@ -131,8 +132,6 @@ export function OperationsSettings({session, onDirty, onBusy}: {
     }
   };
 
-  const siteLanguages = session.site_languages?.locales ?? [];
-
   return <main id="main" className="ps-main" lang={locale}>
     <ScreenHeader title={t("Operations settings")}>
       {notice && <Notice tone={notice.tone} dismissLabel={labels.dismiss} onDismiss={() => setNotice(undefined)}>{notice.text}</Notice>}
@@ -172,34 +171,6 @@ export function OperationsSettings({session, onDirty, onBusy}: {
         </FormTable>
       </PostBox>
 
-      <PostBox title={t("Publishing & language fallbacks")}>
-        <FormTable>
-          <FormTableRow label={t("Google News publication name")} description={t("When set, serves the Google News sitemap for core Posts under this exact publication name. Leave empty to keep it off.")}>
-            {control => <input {...control} type="text" maxLength={120} className="form-control" style={{maxWidth: "24rem"}}
-              placeholder="Example Daily" value={draft.news_publication_name} disabled={busy}
-              onChange={e => update({news_publication_name: e.target.value})}/>}
-          </FormTableRow>
-          <FormTableRow label={t("Search fallback language")} description={t("Offer a link to search this language when a reader's search returns no matches in another language.")}>
-            {control => <select {...control} className="form-select" style={{maxWidth: "16rem"}} value={draft.search_fallback_locale} disabled={busy}
-              onChange={e => update({search_fallback_locale: e.target.value})}>
-              <option value="">{t("None")}</option>
-              {siteLanguages.map(lang => <option key={lang} value={lang}>{lang}</option>)}
-              {draft.search_fallback_locale && !siteLanguages.includes(draft.search_fallback_locale) &&
-                <option value={draft.search_fallback_locale}>{draft.search_fallback_locale}</option>}
-            </select>}
-          </FormTableRow>
-          <FormTableRow label={t("Content fallback language")} description={t("Offer this published language edition when a requested article translation does not exist.")}>
-            {control => <select {...control} className="form-select" style={{maxWidth: "16rem"}} value={draft.content_fallback_locale} disabled={busy}
-              onChange={e => update({content_fallback_locale: e.target.value})}>
-              <option value="">{t("None")}</option>
-              {siteLanguages.map(lang => <option key={lang} value={lang}>{lang}</option>)}
-              {draft.content_fallback_locale && !siteLanguages.includes(draft.content_fallback_locale) &&
-                <option value={draft.content_fallback_locale}>{draft.content_fallback_locale}</option>}
-            </select>}
-          </FormTableRow>
-        </FormTable>
-      </PostBox>
-
       <PostBox title={t("Request diagnostics & backups")}>
         <FormTable>
           <FormTableRow label={t("Trace sampling interval")} description={t("Record one public request trace every N requests (1 = every request, 16 = default, 0 = disabled).")}>
@@ -224,21 +195,11 @@ export function OperationsSettings({session, onDirty, onBusy}: {
         </FormTable>
       </PostBox>
 
-      <PostBox title={t("Maintenance mode")}>
-        <FormTable>
-          <FormTableRow label={t("Maintenance mode")} description={t("Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.")} group>
-            {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
-              <input type="checkbox" className="form-check-input" checked={Boolean(draft.maintenance_mode)} disabled={busy}
-                onChange={e => update({maintenance_mode: e.target.checked})}/>
-              <span>{t("Enable maintenance mode for anonymous visitors")}</span>
-            </label>}
-          </FormTableRow>
-          <FormTableRow label={t("Maintenance message")} description={t("Optional message shown on the 503 maintenance page (up to 500 characters).")}>
-            {control => <textarea {...control} className="form-control" rows={3} value={draft.maintenance_message ?? ""} disabled={busy}
-              onChange={e => update({maintenance_message: e.target.value})}/>}
-          </FormTableRow>
-        </FormTable>
-      </PostBox>
+      <p className="ps-muted">
+        <a href={deskHref("settings/general")}>{t("Maintenance mode")}</a>{" · "}
+        <a href={deskHref("settings/languages")}>{t("Publishing & language fallbacks")}</a>{" · "}
+        <a href={deskHref("seo/settings")}>{t("Google News publication name")}</a>
+      </p>
 
       <FormActions>
         <button type="submit" className="ps-primary btn btn-primary" disabled={busy || !dirty || conflict}>{t("Save operational settings")}</button>

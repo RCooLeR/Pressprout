@@ -24,6 +24,7 @@ export interface ThemeSelectionState {
   review: (change: ProposedChange) => void;
   cancel: () => void;
   apply: () => Promise<void>;
+  activateNow: (release: ThemeRelease) => Promise<boolean>;
   dismissNotice: () => void;
 }
 
@@ -93,6 +94,36 @@ export function useThemeSelection(onBusy: (busy: boolean) => void): ThemeSelecti
     }
   }, [approval, refresh, selection]);
 
+  const activateNow = useCallback(async (release: ThemeRelease): Promise<boolean> => {
+    if (mutation.current) return false;
+    const controller = new AbortController();
+    mutation.current = controller;
+    setBusy(true);
+    setNotice(undefined);
+    setWriteProblem("");
+    try {
+      const current = selection ?? await loadSelection(controller.signal);
+      const saved = await activateRelease(release, current.generation, controller.signal);
+      if (controller.signal.aborted) return false;
+      setSelection(saved);
+      setApproval(undefined);
+      setNotice("Theme release activated.");
+      return true;
+    } catch (error) {
+      if (controller.signal.aborted) return false;
+      if (error instanceof APIError && error.status === 412) {
+        setNotice("The theme selection changed. Review the updated releases before applying a change.");
+      } else setWriteProblem(errorText(error));
+      refresh();
+      return false;
+    } finally {
+      if (!controller.signal.aborted) {
+        mutation.current = null;
+        setBusy(false);
+      }
+    }
+  }, [refresh, selection]);
+
   return {selection, readProblem, writeProblem, notice, approval, busy, canRollback: !!selection && String(selection.generation) !== "0",
-    refresh, review, cancel, apply, dismissNotice};
+    refresh, review, cancel, apply, activateNow, dismissNotice};
 }

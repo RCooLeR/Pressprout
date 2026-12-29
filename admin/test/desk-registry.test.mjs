@@ -214,8 +214,10 @@ test("desk navigation groups engagement, SEO, AI and tall-menu sticky scroll", a
   const byId = new Map(menu.map(section => [section.id, section.items.map(item => item.screen)]));
   assert.deepEqual(byId.get("forms"), ["contributions", "form-builder"]);
   assert.deepEqual(byId.get("announcements"), ["announcements", "analytics-announcements"]);
-  assert.deepEqual(byId.get("ai"), ["agent-requests", "agents", "remote-mcp", "writing-guides", "agent-settings"]);
+  assert.deepEqual(byId.get("ai"), ["agent-requests", "agents", "writing-guides", "agent-settings"]);
   assert.ok(byId.get("seo")?.includes("redirects") && byId.get("seo")?.includes("not-found"), "Redirects and 404 report live under SEO");
+  assert.ok(!byId.get("analytics")?.includes("analytics-not-found"), "404 report is not duplicated under Analytics");
+  assert.ok(byId.get("settings")?.includes("languages") && !byId.get("settings")?.includes("writing"), "Languages has its own Settings screen and Writing is folded into General");
   assert.ok(byId.get("settings")?.includes("consent-settings"), "Services & Consent lives under Settings");
   assert.ok(!byId.get("tools")?.includes("form-builder") && !byId.get("tools")?.includes("redirects") && !byId.get("tools")?.includes("not-found"));
   assert.equal(menuStickyTop(600, 44, 800), undefined, "menus that fit stay pinned below the top bar");
