@@ -3715,7 +3715,21 @@
     "Share with all gardens": "Podijeli sa svim vrtovima",
     "Restrict to this garden": "Ograniči na ovaj vrt",
     "File shared with all gardens.": "Datoteka je podijeljena sa svim vrtovima.",
-    "File restricted to its owning garden.": "Datoteka je ograničena na svoj vrt."
+    "File restricted to its owning garden.": "Datoteka je ograničena na svoj vrt.",
+    "Search by file name, alt text, or caption…": "Pretraži po nazivu datoteke, zamjenskom tekstu ili opisu…",
+    "Private": "Privatno",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Zadrži učitane datoteke privatnima (nemoj dijeliti niti pripremati za javne stranice)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Najveća veličina datoteke: {limit} MiB. Slike se automatski dijele s urednicima i pripremaju za javne stranice.",
+    "Uploaded privately because public image preparation did not finish:": "Učitano privatno jer priprema javne slike nije dovršena:",
+    "Ready for public pages": "Spremno za javne stranice",
+    "Not prepared for public pages": "Nije pripremljeno za javne stranice",
+    "Allow on public pages": "Dopusti na javnim stranicama",
+    "Remove from public pages": "Ukloni s javnih stranica",
+    "Image prepared for public pages.": "Slika je pripremljena za javne stranice.",
+    "Public image removed from pages.": "Javna slika uklonjena je sa stranica.",
+    "Separate cover and inline controls": "Odvojene kontrole naslovne i umetnute slike",
+    "Switch articles to this version": "Prebaci članke na ovu verziju",
+    "Technical details": "Tehnički detalji"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Redatelj za medijska prava",

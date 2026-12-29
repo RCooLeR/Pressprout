@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Dela med alla sektioner",
     "Restrict to this garden": "Begränsa till denna sektion",
     "File shared with all gardens.": "Filen delas med alla sektioner.",
-    "File restricted to its owning garden.": "Filen är begränsad till sin egen sektion."
+    "File restricted to its owning garden.": "Filen är begränsad till sin egen sektion.",
+    "Search by file name, alt text, or caption…": "Sök efter filnamn, alt-text eller bildtext…",
+    "Private": "Privat",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Håll uppladdade filer privata (dela inte eller förbered för publika sidor)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Maximal filstorlek: {limit} MiB. Bilder delas automatiskt med redaktörer och förbereds för publika sidor.",
+    "Uploaded privately because public image preparation did not finish:": "Uppladdad privat eftersom förberedelsen av den publika bilden inte slutfördes:",
+    "Ready for public pages": "Redo för publika sidor",
+    "Not prepared for public pages": "Inte förberedd för publika sidor",
+    "Allow on public pages": "Tillåt på publika sidor",
+    "Remove from public pages": "Ta bort från publika sidor",
+    "Image prepared for public pages.": "Bild förberedd för publika sidor.",
+    "Public image removed from pages.": "Publik bild borttagen från sidor.",
+    "Separate cover and inline controls": "Separata reglage för omslags- och textbild",
+    "Switch articles to this version": "Byt artiklar till den här versionen",
+    "Technical details": "Tekniska detaljer"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Medias rättigheter redaktör",

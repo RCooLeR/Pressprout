@@ -3703,7 +3703,21 @@
     "Share with all gardens": "모든 가든과 공유",
     "Restrict to this garden": "이 가든으로 제한",
     "File shared with all gardens.": "파일이 모든 가든과 공유되었습니다.",
-    "File restricted to its owning garden.": "파일이 소유 가든으로 제한되었습니다."
+    "File restricted to its owning garden.": "파일이 소유 가든으로 제한되었습니다.",
+    "Search by file name, alt text, or caption…": "파일 이름, 대체 텍스트 또는 캡션으로 검색…",
+    "Private": "비공개",
+    "Keep uploaded files private (do not share or prepare for public pages)": "업로드한 파일을 비공개로 유지(편집자 공유 및 공개 페이지 준비 안 함)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "최대 파일 크기: {limit} MiB. 이미지는 자동으로 편집자와 공유되고 공개 페이지용으로 준비됩니다.",
+    "Uploaded privately because public image preparation did not finish:": "공개 이미지 준비가 완료되지 않아 비공개로 업로드되었습니다:",
+    "Ready for public pages": "공개 페이지 사용 가능",
+    "Not prepared for public pages": "공개 페이지 준비 안 됨",
+    "Allow on public pages": "공개 페이지에서 허용",
+    "Remove from public pages": "공개 페이지에서 제거",
+    "Image prepared for public pages.": "공개 페이지용 이미지가 준비되었습니다.",
+    "Public image removed from pages.": "공개 이미지가 페이지에서 제거되었습니다.",
+    "Separate cover and inline controls": "대표 이미지 및 본문 이미지 개별 제어",
+    "Switch articles to this version": "글을 이 버전으로 전환",
+    "Technical details": "기술 세부 정보"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "미디어 권리 편집자",

@@ -3709,7 +3709,21 @@
     "Share with all gardens": "اشتراک‌گذاری با همه باغ‌ها",
     "Restrict to this garden": "محدود کردن به این باغ",
     "File shared with all gardens.": "فایل با همه باغ‌ها به اشتراک گذاشته شد.",
-    "File restricted to its owning garden.": "فایل به باغ مالک خود محدود شد."
+    "File restricted to its owning garden.": "فایل به باغ مالک خود محدود شد.",
+    "Search by file name, alt text, or caption…": "جستجو بر اساس نام فایل، متن جایگزین یا زیرنویس…",
+    "Private": "خصوصی",
+    "Keep uploaded files private (do not share or prepare for public pages)": "فایل‌های بارگذاری‌شده را خصوصی نگه دارید (با ویراستاران به اشتراک گذاشته نشود و برای صفحات عمومی آماده نشود)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "حداکثر اندازه فایل: {limit} MiB. تصاویر به‌طور خودکار با ویراستاران به اشتراک گذاشته و برای صفحات عمومی آماده می‌شوند.",
+    "Uploaded privately because public image preparation did not finish:": "به‌صورت خصوصی بارگذاری شد زیرا آماده‌سازی تصویر عمومی کامل نشد:",
+    "Ready for public pages": "آماده برای صفحات عمومی",
+    "Not prepared for public pages": "برای صفحات عمومی آماده نشده",
+    "Allow on public pages": "اجازه نمایش در صفحات عمومی",
+    "Remove from public pages": "حذف از صفحات عمومی",
+    "Image prepared for public pages.": "تصویر برای صفحات عمومی آماده شد.",
+    "Public image removed from pages.": "تصویر عمومی از صفحات حذف شد.",
+    "Separate cover and inline controls": "تنظیمات جداگانه تصویر شاخص و تصویر درون‌متن",
+    "Switch articles to this version": "تغییر مقالات به این نسخه",
+    "Technical details": "جزئیات فنی"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "مدیر حقوق رسانه ها",

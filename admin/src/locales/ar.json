@@ -3733,7 +3733,21 @@
     "Share with all gardens": "مشاركة مع جميع الحدائق",
     "Restrict to this garden": "تقييد بهذه الحديقة",
     "File shared with all gardens.": "تمت مشاركة الملف مع جميع الحدائق.",
-    "File restricted to its owning garden.": "تم تقييد الملف بحديقته المالكة."
+    "File restricted to its owning garden.": "تم تقييد الملف بحديقته المالكة.",
+    "Search by file name, alt text, or caption…": "البحث باسم الملف أو النص البديل أو التسمية التوضيحية…",
+    "Private": "خاص",
+    "Keep uploaded files private (do not share or prepare for public pages)": "إبقاء الملفات المرفوعة خاصة (دون مشاركة أو تجهيز للصفحات العامة)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "الحد الأقصى لحجم الملف: {limit} MiB. تتم مشاركة الصور مع المحررين وتجهيزها للصفحات العامة تلقائيًا.",
+    "Uploaded privately because public image preparation did not finish:": "تم الرفع بشكل خاص لأن تجهيز الصورة العامة لم يكتمل:",
+    "Ready for public pages": "جاهز للصفحات العامة",
+    "Not prepared for public pages": "غير مجهز للصفحات العامة",
+    "Allow on public pages": "السماح في الصفحات العامة",
+    "Remove from public pages": "إزالة من الصفحات العامة",
+    "Image prepared for public pages.": "تم تجهيز الصورة للصفحات العامة.",
+    "Public image removed from pages.": "تمت إزالة الصورة العامة من الصفحات.",
+    "Separate cover and inline controls": "عناصر تحكم منفصلة لصورة الغلاف والصورة المضمنة",
+    "Switch articles to this version": "تحويل المقالات إلى هذا الإصدار",
+    "Technical details": "تفاصيل تقنية"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "مؤلف حقوق وسائل الإعلام",

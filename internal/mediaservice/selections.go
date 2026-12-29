@@ -14,10 +14,10 @@ import (
 const SelectionReadLimit = 256 << 10
 
 type SelectionQuery struct {
-	Before       uuid.UUID
-	Limit        int
-	Prefix, Kind string
-	IDs          []uuid.UUID
+	Before               uuid.UUID
+	Limit                int
+	Prefix, Search, Kind string
+	IDs                  []uuid.UUID
 }
 type SelectionPage struct {
 	Items []storage.EditorialMediaVersion `json:"items"`
@@ -64,12 +64,12 @@ func ParseSelectionQuery(operation, raw string, strict bool) (SelectionQuery, er
 	}
 	if strict {
 		for key := range values {
-			if key != "limit" && key != "before" && key != "prefix" && key != "kind" {
+			if key != "limit" && key != "before" && key != "prefix" && key != "q" && key != "kind" {
 				return out, storage.ErrInvalid
 			}
 		}
 	}
-	for _, key := range []string{"kind", "prefix", "limit", "before"} {
+	for _, key := range []string{"kind", "prefix", "q", "limit", "before"} {
 		if len(values[key]) > 1 {
 			return out, storage.ErrInvalid
 		}
@@ -89,6 +89,7 @@ func ParseSelectionQuery(operation, raw string, strict bool) (SelectionQuery, er
 		out.Before = id
 	}
 	out.Prefix = values.Get("prefix")
+	out.Search = values.Get("q")
 	out.Kind = values.Get("kind")
 	if out.Kind != "" && out.Kind != "file" && out.Kind != "image" && out.Kind != "video" || strict && values.Has("kind") && out.Kind == "" {
 		return out, storage.ErrInvalid
@@ -104,7 +105,7 @@ func ReadSelectionsInGarden(ctx context.Context, store *storage.Store, a storage
 	if err != nil {
 		return SelectionResult{}, err
 	}
-	result, err := store.ReadOperationMediaSelectionsInGarden(ctx, a, operation, gardenID, query.Before, query.Limit, query.Prefix, query.Kind, query.IDs)
+	result, err := store.ReadOperationMediaSelectionsWithSearch(ctx, a, operation, gardenID, query.Before, query.Limit, query.Prefix, query.Search, query.Kind, query.IDs)
 	if err != nil {
 		return SelectionResult{}, err
 	}

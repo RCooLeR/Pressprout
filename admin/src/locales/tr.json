@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Tüm bahçelerle paylaş",
     "Restrict to this garden": "Bu bahçeyle sınırla",
     "File shared with all gardens.": "Dosya tüm bahçelerle paylaşıldı.",
-    "File restricted to its owning garden.": "Dosya kendi bahçesiyle sınırlandırıldı."
+    "File restricted to its owning garden.": "Dosya kendi bahçesiyle sınırlandırıldı.",
+    "Search by file name, alt text, or caption…": "Dosya adı, alternatif metin veya altyazıya göre ara…",
+    "Private": "Özel",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Yüklenen dosyaları özel tut (editörlerle paylaşma veya herkese açık sayfalar için hazırlama)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Azami dosya boyutu: {limit} MiB. Görseller otomatik olarak editörlerle paylaşılır ve herkese açık sayfalar için hazırlanır.",
+    "Uploaded privately because public image preparation did not finish:": "Herkese açık görsel hazırlığı tamamlanamadığı için özel olarak yüklendi:",
+    "Ready for public pages": "Herkese açık sayfalar için hazır",
+    "Not prepared for public pages": "Herkese açık sayfalar için hazırlanmadı",
+    "Allow on public pages": "Herkese açık sayfalarda izin ver",
+    "Remove from public pages": "Herkese açık sayfalardan kaldır",
+    "Image prepared for public pages.": "Görsel herkese açık sayfalar için hazırlandı.",
+    "Public image removed from pages.": "Herkese açık görsel sayfalardan kaldırıldı.",
+    "Separate cover and inline controls": "Ayrı kapak ve satır içi görsel kontrolleri",
+    "Switch articles to this version": "Yazıları bu sürüme geçir",
+    "Technical details": "Teknik ayrıntılar"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Medya Hakları Editörü",

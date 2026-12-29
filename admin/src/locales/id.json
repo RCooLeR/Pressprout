@@ -3703,7 +3703,21 @@
     "Share with all gardens": "Bagikan ke semua taman",
     "Restrict to this garden": "Batasi ke taman ini",
     "File shared with all gardens.": "File dibagikan ke semua taman.",
-    "File restricted to its owning garden.": "File dibatasi ke taman pemiliknya."
+    "File restricted to its owning garden.": "File dibatasi ke taman pemiliknya.",
+    "Search by file name, alt text, or caption…": "Cari berdasarkan nama berkas, teks alternatif, atau takarir…",
+    "Private": "Privat",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Simpan berkas yang diunggah secara privat (jangan bagikan atau siapkan untuk halaman publik)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Ukuran berkas maksimum: {limit} MiB. Gambar otomatis dibagikan ke editor dan disiapkan untuk halaman publik.",
+    "Uploaded privately because public image preparation did not finish:": "Diunggah secara privat karena persiapan gambar publik tidak selesai:",
+    "Ready for public pages": "Siap untuk halaman publik",
+    "Not prepared for public pages": "Belum disiapkan untuk halaman publik",
+    "Allow on public pages": "Izinkan di halaman publik",
+    "Remove from public pages": "Hapus dari halaman publik",
+    "Image prepared for public pages.": "Gambar disiapkan untuk halaman publik.",
+    "Public image removed from pages.": "Gambar publik dihapus dari halaman.",
+    "Separate cover and inline controls": "Kontrol terpisah gambar sampul dan sebaris",
+    "Switch articles to this version": "Alihkan artikel ke versi ini",
+    "Technical details": "Detail teknis"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Media hak editor",

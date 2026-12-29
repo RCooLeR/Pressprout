@@ -3721,7 +3721,21 @@
     "Share with all gardens": "Zdieľať so všetkými záhradami",
     "Restrict to this garden": "Obmedziť na túto záhradu",
     "File shared with all gardens.": "Súbor zdieľaný so všetkými záhradami.",
-    "File restricted to its owning garden.": "Súbor obmedzený na vlastnú záhradu."
+    "File restricted to its owning garden.": "Súbor obmedzený na vlastnú záhradu.",
+    "Search by file name, alt text, or caption…": "Hľadať podľa názvu súboru, alternatívneho textu alebo popisu…",
+    "Private": "Súkromný",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Ponechať nahraté súbory súkromné (nezdieľať ani nepripravovať pre verejné stránky)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Maximálna veľkosť súboru: {limit} MiB. Obrázky sa automaticky zdieľajú s redaktormi a pripravujú pre verejné stránky.",
+    "Uploaded privately because public image preparation did not finish:": "Nahraté súkromne, pretože príprava verejného obrázka sa nedokončila:",
+    "Ready for public pages": "Pripravené pre verejné stránky",
+    "Not prepared for public pages": "Nepripravené pre verejné stránky",
+    "Allow on public pages": "Povoliť na verejných stránkach",
+    "Remove from public pages": "Odstrániť z verejných stránok",
+    "Image prepared for public pages.": "Obrázok pripravený pre verejné stránky.",
+    "Public image removed from pages.": "Verejný obrázok odstránený zo stránok.",
+    "Separate cover and inline controls": "Samostatné ovládanie titulného a vloženého obrázka",
+    "Switch articles to this version": "Prepnúť články na túto verziu",
+    "Technical details": "Technické podrobnosti"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Mediálne práva editor",

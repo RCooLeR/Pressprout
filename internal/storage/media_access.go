@@ -224,32 +224,54 @@ func (s *Store) mediaVersionArticlesOutsideAccess(ctx context.Context, q revisio
 }
 
 // AuthorizeMediaPublicRendition checks whether acc may enable or withdraw a
-// public rendition ("featured", "inline", or "video") for versionID:
-//   - Always requires an unrestricted garden media grant (Place(CapMedia, PlaceIn(garden)))
-//     so accounts limited to languages or content types cannot make pictures public
-//     or take them offline.
-//   - When withdrawing (enabled == false), any account without CapPublish on every
-//     currently live page (or site SEO setting) showing the picture is refused.
+// public rendition ("featured", "inline", or "video") for versionID without an
+// uploader identity. Prefer AuthorizeMediaPublicRenditionAs when an actor ID is
+// available so scoped media accounts may prepare their own uploads.
 func (s *Store) AuthorizeMediaPublicRendition(ctx context.Context, siteID, versionID uuid.UUID, acc Access, kind string, enabled bool) error {
+	return s.AuthorizeMediaPublicRenditionAs(ctx, siteID, versionID, uuid.Nil, acc, kind, enabled)
+}
+
+// AuthorizeMediaPublicRenditionAs checks whether acc (acting as actorID) may
+// enable or withdraw a public rendition ("featured", "inline", or "video") for
+// versionID:
+//   - An unrestricted garden media grant (Place(CapMedia, PlaceIn(garden))) may
+//     always enable renditions, and may withdraw them when holding CapPublish
+//     on every currently live page (or site SEO setting) showing the picture.
+//   - A language- or content-type-limited media account may enable ("featured"
+//     or "inline") renditions on its own upload (uploaded_by == actorID) while
+//     no page outside its limits uses that version. Withdrawing or managing
+//     public video playback still requires an unrestricted garden media grant.
+func (s *Store) AuthorizeMediaPublicRenditionAs(ctx context.Context, siteID, versionID, actorID uuid.UUID, acc Access, kind string, enabled bool) error {
 	if siteID == uuid.Nil || versionID == uuid.Nil {
 		return ErrInvalid
 	}
 	var gardenID uuid.UUID
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM private_file_versions
-		WHERE site_id=? AND version_id=?`), s.id(siteID), s.id(versionID)).Scan(&gardenID)
+	var uploadedBy uuid.NullUUID
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT garden_id,uploaded_by FROM private_file_versions
+		WHERE site_id=? AND version_id=?`), s.id(siteID), s.id(versionID)).Scan(&gardenID, &uploadedBy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return err
 	}
-	if !acc.Place(CapMedia, PlaceIn(gardenID)) {
-		return ErrForbidden
+	if acc.Place(CapMedia, PlaceIn(gardenID)) {
+		if enabled {
+			return nil
+		}
+		return s.checkLiveMediaWithdrawal(ctx, siteID, versionID, acc, kind)
 	}
-	if enabled {
-		return nil
+	if enabled && (kind == "featured" || kind == "inline") && acc.MediaIn(PlaceIn(gardenID)) &&
+		actorID != uuid.Nil && uploadedBy.Valid && uploadedBy.UUID == actorID {
+		outside, err := s.mediaVersionOutsideAccess(ctx, s.db, siteID, versionID, actorID, acc)
+		if err != nil {
+			return err
+		}
+		if !outside {
+			return nil
+		}
 	}
-	return s.checkLiveMediaWithdrawal(ctx, siteID, versionID, acc, kind)
+	return ErrForbidden
 }
 
 // AuthorizeMediaFileDeletion adds to AuthorizeMediaFileChange what a deletion

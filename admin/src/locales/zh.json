@@ -3703,7 +3703,21 @@
     "Share with all gardens": "与所有园区共享",
     "Restrict to this garden": "仅限此园区",
     "File shared with all gardens.": "文件已与所有园区共享。",
-    "File restricted to its owning garden.": "文件已限制为其所属园区。"
+    "File restricted to its owning garden.": "文件已限制为其所属园区。",
+    "Search by file name, alt text, or caption…": "按文件名、替代文本或说明搜索…",
+    "Private": "私有",
+    "Keep uploaded files private (do not share or prepare for public pages)": "保持上传的文件为私有（不共享给编辑，也不为公开页面准备）",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "最大文件大小：{limit} MiB。图片会自动共享给编辑并为公开页面做好准备。",
+    "Uploaded privately because public image preparation did not finish:": "由于公开图片准备未完成，已按私有方式上传：",
+    "Ready for public pages": "已准备好用于公开页面",
+    "Not prepared for public pages": "尚未为公开页面准备",
+    "Allow on public pages": "允许在公开页面显示",
+    "Remove from public pages": "从公开页面移除",
+    "Image prepared for public pages.": "已为公开页面准备好图片。",
+    "Public image removed from pages.": "已从页面移除公开图片。",
+    "Separate cover and inline controls": "分别控制封面图和正文中图片",
+    "Switch articles to this version": "将文章切换到此版本",
+    "Technical details": "技术详情"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "媒体权利编辑",

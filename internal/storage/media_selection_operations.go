@@ -28,6 +28,12 @@ func (s *Store) ReadOperationMediaSelections(ctx context.Context, a OperationAut
 // ReadOperationMediaSelectionsInGarden scopes media picker listings to gardenID
 // (files owned by gardenID or shared across all gardens) when gardenID != uuid.Nil.
 func (s *Store) ReadOperationMediaSelectionsInGarden(ctx context.Context, a OperationAuthority, operation string, gardenID, before uuid.UUID, limit int, prefix, kind string, ids []uuid.UUID) (MediaSelectionsResult, error) {
+	return s.ReadOperationMediaSelectionsWithSearch(ctx, a, operation, gardenID, before, limit, prefix, "", kind, ids)
+}
+
+// ReadOperationMediaSelectionsWithSearch adds case-insensitive substring search
+// across file name, alt text, caption, and description to media picker queries.
+func (s *Store) ReadOperationMediaSelectionsWithSearch(ctx context.Context, a OperationAuthority, operation string, gardenID, before uuid.UUID, limit int, prefix, search, kind string, ids []uuid.UUID) (MediaSelectionsResult, error) {
 	if operation != "listMediaSelections" && operation != "mediaSelectionSummaries" {
 		return MediaSelectionsResult{}, ErrInvalid
 	}
@@ -51,7 +57,7 @@ func (s *Store) ReadOperationMediaSelectionsInGarden(ctx context.Context, a Oper
 		}
 		var items []EditorialMediaVersion
 		if operation == "listMediaSelections" {
-			items, err = s.editorialMediaVersionsForAccess(ctx, tx, a.SiteID, gardenID, before, limit+1, prefix, kind, allPrivate, privateGardens)
+			items, err = s.editorialMediaVersionsForAccess(ctx, tx, a.SiteID, gardenID, before, limit+1, prefix, search, kind, allPrivate, privateGardens)
 		} else {
 			items, err = s.editorialMediaSummariesForAccess(ctx, tx, a.SiteID, ids, allPrivate, privateGardens)
 		}

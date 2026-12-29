@@ -26,16 +26,28 @@ type UnpreparedPicture struct {
 // were published now. An upload stays private until somebody with the right to
 // do so releases its public copy, so publishing never does that silently.
 func (s *Store) UnpreparedPictures(ctx context.Context, site, content uuid.UUID, revision int64, acc Access) ([]UnpreparedPicture, error) {
+	return s.UnpreparedPicturesForActor(ctx, site, content, uuid.Nil, revision, acc)
+}
+
+// UnpreparedPicturesForActor is UnpreparedPictures with the caller's user ID so
+// scoped media accounts see can_prepare=true on their own uploads.
+func (s *Store) UnpreparedPicturesForActor(ctx context.Context, site, content, actorID uuid.UUID, revision int64, acc Access) ([]UnpreparedPicture, error) {
 	if site == uuid.Nil || content == uuid.Nil || revision < 1 {
 		return nil, ErrInvalid
 	}
-	return s.unpreparedPictures(ctx, s.db, site, content, revision, acc)
+	return s.unpreparedPicturesForActor(ctx, s.db, site, content, actorID, revision, acc)
 }
 
 func (s *Store) unpreparedPictures(ctx context.Context, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }, site, content uuid.UUID, revision int64, acc Access) ([]UnpreparedPicture, error) {
-	rows, err := q.QueryContext(ctx, s.bind(`SELECT v.version_id,v.garden_id,v.editorial,v.display_name,p.placement FROM (
+	return s.unpreparedPicturesForActor(ctx, q, site, content, uuid.Nil, revision, acc)
+}
+
+func (s *Store) unpreparedPicturesForActor(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, site, content, actorID uuid.UUID, revision int64, acc Access) ([]UnpreparedPicture, error) {
+	rows, err := q.QueryContext(ctx, s.bind(`SELECT v.version_id,v.garden_id,v.editorial,v.display_name,v.uploaded_by,p.placement FROM (
 		SELECT a.featured_image_version_id AS version_id,'cover' AS placement FROM article_revisions a
 			WHERE a.content_id=? AND a.revision=? AND a.featured_image_version_id IS NOT NULL
 			AND NOT EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=? AND f.version_id=a.featured_image_version_id)
@@ -53,24 +65,43 @@ func (s *Store) unpreparedPictures(ctx context.Context, q interface {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	list := []UnpreparedPicture{}
+	type rawPicture struct {
+		picture    UnpreparedPicture
+		garden     uuid.UUID
+		editorial  bool
+		name       string
+		uploadedBy uuid.NullUUID
+	}
+	var scanned []rawPicture
 	for rows.Next() {
-		var picture UnpreparedPicture
-		var garden uuid.UUID
-		var editorial bool
-		var name string
-		if err := rows.Scan(&picture.VersionID, &garden, &editorial, &name, &picture.Placement); err != nil {
+		var row rawPicture
+		if err := rows.Scan(&row.picture.VersionID, &row.garden, &row.editorial, &row.name, &row.uploadedBy, &row.picture.Placement); err != nil {
+			rows.Close()
 			return nil, err
 		}
-		// The same right as in AuthorizeMediaPublicRendition.
-		picture.CanPrepare = acc.Place(CapMedia, PlaceIn(garden))
-		if picture.CanPrepare || editorial {
-			picture.Name = name
+		scanned = append(scanned, row)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	list := make([]UnpreparedPicture, 0, len(scanned))
+	for _, row := range scanned {
+		picture := row.picture
+		// The same right as in AuthorizeMediaPublicRenditionAs.
+		picture.CanPrepare = acc.Place(CapMedia, PlaceIn(row.garden))
+		if !picture.CanPrepare && actorID != uuid.Nil && row.uploadedBy.Valid && row.uploadedBy.UUID == actorID && acc.MediaIn(PlaceIn(row.garden)) {
+			if outside, oErr := s.mediaVersionOutsideAccess(ctx, s.db, site, picture.VersionID, actorID, acc); oErr == nil && !outside {
+				picture.CanPrepare = true
+			}
+		}
+		if picture.CanPrepare || row.editorial {
+			picture.Name = row.name
 		}
 		list = append(list, picture)
 	}
-	return list, rows.Err()
+	return list, nil
 }
 
 // scheduleWarnings names what visitors would miss at the planned time.

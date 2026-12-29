@@ -59,6 +59,7 @@ type MediaLibraryQuery struct {
 	From, Until time.Time
 	Unattached  bool
 	Prefix      string
+	Search      string
 }
 
 // MediaLibraryItem is a version with its attachment state. Attached reports
@@ -96,7 +97,8 @@ const mediaIsNewest = `NOT EXISTS (SELECT 1 FROM private_file_versions n WHERE n
 func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaLibraryItem, error) {
 	if q.SiteID == uuid.Nil || q.Limit < 1 || q.Limit > 101 || (q.Files && q.FileID != uuid.Nil) ||
 		(!q.From.IsZero() && !q.Until.IsZero() && !q.From.Before(q.Until)) ||
-		(q.Prefix != "" && (!fileText(q.Prefix, 255) || strings.ContainsAny(q.Prefix, "/\\"))) {
+		(q.Prefix != "" && (!fileText(q.Prefix, 255) || strings.ContainsAny(q.Prefix, "/\\"))) ||
+		(q.Search != "" && (!fileText(q.Search, 255) || strings.ContainsAny(q.Search, "/\\"))) {
 		return nil, ErrInvalid
 	}
 	used := mediaUsed("v")
@@ -153,6 +155,11 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	if q.Prefix != "" {
 		query += " AND v.display_name LIKE ? ESCAPE '!'"
 		args = append(args, literalMediaPrefix(q.Prefix))
+	}
+	if q.Search != "" {
+		like := literalMediaContains(q.Search)
+		query += mediaSearchPredicate
+		args = append(args, like, like, like, like)
 	}
 	if q.Before != uuid.Nil {
 		query += " AND v.version_id<?"

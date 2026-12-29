@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Κοινοποίηση σε όλους τους κήπους",
     "Restrict to this garden": "Περιορισμός σε αυτόν τον κήπο",
     "File shared with all gardens.": "Το αρχείο κοινοποιήθηκε σε όλους τους κήπους.",
-    "File restricted to its owning garden.": "Το αρχείο περιορίστηκε στον κήπο του."
+    "File restricted to its owning garden.": "Το αρχείο περιορίστηκε στον κήπο του.",
+    "Search by file name, alt text, or caption…": "Αναζήτηση κατά όνομα αρχείου, εναλλακτικό κείμενο ή λεζάντα…",
+    "Private": "Ιδιωτικό",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Διατήρηση μεταφορτωμένων αρχείων ως ιδιωτικών (χωρίς κοινοποίηση ή προετοιμασία για δημόσιες σελίδες)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Μέγιστο μέγεθος αρχείου: {limit} MiB. Οι εικόνες κοινοποιούνται στους συντάκτες και προετοιμάζονται αυτόματα για δημόσιες σελίδες.",
+    "Uploaded privately because public image preparation did not finish:": "Μεταφορτώθηκε ιδιωτικά επειδή δεν ολοκληρώθηκε η προετοιμασία της δημόσιας εικόνας:",
+    "Ready for public pages": "Έτοιμο για δημόσιες σελίδες",
+    "Not prepared for public pages": "Δεν έχει προετοιμαστεί για δημόσιες σελίδες",
+    "Allow on public pages": "Να επιτρέπεται σε δημόσιες σελίδες",
+    "Remove from public pages": "Αφαίρεση από δημόσιες σελίδες",
+    "Image prepared for public pages.": "Η εικόνα προετοιμάστηκε για δημόσιες σελίδες.",
+    "Public image removed from pages.": "Η δημόσια εικόνα αφαιρέθηκε από τις σελίδες.",
+    "Separate cover and inline controls": "Ξεχωριστοί έλεγχοι εικόνας εξωφύλλου και ενσωματωμένης",
+    "Switch articles to this version": "Εναλλαγή άρθρων σε αυτήν την έκδοση",
+    "Technical details": "Τεχνικές λεπτομέρειες"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Συντάκτης Δικαιωμάτων Μέσων Ενημέρωσης",

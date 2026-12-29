@@ -57,6 +57,8 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
   const [problem, setProblem] = useState("");
   const [months, setMonths] = useState<LibraryMonth[]>([]);
   const [showUploader, setShowUploader] = useState(!!openUploader);
+  const [keepPrivate, setKeepPrivate] = useState(false);
+  const [uploadWarning, setUploadWarning] = useState("");
   const [selecting, setSelecting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [report, setReport] = useState<DeleteReport>();
@@ -79,7 +81,7 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
     setProblem("");
     const before = target === "more" ? next : target === "reset" ? "" : known[target - 1] ?? "";
     try {
-      const result = await readLibrary({garden: gardenKey, type: query.type, month: query.month, unattached: query.unattached, prefix: query.search},
+      const result = await readLibrary({garden: gardenKey, type: query.type, month: query.month, unattached: query.unattached, search: query.search},
         {before: before || undefined, limit}, controller.signal);
       if (controller.signal.aborted) return;
       setItems(previous => target === "more" ? [...previous, ...result.items] : result.items);
@@ -121,11 +123,12 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
   const filtered = !!(query.type || query.month || query.unattached || query.search);
   const maxUploadMiB = session.limits?.max_upload_mib ?? Math.round(uploadLimit / (1024 * 1024));
   const maxUploadBytes = maxUploadMiB * 1024 * 1024;
-  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {garden: gardenKey, onProgress, signal}), {
+  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {garden: gardenKey, ready: !keepPrivate, onProgress, signal}), {
     concurrency: 2, maxBytes: maxUploadBytes,
     tooLarge: () => t("This file is larger than the {limit} MiB upload limit.", {limit: maxUploadMiB}),
     errorText: error => errorText(error),
     onUploaded: version => {
+      if (version.ready_warning) setUploadWarning(`${version.name}: ${version.ready_warning}`);
       if (!filtered) setItems(previous => [{...version, attached: false, version_count: 1}, ...previous.filter(item => item.file_id !== version.file_id)]);
     },
   });
@@ -191,7 +194,7 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
   const multiGarden = (session.gardens?.length ?? 0) > 1;
   const gardenName = (id?: string) => session.gardens?.find(g => g.garden_id === id)?.name ?? "";
   const sharing = (item: LibraryItem) => {
-    const base = item.editorial ? t("Shared with editors") : t("Operator only");
+    const base = item.editorial ? t("Shared with editors") : t("Private");
     if (!multiGarden) return base;
     const scope = item.all_gardens ? t("All gardens") : gardenName(item.garden_id);
     return scope ? `${base} · ${scope}` : base;
@@ -243,7 +246,7 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
     change({search: search.trim(), item: ""});
   }}>
     <label className="rc-visually-hidden" htmlFor="media-search">{t("Search media")}</label>
-    <input id="media-search" type="search" value={search} maxLength={255} placeholder={t("Filename starts with…")}
+    <input id="media-search" type="search" value={search} maxLength={255} placeholder={t("Search by file name, alt text, or caption…")}
       onChange={event => setSearch(event.target.value.replace(/[/\\]/g, ""))}/>
     <button type="submit" className="rc-button">{t("Search media")}</button>
   </form>;
@@ -274,6 +277,9 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
       {report && report.failed.length > 0 && <Notice tone="error">
         <p>{t("Could not delete {names}.", {names: report.failed.map(entry => entry.name).join(", ")})} <span lang="en">{report.failed[0].error}</span></p>
       </Notice>}
+      {uploadWarning && <Notice tone="warning" onDismiss={() => setUploadWarning("")} dismissLabel={labels.dismiss}>
+        <p>{t("Uploaded privately because public image preparation did not finish:")} <span lang="en">{uploadWarning}</span></p>
+      </Notice>}
       {problem && <Notice tone="error">
         <p>{t("Could not load the media library.")} <span lang="en">{problem}</span></p>
         <button type="button" className="rc-button" onClick={() => setRefresh(value => value + 1)}>{t("Retry")}</button>
@@ -283,7 +289,13 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
       <ImageGenerations session={session} onCompleted={() => { setRefresh(value => value + 1); loadMonths(); }}/>}</EditorialTools>}
     {(showUploader || uploads.items.length > 0) && <div className="ps-media-uploader">
       <DropZone onFiles={addFiles} labels={{region: t("Upload files"), title: t("Drop files to upload"), or: t("or"), select: t("Select files"),
-        input: t("New file"), hint: t("Maximum upload file size: {limit} MiB. Files stay private until you share them with editors.", {limit: maxUploadMiB})}}/>
+        input: t("New file"), hint: keepPrivate
+          ? t("Maximum upload file size: {limit} MiB. Files stay private until you share them with editors.", {limit: maxUploadMiB})
+          : t("Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.", {limit: maxUploadMiB})}}/>
+      <label className="ps-media-check" style={{marginTop: "0.5rem"}}>
+        <input type="checkbox" checked={keepPrivate} onChange={event => setKeepPrivate(event.target.checked)}/>
+        {t("Keep uploaded files private (do not share or prepare for public pages)")}
+      </label>
       <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
       {uploads.items.some(item => item.state === "done" || item.state === "failed") && !uploads.busy &&
         <button type="button" className="rc-button" onClick={uploads.clearFinished}>{t("Clear finished uploads")}</button>}

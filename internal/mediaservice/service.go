@@ -42,12 +42,12 @@ func ParseQuery(query url.Values) (storage.MediaLibraryQuery, error) {
 			return storage.MediaLibraryQuery{}, storage.ErrInvalid
 		}
 	}
-	for _, name := range []string{"view", "type", "month", "unattached", "prefix", "garden", "garden_id"} {
+	for _, name := range []string{"view", "type", "month", "unattached", "prefix", "q", "garden", "garden_id"} {
 		if len(query[name]) > 1 {
 			return storage.MediaLibraryQuery{}, storage.ErrInvalid
 		}
 	}
-	q := storage.MediaLibraryQuery{Limit: limit + 1, Before: before, Prefix: query.Get("prefix")}
+	q := storage.MediaLibraryQuery{Limit: limit + 1, Before: before, Prefix: query.Get("prefix"), Search: query.Get("q")}
 	switch query.Get("view") {
 	case "":
 	case "files":

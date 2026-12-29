@@ -3715,7 +3715,21 @@
     "Share with all gardens": "Partajează cu toate grădinile",
     "Restrict to this garden": "Restrânge la această grădină",
     "File shared with all gardens.": "Fișier partajat cu toate grădinile.",
-    "File restricted to its owning garden.": "Fișier restrâns la grădina sa proprie."
+    "File restricted to its owning garden.": "Fișier restrâns la grădina sa proprie.",
+    "Search by file name, alt text, or caption…": "Caută după nume de fișier, text alternativ sau legendă…",
+    "Private": "Privat",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Păstrează fișierele încărcate private (nu partaja și nu pregăti pentru paginile publice)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Dimensiune maximă fișier: {limit} MiB. Imaginile sunt partajate cu editorii și pregătite automat pentru paginile publice.",
+    "Uploaded privately because public image preparation did not finish:": "Încărcat privat deoarece pregătirea imaginii publice nu s-a finalizat:",
+    "Ready for public pages": "Pregătit pentru pagini publice",
+    "Not prepared for public pages": "Nepregătit pentru pagini publice",
+    "Allow on public pages": "Permite pe paginile publice",
+    "Remove from public pages": "Elimină de pe paginile publice",
+    "Image prepared for public pages.": "Imagine pregătită pentru paginile publice.",
+    "Public image removed from pages.": "Imagine publică eliminată de pe pagini.",
+    "Separate cover and inline controls": "Controale separate pentru imagine de copertă și din text",
+    "Switch articles to this version": "Actualizează articolele la această versiune",
+    "Technical details": "Detalii tehnice"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Editoriale Drepturi media",

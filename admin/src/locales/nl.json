@@ -3709,7 +3709,21 @@
     "Share with all gardens": "Delen met alle tuinen",
     "Restrict to this garden": "Beperken tot deze tuin",
     "File shared with all gardens.": "Bestand gedeeld met alle tuinen.",
-    "File restricted to its owning garden.": "Bestand beperkt tot de eigen tuin."
+    "File restricted to its owning garden.": "Bestand beperkt tot de eigen tuin.",
+    "Search by file name, alt text, or caption…": "Zoeken op bestandsnaam, alt-tekst of bijschrift…",
+    "Private": "Privé",
+    "Keep uploaded files private (do not share or prepare for public pages)": "Geüploade bestanden privé houden (niet delen of voorbereiden voor openbare pagina's)",
+    "Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.": "Maximale bestandsgrootte: {limit} MiB. Afbeeldingen worden automatisch gedeeld met redacteuren en voorbereid voor openbare pagina's.",
+    "Uploaded privately because public image preparation did not finish:": "Privé geüpload omdat de voorbereiding van de openbare afbeelding niet is voltooid:",
+    "Ready for public pages": "Klaar voor openbare pagina's",
+    "Not prepared for public pages": "Niet voorbereid voor openbare pagina's",
+    "Allow on public pages": "Toestaan op openbare pagina's",
+    "Remove from public pages": "Verwijderen van openbare pagina's",
+    "Image prepared for public pages.": "Afbeelding voorbereid voor openbare pagina's.",
+    "Public image removed from pages.": "Openbare afbeelding verwijderd van pagina's.",
+    "Separate cover and inline controls": "Afzonderlijke bediening voor omslag- en inline-afbeelding",
+    "Switch articles to this version": "Artikelen overzetten naar deze versie",
+    "Technical details": "Technische details"
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Mediarechten editor",

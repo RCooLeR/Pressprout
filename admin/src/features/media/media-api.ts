@@ -12,6 +12,7 @@ export interface LibraryItem extends MediaVersion {
   used_by_package?: boolean;
   used_by_video?: boolean;
   version_count?: number;
+  ready_warning?: string;
 }
 
 export interface LibraryPage {items: LibraryItem[]; next?: string}
@@ -29,7 +30,7 @@ export const renditionImageTypes = new Set([...rasterImageTypes, "image/svg+xml"
 export const isVideo = (item: Pick<MediaVersion, "detected_type">) => item.detected_type === "video/mp4";
 export const isImage = (item: Pick<MediaVersion, "detected_type">) => item.detected_type.toLowerCase().startsWith("image/");
 
-export interface LibraryFilter {type?: MediaType | ""; month?: string; unattached?: boolean; prefix?: string; garden?: string}
+export interface LibraryFilter {type?: MediaType | ""; month?: string; unattached?: boolean; prefix?: string; search?: string; garden?: string}
 
 export function libraryPath(filter: LibraryFilter, options: {before?: string; limit?: number; fileID?: string} = {}) {
   const params = new URLSearchParams();
@@ -38,7 +39,8 @@ export function libraryPath(filter: LibraryFilter, options: {before?: string; li
   if (filter.type) params.set("type", filter.type);
   if (filter.month) params.set("month", filter.month);
   if (filter.unattached) params.set("unattached", "1");
-  if (filter.prefix) params.set("prefix", filter.prefix);
+  if (filter.search) params.set("q", filter.search);
+  else if (filter.prefix) params.set("prefix", filter.prefix);
   if (options.limit) params.set("limit", String(options.limit));
   if (options.before) params.set("before", options.before);
   const base = options.fileID ? `/media/files/${encodeURIComponent(options.fileID)}/versions` : "/media/files";
@@ -110,12 +112,17 @@ export const setRendition = (versionID: string, kind: RenditionKind, enabled: bo
   api<Pick<MediaVersion, "featured_rendition" | "inline_rendition">>(
     `/media/versions/${encodeURIComponent(versionID)}/${kind}-rendition`, "PUT", {enabled});
 
+export const setPublicImage = (versionID: string, enabled: boolean) =>
+  api<Pick<MediaVersion, "featured_rendition" | "inline_rendition">>(
+    `/media/versions/${encodeURIComponent(versionID)}/public-image`, "PUT", {enabled});
+
 /** Uploads one file as a new logical file, or as a new version of fileID, reporting progress 0–1. */
-export function uploadMediaFile(file: File, options: {fileID?: string; garden?: string; gardenID?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal} = {}): Promise<MediaVersion> {
+export function uploadMediaFile(file: File, options: {fileID?: string; garden?: string; gardenID?: string; ready?: boolean; onProgress?: (fraction: number) => void; signal?: AbortSignal} = {}): Promise<MediaVersion & {ready_warning?: string}> {
   const path = options.fileID ? `/api/v1/media/files/${encodeURIComponent(options.fileID)}/versions` : "/api/v1/media/files";
   const params = new URLSearchParams({name: file.name});
   if (!options.fileID && options.garden && options.garden !== "all") params.set("garden", options.garden);
   else if (!options.fileID && options.gardenID) params.set("garden_id", options.gardenID);
+  if (options.ready) params.set("ready", "1");
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     const abort = () => request.abort();

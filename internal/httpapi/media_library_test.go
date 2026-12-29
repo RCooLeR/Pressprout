@@ -15,11 +15,11 @@ import (
 
 func TestMediaLibraryQuery(t *testing.T) {
 	q, err := mediaLibraryQuery(url.Values{"view": {"files"}, "type": {"document"}, "month": {"2026-12"},
-		"unattached": {"1"}, "prefix": {"plot_"}, "limit": {"40"}})
+		"unattached": {"1"}, "prefix": {"plot_"}, "q": {"hero"}, "limit": {"40"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !q.Files || q.Type != "document" || !q.Unattached || q.Prefix != "plot_" || q.Limit != 41 ||
+	if !q.Files || q.Type != "document" || !q.Unattached || q.Prefix != "plot_" || q.Search != "hero" || q.Limit != 41 ||
 		!q.From.Equal(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)) || !q.Until.Equal(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)) {
 		t.Fatalf("query = %+v", q)
 	}
@@ -28,7 +28,7 @@ func TestMediaLibraryQuery(t *testing.T) {
 	}
 	for _, bad := range []url.Values{
 		{"view": {"grid"}}, {"type": {"font"}}, {"month": {"2026-13"}}, {"month": {"2026-1"}},
-		{"unattached": {"yes"}}, {"type": {"image", "video"}}, {"before": {"bad"}}, {"limit": {"101"}},
+		{"unattached": {"yes"}}, {"type": {"image", "video"}}, {"q": {"a", "b"}}, {"before": {"bad"}}, {"limit": {"101"}},
 	} {
 		if _, err := mediaLibraryQuery(bad); !errors.Is(err, storage.ErrInvalid) {
 			t.Fatalf("query %v: %v", bad, err)
@@ -52,6 +52,7 @@ func TestMediaLibraryRequestsCheckAccessFirst(t *testing.T) {
 		{"reading texts needs draft access", "GET", path + "?locale=uk", a.mediaTexts, access.Principal{}, 403},
 		{"reading texts needs one locale", "GET", path, a.mediaTexts, translator, 422},
 		{"reading texts rejects two locales", "GET", path + "?locale=uk&locale=en", a.mediaTexts, translator, 422},
+		{"public-image needs media access", "PUT", "/api/v1/media/versions/" + uuid.NewString() + "/public-image", a.setPublicImage, translator, 403},
 	} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(tc.method, tc.target, nil)

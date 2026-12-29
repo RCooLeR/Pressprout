@@ -95,7 +95,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
     setLoading(true); setProblem("");
     const params = new URLSearchParams({limit: "40", kind});
     if (garden) params.set("garden_id", garden);
-    if (prefix) params.set("prefix", prefix);
+    if (prefix) params.set("q", prefix);
     if (before) params.set("before", before);
     try {
       const page = await api<SelectionPage>(`/media/selections?${params}`, "GET", undefined, undefined, controller.signal);
@@ -126,7 +126,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
 
   const maxUploadMiB = session.limits?.max_upload_mib ?? Math.round(uploadLimit / (1024 * 1024));
   const maxUploadBytes = maxUploadMiB * 1024 * 1024;
-  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {gardenID: garden, onProgress, signal}), {
+  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {gardenID: garden, ready: kind === "image", onProgress, signal}), {
     concurrency: 2, maxBytes: maxUploadBytes,
     tooLarge: () => t("This file is larger than the {limit} MiB upload limit.", {limit: maxUploadMiB}),
     errorText: error => errorText(error),
@@ -233,14 +233,16 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
       {tab === "upload" && canUpload ? <div id={`${id}-upload`} role="tabpanel" aria-labelledby={`${id}-upload-tab`} className="ps-media-picker-upload">
         <DropZone onFiles={files => uploads.add(files)} accept={rasterOnly ? [...rasterImageTypes].join(",") : kind === "image" ? "image/*" : undefined} labels={{region: t("Upload files"),
           title: t("Drop files to upload"), or: t("or"), select: t("Select files"), input: t("New file"),
-          hint: t("Maximum upload file size: {limit} MiB. Files stay private until you share them with editors.", {limit: maxUploadMiB})}}/>
+          hint: kind === "image"
+            ? t("Maximum upload file size: {limit} MiB. Images are shared with editors and prepared for public pages automatically.", {limit: maxUploadMiB})
+            : t("Maximum upload file size: {limit} MiB. Files stay private until you share them with editors.", {limit: maxUploadMiB})}}/>
         <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
       </div> : <div id={`${id}-library`} role={canUpload ? "tabpanel" : undefined} aria-labelledby={canUpload ? `${id}-library-tab` : undefined}
         className="ps-media-picker-library">
         <div className="ps-media-picker-main">
           <form className="ps-media-search" role="search" onSubmit={(event: FormEvent) => { event.preventDefault(); setSubmitted(query.trim()); }}>
             <label className="rc-visually-hidden" htmlFor={`${id}-search`}>{t("Search media")}</label>
-            <input id={`${id}-search`} type="search" value={query} maxLength={255} placeholder={t("Filename starts with…")}
+            <input id={`${id}-search`} type="search" value={query} maxLength={255} placeholder={t("Search by file name, alt text, or caption…")}
               onChange={event => setQuery(event.target.value.replace(/[/\\]/g, ""))}/>
             <button type="submit" className="rc-button">{t("Search")}</button>
           </form>
@@ -265,11 +267,14 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
             <dl className="ps-media-facts">
               <dt>{t("File name")}</dt><dd>{focusedItem.name}</dd>
               <dt>{t("File type")}</dt><dd>{focusedItem.detected_type} · {fileSize(focusedItem.bytes, deskLocale)}</dd>
-              <dt>{t("Version")}</dt><dd><code>{focusedItem.version_id}</code></dd>
               {isImage(focusedItem) && <><dt>{t("Public images")}</dt><dd>
-                {focusedItem.featured_rendition ? t("Featured image prepared") : t("Featured image not prepared")}
-                {" · "}{focusedItem.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}</dd></>}
+                {focusedItem.featured_rendition && focusedItem.inline_rendition ? t("Ready for public pages")
+                  : !focusedItem.featured_rendition && !focusedItem.inline_rendition ? t("Not prepared for public pages")
+                    : `${focusedItem.featured_rendition ? t("Featured image prepared") : t("Featured image not prepared")} · ${focusedItem.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}`}</dd></>}
             </dl>
+            <details className="ps-muted"><summary>{t("Technical details")}</summary>
+              <dl className="ps-media-facts"><dt>{t("Version")}</dt><dd><code>{focusedItem.version_id}</code></dd></dl>
+            </details>
             {locale && <>
               <h3>{t("Library defaults · {language}", {language: languageName(locale)})}</h3>
               {texts === "loading" && <p role="status">{t("Loading alt text and caption…")}</p>}
