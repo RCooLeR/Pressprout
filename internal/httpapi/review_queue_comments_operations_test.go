@@ -171,9 +171,9 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 	if len(queue.Items) != 2 || queue.Items[0].ContentID != first.ContentID || queue.Items[1].ContentID != second.ContentID || !queue.Items[0].CanDecide {
 		t.Fatal("queue scope/actor changed")
 	}
-	mcpQueue := call("listEditorialReviews", map[string]any{"pending": true, "assigned_to_me": true}, false)
+	mcpQueue := completeList(t, call("listEditorialReviews", map[string]any{"pending": true, "assigned_to_me": true}, false))
 	nativeQueue := desk("GET", "/api/v1/reviews?pending=true&assigned_to_me=true", session.Token, "", nil, 200)
-	if !bytes.Equal(bytes.TrimSpace(nativeQueue.Body.Bytes()), bytes.TrimSpace(mcpQueue)) {
+	if !sameJSON(t, nativeQueue.Body.Bytes(), mcpQueue) {
 		t.Fatal("native/MCP queue differs for the same unrestricted account")
 	}
 	for _, bad := range []string{"?pending=1", "?assigned_to_me=1", "?locale=!!!", "?limit=0", "?after=nope", "?limit=1&limit=2", "?site_id=caller"} {

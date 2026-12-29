@@ -34,6 +34,8 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				"garden":        map[string]any{"type": "string", "description": "Optional garden key or UUID filter."},
 				"garden_id":     map[string]any{"type": "string", "format": "uuid", "description": "Optional garden UUID filter."},
 				"outside_after": map[string]any{"type": "string", "format": "uuid", "description": "Pass tree.outside_next to read the next unplaced groups."},
+				"under":         map[string]any{"type": "string", "format": "uuid", "description": "Read the branch below this translation_group_id. A large tree shows two levels first."},
+				"view":          map[string]any{"type": "string", "enum": []string{"outline", "full"}, "description": "outline (default for AI agents) is one line per page, full lists every language with its content_id."},
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -41,17 +43,23 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading the page tree requires editorial access."), nil
 			}
-			var after, gardenID uuid.UUID
+			var after, gardenID, under uuid.UUID
+			outline := !c.personalKey()
 			if req != nil && req.Params != nil && len(req.Params.Arguments) > 0 {
 				in, ok := decodeTool[struct {
 					Garden   string    `json:"garden"`
 					GardenID uuid.UUID `json:"garden_id"`
 					After    uuid.UUID `json:"outside_after"`
+					Under    uuid.UUID `json:"under"`
+					View     string    `json:"view"`
 				}](req.Params.Arguments, 2048)
-				if !ok {
+				if !ok || in.View != "" && in.View != "outline" && in.View != "full" {
 					return toolFailure("Use the outside_next cursor from the previous page."), nil
 				}
-				after = in.After
+				after, under = in.After, in.Under
+				if in.View != "" {
+					outline = in.View == "outline"
+				}
 				if in.GardenID != uuid.Nil {
 					gardenID = in.GardenID
 				} else if in.Garden != "" {
@@ -73,6 +81,13 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			}
 			if !s.Store.SiteSectionsEnabled(ctx) {
 				tree.Sections = []storage.SiteSection{}
+			}
+			if outline {
+				short, found := compactTree(tree, under)
+				if !found {
+					return toolFailure("This tree has no such page. Read it without under."), nil
+				}
+				return jsonResult(map[string]any{"tree": short, "etag": strongDraftTag(tree.Version)})
 			}
 			return jsonResult(map[string]any{"tree": tree, "etag": strongDraftTag(tree.Version)})
 		})

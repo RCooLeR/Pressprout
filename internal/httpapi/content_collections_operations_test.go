@@ -184,7 +184,10 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 		t.Helper()
 		native := desk("GET", path+"?"+query, session.Token, "", nil, 200)
 		machine := key("GET", path+"?"+query, "", nil, 200)
-		raw := call(tool, args, false)
+		if tool == "listArticles" {
+			args["view"] = "full"
+		}
+		raw := completeList(t, call(tool, args, false))
 		var a, b, c any
 		must(json.Unmarshal(native.Body.Bytes(), &a))
 		must(json.Unmarshal(machine.Body.Bytes(), &b))

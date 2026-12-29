@@ -20,14 +20,18 @@ func toolFailure(message string) *mcp.CallToolResult {
 }
 func strongDraftTag(version int64) string { return `"` + strconv.FormatInt(version, 10) + `"` }
 
-func articleViewField() map[string]any {
-	return map[string]any{"type": "string", "enum": []string{"full", "summary", "content"}, "description": "Default full (or content when block or find is set). Use summary for metadata only, or content for compact blocks and fields with editable value IDs."}
+func articleViewField(agent bool) map[string]any {
+	description := "Default full (or content when block or find is set). Use summary for metadata only, or content for compact blocks and fields with editable value IDs."
+	if agent {
+		description = "Default content: blocks and fields with short, editable value IDs. Use summary for metadata only, or full only to replace a complete article with draft."
+	}
+	return map[string]any{"type": "string", "enum": []string{"content", "summary", "full"}, "description": description}
 }
 
-func articleReadSchema(includeContentID bool) map[string]any {
+func articleReadSchema(includeContentID, agent bool) map[string]any {
 	props := map[string]any{
-		"view":  articleViewField(),
-		"block": map[string]any{"type": "string", "format": "uuid", "description": "Return only this block container in compact content form, or scope find to this block."},
+		"view":  articleViewField(agent),
+		"block": map[string]any{"type": "string", "description": "Return only this block container in compact content form, or scope find to this block."},
 		"find":  map[string]any{"type": "string", "description": "Find text across title, slug, body and custom fields. Returns matching value_id, block_id, path and snippet."},
 	}
 	if includeContentID {
@@ -38,17 +42,17 @@ func articleReadSchema(includeContentID bool) map[string]any {
 }
 
 type articleReadArgs struct {
-	View  string     `json:"view"`
-	Block *uuid.UUID `json:"block"`
-	Find  *string    `json:"find"`
+	View  string  `json:"view"`
+	Block *string `json:"block"`
+	Find  *string `json:"find"`
 }
 
 func (a articleReadArgs) validate() *toolProblem {
 	if a.View != "" && a.View != "full" && a.View != "summary" && a.View != "content" {
 		return inputProblem("/view", "Choose full, summary, or content.")
 	}
-	if a.Block != nil && *a.Block == uuid.Nil {
-		return inputProblem("/block", "Supply a non-nil block UUID.")
+	if a.Block != nil && (*a.Block == "" || *a.Block == uuid.Nil.String()) {
+		return inputProblem("/block", "Supply the ID of a block from get_article.")
 	}
 	if a.Find != nil && strings.TrimSpace(*a.Find) == "" {
 		return inputProblem("/find", "Supply non-empty search text for find.")
@@ -69,15 +73,35 @@ func (s *Server) editorialService() editorialservice.Service {
 	}
 }
 
-func (s *Server) renderArticleRead(ctx context.Context, service editorialservice.Service, current storage.EditorialDraftResult, args articleReadArgs, includeCanEdit bool, unavailable string) (*mcp.CallToolResult, error) {
+// renderArticleRead answers with the selected view. An agent reads the compact
+// content unless it asks for the complete article, with short value IDs.
+func (s *Server) renderArticleRead(ctx context.Context, service editorialservice.Service, current storage.EditorialDraftResult, args articleReadArgs, includeCanEdit, agent bool, unavailable string) (*mcp.CallToolResult, error) {
 	tag := strongDraftTag(current.Status.Version)
+	ids := editorialservice.ValueShortIDs(current.Snapshot.Values)
+	compact := func(body []byte) *mcp.CallToolResult {
+		if agent {
+			body = ids.Shorten(body)
+		}
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: strings.TrimSpace(string(body))}}}
+	}
+	if agent && args.View == "" && args.Find == nil && args.Block == nil {
+		args.View = "content"
+	}
+	var block *uuid.UUID
+	if args.Block != nil {
+		if id, ok := ids.Resolve(*args.Block); ok {
+			block = &id
+		} else {
+			block = &uuid.Max // No block has this ID, so the answer is the usual "not found".
+		}
+	}
 	var canEditPtr *bool
 	if includeCanEdit {
 		v := current.CanEdit
 		canEditPtr = &v
 	}
 	if args.Find != nil {
-		matches, ok := editorialservice.FindInDraft(current, *args.Find, args.Block)
+		matches, ok := editorialservice.FindInDraft(current, *args.Find, block)
 		if !ok {
 			if s.Store.FenceEditorialDraftRelease(ctx, current.Release) != nil {
 				return toolFailure(unavailable), nil
@@ -93,14 +117,21 @@ func (s *Server) renderArticleRead(ctx context.Context, service editorialservice
 		if includeCanEdit {
 			payload["can_edit"] = current.CanEdit
 		}
+		if agent {
+			for i := range matches {
+				if matches[i].FieldKey != "" {
+					matches[i].FieldID = nil // The path names the field already.
+				}
+			}
+		}
 		body, err := service.EncodePayloadAndFence(ctx, current.Release, payload)
 		if err != nil {
 			return toolFailure(unavailable), nil
 		}
-		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: strings.TrimSpace(string(body))}}}, nil
+		return compact(body), nil
 	}
-	if args.Block != nil {
-		lookup, ok := editorialservice.BuildBlockView(current, *args.Block)
+	if block != nil {
+		lookup, ok := editorialservice.BuildBlockView(current, *block)
 		if !ok {
 			if s.Store.FenceEditorialDraftRelease(ctx, current.Release) != nil {
 				return toolFailure(unavailable), nil
@@ -121,7 +152,7 @@ func (s *Server) renderArticleRead(ctx context.Context, service editorialservice
 		if err != nil {
 			return toolFailure(unavailable), nil
 		}
-		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: strings.TrimSpace(string(body))}}}, nil
+		return compact(body), nil
 	}
 	if args.View == "content" {
 		current.Status.PublicURL = service.PublicURL(ctx, current.Status)
@@ -130,10 +161,10 @@ func (s *Server) renderArticleRead(ctx context.Context, service editorialservice
 		if err != nil {
 			return toolFailure(unavailable), nil
 		}
-		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: strings.TrimSpace(string(body))}}}, nil
+		return compact(body), nil
 	}
 	if args.View == "summary" {
-		return s.articleSummaryWithChanges(ctx, current, false, nil)
+		return s.articleSummaryWithChanges(ctx, current, false, false, nil)
 	}
 	body, err := service.EncodeAndFence(ctx, current)
 	if err != nil {
@@ -149,10 +180,27 @@ func (s *Server) renderArticleRead(ctx context.Context, service editorialservice
 }
 
 func (s *Server) articleSummary(ctx context.Context, current storage.EditorialDraftResult, saved bool) (*mcp.CallToolResult, error) {
-	return s.articleSummaryWithChanges(ctx, current, saved, nil)
+	return s.articleSummaryWithChanges(ctx, current, saved, false, nil)
 }
 
-func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.EditorialDraftResult, saved bool, changes *editorialservice.ValuePatchSummary) (*mcp.CallToolResult, error) {
+// compactChanges names each changed value by its short ID and field key. The
+// agent sent the rest itself.
+func compactChanges(entries []editorialservice.ValueChangeEntry, ids editorialservice.ShortIDs) []map[string]any {
+	out := make([]map[string]any, len(entries))
+	for i, entry := range entries {
+		out[i] = map[string]any{"value_id": ids.Of(entry.ValueID), "field": entry.FieldKey}
+		if entry.FieldKey == "" {
+			out[i]["field"] = entry.FieldID
+		}
+		if entry.ParentID != nil {
+			out[i]["parent_value_id"] = ids.Of(*entry.ParentID)
+		}
+	}
+	return out
+}
+
+func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.EditorialDraftResult, saved, agent bool, changes *editorialservice.ValuePatchSummary) (*mcp.CallToolResult, error) {
+	ids := editorialservice.ValueShortIDs(current.Snapshot.Values)
 	summary := map[string]any{"content_id": current.Status.ContentID, "title": current.Snapshot.Title, "slug": current.Snapshot.Slug, "version": current.Status.Version, "draft_revision": current.Snapshot.Revision}
 	if pubURL := s.editorialService().PublicURL(ctx, current.Status); pubURL != "" {
 		summary["public_url"] = pubURL
@@ -161,13 +209,23 @@ func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.
 		"etag": strongDraftTag(current.Status.Version), "can_edit": current.CanEdit,
 		"summary": summary,
 	}
-	if changes != nil {
+	if changes != nil && agent {
+		// The values that were set need no list: each kept its ID.
+		if len(changes.UpdatedValues) > 0 {
+			data["updated_count"] = len(changes.UpdatedValues)
+		}
+		if len(changes.AddedValues) > 0 {
+			data["added_values"] = compactChanges(changes.AddedValues, ids)
+		}
+	} else if changes != nil {
 		if len(changes.UpdatedValues) > 0 {
 			data["updated_values"] = changes.UpdatedValues
 		}
 		if len(changes.AddedValues) > 0 {
 			data["added_values"] = changes.AddedValues
 		}
+	}
+	if changes != nil {
 		if changes.HasRemovals || changes.RemovedCount > 0 {
 			data["removed_count"] = changes.RemovedCount
 		}
@@ -176,6 +234,10 @@ func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.
 		data["hidden_rich_text_fields"] = hidden
 	}
 	out, err := jsonResult(data)
+	if err == nil && agent {
+		out.Content[0].(*mcp.TextContent).Text = string(ids.Shorten([]byte(out.Content[0].(*mcp.TextContent).Text)))
+		out.StructuredContent = nil
+	}
 	if err != nil || s.Store.FenceEditorialDraftRelease(ctx, current.Release) != nil {
 		if saved {
 			return unknownSave(), nil
@@ -185,7 +247,7 @@ func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.
 	return out, nil
 }
 
-func (s *Server) saveArticle(ctx context.Context, service editorialservice.Service, authority storage.EditorialAuthority, current storage.EditorialDraftResult, edit articleEdit) (*mcp.CallToolResult, error) {
+func (s *Server) saveArticle(ctx context.Context, service editorialservice.Service, authority storage.EditorialAuthority, current storage.EditorialDraftResult, edit articleEdit, agent bool) (*mcp.CallToolResult, error) {
 	if !current.CanEdit {
 		return toolFailure("The selected article cannot be edited."), nil
 	}
@@ -238,7 +300,7 @@ func (s *Server) saveArticle(ctx context.Context, service editorialservice.Servi
 		if patchResult != nil {
 			summary = &patchResult.Summary
 		}
-		return s.articleSummaryWithChanges(ctx, saved, true, summary)
+		return s.articleSummaryWithChanges(ctx, saved, true, agent, summary)
 	}
 	body, err := service.EncodeAndFence(ctx, saved)
 	if err != nil {
@@ -257,7 +319,7 @@ func (s *Server) saveArticle(ctx context.Context, service editorialservice.Servi
 func (s *Server) registerNativeTools(server *mcp.Server, scope storage.EditorialMCPScope, remote caller) {
 	s.registerHistoryTools(server, scope, remote)
 	service := s.editorialService()
-	schema := articleReadSchema(false)
+	schema := articleReadSchema(false, false)
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	if scope.ShareFullRead {
 		server.AddTool(&mcp.Tool{Name: "get_saved_article", Description: "Read the selected saved article body and fields permitted to its owner. Optional view (full, summary, content), block and find narrow the response.", InputSchema: schema, Annotations: readonly}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -283,7 +345,7 @@ func (s *Server) registerNativeTools(server *mcp.Server, scope storage.Editorial
 			if err != nil {
 				return toolFailure("The shared article is unavailable."), nil
 			}
-			return s.renderArticleRead(ctx, service, current, args, false, "The shared article is unavailable.")
+			return s.renderArticleRead(ctx, service, current, args, false, false, "The shared article is unavailable.")
 		})
 	}
 	if scope.ShareFullRead && scope.ShareSave {
@@ -307,7 +369,7 @@ func (s *Server) registerNativeTools(server *mcp.Server, scope storage.Editorial
 			if err != nil {
 				return toolFailure("The shared article is unavailable."), nil
 			}
-			return s.saveArticle(ctx, service, authority, current, input)
+			return s.saveArticle(ctx, service, authority, current, input, false)
 		})
 	}
 }

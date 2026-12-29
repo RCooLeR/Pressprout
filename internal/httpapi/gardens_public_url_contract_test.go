@@ -402,8 +402,30 @@ func TestGardensPublicURLContract(t *testing.T) {
 	})
 	assertEqual("MCP publish", mcpPubRes["public_url"].(string), "https://public.example/patents/awards/winners/")
 
-	// MCP listArticles returns public_url on each published item.
-	mcpList := mcpCall("listArticles", map[string]any{"limit": 50})
+	// The compact list gives the address of each garden once, and the full one of each item.
+	compact := mcpCall("listArticles", map[string]any{"limit": 50})
+	gardens := compact["public_urls"].(map[string]any)
+	common, _ := compact["every_item"].(map[string]any)
+	compactByID := map[string]string{}
+	for _, raw := range compact["items"].([]any) {
+		m := raw.(map[string]any)
+		path, published := m["path"].(string)
+		if !published {
+			continue
+		}
+		garden, ok := m["garden_id"].(string)
+		if !ok {
+			garden = common["garden_id"].(string)
+		}
+		if own, ok := m["public_url"].(string); ok {
+			compactByID[m["content_id"].(string)] = own
+		} else if state, _ := m["state"].(string); !strings.Contains(state, "no visitor can open it") {
+			compactByID[m["content_id"].(string)] = gardens[garden].(string) + strings.TrimSuffix(path, "/") + "/"
+		}
+	}
+	assertEqual("compact listArticles patents home", compactByID[patentsHomeID.String()], "https://public.example/patents/")
+	assertEqual("compact listArticles news ja", compactByID[newsJAID.String()], "https://public.example/ja/news/story/")
+	mcpList := mcpCall("listArticles", map[string]any{"limit": 50, "view": "full"})
 	mcpByID := map[string]string{}
 	for _, raw := range mcpList["items"].([]any) {
 		m := raw.(map[string]any)

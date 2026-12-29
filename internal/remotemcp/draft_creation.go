@@ -2,6 +2,7 @@ package remotemcp
 
 import (
 	"context"
+	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
 
@@ -95,7 +96,22 @@ func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.Ca
 	if err != nil {
 		return toolFailure("Draft creation is unavailable."), nil
 	}
-	in, err := parseDraftCreation(req.Params.Arguments)
+	raw := []byte(req.Params.Arguments)
+	if editorialservice.MayHaveShortIDs(raw) {
+		var selected struct {
+			TypeID uuid.UUID `json:"type_id"`
+		}
+		if json.Unmarshal(raw, &selected) == nil && selected.TypeID != uuid.Nil {
+			if schema, err := s.Store.TypeSchemaStatus(ctx, s.Site, selected.TypeID); err == nil {
+				expanded, unknown := editorialservice.ExpandShortIDs(raw, editorialservice.ShortIDs{}, editorialservice.FieldShortIDs(schema.Definition.Fields))
+				if unknown != nil {
+					return inputProblem(unknown.Pointer, unknown.Reason).result(), nil
+				}
+				raw = expanded
+			}
+		}
+	}
+	in, err := parseDraftCreation(raw)
 	if err != nil {
 		return jsonDecodeProblem(err, "Invalid draft creation arguments.").result(), nil
 	}

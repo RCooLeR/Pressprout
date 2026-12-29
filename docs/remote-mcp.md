@@ -315,6 +315,25 @@ which rule the request broke.
 
 ## Editing a site article
 
+**Agents get short answers.** An agent pays for each answer it reads, and again at every later step, so an
+agent connection (not a personal key) gets compact forms:
+
+- `listArticles` gives ID, type, language, title, path and a `state` unless the article is simply published.
+  `public_urls` has the public address of each garden; an article's address is that plus its `path`, or its own `public_url` when it has one.
+  `"view": "full"` returns every member.
+- In every list, members that all rows share stand once, in `every_item`.
+- `get_article` answers with `"view": "content"` by default, and `save_article` with a short receipt. IDs of
+  values, rows and blocks are written as their last eight characters. They stay the same when the article changes,
+  and `value_id`, `parent_value_id`, `after`, `before`, `remove_values` and `block` accept them in both forms. An ID
+  whose end is not unique in the article keeps its full form. IDs of articles, files and terms are always complete.
+- `typeSchema` answers with an outline: one line for each field with key, ID, kind and limits. `field_id` accepts
+  the short IDs of the outline. A type with more than 120 fields shows nested blocks closed; `under` opens one.
+  `"view": "summary"` and `"view": "full"` return JSON.
+- `get_page_tree` answers with one line for each page. A tree of more than 120 pages shows two levels, and `under`
+  opens a branch. `"view": "full"` lists every language with its `content_id`.
+
+Personal keys keep the complete forms as defaults, because programs read them. They may use the compact ones.
+
 For targeted edits to custom fields and blocks, use `listArticles` to find the ID and call
 `get_article` with `"view": "content"` (or `"block": "<block_id>"` for a single block, or
 `"find": "<text>"` to locate matching values with snippets and `value_id`s). Use `"view": "summary"`
@@ -346,7 +365,7 @@ that entire field; omitting `value_id` (and `row_id`/`ordinal`) on newly added i
 allocates them automatically while preserving existing `value_id`s. Send `[]` to clear a list.
 Use either `changes` or `draft` in a save.
 
-For a complete edit, call `get_article` with its default view (`"full"`). When `can_edit` is true, copy the
+For a complete edit, call `get_article` with `"view": "full"`. When `can_edit` is true, copy the
 returned `article` object into `save_article.draft`, change only the fields you intend to edit
 and send its `content_id` as the outer `content_id`. Copy the exact `etag` string, including
 the quotes inside it, into `if_match`. The saved article and its new ETag come back together.

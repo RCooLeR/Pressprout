@@ -217,6 +217,12 @@ func (s Service) EncodeList(ctx context.Context, result ListResult) ([]byte, err
 	}
 	return s.encode(ctx, result.Keyset, result.Release)
 }
+
+// EncodeListAs encodes another form of a list under the same final check.
+func (s Service) EncodeListAs(ctx context.Context, result ListResult, data any) ([]byte, error) {
+	return s.encode(ctx, data, result.Release)
+}
+
 func (s Service) EncodeFilters(ctx context.Context, result FilterResult) ([]byte, error) {
 	return s.encode(ctx, result.Data, result.Release)
 }

@@ -37,6 +37,7 @@ type BlockLookup struct {
 var reservedContentKeys = map[string]bool{
 	"etag": true, "can_edit": true, "content_id": true, "type_id": true,
 	"locale": true, "title": true, "slug": true, "body": true, "fields": true, "public_url": true,
+	"draft_revision": true, "path": true, "published_revision": true, "term_ids": true,
 }
 
 type contentTree struct {
@@ -286,6 +287,17 @@ func BuildContentView(etag string, canEdit *bool, result storage.EditorialDraftR
 	}
 	if result.Status.PublicURL != "" {
 		out["public_url"] = result.Status.PublicURL
+	}
+	// What a request to publish needs, so that it takes no second read.
+	out["draft_revision"] = result.Status.DraftRevision
+	if result.Status.Path != nil {
+		out["path"] = *result.Status.Path
+	}
+	if result.Status.PublishedRevision != nil {
+		out["published_revision"] = *result.Status.PublishedRevision
+	}
+	if len(result.Snapshot.TermIDs) > 0 {
+		out["term_ids"] = result.Snapshot.TermIDs
 	}
 	if hasNonEmptyBody(result.Snapshot.Body) {
 		out["body"] = result.Snapshot.Body
