@@ -2,11 +2,11 @@ import {useEffect, useMemo, useState} from "react";
 import {api, APIError, errorText} from "./api";
 import type {Article} from "./api";
 import {PublicationEventLink} from "./publication-events";
-import {localScheduleInstants, scheduleOffset} from "./scheduling-time";
+import {scheduleOffset, zonedScheduleInstants} from "./scheduling-time";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {isScheduleMessage, scheduleMessages} from "./schedule-messages";
 import type {ScheduleMessage} from "./schedule-messages";
-import {browserTimeZone as browserZone} from "./desk-time";
+import {deskTimeZone} from "./desk-time";
 
 import {readSchedule, type Schedule, type ScheduleAction} from "./schedule-api";
 import {PublicationCanceled, useUnpreparedPictures} from "./features/editor/unprepared-pictures";
@@ -28,15 +28,16 @@ export const scheduleIssues: Record<string, ScheduleMessage> = {
   invalid_publication: "The article no longer meets the rules for publication.",
 };
 
-export function ScheduleOccurrence({label, instants, value, disabled, onChange}: {
-  label: string; instants: Date[]; value: string; disabled: boolean; onChange: (instant: string) => void;
+export function ScheduleOccurrence({label, instants, value, disabled, timeZone, onChange}: {
+  label: string; instants: Date[]; value: string; disabled: boolean; timeZone?: string; onChange: (instant: string) => void;
 }) {
   const t = useMessages(scheduleMessages);
+  const zone = timeZone || deskTimeZone();
   if (instants.length < 2) return null;
   return <label>{label}<select value={value} onChange={event => onChange(event.target.value)} disabled={disabled}>
     <option value="">{t("Choose an occurrence")}</option>
     {instants.map((instant, index) => <option key={instant.toISOString()} value={instant.toISOString()}>
-      {t(index === 0 ? "First occurrence" : "Second occurrence")} ({scheduleOffset(instant, browserZone)})
+      {t(index === 0 ? "First occurrence" : "Second occurrence")} ({scheduleOffset(instant, zone)})
     </option>)}
   </select></label>;
 }
@@ -62,8 +63,9 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
   const pictures = useUnpreparedPictures();
   const [busy, setBusy] = useState(false);
   const endpoint = `/content/${article.content_id}/schedule`;
-  const instants = useMemo(() => localScheduleInstants(due), [due]);
-  const endInstants = useMemo(() => localScheduleInstants(end), [end]);
+  const zone = deskTimeZone();
+  const instants = useMemo(() => zonedScheduleInstants(due, zone), [due, zone]);
+  const endInstants = useMemo(() => zonedScheduleInstants(end, zone), [end, zone]);
   const selectedInstant = occurrence?.version === article.version ? occurrence.instant : "";
   const selectedEnd = endOccurrence?.version === article.version ? endOccurrence.instant : "";
   const liveEdition = article.published_revision && article.generation ? {
@@ -132,7 +134,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
       setProblem("Choose a valid end time after publication. If the local time repeats, choose its occurrence.");
       return;
     }
-    const intent = {action, due_at: date.toISOString(), timezone: browserZone, expected_generation: schedule?.generation ?? 0};
+    const intent = {action, due_at: date.toISOString(), timezone: zone, expected_generation: schedule?.generation ?? 0};
     const edition = action === "publish" ? {} : liveEdition;
     void update("PUT", withdrawing ? {...intent, ...edition} : {
       ...intent, ...edition, revision: article.draft_revision, path, visibility, end_at: endDate?.toISOString(),
@@ -173,9 +175,9 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
       <label>{t(withdrawing ? "Withdraw at" : "Publish at")}<input type="datetime-local" required value={due} onChange={event => {
         setDue(event.target.value); setOccurrence(undefined); setProblem("");
       }} disabled={disabled} /></label>
-      <p className="ps-muted">{browserZone} · {withdrawing ? t("Applies only to the current live edition.") :
+      <p className="ps-muted">{zone} · {withdrawing ? t("Applies only to the current live edition.") :
         <a href="#article-publication-visibility">{t("Uses the path and visibility in Publish.")}</a>}</p>
-      <ScheduleOccurrence label={t("Occurrence")} instants={instants} value={selectedInstant} disabled={disabled} onChange={instant => {
+      <ScheduleOccurrence label={t("Occurrence")} instants={instants} value={selectedInstant} disabled={disabled} timeZone={zone} onChange={instant => {
         setOccurrence({instant, version: article.version}); setProblem("");
       }} />
       {schedule?.state === "pending" && <>
@@ -186,7 +188,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
         <label>{t("End at (optional)")}<input type="datetime-local" value={end} onChange={event => {
           setEnd(event.target.value); setEndOccurrence(undefined); setProblem("");
         }} disabled={disabled} /></label>
-        <ScheduleOccurrence label={t("End time occurrence")} instants={endInstants} value={selectedEnd} disabled={disabled} onChange={instant => {
+        <ScheduleOccurrence label={t("End time occurrence")} instants={endInstants} value={selectedEnd} disabled={disabled} timeZone={zone} onChange={instant => {
           setEndOccurrence({instant, version: article.version}); setProblem("");
         }} />
       </>}

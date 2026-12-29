@@ -10,7 +10,7 @@ import (
 )
 
 func TestValidateTypeSettings(t *testing.T) {
-	valid := TypeSettings{PluralLabel: "Books", MenuLabel: "Library", AllItemsLabel: "All books", AddNewLabel: "Add new book",
+	valid := TypeSettings{SingularLabel: "Book", PluralLabel: "Books", MenuLabel: "Library", AllItemsLabel: "All books", AddNewLabel: "Add new book",
 		Description: "Reviews\nand reading lists", MenuPosition: 99, MenuIcon: "types", Supports: []string{"editor", "tags"}, Editor: "block"}
 	if err := ValidateTypeSettings(valid); err != nil {
 		t.Fatal(err)
@@ -19,7 +19,9 @@ func TestValidateTypeSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, settings := range map[string]TypeSettings{
-		"untrimmed label":   {PluralLabel: " Books"},
+		"untrimmed singular": {SingularLabel: " Book"},
+		"long singular":      {SingularLabel: strings.Repeat("б", 161)},
+		"untrimmed label":    {PluralLabel: " Books"},
 		"long label":        {AddNewLabel: strings.Repeat("ж", 161)},
 		"long menu label":   {MenuLabel: strings.Repeat("m", 65)},
 		"label line break":  {AllItemsLabel: "All\nbooks"},
@@ -62,7 +64,7 @@ func TestTypeSettingsContract(t *testing.T) {
 		}
 	}
 
-	settings := TypeSettings{PluralLabel: "Books", MenuLabel: "Library", AllItemsLabel: "All books", AddNewLabel: "Add new book",
+	settings := TypeSettings{SingularLabel: "Hardcover", PluralLabel: "Books", MenuLabel: "Library", AllItemsLabel: "All books", AddNewLabel: "Add new book",
 		Description: "Reviews and reading lists.\nEach book has an ISBN.", MenuPosition: 8, MenuIcon: "types", Supports: []string{"editor", "tags"}, Editor: "block"}
 	saved, err := s.SaveTypeSettings(ctx, site, book.TypeID, 0, settings)
 	if err != nil || saved.Version != 1 {

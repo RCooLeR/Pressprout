@@ -1315,8 +1315,8 @@
     "Download limit per grant": "הורדה מוגבלת על ידי Grant",
     "Download limit per account": "הורדה מוגבלת לחשבון",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "כל גבול הוא אופציונלי. השאר ריק או הזן 0 עבור בלתי מוגבל. הגבלת החשבון מחולקת בין תרומות עבור אותו חשבון.",
-    "Enter a whole number from 0 to 9223372036854775807.": "הזן מספר שלם מ- 0 ל- 9223372036854775807.",
-    "Unlimited": "ללא הגבלה"
+    "Unlimited": "ללא הגבלה",
+    "Enter 0 for unlimited, or a positive whole number.": "הזן 0 ללא הגבלה, או מספר שלם חיובי."
   },
   "download-terms": {
     "Download terms": "הורדה של תנאי",
@@ -2361,7 +2361,6 @@
     "Could not add the version.": "לא יכולתי להוסיף את הגרסה.",
     "Bound file versions": "גרסאות קובץ Bound",
     "Size": "גודל",
-    "Uploaded (UTC)": "תגיות קשורות ( UTC )",
     "Newest": "חדשנות",
     "Adding…": "הוספת...",
     "Add version from the media library": "הוסף גרסה מהספרייה של מדיה",
@@ -2377,7 +2376,6 @@
     "Loading grants…": "תרומות לטעון...",
     "No grants yet.": "עדיין לא תורם.",
     "Issued grants": "תרומות שניתנו",
-    "Expires (UTC)": "תגיות קשורות ( UTC )",
     "Downloads used": "הורדות משומשות",
     "Account": "חשבונית",
     "Actions": "פעולות",
@@ -2457,8 +2455,6 @@
     "Remove": "הסרה",
     "Add more files": "הוסף עוד קבצים",
     "Choose files from the media library": "בחר קבצים מתוך ספריית התקשורת",
-    "Available through (UTC)": "זמין דרך ( UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "אופציונלי ההורדה מסתיים בסוף היום הזה, UTC .",
     "Choose today or a later day.": "בחר היום או אחר כך.",
     "Creating…": "יצירת ...",
     "Create download": "להורדה Download",
@@ -2473,8 +2469,6 @@
     "Save": "שמירה",
     "Title saved.": "כותרת הצלה",
     "The download changed elsewhere and was reloaded.": "ההורדה השתנתה במקום אחר והיא הועברה מחדש.",
-    "Enter a whole number from 1 to 9223372036854775807.": "הזן מספר שלם מ 1 עד 9223372036854775807.",
-    "Enter a date and time in UTC.": "הזן תאריך ושעה ב- UTC .",
     "Choose a time in the future.": "בחרו זמן בעתיד.",
     "Active grants that stop because they reached the new download limit: {count}.": "תרומות פעיל כי הם הפסיקו כי הם הגיעו הגבול החדש להורדה: {count} .",
     "Active grants that now expire earlier: {count}.": "תרומות פעילות שעברו זמן קצר יותר: {count} .",
@@ -2490,8 +2484,6 @@
     "At least 1. Shared across the grants of the same account.": "לפחות 1. מחלקים את החשבונות באותו חשבון.",
     "0 means unlimited. {issued} grants are issued so far.": "0 פירושו בלתי מוגבל. עד כה נרשמו {issued} תרומות.",
     "0 means unlimited.": "0 פירושו בלתי מוגבל.",
-    "Expiry (UTC)": "תגיות קשורות ( UTC )",
-    "The download stops at this moment, UTC.": "ההורדה נעצרת כרגע, UTC.",
     "Save limits": "שמור גבולות",
     "Reset": "להוריד",
     "Save these limits?": "לשמור על הגבולות האלה?",
@@ -2553,7 +2545,14 @@
     "Account ID": "מזהה חשבון",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "המאמר המקושר השתנה או שאינו ציבורי עוד. יש ליצור הורדה חדשה לגרסה הציבורית הנוכחית ולהחליף את הקישורים והרשאות הגישה הישנים.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "להעביר את {name} לארכיון? ההרשאות, ההערות וההורדות הקודמות יישארו ברשומות. לשחזור הגרסה יש להוסיף אותה שוב.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "יש לשלוח לנמען את הקישור לדפדפן ולשתף את האסימון בנפרד. כתובת ה־URL הישירה דורשת אימות."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "יש לשלוח לנמען את הקישור לדפדפן ולשתף את האסימון בנפרד. כתובת ה־URL הישירה דורשת אימות.",
+    "Uploaded": "הועלה",
+    "Available through ({zone})": "זמין עד ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "אופציונלי. ההורדה פגה בסוף יום זה ({zone}).",
+    "Enter a positive whole number (1 or more).": "הזן מספר שלם חיובי (1 ומעלה).",
+    "Enter a valid date and time ({zone}).": "הזן תאריך ושעה תקינים ({zone}).",
+    "Expiry ({zone})": "תפוגה ({zone})",
+    "The download stops at this moment ({zone}).": "ההורדה נעצרת ברגע זה ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "עורך",
@@ -6858,7 +6857,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "המאמרים מאבדים את השדה הזה בגרסה הבאה שלהם. גרסאות קודמות שומרות את ערכיו.",
     "First turn off its use in themes, filters and search, and save the type.": "כבו תחילה את השימוש בו בערכות עיצוב, במסננים ובחיפוש, ושמרו את הסוג.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "למחוק את השדה ”{name}“ מהסוג הזה? המאמרים מאבדים אותו בגרסה הבאה שלהם. גרסאות קודמות שומרות את ערכיו. לא ניתן לבטל פעולה זו.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "תכננו שדות חובה לפני יצירת הסוג. שדה שנוסף מאוחר יותר יכול להיות רק נדרש לפרסום."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "תכננו שדות חובה לפני יצירת הסוג. שדה שנוסף מאוחר יותר יכול להיות רק נדרש לפרסום.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "השאר ריק כדי להשתמש בתווית הרשומה ({label}). מרחב השמות והמפתח של הסוג נשארים קבועים.",
+    "Delete field “{name}”?": "למחוק את השדה “{name}”?",
+    "Deleting…": "מוחק…",
+    "Field deleted.": "השדה נמחק.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "פעולה זו מסירה את השדה מערכות עיצוב, מסננים, חיפוש וגרסאות מאמרים עתידיות. גרסאות קודמות שומרות את ערכיו. לא ניתן לבטל פעולה זו.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "מסיר שדה זה מערכות עיצוב, מסננים, חיפוש וגרסאות מאמרים עתידיות. גרסאות קודמות שומרות את ערכיו.",
+    "Save your other schema changes before deleting this field.": "שמור את שאר השינויים בסכימה לפני מחיקת שדה זה.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "הגבל את הבחירות לסוגי התוכן האלה. השאר הכל לא מסומן כדי לאפשר כל סוג.",
+    "Edit option values": "עריכת ערכי אפשרויות"
   },
   "features/users/identity-messages": {
     "Add role": "תוספת תפקיד",
@@ -8202,7 +8210,6 @@
   },
   "site-options": {
     "Site options": "אפשרויות אתר",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "דפי האפשרויות מחזיקים בשדות מותאמים אישית בכל אתר עבור כל שפה. המפתחים מגדירים אותם באמצעות פקודת האפשרויות.",
     "Options pages": "עמודים אופציות",
     "Loading options pages…": "להורדה של אפשרויות דף...",
     "Could not load options pages.": "לא יכולתי להעלות את עמודי האפשרויות.",
@@ -8230,7 +8237,18 @@
     "Viewing option values for garden: {name}": "צפייה בערכי אפשרויות עבור הגן: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "מורש מ-{garden}. שמירה תיצור דריסה עבור גן זה.",
     "Reset to inherited": "אפס למורש",
-    "Reset to inherited values.": "אופס לערכים המורשים."
+    "Reset to inherited values.": "אופס לערכים המורשים.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "דפי אפשרויות מחזיקים שדות מותאמים אישית ברמת האתר לכל שפה. צור דפים כאן והגדר את השדות שלהם בבונה קבוצות השדות.",
+    "Add options page": "הוסף דף אפשרויות",
+    "Page title": "כותרת הדף",
+    "Page key": "מפתח הדף",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "אותיות קטנות, ספרות ומקפים, החל מאות.",
+    "Create & add fields": "צור והוסף שדות",
+    "Cancel": "ביטול",
+    "Enter a title.": "הזן כותרת.",
+    "Enter a key of lowercase letters, digits and hyphens.": "הזן מפתח המורכב מאותיות קטנות, ספרות ומקפים.",
+    "An options page with this key already exists.": "דף אפשרויות עם מפתח זה כבר קיים.",
+    "Edit fields": "ערוך שדות"
   },
   "site-options#termMessages": {
     "Field groups": "קבוצות שדה",
@@ -8379,7 +8397,9 @@
     "Create translation": "יצירת תרגום",
     "Shared field edition": "תגית: Shared Field Edition",
     "Select an edition": "בחר מהדורה",
-    "Adopt in this draft": "אימוץ בפרויקט זה"
+    "Adopt in this draft": "אימוץ בפרויקט זה",
+    "Edition {number} · {date}": "מהדורה {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "מאמץ את ערכי השדות המשותפים שנשמרו בנקודה זו בין התרגומים."
   },
   "type-tools-messages": {
     "Export active schema": "תוכנית אקטיבית של ייצוא",

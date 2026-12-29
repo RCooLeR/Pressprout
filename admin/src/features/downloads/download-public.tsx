@@ -1,7 +1,7 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
-import {downloadState, formatUTC, isZero} from "./download-format";
+import {downloadState, formatDownloadDate, isZero} from "./download-format";
 import {setPublicDownload, staleState} from "./downloads-api";
 import type {DownloadDetail} from "./downloads-api";
 import {downloadsMessages} from "./downloads-messages";
@@ -62,7 +62,7 @@ export function DownloadPublic({detail, deny, disabled, onBusy, onSaved, onStale
       <select id={field} value={version} disabled={busy} onChange={event => setSelected(event.target.value)}>
         {!current && detail.versions.length > 1 && <option value="">—</option>}
         {detail.versions.map(file => <option key={file.version_id} value={file.version_id}>
-          {file.version_id === current ? t("Public") + " · " : ""}{file.name} · {formatUTC(file.uploaded_at, locale)} UTC · {file.sha256.slice(0, 12)}
+          {file.version_id === current ? t("Public") + " · " : ""}{file.name} · {formatDownloadDate(file.uploaded_at, locale)} · {file.sha256.slice(0, 12)}
         </option>)}
       </select>
     </div>}

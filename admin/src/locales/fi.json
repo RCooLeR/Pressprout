@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Lataa rajoitus per avustus",
     "Download limit per account": "Lataa rajoitus per tili",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Jokainen raja on valinnainen. Jätä tyhjä tai syötä 0 rajoittamattomaksi. Tilirajoitus jaetaan eri avustuksiin samalle tilille.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Anna kokonaisluku 0: sta 9223372036854775807:een.",
-    "Unlimited": "Rajoittamaton"
+    "Unlimited": "Rajoittamaton",
+    "Enter 0 for unlimited, or a positive whole number.": "Anna 0 rajoittamattomalle tai positiivinen kokonaisluku."
   },
   "download-terms": {
     "Download terms": "Download ehdot",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "En voi lisätä versiota.",
     "Bound file versions": "Bound File -versioita",
     "Size": "Suuruus",
-    "Uploaded (UTC)": "Lähde: UTC",
     "Newest": "Uutta",
     "Adding…": "Lisätään...",
     "Add version from the media library": "Lisää versio mediakirjastosta",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "Tukea myönnetään...",
     "No grants yet.": "Ei vielä avustuksia.",
     "Issued grants": "myönnetyt avustukset",
-    "Expires (UTC)": "Päättyy (UTC)",
     "Downloads used": "Käytetyt lataukset",
     "Account": "tilinpäätös",
     "Actions": "Toiminnot",
@@ -2452,8 +2450,6 @@
     "Remove": "Poista kohde",
     "Add more files": "Lisää tiedostoja",
     "Choose files from the media library": "Valitse tiedostot mediakirjastosta",
-    "Available through (UTC)": "Saatavilla kautta (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Valinnainen on . Lataukset päättyvät tämän päivän lopussa, UTC .",
     "Choose today or a later day.": "Valitse tänään tai myöhemmin.",
     "Creating…": "Luominen...",
     "Create download": "Luo lataus",
@@ -2468,8 +2464,6 @@
     "Save": "Tallenna",
     "Title saved.": "Otsikko on pelastettu.",
     "The download changed elsewhere and was reloaded.": "Lataus muuttui muualla ja ladattiin uudelleen.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Syötä kokonaisluku 1 - 9223372036854775807.",
-    "Enter a date and time in UTC.": "Anna päivämäärä ja aika UTC.",
     "Choose a time in the future.": "Valitse aika tulevaisuudessa.",
     "Active grants that stop because they reached the new download limit: {count}.": "Aktiiviset apurahat, jotka pysähtyvät, koska ne ovat saavuttaneet uuden latausrajan: {count} .",
     "Active grants that now expire earlier: {count}.": "Aktiiviset avustukset, jotka nyt päättyvät aikaisemmin: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "Vähintään 1 Jaettu saman tilin avustuksiin.",
     "0 means unlimited. {issued} grants are issued so far.": "0 tarkoittaa rajoittamatonta. Tähän mennessä avustuksia on myönnetty {issued} kappaletta.",
     "0 means unlimited.": "0 tarkoittaa rajoittamatonta.",
-    "Expiry (UTC)": "Pysyvä (UTC)",
-    "The download stops at this moment, UTC.": "Lataa lopettaa tällä hetkellä, UTC.",
     "Save limits": "Säilytä rajat",
     "Reset": "palauttaa",
     "Save these limits?": "Pitäisikö näitä rajoja säilyttää?",
@@ -2547,7 +2539,14 @@
     "Account ID": "Tilin tunnus",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Linkitetty artikkeli on muuttunut tai se ei ole enää julkinen. Luo uusi lataus nykyiselle julkiselle versiolle ja korvaa vanhat linkit ja käyttöoikeudet.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arkistoidaanko {name}? Aiemmat käyttöoikeudet, muistiinpanot ja lataukset jäävät talteen. Voit palauttaa version lisäämällä sen uudelleen.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Lähetä selainlinkki vastaanottajalle ja toimita tunnus erikseen. Suora URL-osoite vaatii todennuksen."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Lähetä selainlinkki vastaanottajalle ja toimita tunnus erikseen. Suora URL-osoite vaatii todennuksen.",
+    "Uploaded": "Ladattu",
+    "Available through ({zone})": "Saatavilla asti ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Valinnainen. Lataus vanhenee tämän päivän lopussa ({zone}).",
+    "Enter a positive whole number (1 or more).": "Anna positiivinen kokonaisluku (vähintään 1).",
+    "Enter a valid date and time ({zone}).": "Anna kelvollinen päivämäärä ja aika ({zone}).",
+    "Expiry ({zone})": "Vanhentuminen ({zone})",
+    "The download stops at this moment ({zone}).": "Lataus päättyy tällä hetkellä ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Toimittaja",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Artikkelit menettävät tämän kentän seuraavassa versiossaan. Aiemmat versiot säilyttävät sen arvot.",
     "First turn off its use in themes, filters and search, and save the type.": "Poista ensin sen käyttö teemoissa, suodattimissa ja haussa ja tallenna tyyppi.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Poistetaanko kenttä ”{name}” tästä tyypistä? Artikkelit menettävät sen seuraavassa versiossaan. Aiemmat versiot säilyttävät sen arvot. Tätä ei voi perua.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Suunnittele pakolliset kentät ennen tyypin luomista. Myöhemmin lisätty kenttä voi olla vain julkaisuun tarvittava."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Suunnittele pakolliset kentät ennen tyypin luomista. Myöhemmin lisätty kenttä voi olla vain julkaisuun tarvittava.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Jätä tyhjäksi käyttääksesi rekisteröityä nimeä ({label}). Tyypin nimiavaruus ja avain pysyvät samoina.",
+    "Delete field “{name}”?": "Poistetaanko kenttä ”{name}”?",
+    "Deleting…": "Poistetaan…",
+    "Field deleted.": "Kenttä poistettu.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Tämä poistaa kentän teemoista, suodattimista, hausta ja tulevista artikkeliversioista. Aiemmat versiot säilyttävät sen arvot. Tätä ei voi kumota.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Poistaa tämän kentän teemoista, suodattimista, hausta ja tulevista artikkeliversioista. Aiemmat versiot säilyttävät sen arvot.",
+    "Save your other schema changes before deleting this field.": "Tallenna muut skeemamuutokset ennen tämän kentän poistamista.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Rajoita valinnat näihin sisältötyyppeihin. Jätä kaikki valitsematta salliaksesi minkä tahansa tyypin.",
+    "Edit option values": "Muokkaa asetusarvoja"
   },
   "features/users/identity-messages": {
     "Add role": "Lisää rooli",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Sivuston vaihtoehdot",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Vaihtoehdoilla on sivustokohtaisia mukautettuja kenttiä jokaiselle kielelle. Kehittäjät määrittelevät ne vaihtoehtojen komennolla.",
     "Options pages": "Valinnaiset sivut",
     "Loading options pages…": "Latausvaihtoehtojen sivut...",
     "Could not load options pages.": "Ei voi ladata vaihtoehtojen sivuja.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Näytetään osion asetusarvot: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Peritty kohteesta {garden}. Tallentaminen luo ohituksen tälle osiolle.",
     "Reset to inherited": "Palauta perittyihin",
-    "Reset to inherited values.": "Palautettu perittyihin arvoihin."
+    "Reset to inherited values.": "Palautettu perittyihin arvoihin.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Asetussivut sisältävät sivustonlaajuisia mukautettuja kenttiä jokaiselle kielelle. Luo sivuja täällä ja määritä niiden kentät kenttäryhmien editorissa.",
+    "Add options page": "Lisää asetussivu",
+    "Page title": "Sivun otsikko",
+    "Page key": "Sivun avain",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Pieniä kirjaimia, numeroita ja yhdysmerkkejä, alkaen kirjaimella.",
+    "Create & add fields": "Luo ja lisää kentät",
+    "Cancel": "Peruuta",
+    "Enter a title.": "Anna otsikko.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Anna avain, joka sisältää pieniä kirjaimia, numeroita ja yhdysmerkkejä.",
+    "An options page with this key already exists.": "Tällä avaimella on jo asetussivu.",
+    "Edit fields": "Muokkaa kenttiä"
   },
   "site-options#termMessages": {
     "Field groups": "kenttäryhmät",
@@ -8364,7 +8382,9 @@
     "Create translation": "Luo käännös",
     "Shared field edition": "Jaettu kenttä edition",
     "Select an edition": "Valitse julkaisu",
-    "Adopt in this draft": "Hyväksytään tässä ehdotuksessa"
+    "Adopt in this draft": "Hyväksytään tässä ehdotuksessa",
+    "Edition {number} · {date}": "Versio {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Ottaa käyttöön tähän hetkeen tallennetut jaetut kenttäarvot kaikissa käännöksissä."
   },
   "type-tools-messages": {
     "Export active schema": "Aktiivinen vientijärjestelmä",

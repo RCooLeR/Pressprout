@@ -1330,8 +1330,8 @@
     "Download limit per grant": "الحد الأدنى من التغريدات",
     "Download limit per account": "الحد الأدنى من التغلب على حساب",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "كل الحد الأدنى هو اختياري. إبقاء مفقود أو إدخال 0 إلى غير محدود. يتم تقسيم الحد الأدنى من الحساب بين المساعدات على نفس الحساب.",
-    "Enter a whole number from 0 to 9223372036854775807.": "أدخل عددًا كاملًا من 0 إلى 9223372036854775807.",
-    "Unlimited": "غير محدود"
+    "Unlimited": "غير محدود",
+    "Enter 0 for unlimited, or a positive whole number.": "أدخل 0 لعدد غير محدود، أو عدداً صحيحاً موجباً."
   },
   "download-terms": {
     "Download terms": "Download شروط",
@@ -2376,7 +2376,6 @@
     "Could not add the version.": "لا يمكن إضافت النسخة.",
     "Bound file versions": "إصدارات الملفات المرتبطة",
     "Size": "حجم",
-    "Uploaded (UTC)": "ألواح ( UTC )",
     "Newest": "جديد",
     "Adding…": "إضافت...",
     "Add version from the media library": "إضافة نسخة من مكتبة وسائل الإعلام",
@@ -2392,7 +2391,6 @@
     "Loading grants…": "تخصيص المساعدات...",
     "No grants yet.": "لا توزيع حتى الآن",
     "Issued grants": "المساعدات التي تم إصدارها",
-    "Expires (UTC)": "أطول ( UTC )",
     "Downloads used": "تحميل المستخدمين",
     "Account": "حساب",
     "Actions": "الإجراءات",
@@ -2472,8 +2470,6 @@
     "Remove": "إزالة",
     "Add more files": "ارفع المزيد من الملفات",
     "Choose files from the media library": "اختيار الملفات من مكتبة وسائل الإعلام",
-    "Available through (UTC)": "متاح من خلال ( UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "من الخيارات. تنتهي إزالة في نهاية هذا اليوم، UTC .",
     "Choose today or a later day.": "اختر اليوم أو يومًا ما بعده.",
     "Creating…": "إنشاء...",
     "Create download": "إنشاء Download",
@@ -2488,8 +2484,6 @@
     "Save": "حفظ",
     "Title saved.": "عنوانه حيا",
     "The download changed elsewhere and was reloaded.": "تم تغيير التحديث في مكان آخر و تم تحميلها مرة أخرى.",
-    "Enter a whole number from 1 to 9223372036854775807.": "أدخل عدد كامل من 1 إلى 9223372036854775807.",
-    "Enter a date and time in UTC.": "اكتب تاريخ و الوقت في UTC.",
     "Choose a time in the future.": "اختر وقت في المستقبل.",
     "Active grants that stop because they reached the new download limit: {count}.": "المساعدات النشطة التي تتوقف لأنها وصلت إلى حد إزالة جديد: {count} .",
     "Active grants that now expire earlier: {count}.": "الدعم النشط الذي ينتهي الآن في وقت مبكر: {count} .",
@@ -2505,8 +2499,6 @@
     "At least 1. Shared across the grants of the same account.": "على الأقل 1 يتم تقسيمها على جميع المساعدات من نفس الحساب.",
     "0 means unlimited. {issued} grants are issued so far.": "0 يعني غير محدود. حتى الآن، تم إصدار {issued} مساعدة.",
     "0 means unlimited.": "0 يعني غير محدود.",
-    "Expiry (UTC)": "إمبراطورية ( UTC )",
-    "The download stops at this moment, UTC.": "تحميل الانترنت يوقف في هذه اللحظة، UTC .",
     "Save limits": "حفظ الحدود",
     "Reset": "إعادة",
     "Save these limits?": "هل ستحافظ على هذه الحدود؟",
@@ -2571,7 +2563,14 @@
     "Account ID": "معرّف الحساب",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "تغيّر المقال المرتبط أو لم يعد عامًا. أنشئ تنزيلًا جديدًا للمراجعة العامة الحالية واستبدل الروابط وأذونات الوصول القديمة.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "هل تريد أرشفة {name}؟ ستبقى الأذونات والملاحظات والتنزيلات السابقة في السجل. أضف الإصدار مجددًا لاستعادته.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "أرسل رابط المتصفح إلى المستلم وشارك الرمز بشكل منفصل. يتطلب عنوان URL المباشر المصادقة."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "أرسل رابط المتصفح إلى المستلم وشارك الرمز بشكل منفصل. يتطلب عنوان URL المباشر المصادقة.",
+    "Uploaded": "تاريخ الرفع",
+    "Available through ({zone})": "متاح حتى ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "اختياري. تنتهي صلاحية التنزيل في نهاية هذا اليوم ({zone}).",
+    "Enter a positive whole number (1 or more).": "أدخل عدداً صحيحاً موجباً (1 أو أكثر).",
+    "Enter a valid date and time ({zone}).": "أدخل تاريخاً ووقتاً صالحين ({zone}).",
+    "Expiry ({zone})": "تاريخ الانتهاء ({zone})",
+    "The download stops at this moment ({zone}).": "يتوقف التنزيل في هذه اللحظة ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "المؤلف",
@@ -6888,7 +6887,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "تفقد المقالات هذا الحقل مع نسختها التالية. تحتفظ النسخ السابقة بقيمه.",
     "First turn off its use in themes, filters and search, and save the type.": "أوقف أولًا استخدامه في القوالب والمرشحات والبحث، ثم احفظ النوع.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "هل تريد حذف الحقل «{name}» من هذا النوع؟ تفقده المقالات مع نسختها التالية. تحتفظ النسخ السابقة بقيمه. لا يمكن التراجع عن ذلك.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "حدّد الحقول الإلزامية قبل إنشاء النوع. الحقل المضاف لاحقًا لا يمكن أن يكون إلا مطلوبًا للنشر."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "حدّد الحقول الإلزامية قبل إنشاء النوع. الحقل المضاف لاحقًا لا يمكن أن يكون إلا مطلوبًا للنشر.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "اتركه فارغاً لاستخدام التسمية المسجلة ({label}). يظل نطاق الاسم ومفتاح النوع ثابتين.",
+    "Delete field “{name}”?": "هل تريد حذف الحقل «{name}»؟",
+    "Deleting…": "جارٍ الحذف…",
+    "Field deleted.": "تم حذف الحقل.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "يزيل هذا الحقل من القوالب والفلاتر والبحث ومراجعات المقالات المستقبلية. تحتفظ المراجعات السابقة بقيمه. لا يمكن التراجع عن ذلك.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "يزيل هذا الحقل من القوالب والفلاتر والبحث ومراجعات المقالات المستقبلية. تحتفظ المراجعات السابقة بقيمه.",
+    "Save your other schema changes before deleting this field.": "احفظ تغييرات المخطط الأخرى قبل حذف هذا الحقل.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "قيّد الاختيارات بأنواع المحتوى هذه. اترك الجميع غير محدد للسماح بأي نوع.",
+    "Edit option values": "تعديل قيم الخيارات"
   },
   "features/users/identity-messages": {
     "Add role": "ارفع دورك",
@@ -8247,7 +8255,6 @@
   },
   "site-options": {
     "Site options": "خيارات الموقع",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "صفحات الخيارات تحتوي على مجالات مخصصة في جميع أنحاء الموقع لكل لغة. يحدد المتطوعون لهم باستخدام إجراءات الخيارات.",
     "Options pages": "صفحات الخيارات",
     "Loading options pages…": "تحميل الخيارات صفحات ...",
     "Could not load options pages.": "لا يمكن تحميل صفحات الخيارات.",
@@ -8275,7 +8282,18 @@
     "Viewing option values for garden: {name}": "عرض قيم الخيارات للحديقة: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "موروث من {garden}. يؤدي الحفظ إلى إنشاء تجاوز لهذه الحديقة.",
     "Reset to inherited": "إعادة التعيين إلى الموروث",
-    "Reset to inherited values.": "تمت إعادة التعيين إلى القيم الموروثة."
+    "Reset to inherited values.": "تمت إعادة التعيين إلى القيم الموروثة.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "تحفظ صفحات الخيارات حقولاً مخصصة على مستوى الموقع لكل لغة. أنشئ الصفحات هنا وأعدّ حقولها في منشئ مجموعات الحقول.",
+    "Add options page": "إضافة صفحة خيارات",
+    "Page title": "عنوان الصفحة",
+    "Page key": "مفتاح الصفحة",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "أحرف صغيرة وأرقام وشرطات، تبدأ بحرف.",
+    "Create & add fields": "إنشاء وإضافة الحقول",
+    "Cancel": "إلغاء",
+    "Enter a title.": "أدخل عنواناً.",
+    "Enter a key of lowercase letters, digits and hyphens.": "أدخل مفتاحاً من أحرف صغيرة وأرقام وشرطات.",
+    "An options page with this key already exists.": "توجد بالفعل صفحة خيارات بهذا المفتاح.",
+    "Edit fields": "تعديل الحقول"
   },
   "site-options#termMessages": {
     "Field groups": "مجموعة الأماكن",
@@ -8424,7 +8442,9 @@
     "Create translation": "إنشاء الترجمة",
     "Shared field edition": "إصدارات المجال المشترك",
     "Select an edition": "اختيار إصدار",
-    "Adopt in this draft": "تم قبولها في هذا المشروع"
+    "Adopt in this draft": "تم قبولها في هذا المشروع",
+    "Edition {number} · {date}": "الإصدار {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "يعتمد قيم الحقول المشتركة المحفوظة عند هذه النقطة عبر الترجمات."
   },
   "type-tools-messages": {
     "Export active schema": "نظام التصدير النشط",

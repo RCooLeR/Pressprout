@@ -14,13 +14,15 @@ const messages = defineMessages("translations", [
   "Create translation",
   "Shared field edition",
   "Select an edition",
+  "Edition {number} · {date}",
+  "Adopts the shared field values saved at this point across translations.",
   "Adopt in this draft"
 ]);
 
 interface Edition {edition_id: string; created_at: string; schema_version: number;}
 
-export function Translations({article, editableAcrossLocales, canCreate, disabled, open, create, adopt}: {
-  article: Article; editableAcrossLocales: boolean; canCreate: boolean; disabled: boolean;
+export function Translations({article, editableAcrossLocales, hasSharedFields = true, canCreate, disabled, open, create, adopt}: {
+  article: Article; editableAcrossLocales: boolean; hasSharedFields?: boolean; canCreate: boolean; disabled: boolean;
   open: (id: string) => void; create: () => void; adopt: (editionID: string) => void;
 }) {
   const t = useMessages(messages);
@@ -40,14 +42,14 @@ export function Translations({article, editableAcrossLocales, canCreate, disable
     // Group navigation only reads sibling labels permitted by the grant.
     // Shared editions can span private drafts in other locales.
     const list = api<{items: ArticleSummary[]; next?: string}>(base+"/translations");
-    const versions = editableAcrossLocales ? api<{items: Edition[]}>(base+"/shared-editions") : Promise.resolve({items: []});
+    const versions = editableAcrossLocales && hasSharedFields ? api<{items: Edition[]}>(base+"/shared-editions") : Promise.resolve({items: []});
     Promise.all([list, versions]).then(([page, history]) => {
       if (!active) return;
       setSiblings(page.items); setNext(page.next ?? ""); setEditions(history.items);
       setChoice("");
     }, e => {if (active) setError(errorText(e));}).finally(() => {if (active) setLoading(false);});
     return () => {active=false;};
-  }, [base, article.version, expanded, editableAcrossLocales]);
+  }, [base, article.version, expanded, editableAcrossLocales, hasSharedFields]);
 
   async function more() {
     setLoading(true); setError("");
@@ -67,11 +69,12 @@ export function Translations({article, editableAcrossLocales, canCreate, disable
     {!loading && !error && !siblings.length && <p>{t("No other translations visible.")}</p>}
     {next && <button type="button" disabled={loading} onClick={()=>void more()}>{t("More translations")}</button>}
     {editableAcrossLocales && <button type="button" disabled={disabled || !canCreate} onClick={create}>{t("Create translation")}</button>}
-    {editions.some(e => e.edition_id !== article.shared_edition_id) && <div>
+    {hasSharedFields && editions.some(e => e.edition_id !== article.shared_edition_id) && <div>
       <label>{t("Shared field edition")}<select value={choice} onChange={event=>setChoice(event.target.value)} disabled={disabled || loading}>
-        <option value="">{t("Select an edition")}</option>{editions.filter(e=>e.edition_id!==article.shared_edition_id).map(e=>
-          <option key={e.edition_id} value={e.edition_id}>{formatDeskDateTime(e.created_at, locale)} · {e.edition_id.slice(0,8)}</option>)}
+        <option value="">{t("Select an edition")}</option>{editions.filter(e=>e.edition_id!==article.shared_edition_id).map((e, index)=>
+          <option key={e.edition_id} value={e.edition_id}>{t("Edition {number} · {date}", {number: String(index + 1), date: formatDeskDateTime(e.created_at, locale)})}</option>)}
       </select></label>
+      <p className="ps-muted">{t("Adopts the shared field values saved at this point across translations.")}</p>
       <button type="button" disabled={!choice || disabled || loading} onClick={()=>adopt(choice)}>{t("Adopt in this draft")}</button>
     </div>}
   </details>;

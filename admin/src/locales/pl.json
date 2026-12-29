@@ -1320,8 +1320,8 @@
     "Download limit per grant": "Limit pobrań na uprawnienie",
     "Download limit per account": "Limit pobrań na konto",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Każdy limit jest opcjonalny. Puste pole lub 0 oznacza brak ograniczeń. Limit konta jest wspólny dla uprawnień tego samego konta.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Wpisz liczbę całkowitą od 0 do 9223372036854775807.",
-    "Unlimited": "Bez ograniczeń"
+    "Unlimited": "Bez ograniczeń",
+    "Enter 0 for unlimited, or a positive whole number.": "Wpisz 0 dla braku limitu lub dodatnią liczbę całkowitą."
   },
   "download-terms": {
     "Keep my edits": "Zachowaj moje zmiany",
@@ -2366,7 +2366,6 @@
     "Could not add the version.": "Nie udało się dodać wersji.",
     "Bound file versions": "Powiązane wersje plików",
     "Size": "Rozmiar",
-    "Uploaded (UTC)": "Przesłano (UTC)",
     "Newest": "Najnowsza",
     "Adding…": "Dodawanie…",
     "Add version from the media library": "Dodaj wersję z biblioteki mediów",
@@ -2382,7 +2381,6 @@
     "Loading grants…": "Wczytywanie uprawnień…",
     "No grants yet.": "Brak uprawnień.",
     "Issued grants": "Wydane uprawnienia",
-    "Expires (UTC)": "Ważne do (UTC)",
     "Downloads used": "Wykorzystane pobrania",
     "Account": "Konto",
     "Actions": "Działania",
@@ -2462,8 +2460,6 @@
     "Remove": "Usuń",
     "Add more files": "Dodaj więcej plików",
     "Choose files from the media library": "Wybierz pliki z biblioteki mediów",
-    "Available through (UTC)": "Dostępny do (UTC, włącznie)",
-    "Optional. The download expires at the end of this day, UTC.": "Opcjonalnie. Plik do pobrania wygasa z końcem tego dnia według UTC.",
     "Choose today or a later day.": "Wybierz dzisiejszy lub późniejszy dzień.",
     "Creating…": "Tworzenie…",
     "Create download": "Utwórz plik do pobrania",
@@ -2484,8 +2480,6 @@
     "Save": "Zapisz",
     "Title saved.": "Zapisano tytuł.",
     "The download changed elsewhere and was reloaded.": "Plik do pobrania zmieniono w innym miejscu i wczytano ponownie.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Wpisz liczbę całkowitą od 1 do 9223372036854775807.",
-    "Enter a date and time in UTC.": "Wpisz datę i godzinę UTC.",
     "Choose a time in the future.": "Wybierz termin w przyszłości.",
     "Active grants that stop because they reached the new download limit: {count}.": "Aktywne uprawnienia, które przestaną działać, bo osiągnęły nowy limit pobrań: {count}.",
     "Active grants that now expire earlier: {count}.": "Aktywne uprawnienia, które teraz wygasną wcześniej: {count}.",
@@ -2501,8 +2495,6 @@
     "At least 1. Shared across the grants of the same account.": "Co najmniej 1. Limit jest wspólny dla wszystkich uprawnień tego samego konta.",
     "0 means unlimited. {issued} grants are issued so far.": "0 oznacza brak ograniczeń. Wydane dotąd uprawnienia: {issued}.",
     "0 means unlimited.": "0 oznacza brak ograniczeń.",
-    "Expiry (UTC)": "Termin ważności (UTC)",
-    "The download stops at this moment, UTC.": "W tym momencie (UTC) pobieranie zostanie zatrzymane.",
     "Save limits": "Zapisz limity",
     "Reset": "Przywróć",
     "Save these limits?": "Zapisać te limity?",
@@ -2559,7 +2551,14 @@
     "Account ID": "ID konta",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Powiązany artykuł zmienił się lub nie jest już publiczny. Utwórz nowy plik do pobrania dla aktualnej wersji publicznej i zastąp stare linki oraz uprawnienia.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Zarchiwizować {name}? Historia uprawnień, notatek i pobrań zostanie zachowana. Aby przywrócić wersję, dodaj ją ponownie.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Wyślij odbiorcy link do otwarcia w przeglądarce, a token przekaż osobno. Bezpośredni adres URL wymaga uwierzytelnienia."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Wyślij odbiorcy link do otwarcia w przeglądarce, a token przekaż osobno. Bezpośredni adres URL wymaga uwierzytelnienia.",
+    "Uploaded": "Przesłano",
+    "Available through ({zone})": "Dostępne do ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Opcjonalne. Pobieranie wygasa na koniec tego dnia ({zone}).",
+    "Enter a positive whole number (1 or more).": "Wpisz dodatnią liczbę całkowitą (1 lub więcej).",
+    "Enter a valid date and time ({zone}).": "Wpisz prawidłową datę i godzinę ({zone}).",
+    "Expiry ({zone})": "Wygaśnięcie ({zone})",
+    "The download stops at this moment ({zone}).": "Pobieranie kończy się w tym momencie ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Edytor",
@@ -6868,7 +6867,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Artykuły tracą to pole wraz z następną wersją. Wcześniejsze wersje zachowują jego wartości.",
     "First turn off its use in themes, filters and search, and save the type.": "Najpierw wyłącz jego użycie w motywach, filtrach i wyszukiwaniu, a potem zapisz typ.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Usunąć pole „{name}” z tego typu? Artykuły tracą je wraz z następną wersją. Wcześniejsze wersje zachowują jego wartości. Tej operacji nie można cofnąć.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Zaprojektuj pola wymagane przed utworzeniem typu. Pole dodane później może być tylko potrzebne do publikacji."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Zaprojektuj pola wymagane przed utworzeniem typu. Pole dodane później może być tylko potrzebne do publikacji.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Pozostaw puste, aby użyć zarejestrowanej etykiety ({label}). Przestrzeń nazw i klucz typu pozostają stałe.",
+    "Delete field “{name}”?": "Usunąć pole „{name}”?",
+    "Deleting…": "Usuwanie…",
+    "Field deleted.": "Pole zostało usunięte.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Spowoduje to usunięcie pola z motywów, filtrów, wyszukiwania i przyszłych wersji artykułów. Wcześniejsze wersje zachowają swoje wartości. Tej operacji nie można cofnąć.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Usuwa to pole z motywów, filtrów, wyszukiwania i przyszłych wersji artykułów. Wcześniejsze wersje zachowają swoje wartości.",
+    "Save your other schema changes before deleting this field.": "Zapisz pozostałe zmiany schematu przed usunięciem tego pola.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Ogranicz wybór do tych typów treści. Pozostaw wszystko niezaznaczone, aby zezwolić na dowolny typ.",
+    "Edit option values": "Edytuj wartości opcji"
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj rolę",
@@ -8219,7 +8227,6 @@
     "Site options": "Opcje witryny",
     "Retry": "Spróbuj ponownie",
     "Keep my edits": "Zachowaj moje zmiany",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Strony opcji zawierają pola własne całej witryny, osobno dla każdego języka. Programiści definiują je poleceniem options.",
     "Options pages": "Strony opcji",
     "Loading options pages…": "Wczytywanie stron opcji…",
     "Could not load options pages.": "Nie udało się wczytać stron opcji.",
@@ -8245,7 +8252,18 @@
     "Viewing option values for garden: {name}": "Wyświetlanie wartości opcji dla ogrodu: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Dziedziczone z {garden}. Zapisanie utworzy nadpisanie dla tego ogrodu.",
     "Reset to inherited": "Przywróć dziedziczone",
-    "Reset to inherited values.": "Przywrócono wartości dziedziczone."
+    "Reset to inherited values.": "Przywrócono wartości dziedziczone.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Strony opcji przechowują globalne pola niestandardowe dla każdego języka. Twórz strony tutaj i konfiguruj ich pola w kreatorze grup pól.",
+    "Add options page": "Dodaj stronę opcji",
+    "Page title": "Tytuł strony",
+    "Page key": "Klucz strony",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Małe litery, cyfry i myślniki, zaczynając od litery.",
+    "Create & add fields": "Utwórz i dodaj pola",
+    "Cancel": "Anuluj",
+    "Enter a title.": "Wpisz tytuł.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Wpisz klucz z małych liter, cyfr i myślników.",
+    "An options page with this key already exists.": "Strona opcji o tym kluczu już istnieje.",
+    "Edit fields": "Edytuj pola"
   },
   "site-options#termMessages": {
     "Field groups": "Grupy pól",
@@ -8394,7 +8412,9 @@
     "Create translation": "Utwórz tłumaczenie",
     "Shared field edition": "Wersja pól wspólnych",
     "Select an edition": "Wybierz wersję",
-    "Adopt in this draft": "Przyjmij w tym szkicu"
+    "Adopt in this draft": "Przyjmij w tym szkicu",
+    "Edition {number} · {date}": "Edycja {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Przejmuje wartości pól współdzielonych zapisane w tym momencie we wszystkich tłumaczeniach."
   },
   "type-tools-messages": {
     "This version has changed. Reload it before saving again.": "Ta wersja została zmieniona. Wczytaj ją ponownie, zanim zapiszesz.",

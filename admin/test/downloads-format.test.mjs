@@ -91,7 +91,7 @@ test("notes and titles are counted in UTF-8 bytes", async () => {
 });
 
 test("expiry inputs retain seconds and quota-only edits preserve the exact expiry", async () => {
-  const {expiryInputValue, expiryFromInput} = await load();
+  const {expiryAfterDay, expiryInputValue, expiryFromInput} = await load();
   assert.equal(expiryInputValue("2027-03-04T05:06:00Z"), "2027-03-04T05:06");
   assert.equal(expiryInputValue("2027-03-04T05:06:59.500+02:00"), "2027-03-04T03:06:59");
   const original = "2027-04-03T12:34:59.999999Z";
@@ -110,6 +110,11 @@ test("expiry inputs retain seconds and quota-only edits preserve the exact expir
   assert.equal(expiryFromInput("2027-02-30T05:06"), undefined);
   assert.equal(expiryFromInput("2027-03-04T25:06"), undefined);
   assert.equal(expiryFromInput("2027-03-04"), undefined);
+  // Site time zone conversions resolve wall-clock dates and times in that zone.
+  assert.equal(expiryAfterDay("2027-06-15", "Europe/Kyiv"), "2027-06-15T21:00:00.000Z");
+  assert.equal(expiryInputValue("2027-06-15T21:00:00Z", "Europe/Kyiv"), "2027-06-16T00:00");
+  assert.equal(expiryFromInput("2027-06-16T00:00", undefined, "Europe/Kyiv"), "2027-06-15T21:00:00Z");
+  assert.equal(expiryFromInput("2027-06-16T00:00", "2027-06-15T21:00:00.555Z", "Europe/Kyiv"), "2027-06-15T21:00:00.555Z");
 });
 
 test("a limits change needs confirmation when it stops or shortens grants, fills an account or reaches the quota", async () => {

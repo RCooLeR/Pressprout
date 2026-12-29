@@ -3,6 +3,7 @@ import type {FormEvent} from "react";
 import {Notice} from "@rcooler/react-admin";
 import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {deskTimeZone} from "../../desk-time";
 import {packageLimitKeys, packageLimitMessages, packageLimits, parsePackageLimit} from "../../download-limits";
 import type {PackageLimit} from "../../download-limits";
 import {ConfirmDialog} from "../content/ui/confirm-dialog";
@@ -14,10 +15,10 @@ import {downloadsMessages} from "./downloads-messages";
 import {FactList} from "./ui/fact-list";
 
 interface Draft {revision: DownloadDetail["revision"]; values: Record<PackageLimit, string>; noExpiry: boolean; expiry: string}
-const fromDetail = (detail: DownloadDetail): Draft => ({
+const fromDetail = (detail: DownloadDetail, timeZone: string): Draft => ({
   revision: detail.revision,
   values: {quota: String(detail.grant_quota), download_limit: String(detail.download_limit ?? 0), account_download_limit: String(detail.account_download_limit ?? 0)},
-  noExpiry: !detail.expires_at, expiry: expiryInputValue(detail.expires_at),
+  noExpiry: !detail.expires_at, expiry: expiryInputValue(detail.expires_at, timeZone),
 });
 const sameDraft = (left: Draft, right: Draft) => left.noExpiry === right.noExpiry && left.expiry === right.expiry
   && packageLimitKeys.every(key => left.values[key] === right.values[key]);
@@ -25,8 +26,8 @@ const sameDraft = (left: Draft, right: Draft) => left.noExpiry === right.noExpir
 // The Limits box: grant quota, downloads per grant and per account, and the expiry, saved at the
 // revision the screen showed. A change that would stop or shorten grants already issued, bring an
 // account to its limit or fill the quota is previewed first and confirmed.
-export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBusy}: {
-  detail: DownloadDetail; deny: (error: unknown) => boolean;
+export function DownloadLimitsBox({detail, timeZone = deskTimeZone(), deny, onSaved, onStale, onDirty, onBusy}: {
+  detail: DownloadDetail; timeZone?: string; deny: (error: unknown) => boolean;
   onSaved: (detail: DownloadDetail, text: string) => void; onStale: (detail: DownloadDetail) => void;
   onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
 }) {
@@ -34,7 +35,7 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
   const tl = useMessages(packageLimitMessages);
   const {locale} = useDeskLanguage();
   const field = useId();
-  const stored = fromDetail(detail);
+  const stored = fromDetail(detail, timeZone);
   const [edits, setEdits] = useState<Draft>();
   const draft = edits ?? stored;
   const edit = (next: Draft) => setEdits(sameDraft(next, stored) ? undefined : next);
@@ -55,14 +56,14 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
   const errors = {} as Record<PackageLimit, string | undefined>;
   for (const key of packageLimitKeys) {
     parsed[key] = parsePackageLimit(draft.values[key].trim());
-    errors[key] = parsed[key] === undefined ? tl("Enter a whole number from 0 to 9223372036854775807.") : undefined;
+    errors[key] = parsed[key] === undefined ? tl("Enter 0 for unlimited, or a positive whole number.") : undefined;
   }
   if (!accountFixed && parsed.account_download_limit !== undefined && isZero(parsed.account_download_limit)) {
-    errors.account_download_limit = t("Enter a whole number from 1 to 9223372036854775807.");
+    errors.account_download_limit = t("Enter a positive whole number (1 or more).");
   }
-  const instant = draft.noExpiry ? undefined : expiryFromInput(draft.expiry, detail.expires_at);
+  const instant = draft.noExpiry ? undefined : expiryFromInput(draft.expiry, detail.expires_at, timeZone);
   const expiryError = draft.noExpiry ? undefined
-    : !instant ? t("Enter a date and time in UTC.")
+    : !instant ? t("Enter a valid date and time ({zone}).", {zone: timeZone})
       : Date.parse(instant) <= Date.now() ? t("Choose a time in the future.") : undefined;
   const invalid = packageLimitKeys.some(key => errors[key]) || !!expiryError;
 
@@ -149,14 +150,14 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
       </div>;
     })}
     <div className="ps-dl-field">
-      <label htmlFor={`${field}-expiry`}>{t("Expiry (UTC)")}</label>
+      <label htmlFor={`${field}-expiry`}>{t("Expiry ({zone})", {zone: timeZone})}</label>
       <label className="ps-dl-check"><input type="checkbox" checked={draft.noExpiry} disabled={busy}
         onChange={event => edit({...draft, noExpiry: event.target.checked})}/> {t("No expiry")}</label>
       <input id={`${field}-expiry`} type="datetime-local" step={1} min="1000-01-01T00:00" max="9999-12-31T23:59:59" value={draft.expiry} disabled={busy || draft.noExpiry}
         aria-invalid={!!expiryError} aria-describedby={`${field}-expiry-help`}
         onChange={event => edit({...draft, expiry: event.target.value})}/>
       <p id={`${field}-expiry-help`} className={expiryError ? "ps-dl-error" : "ps-dl-help"}>
-        {expiryError ?? t("The download stops at this moment, UTC.")}</p>
+        {expiryError ?? t("The download stops at this moment ({zone}).", {zone: timeZone})}</p>
     </div>
     <div className="ps-dl-box-actions">
       <button type="submit" className="rc-button rc-button-primary" disabled={busy || invalid || !changed}>{busy && !pending ? t("Saving…") : t("Save limits")}</button>

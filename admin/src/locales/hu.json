@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Letöltés limit grant",
     "Download limit per account": "Letöltés limit számla",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Minden korlát opcionális. Hagyja üresen, vagy adja meg a 0 a korlátlan. A számla korlátozását ugyanazon számla támogatásai között osztják meg.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Adjon meg egy egész számot a 0 és a 9223372036854775807 között.",
-    "Unlimited": "korlátlan"
+    "Unlimited": "korlátlan",
+    "Enter 0 for unlimited, or a positive whole number.": "Adjon meg 0-t a korlátlanhoz, vagy egy pozitív egész számot."
   },
   "download-terms": {
     "Download terms": "Download feltételek",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "Nem tudtam hozzáadni a verziót.",
     "Bound file versions": "Bound File verzió",
     "Size": "méret",
-    "Uploaded (UTC)": "A székely (UTC)",
     "Newest": "Újabb",
     "Adding…": "Hozzáadás...",
     "Add version from the media library": "Hozzáadása a média könyvtárból",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "A támogatások feltöltésével...",
     "No grants yet.": "Még nem adományoznak.",
     "Issued grants": "Elnyert támogatások",
-    "Expires (UTC)": "A székelyek (UTC)",
     "Downloads used": "Letöltés használt",
     "Account": "számla",
     "Actions": "Műveletek",
@@ -2452,8 +2450,6 @@
     "Remove": "Eltávolítás",
     "Add more files": "Hozzáad több fájlt",
     "Choose files from the media library": "Válasszon fájlokat a média könyvtárból",
-    "Available through (UTC)": "Elérhető a következő oldalon (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Az opcionális. A letöltés a mai nap végén lejár, UTC .",
     "Choose today or a later day.": "Válasszon ma vagy egy későbbi napon.",
     "Creating…": "Teremtés...",
     "Create download": "Download létrehozása",
@@ -2468,8 +2464,6 @@
     "Save": "Mentés",
     "Title saved.": "A cím megmentett.",
     "The download changed elsewhere and was reloaded.": "A letöltés máshol változott, és újra betöltötték.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Adjon meg egy egész számot az 1-től a 9223372036854775807-ig.",
-    "Enter a date and time in UTC.": "Adjon meg dátumot és időt a UTC számban.",
     "Choose a time in the future.": "Válasszon időt a jövőben.",
     "Active grants that stop because they reached the new download limit: {count}.": "Az aktív támogatások, amelyek abbahagyják, mert elérte az új letöltési limit: {count} .",
     "Active grants that now expire earlier: {count}.": "Az aktív támogatások, amelyek most korábban lejárnak: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "Legalább 1 Ugyanazon számla támogatásai között oszlik meg.",
     "0 means unlimited. {issued} grants are issued so far.": "0 azt jelenti, hogy korlátlan {issued} A támogatásokat eddig is kiadták.",
     "0 means unlimited.": "0 = korlátlan",
-    "Expiry (UTC)": "A székely (UTC)",
-    "The download stops at this moment, UTC.": "A letöltés ebben a pillanatban leáll, UTC .",
     "Save limits": "Mentse a korlátokat",
     "Reset": "visszaállítása",
     "Save these limits?": "Megtartja ezeket a korlátokat?",
@@ -2547,7 +2539,14 @@
     "Account ID": "Fiókazonosító",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "A hivatkozott cikk megváltozott, vagy már nem nyilvános. Hozz létre új letöltést a jelenlegi nyilvános változathoz, és cseréld le a régi hivatkozásokat és engedélyeket.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Archiválod ezt: {name}? A korábbi engedélyek, megjegyzések és letöltések a nyilvántartásban maradnak. A visszaállításhoz add hozzá újra a verziót.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Küldd el a címzettnek a böngészőben megnyitható hivatkozást, a tokent pedig külön oszd meg. A közvetlen URL hitelesítést igényel."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Küldd el a címzettnek a böngészőben megnyitható hivatkozást, a tokent pedig külön oszd meg. A közvetlen URL hitelesítést igényel.",
+    "Uploaded": "Feltöltve",
+    "Available through ({zone})": "Elérhető eddig ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Opcionális. A letöltés ennek a napnak a végén jár le ({zone}).",
+    "Enter a positive whole number (1 or more).": "Adjon meg egy pozitív egész számot (legalább 1).",
+    "Enter a valid date and time ({zone}).": "Adjon meg érvényes dátumot és időpontot ({zone}).",
+    "Expiry ({zone})": "Lejárat ({zone})",
+    "The download stops at this moment ({zone}).": "A letöltés ebben a pillanatban leáll ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "szerkesztő",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "A cikkek a következő változatukkal elveszítik ezt a mezőt. A korábbi változatok megőrzik az értékeit.",
     "First turn off its use in themes, filters and search, and save the type.": "Előbb kapcsolja ki a használatát a témákban, a szűrőkben és a keresésben, majd mentse a típust.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Törli a(z) „{name}” mezőt ebből a típusból? A cikkek a következő változatukkal elveszítik. A korábbi változatok megőrzik az értékeit. Ez nem vonható vissza.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "A kötelező mezőket a típus létrehozása előtt tervezze meg. A később hozzáadott mező csak a közzétételhez lehet szükséges."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "A kötelező mezőket a típus létrehozása előtt tervezze meg. A később hozzáadott mező csak a közzétételhez lehet szükséges.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Hagyja üresen a regisztrált címke ({label}) használatához. A típus névtere és kulcsa változatlan marad.",
+    "Delete field “{name}”?": "Törli a(z) „{name}” mezőt?",
+    "Deleting…": "Törlés…",
+    "Field deleted.": "Mező törölve.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Ez eltávolítja a mezőt a témákból, szűrőkből, keresésből és a jövőbeli cikkváltozatokból. A korábbi változatok megőrzik az értékeit. Ez nem vonható vissza.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Eltávolítja ezt a mezőt a témákból, szűrőkből, keresésből és a jövőbeli cikkváltozatokból. A korábbi változatok megőrzik az értékeit.",
+    "Save your other schema changes before deleting this field.": "A mező törlése előtt mentse a többi sémamódosítást.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Korlátozza a választást ezekre a tartalomtípusokra. Hagyjon mindent bejelöletlenül bármely típus engedélyezéséhez.",
+    "Edit option values": "Opcióértékek szerkesztése"
   },
   "features/users/identity-messages": {
     "Add role": "Add hozzá a szerepet",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Weboldal opciók",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Az Opciók lapok az egyes nyelvekhez webhely-szerte egyéni mezőket tartalmaznak. A fejlesztők a beállítások parancsával határozzák meg őket.",
     "Options pages": "Opciók oldalak",
     "Loading options pages…": "A weboldalak betöltésének lehetőségei...",
     "Could not load options pages.": "Nem tudott betölteni a beállítások oldalát.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Beállítási értékek megtekintése a kerthez: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Örökölve innen: {garden}. A mentés felülírást hoz létre ehhez a kerthez.",
     "Reset to inherited": "Visszaállítás az örököltre",
-    "Reset to inherited values.": "Visszaállítva az örökölt értékekre."
+    "Reset to inherited values.": "Visszaállítva az örökölt értékekre.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Az opcióoldalak webhelyszintű egyéni mezőket tárolnak minden nyelvhez. Hozzon létre oldalakat itt, és állítsa be a mezőiket a mezőcsoport-szerkesztőben.",
+    "Add options page": "Opcióoldal hozzáadása",
+    "Page title": "Oldal címe",
+    "Page key": "Oldal kulcsa",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Kisbetűk, számjegyek és kötőjelek, betűvel kezdődően.",
+    "Create & add fields": "Létrehozás és mezők hozzáadása",
+    "Cancel": "Mégse",
+    "Enter a title.": "Adjon meg egy címet.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Adjon meg kisbetűkből, számjegyekből és kötőjelekből álló kulcsot.",
+    "An options page with this key already exists.": "Már létezik opcióoldal ezzel a kulccsal.",
+    "Edit fields": "Mezők szerkesztése"
   },
   "site-options#termMessages": {
     "Field groups": "Tércsoportok",
@@ -8364,7 +8382,9 @@
     "Create translation": "Fordítás létrehozása",
     "Shared field edition": "Megosztott mező kiadás",
     "Select an edition": "Válasszon kiadást",
-    "Adopt in this draft": "Ebben a tervezetben elfogadott"
+    "Adopt in this draft": "Ebben a tervezetben elfogadott",
+    "Edition {number} · {date}": "{number}. kiadás · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Átveszi az ezen a ponton mentett megosztott mezőértékeket a fordítások között."
   },
   "type-tools-messages": {
     "Export active schema": "Export aktív program",

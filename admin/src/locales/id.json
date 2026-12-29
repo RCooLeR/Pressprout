@@ -1305,8 +1305,8 @@
     "Download limit per grant": "Batas download untuk grant",
     "Download limit per account": "Batas download per akun",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Setiap batas adalah opsional. Tinggalkan kosong atau masukkan 0 untuk tidak terbatas. Batas akun dibagikan ke berbagai beasiswa untuk akun yang sama.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Masukkan bilangan keseluruhan dari 0 hingga 9223372036854775807.",
-    "Unlimited": "Tidak Terbatas"
+    "Unlimited": "Tidak Terbatas",
+    "Enter 0 for unlimited, or a positive whole number.": "Masukkan 0 untuk tak terbatas, atau bilangan bulat positif."
   },
   "download-terms": {
     "Download terms": "Download Persyaratan",
@@ -2351,7 +2351,6 @@
     "Could not add the version.": "Tidak bisa menambahkan versi.",
     "Bound file versions": "Versi file yang terhubung",
     "Size": "Ukuran",
-    "Uploaded (UTC)": "Pengumuman yang dilakukan ( UTC )",
     "Newest": "Baru",
     "Adding…": "Menambahkan...",
     "Add version from the media library": "Menambahkan versi dari media library",
@@ -2367,7 +2366,6 @@
     "Loading grants…": "Pengiriman dana...",
     "No grants yet.": "Belum ada subsidi.",
     "Issued grants": "Grant yang diberikan",
-    "Expires (UTC)": "Berakhirnya Perjalanan ( UTC )",
     "Downloads used": "Download yang digunakan",
     "Account": "Akun yang",
     "Actions": "Tindakan",
@@ -2447,8 +2445,6 @@
     "Remove": "Singkirkan",
     "Add more files": "Menambahkan File Lebih",
     "Choose files from the media library": "Pilih file dari media library",
-    "Available through (UTC)": "Tersedia melalui ( UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "yang opsional. Download berakhir pada akhir hari ini, UTC .",
     "Choose today or a later day.": "Pilih hari ini atau hari berikutnya.",
     "Creating…": "menciptakan ...",
     "Create download": "Membuat Download",
@@ -2463,8 +2459,6 @@
     "Save": "Simpan",
     "Title saved.": "Judul yang diselamatkan.",
     "The download changed elsewhere and was reloaded.": "Download berubah di tempat lain dan diisi ulang.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Masukkan bilangan keseluruhan dari 1 hingga 9223372036854775807.",
-    "Enter a date and time in UTC.": "Masukkan tanggal dan waktu di UTC.",
     "Choose a time in the future.": "Pilihlah waktu di masa depan.",
     "Active grants that stop because they reached the new download limit: {count}.": "Grant aktif yang berhenti karena mereka mencapai batas download baru: {count} .",
     "Active grants that now expire earlier: {count}.": "Dana yang aktif yang sekarang berakhir lebih awal: {count} .",
@@ -2480,8 +2474,6 @@
     "At least 1. Shared across the grants of the same account.": "Setidaknya 1 dibagi-bagi di antara subsidi dari rekening yang sama.",
     "0 means unlimited. {issued} grants are issued so far.": "0 berarti tidak terbatas. Hingga saat ini sudah ada {issued} subsidi yang dikeluarkan.",
     "0 means unlimited.": "0 berarti tidak terbatas.",
-    "Expiry (UTC)": "Penghuni ( UTC )",
-    "The download stops at this moment, UTC.": "Download ini akan dihentikan pada saat ini, UTC.",
     "Save limits": "Menjaga batas",
     "Reset": "Resetnya",
     "Save these limits?": "Menjaga batas ini?",
@@ -2541,7 +2533,14 @@
     "Account ID": "ID akun",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Artikel tertaut telah berubah atau tidak lagi publik. Buat unduhan baru untuk revisi publik saat ini dan ganti tautan serta izin akses lama.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arsipkan {name}? Riwayat pemberian akses, catatan, dan unduhan tetap tersimpan. Tambahkan kembali versi ini untuk memulihkannya.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Kirim tautan peramban kepada penerima dan bagikan token secara terpisah. URL langsung memerlukan autentikasi."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Kirim tautan peramban kepada penerima dan bagikan token secara terpisah. URL langsung memerlukan autentikasi.",
+    "Uploaded": "Diunggah",
+    "Available through ({zone})": "Tersedia hingga ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Opsional. Unduhan kedaluwarsa di akhir hari ini ({zone}).",
+    "Enter a positive whole number (1 or more).": "Masukkan bilangan bulat positif (1 atau lebih).",
+    "Enter a valid date and time ({zone}).": "Masukkan tanggal dan waktu yang valid ({zone}).",
+    "Expiry ({zone})": "Kedaluwarsa ({zone})",
+    "The download stops at this moment ({zone}).": "Unduhan berhenti pada saat ini ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Editornya",
@@ -6838,7 +6837,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Artikel kehilangan bidang ini pada versi berikutnya. Versi sebelumnya tetap menyimpan nilainya.",
     "First turn off its use in themes, filters and search, and save the type.": "Matikan dulu penggunaannya di tema, filter, dan pencarian, lalu simpan jenisnya.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Hapus bidang “{name}” dari jenis ini? Artikel kehilangannya pada versi berikutnya. Versi sebelumnya tetap menyimpan nilainya. Tindakan ini tidak dapat dibatalkan.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Rancang bidang wajib sebelum membuat jenis. Bidang yang ditambahkan nanti hanya bisa diperlukan untuk terbit."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Rancang bidang wajib sebelum membuat jenis. Bidang yang ditambahkan nanti hanya bisa diperlukan untuk terbit.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Biarkan kosong untuk menggunakan label terdaftar ({label}). Namespace dan kunci tipe tetap tidak berubah.",
+    "Delete field “{name}”?": "Hapus bidang “{name}”?",
+    "Deleting…": "Menghapus…",
+    "Field deleted.": "Bidang dihapus.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Ini menghapus bidang dari tema, filter, pencarian, dan revisi artikel mendatang. Revisi sebelumnya tetap menyimpan nilainya. Tindakan ini tidak dapat dibatalkan.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Menghapus bidang ini dari tema, filter, pencarian, dan revisi artikel mendatang. Revisi sebelumnya tetap menyimpan nilainya.",
+    "Save your other schema changes before deleting this field.": "Simpan perubahan skema lainnya sebelum menghapus bidang ini.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Batasi pilihan pada tipe konten ini. Biarkan semua tidak dicentang untuk mengizinkan tipe apa pun.",
+    "Edit option values": "Edit nilai opsi"
   },
   "features/users/identity-messages": {
     "Add role": "Tambahkan peran",
@@ -8172,7 +8180,6 @@
   },
   "site-options": {
     "Site options": "Pilihan situs",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Halaman Opsi memiliki bidang kustom di seluruh situs untuk setiap bahasa. Pengembang mendefinisikan mereka dengan perintah opsi.",
     "Options pages": "Pilihan halaman",
     "Loading options pages…": "Cara Menggunakan Opsi Loading Page",
     "Could not load options pages.": "Tidak bisa mengisi halaman opsi.",
@@ -8200,7 +8207,18 @@
     "Viewing option values for garden: {name}": "Menampilkan nilai opsi untuk taman: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Diwarisi dari {garden}. Menyimpan akan membuat penimpaan untuk taman ini.",
     "Reset to inherited": "Kembalikan ke warisan",
-    "Reset to inherited values.": "Dikembalikan ke nilai warisan."
+    "Reset to inherited values.": "Dikembalikan ke nilai warisan.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Halaman opsi menyimpan bidang kustom tingkat situs untuk setiap bahasa. Buat halaman di sini dan atur bidangnya di pembuat grup bidang.",
+    "Add options page": "Tambah halaman opsi",
+    "Page title": "Judul halaman",
+    "Page key": "Kunci halaman",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Huruf kecil, angka, dan tanda hubung, diawali huruf.",
+    "Create & add fields": "Buat & tambah bidang",
+    "Cancel": "Batal",
+    "Enter a title.": "Masukkan judul.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Masukkan kunci berisi huruf kecil, angka, dan tanda hubung.",
+    "An options page with this key already exists.": "Halaman opsi dengan kunci ini sudah ada.",
+    "Edit fields": "Edit bidang"
   },
   "site-options#termMessages": {
     "Field groups": "Kelompok lapangan",
@@ -8349,7 +8367,9 @@
     "Create translation": "Membuat terjemahan",
     "Shared field edition": "edisi field yang dibagikan",
     "Select an edition": "Pilih edisi",
-    "Adopt in this draft": "disetujui dalam rancangan ini"
+    "Adopt in this draft": "disetujui dalam rancangan ini",
+    "Edition {number} · {date}": "Edisi {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Mengadopsi nilai bidang bersama yang disimpan pada titik ini di seluruh terjemahan."
   },
   "type-tools-messages": {
     "Export active schema": "Program Ekspor Aktif",

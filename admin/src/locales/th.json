@@ -1305,8 +1305,8 @@
     "Download limit per grant": "ดาวน์โหลด จํากัด per grant",
     "Download limit per account": "การดาวน์โหลด จํากัด ต่อบัญชี",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "แต่ละขีด จํากัด เป็นตัวเลือก ให้ว่างเปล่าหรือป้อน 0 สําหรับไม่ จํากัด ขีด จํากัด บัญชีจะแบ่งปันผ่านการสนับสนุนสําหรับบัญชีเดียวกัน",
-    "Enter a whole number from 0 to 9223372036854775807.": "ใส่หมายเลขทั้งตั้งแต่ 0 ถึง 9223372036854775807",
-    "Unlimited": "ไม่ จํากัด"
+    "Unlimited": "ไม่ จํากัด",
+    "Enter 0 for unlimited, or a positive whole number.": "กรอก 0 เพื่อไม่จำกัด หรือจำนวนเต็มบวก"
   },
   "download-terms": {
     "Download terms": "ดาวน์โหลดข้อกําหนด",
@@ -2351,7 +2351,6 @@
     "Could not add the version.": "ไม่สามารถเพิ่มรุ่นได้",
     "Bound file versions": "เวอร์ชันไฟล์ Bound",
     "Size": "ขนาด",
-    "Uploaded (UTC)": "อัปโหลด ( UTC )",
     "Newest": "ใหม่",
     "Adding…": "เพิ่ม...",
     "Add version from the media library": "เพิ่มรุ่นจากห้องสมุดสื่อ",
@@ -2367,7 +2366,6 @@
     "Loading grants…": "การจัดส่งสินค้า...",
     "No grants yet.": "ไม่ได้ให้เงินทุน",
     "Issued grants": "สิทธิบัตร",
-    "Expires (UTC)": "ระยะเวลาการใช้งาน ( UTC )",
     "Downloads used": "ดาวน์โหลดที่ใช้",
     "Account": "บัญชี",
     "Actions": "การดำเนินการ",
@@ -2447,8 +2445,6 @@
     "Remove": "นำออก",
     "Add more files": "เพิ่มไฟล์เพิ่มเติม",
     "Choose files from the media library": "เลือกไฟล์จากห้องสมุดสื่อ",
-    "Available through (UTC)": "สามารถใช้ได้ผ่าน ( UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "ตัวเลือก ดาวน์โหลดจะหมดอายุในตอนท้ายของวันนี้ UTC .",
     "Choose today or a later day.": "เลือกวันนี้หรือวันต่อมา",
     "Creating…": "สร้าง...",
     "Create download": "สร้างดาวน์โหลด",
@@ -2463,8 +2459,6 @@
     "Save": "บันทึก",
     "Title saved.": "ชื่อที่บันทึกไว้",
     "The download changed elsewhere and was reloaded.": "ดาวน์โหลดเปลี่ยนที่อื่นและถูกโหลดใหม่",
-    "Enter a whole number from 1 to 9223372036854775807.": "ใส่หมายเลขทั้งตั้งแต่ 1 ถึง 9223372036854775807",
-    "Enter a date and time in UTC.": "ป้อนวันที่และเวลาใน UTC",
     "Choose a time in the future.": "เลือกเวลาในอนาคต",
     "Active grants that stop because they reached the new download limit: {count}.": "การสนับสนุนที่ใช้งานอยู่ซึ่งหยุดเพราะพวกเขาได้ถึงขีด จํากัด ดาวน์โหลดใหม่: {count}",
     "Active grants that now expire earlier: {count}.": "สิทธิ์สนับสนุนที่ใช้งานอยู่แล้วหมดอายุก่อน: {count}",
@@ -2480,8 +2474,6 @@
     "At least 1. Shared across the grants of the same account.": "อย่างน้อย 1 แบ่งปันผ่านการสนับสนุนของบัญชีเดียวกัน",
     "0 means unlimited. {issued} grants are issued so far.": "0 หมายถึงไม่ จํากัด {issued} เอกสารได้รับการสนับสนุนจนถึงขณะนี้",
     "0 means unlimited.": "0 หมายถึงไม่ จํากัด",
-    "Expiry (UTC)": "การออกกําลังกาย ( UTC )",
-    "The download stops at this moment, UTC.": "ดาวน์โหลดหยุดในขณะนี้ UTC",
     "Save limits": "บันทึกขีด จํากัด",
     "Reset": "การรีเซ็ต",
     "Save these limits?": "เก็บข้อ จํากัด เหล่านี้",
@@ -2541,7 +2533,14 @@
     "Account ID": "ID บัญชี",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "บทความที่ลิงก์ไว้เปลี่ยนแปลงหรือไม่เป็นสาธารณะแล้ว สร้างรายการดาวน์โหลดใหม่สำหรับฉบับแก้ไขที่เผยแพร่อยู่ แล้วแทนที่ลิงก์และสิทธิ์เดิม",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "เก็บ {name} เข้าคลังไหม ระบบจะยังเก็บประวัติการให้สิทธิ์ บันทึก และการดาวน์โหลดไว้ เพิ่มเวอร์ชันนี้อีกครั้งเพื่อกู้คืน",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "ส่งลิงก์สำหรับเบราว์เซอร์ให้ผู้รับและส่งโทเค็นแยกต่างหาก URL โดยตรงต้องใช้การยืนยันตัวตน"
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "ส่งลิงก์สำหรับเบราว์เซอร์ให้ผู้รับและส่งโทเค็นแยกต่างหาก URL โดยตรงต้องใช้การยืนยันตัวตน",
+    "Uploaded": "อัปโหลดเมื่อ",
+    "Available through ({zone})": "ใช้งานได้ถึง ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "ไม่บังคับ การดาวน์โหลดจะหมดอายุเมื่อสิ้นสุดวันนี้ ({zone})",
+    "Enter a positive whole number (1 or more).": "กรอกจำนวนเต็มบวก (1 ขึ้นไป)",
+    "Enter a valid date and time ({zone}).": "กรอกวันที่และเวลาที่ถูกต้อง ({zone})",
+    "Expiry ({zone})": "หมดอายุ ({zone})",
+    "The download stops at this moment ({zone}).": "การดาวน์โหลดจะหยุด ณ เวลานี้ ({zone})"
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "ผู้เขียน",
@@ -6838,7 +6837,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "บทความจะไม่มีฟิลด์นี้ตั้งแต่เวอร์ชันถัดไป เวอร์ชันก่อนหน้ายังเก็บค่าไว้",
     "First turn off its use in themes, filters and search, and save the type.": "ปิดการใช้งานในธีม ตัวกรอง และการค้นหาก่อน แล้วบันทึกประเภท",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "ลบฟิลด์ “{name}” ออกจากประเภทนี้หรือไม่ บทความจะไม่มีฟิลด์นี้ตั้งแต่เวอร์ชันถัดไป เวอร์ชันก่อนหน้ายังเก็บค่าไว้ การลบนี้ย้อนกลับไม่ได้",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "ออกแบบฟิลด์ที่จำเป็นก่อนสร้างประเภท ฟิลด์ที่เพิ่มภายหลังกำหนดได้เพียงว่าต้องมีเพื่อเผยแพร่"
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "ออกแบบฟิลด์ที่จำเป็นก่อนสร้างประเภท ฟิลด์ที่เพิ่มภายหลังกำหนดได้เพียงว่าต้องมีเพื่อเผยแพร่",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "เว้นว่างไว้เพื่อใช้ป้ายชื่อที่ลงทะเบียนไว้ ({label}) เนมสเปซและคีย์ของประเภทจะคงเดิม",
+    "Delete field “{name}”?": "ลบฟิลด์ “{name}” หรือไม่?",
+    "Deleting…": "กำลังลบ…",
+    "Field deleted.": "ลบฟิลด์แล้ว",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "การดำเนินการนี้จะลบฟิลด์ออกจากธีม ตัวกรอง การค้นหา และรุ่นบทความในอนาคต รุ่นก่อนหน้ายังคงเก็บค่าเดิมไว้ การกระทำนี้ไม่สามารถย้อนกลับได้",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "ลบฟิลด์นี้ออกจากธีม ตัวกรอง การค้นหา และรุ่นบทความในอนาคต รุ่นก่อนหน้ายังคงเก็บค่าเดิมไว้",
+    "Save your other schema changes before deleting this field.": "บันทึกการเปลี่ยนแปลงสคีมาอื่น ๆ ก่อนลบฟิลด์นี้",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "จำกัดการเลือกเฉพาะประเภทเนื้อหาเหล่านี้ เว้นว่างทั้งหมดเพื่ออนุญาตทุกประเภท",
+    "Edit option values": "แก้ไขค่าตัวเลือก"
   },
   "features/users/identity-messages": {
     "Add role": "เพิ่มบทบาท",
@@ -8172,7 +8180,6 @@
   },
   "site-options": {
     "Site options": "เว็บไซต์ตัวเลือก",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "หน้าตัวเลือกมีฟิลด์ที่กําหนดเองทั่วไซต์สําหรับแต่ละภาษา ผู้พัฒนากําหนดพวกเขาด้วยคําสั่งตัวเลือก",
     "Options pages": "ตัวเลือกหน้า",
     "Loading options pages…": "หน้าโหลดตัวเลือก...",
     "Could not load options pages.": "ไม่สามารถโหลดหน้าตัวเลือก",
@@ -8200,7 +8207,18 @@
     "Viewing option values for garden: {name}": "กำลังดูค่าตัวเลือกสำหรับสวน: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "สืบทอดจาก {garden} การบันทึกจะสร้างค่าแทนที่สำหรับสวนนี้",
     "Reset to inherited": "รีเซ็ตเป็นค่าที่สืบทอด",
-    "Reset to inherited values.": "รีเซ็ตเป็นค่าที่สืบทอดแล้ว"
+    "Reset to inherited values.": "รีเซ็ตเป็นค่าที่สืบทอดแล้ว",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "หน้าตัวเลือกเก็บฟิลด์กำหนดเองระดับเว็บไซต์สำหรับแต่ละภาษา สร้างหน้าได้ที่นี่และกำหนดฟิลด์ในตัวสร้างกลุ่มฟิลด์",
+    "Add options page": "เพิ่มหน้าตัวเลือก",
+    "Page title": "ชื่อหน้า",
+    "Page key": "คีย์หน้า",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "ตัวอักษรพิมพ์เล็ก ตัวเลข และขีดกลาง โดยขึ้นต้นด้วยตัวอักษร",
+    "Create & add fields": "สร้างและเพิ่มฟิลด์",
+    "Cancel": "ยกเลิก",
+    "Enter a title.": "กรอกชื่อเรื่อง",
+    "Enter a key of lowercase letters, digits and hyphens.": "กรอกคีย์ที่เป็นตัวอักษรพิมพ์เล็ก ตัวเลข และขีดกลาง",
+    "An options page with this key already exists.": "มีหน้าตัวเลือกที่ใช้คีย์นี้อยู่แล้ว",
+    "Edit fields": "แก้ไขฟิลด์"
   },
   "site-options#termMessages": {
     "Field groups": "กลุ่มสนาม",
@@ -8349,7 +8367,9 @@
     "Create translation": "สร้างการแปล",
     "Shared field edition": "ส่วนแบ่งฟิลด์ Edition",
     "Select an edition": "เลือกรุ่น",
-    "Adopt in this draft": "ยอมรับในโครงการนี้"
+    "Adopt in this draft": "ยอมรับในโครงการนี้",
+    "Edition {number} · {date}": "รุ่น {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "นำค่าฟิลด์ร่วมที่บันทึกไว้ ณ จุดนี้มาใช้กับคำแปลทั้งหมด"
   },
   "type-tools-messages": {
     "Export active schema": "แผนการส่งออกที่ใช้งาน",

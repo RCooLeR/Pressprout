@@ -66,7 +66,7 @@ export function MediaPackageForm({version, onDirty}: {version: Pick<MediaVersion
             onChange={event => setLimits(previous => ({...previous, [key]: event.target.value}))}/>
         </label>;
       })}</div>
-      {limitsInvalid && <p id="package-limits-error" role="alert">{tp("Enter a whole number from 0 to 9223372036854775807.")}</p>}
+      {limitsInvalid && <p id="package-limits-error" role="alert">{tp("Enter 0 for unlimited, or a positive whole number.")}</p>}
       <button type="submit" className="rc-button rc-button-primary" disabled={busy || !label.trim() || termsTooLong || limitsInvalid}>{t("Create package")}</button>
     </form>}
   </section>;

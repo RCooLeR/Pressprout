@@ -1,8 +1,10 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react";
+import type {FormEvent} from "react";
 import {FormActions, Notice as AdminNotice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {api, APIError, canonicalJSON, writeJSON} from "./api";
+import {api, APIError, canonicalJSON, errorText, writeJSON} from "./api";
 import type {Field, GardenSummary, JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {deskHref, navigate} from "./desk/router";
 import {parseFieldValues} from "./field-values";
 import type {FieldValue} from "./field-values";
 import {FieldsEditor} from "./fields";
@@ -10,8 +12,18 @@ import {defineMessages} from "./desk-language-packs";
 
 const messages = defineMessages("site-options", [
   "Site options",
-  "Options pages hold site-wide custom fields for each language. Developers define them with the options command.",
+  "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.",
   "Options pages",
+  "Add options page",
+  "Page title",
+  "Page key",
+  "Lowercase letters, digits and hyphens, starting with a letter.",
+  "Create & add fields",
+  "Cancel",
+  "Enter a title.",
+  "Enter a key of lowercase letters, digits and hyphens.",
+  "An options page with this key already exists.",
+  "Edit fields",
   "Loading options pages…",
   "Could not load options pages.",
   "No options pages are configured.",
@@ -134,16 +146,29 @@ function editionLocale(value: string) {
   }
 }
 
-export function SiteOptions({garden, gardens, ...props}: EditionProps & {garden?: GardenSummary; gardens?: readonly GardenSummary[]}) {
+const optionPageKeyPattern = /^[a-z][a-z0-9-]{0,63}$/;
+function slugifyOptionPageKey(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^[^a-z]+/, "")
+    .replace(/-+$/g, "")
+    .slice(0, 64)
+    .replace(/-+$/g, "");
+}
+
+export function SiteOptions({canDefine, garden, gardens, ...props}: EditionProps & {canDefine?: boolean; garden?: GardenSummary; gardens?: readonly GardenSummary[]}) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
   const subGarden = garden && !garden.main ? garden : undefined;
   return <main id="main" className="ps-main ps-site-options" lang={locale}>
     <ScreenHeader title={t("Site options")}>
-      <p className="ps-screen-lead">{t("Options pages hold site-wide custom fields for each language. Developers define them with the options command.")}</p>
+      <p className="ps-screen-lead">{t("Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.")}</p>
       {subGarden && <AdminNotice tone="info"><p>{t("Viewing option values for garden: {name}", {name: subGarden.name})}</p></AdminNotice>}
     </ScreenHeader>
-    <div className="ps-site-options-body"><FieldEditions key={subGarden?.garden_id ?? "main"} garden={subGarden} gardens={gardens} {...props}/></div>
+    <div className="ps-site-options-body"><FieldEditions key={subGarden?.garden_id ?? "main"} canDefine={canDefine} garden={subGarden} gardens={gardens} {...props}/></div>
   </main>;
 }
 
@@ -178,7 +203,7 @@ export function UserFields({userID,username,onDenied,...props}: EditionProps &
   </section>;
 }
 
-function FieldEditions({onDirty,onBusy,scope,disabled,garden,gardens}: EditionProps & {scope?:FieldScope; disabled?:boolean; garden?:GardenSummary; gardens?:readonly GardenSummary[]}) {
+function FieldEditions({onDirty,onBusy,scope,disabled,canDefine,garden,gardens}: EditionProps & {scope?:FieldScope; disabled?:boolean; canDefine?:boolean; garden?:GardenSummary; gardens?:readonly GardenSummary[]}) {
   const optionsMessage = useMessages(messages);
   const termMessage = useMessages(termMessages);
   function t(key: Notice, values?: Record<string,string>) {
@@ -207,6 +232,12 @@ function FieldEditions({onDirty,onBusy,scope,disabled,garden,gardens}: EditionPr
   const [conflict,setConflict] = useState(false);
   const [checking,setChecking] = useState(false);
   const [saving,setSaving] = useState(false);
+  const [creatingPage,setCreatingPage] = useState(false);
+  const [newPageTitle,setNewPageTitle] = useState("");
+  const [newPageKey,setNewPageKey] = useState("");
+  const [newPageKeyTouched,setNewPageKeyTouched] = useState(false);
+  const [newPageError,setNewPageError] = useState("");
+  const [newPageBusy,setNewPageBusy] = useState(false);
   const followup = useRef<AbortController>(null);
   const values = useMemo(()=>parseFieldValues(document),[document]);
   const baseline = useMemo(()=>receipt && canonicalJSON(receipt.values),[receipt]);
@@ -344,6 +375,25 @@ function FieldEditions({onDirty,onBusy,scope,disabled,garden,gardens}: EditionPr
     setNotice(undefined);
   }
 
+  const createOptionPage = async (event: FormEvent) => {
+    event.preventDefault();
+    if (newPageBusy) return;
+    const trimmedTitle = newPageTitle.trim();
+    const trimmedKey = newPageKey.trim();
+    if (!trimmedTitle) { setNewPageError(t("Enter a title.")); return; }
+    if (!optionPageKeyPattern.test(trimmedKey)) { setNewPageError(t("Enter a key of lowercase letters, digits and hyphens.")); return; }
+    setNewPageBusy(true); setNewPageError("");
+    try {
+      await api(`/field-groups/options/${encodeURIComponent(trimmedKey)}`, "PUT", {title: trimmedTitle, fields: []}, 0);
+      navigate(deskHref(`types/fields/options/${encodeURIComponent(trimmedKey)}`, {created: 1}), {force: true});
+    } catch (error) {
+      setNewPageError(error instanceof APIError && (error.status === 412 || error.status === 409)
+        ? t("An options page with this key already exists.") : errorText(error));
+    } finally {
+      setNewPageBusy(false);
+    }
+  };
+
   return <div style={{display: "flex", flexDirection: "column", gap: "1rem"}}>
     <PostBox title={t("Options pages")}>
       <section aria-labelledby={catalogHeading}>
@@ -362,6 +412,32 @@ function FieldEditions({onDirty,onBusy,scope,disabled,garden,gardens}: EditionPr
         </button>)}</div>}
         {catalog?.next && !catalogProblem && <p style={{marginTop: "0.75rem"}}><button type="button" className="rc-button" disabled={catalogPending || locked}
           onClick={()=>setCatalogRequest({after:catalog.next!})}>{t("More options pages")}</button></p>}
+        {!scope && canDefine && !creatingPage && <p style={{marginTop: "0.75rem"}}>
+          <button type="button" className="rc-button" disabled={locked} onClick={() => { setCreatingPage(true); setNewPageError(""); }}>
+            {t("Add options page")}
+          </button>
+        </p>}
+        {!scope && canDefine && creatingPage && <form onSubmit={event => void createOptionPage(event)} noValidate style={{marginTop: "0.9rem", padding: "0.85rem", border: "1px solid var(--rc-border, #dcdcde)", borderRadius: "4px", display: "flex", flexDirection: "column", gap: "0.65rem"}}>
+          {newPageError && <AdminNotice tone="error" inline><p>{newPageError}</p></AdminNotice>}
+          <div style={{display: "flex", flexWrap: "wrap", gap: "0.75rem"}}>
+            <label style={{display: "flex", flexDirection: "column", gap: "0.25rem", flex: "1 1 14rem"}}>{t("Page title")}
+              <input className="form-control" value={newPageTitle} maxLength={160} disabled={newPageBusy} required onChange={event => {
+                const next = event.target.value;
+                setNewPageTitle(next);
+                if (!newPageKeyTouched) setNewPageKey(slugifyOptionPageKey(next));
+              }}/>
+            </label>
+            <label style={{display: "flex", flexDirection: "column", gap: "0.25rem", flex: "1 1 12rem"}}>{t("Page key")}
+              <input className="form-control" value={newPageKey} maxLength={64} disabled={newPageBusy} required pattern="[a-z][a-z0-9-]{0,63}"
+                onChange={event => { setNewPageKeyTouched(true); setNewPageKey(event.target.value); }}/>
+              <small className="ps-muted">{t("Lowercase letters, digits and hyphens, starting with a letter.")}</small>
+            </label>
+          </div>
+          <div style={{display: "flex", gap: "0.5rem"}}>
+            <button type="submit" className="ps-primary btn btn-primary" disabled={newPageBusy}>{t("Create & add fields")}</button>
+            <button type="button" className="rc-button" disabled={newPageBusy} onClick={() => { setCreatingPage(false); setNewPageError(""); }}>{t("Cancel")}</button>
+          </div>
+        </form>}
       </section>
       {!scope && (!!catalog?.items.length || selection) && <form className="ps-lookup-form" style={{marginTop: "0.9rem", display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "0.5rem"}} onSubmit={event=>{event.preventDefault();if (selection && languageTag) open(selection.key,languageTag);}}>
         <label className="ps-locale-field" style={{display: "flex", flexDirection: "column", gap: "0.25rem"}}>{t("Edition locale")}
@@ -388,6 +464,9 @@ function FieldEditions({onDirty,onBusy,scope,disabled,garden,gardens}: EditionPr
             <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || conflict}>{t("Save options")}</button>
             {!scope && garden && !receipt.inherited && Number(receipt.version) > 0 && (
               <button type="button" className="rc-button" disabled={locked || conflict} onClick={()=>void resetOverride()}>{t("Reset to inherited")}</button>
+            )}
+            {!scope && canDefine && (
+              <a className="rc-button" href={deskHref(`types/fields/options/${encodeURIComponent(receipt.page.key)}`)}>{t("Edit fields")}</a>
             )}
           </FormActions>
         </form>

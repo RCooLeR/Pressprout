@@ -13,7 +13,7 @@ export const packageLimitMessages = defineMessages("download-limits", [
   "Download limit per grant",
   "Download limit per account",
   "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.",
-  "Enter a whole number from 0 to 9223372036854775807.",
+  "Enter 0 for unlimited, or a positive whole number.",
   "Unlimited",
 ]);
 

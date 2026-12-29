@@ -17,7 +17,7 @@ export const typesFeature = defineDeskFeature({
   key: "types",
   screens: [
     {id: "type-new", path: "types/new", title: deskMessage(typesMessages, "Add new type"), visible: managesTypes,
-      render: ({reloadTypes, setDirty}) => <TypeNewScreen reloadTypes={reloadTypes} onDirty={setDirty}/>},
+      render: ({types, reloadTypes, setDirty}) => <TypeNewScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty}/>},
     {id: "types-tools", path: "types/tools", title: deskMessage(typesMessages, "Import and export"), visible: managesTypes,
       render: context => <TypeToolsScreen context={context}/>},
     {id: "field-groups", path: "types/fields", prefix: true, title: deskMessage(typesMessages, "Field groups"), visible: managesTypes,

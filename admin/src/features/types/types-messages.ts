@@ -48,6 +48,7 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Addresses",
   "Singular label",
   "Set when the type was registered. Themes and archive titles use it, so it stays fixed.",
+  "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.",
   "Plural label",
   "The menu section and list titles use it.",
   "Menu label",
@@ -477,6 +478,14 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Retire field",
   "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
   "Retired",
+  "Delete field “{name}”?",
+  "Deleting…",
+  "Field deleted.",
+  "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.",
+  "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.",
+  "Save your other schema changes before deleting this field.",
+  "Restrict picks to these content types. Leave all unchecked to allow any type.",
+  "Edit option values",
 ]);
 
 export type TypesMessage = keyof typeof typesMessages;

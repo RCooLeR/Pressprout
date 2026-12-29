@@ -1320,8 +1320,8 @@
     "Download limit per grant": "Ліміт завантажень на один дозвіл",
     "Download limit per account": "Ліміт завантажень на один обліковий запис",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Усі ліміти необов’язкові. Залиште поле порожнім або введіть 0, щоб зняти обмеження. Ліміт облікового запису спільний для всіх його дозволів.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Введіть ціле число від 0 до 9223372036854775807.",
-    "Unlimited": "Без обмежень"
+    "Unlimited": "Без обмежень",
+    "Enter 0 for unlimited, or a positive whole number.": "Введіть 0 для необмеженого значення або додатне ціле число."
   },
   "download-terms": {
     "Download terms": "Умови завантаження",
@@ -2366,7 +2366,6 @@
     "Could not add the version.": "Не вдалося додати версію.",
     "Bound file versions": "Прив’язані версії файлів",
     "Size": "Розмір",
-    "Uploaded (UTC)": "Завантажено (UTC)",
     "Newest": "Найновіша",
     "Adding…": "Додавання…",
     "Add version from the media library": "Додати версію з медіатеки",
@@ -2382,7 +2381,6 @@
     "Loading grants…": "Завантаження дозволів…",
     "No grants yet.": "Дозволів ще немає.",
     "Issued grants": "Видані дозволи",
-    "Expires (UTC)": "Діє до (UTC)",
     "Downloads used": "Використано завантажень",
     "Account": "Обліковий запис",
     "Actions": "Дії",
@@ -2462,8 +2460,6 @@
     "Remove": "Вилучити",
     "Add more files": "Додати ще файли",
     "Choose files from the media library": "Вибрати файли з медіатеки",
-    "Available through (UTC)": "Доступне до (UTC, включно)",
-    "Optional. The download expires at the end of this day, UTC.": "Необов’язково. Строк дії завантаження спливає наприкінці цього дня за UTC.",
     "Choose today or a later day.": "Виберіть сьогоднішній або пізніший день.",
     "Creating…": "Створення…",
     "Create download": "Створити завантаження",
@@ -2484,8 +2480,6 @@
     "Save": "Зберегти",
     "Title saved.": "Назву збережено.",
     "The download changed elsewhere and was reloaded.": "Завантаження змінили в іншому місці, тому його оновлено.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Введіть ціле число від 1 до 9223372036854775807.",
-    "Enter a date and time in UTC.": "Введіть дату й час за UTC.",
     "Choose a time in the future.": "Виберіть час у майбутньому.",
     "Active grants that stop because they reached the new download limit: {count}.": "Активні дозволи, які перестануть діяти, бо досягли нового ліміту завантажень: {count}.",
     "Active grants that now expire earlier: {count}.": "Активні дозволи, строк дії яких тепер закінчиться раніше: {count}.",
@@ -2501,8 +2495,6 @@
     "At least 1. Shared across the grants of the same account.": "Щонайменше 1. Ліміт спільний для всіх дозволів одного облікового запису.",
     "0 means unlimited. {issued} grants are issued so far.": "0 — без обмежень. Наразі видано дозволів: {issued}.",
     "0 means unlimited.": "0 — без обмежень.",
-    "Expiry (UTC)": "Строк дії (UTC)",
-    "The download stops at this moment, UTC.": "Завантаження припиняється в цей момент за UTC.",
     "Save limits": "Зберегти обмеження",
     "Reset": "Скинути",
     "Save these limits?": "Зберегти ці обмеження?",
@@ -2559,7 +2551,14 @@
     "Account ID": "Ідентифікатор облікового запису",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Пов’язана стаття змінилася або більше не є публічною. Створіть нове завантаження для поточної публічної редакції та замініть старі посилання й дозволи на доступ.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Архівувати {name}? Попередні дозволи, нотатки й завантаження залишаться в історії. Щоб відновити версію, додайте її знову.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Надішліть одержувачу посилання для браузера, а токен передайте окремо. Для прямого URL потрібна автентифікація."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Надішліть одержувачу посилання для браузера, а токен передайте окремо. Для прямого URL потрібна автентифікація.",
+    "Uploaded": "Завантажено",
+    "Available through ({zone})": "Доступно до ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Необов'язково. Завантаження втрачає чинність наприкінці цього дня ({zone}).",
+    "Enter a positive whole number (1 or more).": "Введіть додатне ціле число (1 або більше).",
+    "Enter a valid date and time ({zone}).": "Введіть коректні дату й час ({zone}).",
+    "Expiry ({zone})": "Термін дії ({zone})",
+    "The download stops at this moment ({zone}).": "Завантаження припиняється в цей момент ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Редактор",
@@ -6868,7 +6867,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Статті втрачають це поле з наступною версією. Попередні версії зберігають його значення.",
     "First turn off its use in themes, filters and search, and save the type.": "Спершу вимкніть його використання в темах, фільтрах і пошуку та збережіть тип.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Видалити поле «{name}» із цього типу? Статті втратять його з наступною версією. Попередні версії зберігають його значення. Цю дію не можна скасувати.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Спроєктуйте обов’язкові поля до створення типу. Поле, додане пізніше, може бути лише потрібним для публікації."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Спроєктуйте обов’язкові поля до створення типу. Поле, додане пізніше, може бути лише потрібним для публікації.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Залиште порожнім, щоб використовувати зареєстровану назву ({label}). Простір імен і ключ типу залишаються незмінними.",
+    "Delete field “{name}”?": "Видалити поле «{name}»?",
+    "Deleting…": "Видалення…",
+    "Field deleted.": "Поле видалено.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Це прибирає поле з тем, фільтрів, пошуку та майбутніх ревізій статей. Попередні ревізії зберігають його значення. Цю дію не можна скасувати.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Прибирає це поле з тем, фільтрів, пошуку та майбутніх ревізій статей. Попередні ревізії зберігають його значення.",
+    "Save your other schema changes before deleting this field.": "Збережіть інші зміни схеми перед видаленням цього поля.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Обмежте вибір цими типами контенту. Залиште всі позначки знятими, щоб дозволити будь-який тип.",
+    "Edit option values": "Редагувати значення опцій"
   },
   "features/users/identity-messages": {
     "Add role": "Додати роль",
@@ -8217,7 +8225,6 @@
   },
   "site-options": {
     "Site options": "Параметри сайту",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Сторінки параметрів містять загальносайтові користувацькі поля для кожної мови. Розробники визначають їх командою options.",
     "Options pages": "Сторінки параметрів",
     "Loading options pages…": "Завантаження сторінок параметрів…",
     "Could not load options pages.": "Не вдалося завантажити сторінки параметрів.",
@@ -8245,7 +8252,18 @@
     "Viewing option values for garden: {name}": "Перегляд параметрів для розділу: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Успадковано від {garden}. Збереження створить перевизначення для цього розділу.",
     "Reset to inherited": "Скинути до успадкованих",
-    "Reset to inherited values.": "Скинуто до успадкованих значень."
+    "Reset to inherited values.": "Скинуто до успадкованих значень.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Сторінки опцій зберігають загальносайтові користувацькі поля для кожної мови. Створюйте сторінки тут і налаштовуйте їхні поля в конструкторі груп полів.",
+    "Add options page": "Додати сторінку опцій",
+    "Page title": "Назва сторінки",
+    "Page key": "Ключ сторінки",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Малі латинські літери, цифри та дефіси, починаючи з літери.",
+    "Create & add fields": "Створити й додати поля",
+    "Cancel": "Скасувати",
+    "Enter a title.": "Введіть назву.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Введіть ключ із малих літер, цифр і дефісів.",
+    "An options page with this key already exists.": "Сторінка опцій із таким ключем уже існує.",
+    "Edit fields": "Редагувати поля"
   },
   "site-options#termMessages": {
     "Field groups": "Групи полів",
@@ -8394,7 +8412,9 @@
     "Create translation": "Створити переклад",
     "Shared field edition": "Версія спільних полів",
     "Select an edition": "Виберіть версію",
-    "Adopt in this draft": "Прийняти в цій чернетці"
+    "Adopt in this draft": "Прийняти в цій чернетці",
+    "Edition {number} · {date}": "Видання {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Застосовує спільні значення полів, збережені в цей момент для всіх перекладів."
   },
   "type-tools-messages": {
     "Export active schema": "Експортувати активну схему",

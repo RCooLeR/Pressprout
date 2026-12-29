@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Download limiet per grant",
     "Download limit per account": "Download limiet per account",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Elke limiet is optioneel. Laat leeg of voer 0 in voor onbeperkt. De rekeninglimiet wordt gedeeld over subsidies voor hetzelfde account.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Voer een geheel getal in van 0 tot 9223372036854775807.",
-    "Unlimited": "Onbeperkt"
+    "Unlimited": "Onbeperkt",
+    "Enter 0 for unlimited, or a positive whole number.": "Voer 0 in voor onbeperkt, of een positief geheel getal."
   },
   "download-terms": {
     "Download terms": "Download voorwaarden",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "Ik kon de versie niet toevoegen.",
     "Bound file versions": "Bound File versies",
     "Size": "grootte",
-    "Uploaded (UTC)": "Opgelet (UTC)",
     "Newest": "Nieuwste",
     "Adding…": "toevoegen...",
     "Add version from the media library": "Versie toevoegen uit de media bibliotheek",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "Laden van subsidies...",
     "No grants yet.": "Nog geen subsidies.",
     "Issued grants": "Uitgegeven subsidies",
-    "Expires (UTC)": "Uitgesteld (UTC)",
     "Downloads used": "Downloads gebruikt",
     "Account": "rekening",
     "Actions": "Acties",
@@ -2452,8 +2450,6 @@
     "Remove": "Weghalen",
     "Add more files": "Meer bestanden toevoegen",
     "Choose files from the media library": "Bestanden selecteren uit de media bibliotheek",
-    "Available through (UTC)": "Beschikbaar via (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Optioneel dus. De download vervalt aan het einde van deze dag, UTC .",
     "Choose today or a later day.": "Kies vandaag of later.",
     "Creating…": "Creëren...",
     "Create download": "Download maken",
@@ -2468,8 +2464,6 @@
     "Save": "Opslaan",
     "Title saved.": "Titel is gered.",
     "The download changed elsewhere and was reloaded.": "De download veranderde elders en werd opnieuw geladen.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Voer een geheel getal in van 1 tot 9223372036854775807.",
-    "Enter a date and time in UTC.": "Voer een datum en tijd in UTC.",
     "Choose a time in the future.": "Kies een tijd in de toekomst.",
     "Active grants that stop because they reached the new download limit: {count}.": "Actieve subsidies die stoppen omdat ze de nieuwe downloadlimiet bereikten: {count} .",
     "Active grants that now expire earlier: {count}.": "Actieve subsidies die nu eerder verlopen: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "Tenminste 1 Gedeeld over de subsidies van dezelfde rekening.",
     "0 means unlimited. {issued} grants are issued so far.": "0 betekent onbeperkt. Tot nu toe zijn er {issued} subsidies uitgegeven.",
     "0 means unlimited.": "0 betekent onbeperkt.",
-    "Expiry (UTC)": "De Vervolg (UTC)",
-    "The download stops at this moment, UTC.": "De download stopt op dit moment, UTC .",
     "Save limits": "Bewaar grenzen",
     "Reset": "Verwijder",
     "Save these limits?": "Bewaar deze grenzen?",
@@ -2547,7 +2539,14 @@
     "Account ID": "Account-ID",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Het gekoppelde artikel is gewijzigd of is niet meer openbaar. Maak een nieuwe download voor de huidige openbare revisie en vervang de oude links en toegangsrechten.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "{name} archiveren? Eerdere toegangsrechten, notities en downloads blijven geregistreerd. Voeg de versie opnieuw toe om deze te herstellen.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Stuur de browserlink naar de ontvanger en deel het token apart. Voor de directe URL is authenticatie vereist."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Stuur de browserlink naar de ontvanger en deel het token apart. Voor de directe URL is authenticatie vereist.",
+    "Uploaded": "Geüpload",
+    "Available through ({zone})": "Beschikbaar tot en met ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Optioneel. De download verloopt aan het einde van deze dag ({zone}).",
+    "Enter a positive whole number (1 or more).": "Voer een positief geheel getal in (1 of hoger).",
+    "Enter a valid date and time ({zone}).": "Voer een geldige datum en tijd in ({zone}).",
+    "Expiry ({zone})": "Vervaldatum ({zone})",
+    "The download stops at this moment ({zone}).": "De download stopt op dit moment ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "redactie",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Artikelen verliezen dit veld met hun volgende versie. Eerdere versies houden de waarden.",
     "First turn off its use in themes, filters and search, and save the type.": "Schakel eerst het gebruik in thema’s, filters en zoeken uit en sla het type op.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Het veld ‘{name}’ uit dit type verwijderen? Artikelen verliezen het met hun volgende versie. Eerdere versies houden de waarden. Dit kan niet ongedaan worden gemaakt.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Ontwerp verplichte velden voordat je het type maakt. Een later toegevoegd veld kan alleen nodig zijn om te publiceren."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Ontwerp verplichte velden voordat je het type maakt. Een later toegevoegd veld kan alleen nodig zijn om te publiceren.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Laat leeg om het geregistreerde label ({label}) te gebruiken. De namespace en sleutel van het type blijven vast.",
+    "Delete field “{name}”?": "Veld “{name}” verwijderen?",
+    "Deleting…": "Verwijderen…",
+    "Field deleted.": "Veld verwijderd.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Hiermee wordt het veld verwijderd uit thema's, filters, zoeken en toekomstige artikelrevisies. Eerdere revisies behouden hun waarden. Dit kan niet ongedaan worden gemaakt.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Verwijdert dit veld uit thema's, filters, zoeken en toekomstige artikelrevisies. Eerdere revisies behouden hun waarden.",
+    "Save your other schema changes before deleting this field.": "Sla eerst je andere schemawijzigingen op voordat je dit veld verwijdert.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Beperk keuzes tot deze inhoudstypen. Laat alles uitgevinkt om elk type toe te staan.",
+    "Edit option values": "Optiewaarden bewerken"
   },
   "features/users/identity-messages": {
     "Add role": "Voeg rol toe",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Site opties",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Optiespagina's bevatten site-brede aangepaste velden voor elke taal. Ontwikkelaars definiëren ze met de optiescommand.",
     "Options pages": "Opties pagina's",
     "Loading options pages…": "Laden van opties pagina's...",
     "Could not load options pages.": "Kan geen opties pagina's laden.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Optiewaarden voor tuin bekijken: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Geërfd van {garden}. Opslaan maakt een overschrijving aan voor deze tuin.",
     "Reset to inherited": "Herstellen naar geërfd",
-    "Reset to inherited values.": "Hersteld naar geërfde waarden."
+    "Reset to inherited values.": "Hersteld naar geërfde waarden.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Optiepagina's bevatten sitebrede aangepaste velden voor elke taal. Maak hier pagina's aan en configureer hun velden in de veldgroepbouwer.",
+    "Add options page": "Optiepagina toevoegen",
+    "Page title": "Paginatitel",
+    "Page key": "Paginasleutel",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Kleine letters, cijfers en koppeltekens, beginnend met een letter.",
+    "Create & add fields": "Aanmaken en velden toevoegen",
+    "Cancel": "Annuleren",
+    "Enter a title.": "Voer een titel in.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Voer een sleutel in met kleine letters, cijfers en koppeltekens.",
+    "An options page with this key already exists.": "Er bestaat al een optiepagina met deze sleutel.",
+    "Edit fields": "Velden bewerken"
   },
   "site-options#termMessages": {
     "Field groups": "Field groepen",
@@ -8364,7 +8382,9 @@
     "Create translation": "Een vertaling maken",
     "Shared field edition": "Shared Field editie",
     "Select an edition": "Selecteer een editie",
-    "Adopt in this draft": "aangenomen in dit ontwerp"
+    "Adopt in this draft": "aangenomen in dit ontwerp",
+    "Edition {number} · {date}": "Editie {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Neemt de gedeelde veldwaarden over die op dit moment zijn opgeslagen over vertalingen heen."
   },
   "type-tools-messages": {
     "Export active schema": "Actief exportschema",

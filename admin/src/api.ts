@@ -288,7 +288,7 @@ export interface GardenSummary {
 /** A registered type; settings appear once an operator saved them (desk menu, labels, editor boxes). */
 export interface ContentType {type_id: string; key: string; label: string; namespace?: string; settings?: TypeSettings;}
 export interface TypeSettings {
-  plural_label?: string; menu_label?: string; all_items_label?: string; add_new_label?: string; description?: string;
+  singular_label?: string; plural_label?: string; menu_label?: string; all_items_label?: string; add_new_label?: string; description?: string;
   hide_from_menu?: boolean; menu_position?: number; menu_icon?: string; supports?: string[];
   /** The editor new and switchable articles of this type start in; absent means "classic". */
   editor?: "classic" | "block";

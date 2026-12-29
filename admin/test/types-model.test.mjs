@@ -172,14 +172,16 @@ test("a merge keeps deletions of either side, and a deletion names the outermost
 });
 
 test("type settings follow the server limits and drop empty values", () => {
-  assert.equal(m.settingsProblem({plural_label:"Books", menu_position:8}), undefined);
+  assert.equal(m.settingsProblem({singular_label:"Book", plural_label:"Books", menu_position:8}), undefined);
+  assert.deepEqual(m.settingsProblem({singular_label:" Book"}).field, "singular_label");
   assert.deepEqual(m.settingsProblem({plural_label:" Books"}).field, "plural_label");
   assert.deepEqual(m.settingsProblem({menu_label:"m".repeat(65)}).problem, {message:"Use at most {count} characters.", values:{count:64}});
   assert.equal(m.settingsProblem({description:"Line one\nline two"}), undefined);
   assert.equal(m.settingsProblem({all_items_label:"All\nbooks"}).field, "all_items_label");
   assert.equal(m.settingsProblem({menu_position:100}).field, "menu_position");
-  assert.deepEqual(m.cleanSettings({plural_label:"", menu_label:"Library", hide_from_menu:false, menu_position:0, supports:["seo", "editor"]}),
+  assert.deepEqual(m.cleanSettings({singular_label:"", plural_label:"", menu_label:"Library", hide_from_menu:false, menu_position:0, supports:["seo", "editor"]}),
     {menu_label:"Library", supports:["editor", "seo"]});
+  assert.deepEqual(m.cleanSettings({singular_label:"Hardcover"}), {singular_label:"Hardcover"});
   assert.deepEqual(m.cleanSettings({supports:[]}), {supports:[]});
 });
 

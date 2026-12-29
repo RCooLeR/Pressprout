@@ -66,6 +66,7 @@ export const settingsFeature = defineDeskFeature({
         languages={session.site_languages} refreshSession={refreshSession}/>},
     {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings") || canAnyGarden(session, "settings"),
       render: ({session, activeGarden, setDirty, setBusy}) => <SiteOptions
+        canDefine={canSiteWide(session, "settings")}
         garden={can(session, "settings") ? activeGarden : managedGardenFor(session, activeGarden, "settings")}
         gardens={session.gardens} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "operations", path: "settings/operations", title: deskMessage(operationsMessages, "Operations"), visible: session => can(session, "settings"),

@@ -2,7 +2,7 @@ import {useEffect, useState} from "react";
 import {Notice} from "@rcooler/react-admin";
 import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
-import {formatCount, formatUTC, grantState, isZero, shortID} from "./download-format";
+import {formatCount, formatDownloadDate, grantState, isZero, shortID} from "./download-format";
 import type {GrantState} from "./download-format";
 import {DownloadIssue} from "./download-issue";
 import {listGrants, revokeGrant} from "./downloads-api";
@@ -72,7 +72,7 @@ export function DownloadGrants({canSearch, detail, deny, onDirty, onChanged}: {
         <thead><tr>
           <th scope="col">{t("Grant")}</th>
           <th scope="col">{t("Version")}</th>
-          <th scope="col">{t("Expires (UTC)")}</th>
+          <th scope="col">{t("Expires")}</th>
           <th scope="col" className="ps-dl-number">{t("Downloads used")}</th>
           <th scope="col">{t("Terms")}</th>
           <th scope="col">{t("Account")}</th>
@@ -83,9 +83,9 @@ export function DownloadGrants({canSearch, detail, deny, onDirty, onChanged}: {
           const state = grantState(grant);
           return <tr key={grant.grant_id}>
             <th scope="row"><code title={grant.grant_id}>{shortID(grant.grant_id)}…</code>
-              {grant.issued_at && <div className="ps-dl-meta">{t("Issued {date}", {date: formatUTC(grant.issued_at, locale)})}</div>}</th>
+              {grant.issued_at && <div className="ps-dl-meta">{t("Issued {date}", {date: formatDownloadDate(grant.issued_at, locale)})}</div>}</th>
             <td><bdi>{grant.file_name}</bdi></td>
-            <td><time dateTime={grant.expires_at}>{formatUTC(grant.expires_at, locale)}</time></td>
+            <td><time dateTime={grant.expires_at}>{formatDownloadDate(grant.expires_at, locale)}</time></td>
             <td className="ps-dl-number">{isZero(grant.download_limit) ? formatCount(grant.downloads_used, locale)
               : t("{used} of {limit}", {used: formatCount(grant.downloads_used, locale), limit: formatCount(grant.download_limit, locale)})}</td>
             <td>{isZero(grant.terms_accepted) ? <span className="ps-muted">—</span> : t("Version {version}", {version: formatCount(grant.terms_accepted, locale)})}</td>

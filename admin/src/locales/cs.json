@@ -1320,8 +1320,8 @@
     "Download limit per grant": "Limit pro stažení grantů",
     "Download limit per account": "Limit pro stažení na účet",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Každý limit je volitelný. Zanechte prázdné nebo zadejte 0 pro neomezené. Limit účtu je rozdělen mezi granty pro stejný účet.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Zadejte celé číslo od 0 do 9223372036854775807.",
-    "Unlimited": "Neomezené"
+    "Unlimited": "Neomezené",
+    "Enter 0 for unlimited, or a positive whole number.": "Zadejte 0 pro neomezeno nebo kladné celé číslo."
   },
   "download-terms": {
     "Download terms": "Download Podmínky",
@@ -2366,7 +2366,6 @@
     "Could not add the version.": "Nemohla jsem přidat verzi.",
     "Bound file versions": "Bound File verze",
     "Size": "Velikost",
-    "Uploaded (UTC)": "Přehrávač (UTC)",
     "Newest": "Nově",
     "Adding…": "Přidání...",
     "Add version from the media library": "Přidat verzi z mediální knihovny",
@@ -2382,7 +2381,6 @@
     "Loading grants…": "Nabíjení grantů...",
     "No grants yet.": "Zatím žádné granty.",
     "Issued grants": "Vydané granty",
-    "Expires (UTC)": "Vyprší (UTC)",
     "Downloads used": "Použité downloady",
     "Account": "Účetní",
     "Actions": "Akce",
@@ -2462,8 +2460,6 @@
     "Remove": "Odebrat",
     "Add more files": "Přidat více souborů",
     "Choose files from the media library": "Vyberte soubory z knihovny médií",
-    "Available through (UTC)": "Dostupné prostřednictvím (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Je to volitelné. Stahování vyprší na konci tohoto dne, UTC .",
     "Choose today or a later day.": "Vyberte si dnes nebo později.",
     "Creating…": "Vytvářet...",
     "Create download": "Vytvořte download",
@@ -2478,8 +2474,6 @@
     "Save": "Uložit",
     "Title saved.": "Titulek se zachránil.",
     "The download changed elsewhere and was reloaded.": "Download se změnil jinde a byl přeložen.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Zadejte celé číslo od 1 do 9223372036854775807.",
-    "Enter a date and time in UTC.": "Datum a čas v UTC .",
     "Choose a time in the future.": "Vyberte si čas v budoucnosti.",
     "Active grants that stop because they reached the new download limit: {count}.": "Aktivní granty, které se zastaví, protože dosáhly nového limitu stahování: {count} .",
     "Active grants that now expire earlier: {count}.": "Aktivní granty, které nyní vyprší dříve: {count} .",
@@ -2495,8 +2489,6 @@
     "At least 1. Shared across the grants of the same account.": "Nejméně 1. Sdílené přes granty na stejném účtu.",
     "0 means unlimited. {issued} grants are issued so far.": "0 znamená neomezené. Dosud bylo vydáno {issued} grantů.",
     "0 means unlimited.": "0 znamená neomezené.",
-    "Expiry (UTC)": "Závěrečná (UTC)",
-    "The download stops at this moment, UTC.": "Stáhnout se zastaví v této chvíli, UTC .",
     "Save limits": "Zachraňte limity",
     "Reset": "Resetovat",
     "Save these limits?": "Zachovat si tyto limity?",
@@ -2559,7 +2551,14 @@
     "Account ID": "ID účtu",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Propojený článek se změnil nebo už není veřejný. Pro aktuální veřejnou revizi vytvořte nový soubor ke stažení a nahraďte staré odkazy a oprávnění.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Archivovat {name}? Záznamy o dřívějších oprávněních, poznámkách a staženích zůstanou zachovány. Verzi obnovíte jejím opětovným přidáním.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Pošlete příjemci odkaz pro prohlížeč a token předejte zvlášť. Přímá adresa URL vyžaduje ověření."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Pošlete příjemci odkaz pro prohlížeč a token předejte zvlášť. Přímá adresa URL vyžaduje ověření.",
+    "Uploaded": "Nahráno",
+    "Available through ({zone})": "Dostupné do ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Volitelné. Platnost stahování vyprší na konci tohoto dne ({zone}).",
+    "Enter a positive whole number (1 or more).": "Zadejte kladné celé číslo (1 nebo více).",
+    "Enter a valid date and time ({zone}).": "Zadejte platné datum a čas ({zone}).",
+    "Expiry ({zone})": "Vypršení platnosti ({zone})",
+    "The download stops at this moment ({zone}).": "Stahování v tento okamžik skončí ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Redakce",
@@ -6868,7 +6867,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Články o toto pole přijdou se svou příští verzí. Dřívější verze si jeho hodnoty ponechají.",
     "First turn off its use in themes, filters and search, and save the type.": "Nejprve vypněte jeho použití v šablonách, filtrech a vyhledávání a typ uložte.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Smazat pole „{name}“ z tohoto typu? Články o ně přijdou se svou příští verzí. Dřívější verze si jeho hodnoty ponechají. Tuto akci nelze vrátit.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Povinná pole navrhněte před vytvořením typu. Později přidané pole může být jen potřebné k publikování."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Povinná pole navrhněte před vytvořením typu. Později přidané pole může být jen potřebné k publikování.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Ponechte prázdné pro použití registrovaného názvu ({label}). Jmenný prostor a klíč typu zůstávají pevné.",
+    "Delete field “{name}”?": "Smazat pole „{name}“?",
+    "Deleting…": "Mazání…",
+    "Field deleted.": "Pole bylo smazáno.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Tím se pole odstraní z motivů, filtrů, vyhledávání a budoucích revizí článků. Dřívější revize si jeho hodnoty ponechají. Tuto akci nelze vrátit zpět.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Odstraní toto pole z motivů, filtrů, vyhledávání a budoucích revizí článků. Dřívější revize si jeho hodnoty ponechají.",
+    "Save your other schema changes before deleting this field.": "Před smazáním tohoto pole uložte ostatní změny schématu.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Omezte výběr na tyto typy obsahu. Ponechte vše nezaškrtnuté pro povolení jakéhokoli typu.",
+    "Edit option values": "Upravit hodnoty možností"
   },
   "features/users/identity-messages": {
     "Add role": "Přidejte roli",
@@ -8217,7 +8225,6 @@
   },
   "site-options": {
     "Site options": "Možnosti webové stránky",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Stránky s možnostmi obsahují pole pro každý jazyk na celém webu. Vývojáři je definují pomocí příkazu Možnosti.",
     "Options pages": "Stránky s možností",
     "Loading options pages…": "Nabíjení stránek s možností...",
     "Could not load options pages.": "Nemohl načítat stránky s možností.",
@@ -8245,7 +8252,18 @@
     "Viewing option values for garden: {name}": "Zobrazení hodnot možností pro zahradu: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Zděděno z {garden}. Uložení vytvoří přepsání pro tuto zahradu.",
     "Reset to inherited": "Obnovit na zděděné",
-    "Reset to inherited values.": "Obnoveno na zděděné hodnoty."
+    "Reset to inherited values.": "Obnoveno na zděděné hodnoty.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Stránky možností obsahují vlastní pole pro celý web v každém jazyce. Vytvářejte stránky zde a nastavujte jejich pole v editoru skupin polí.",
+    "Add options page": "Přidat stránku možností",
+    "Page title": "Název stránky",
+    "Page key": "Klíč stránky",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Malá písmena, číslice a pomlčky, začínající písmenem.",
+    "Create & add fields": "Vytvořit a přidat pole",
+    "Cancel": "Zrušit",
+    "Enter a title.": "Zadejte název.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Zadejte klíč z malých písmen, číslic a pomlček.",
+    "An options page with this key already exists.": "Stránka možností s tímto klíčem již existuje.",
+    "Edit fields": "Upravit pole"
   },
   "site-options#termMessages": {
     "Field groups": "Polní skupiny",
@@ -8394,7 +8412,9 @@
     "Create translation": "Vytvořte překlad",
     "Shared field edition": "Sdílená pole edition",
     "Select an edition": "Vyberte si edice",
-    "Adopt in this draft": "Přijmout v tomto návrhu"
+    "Adopt in this draft": "Přijmout v tomto návrhu",
+    "Edition {number} · {date}": "Vydání {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Převezme sdílené hodnoty polí uložené v tomto okamžiku napříč překlady."
   },
   "type-tools-messages": {
     "Export active schema": "Aktivní exportní schéma",

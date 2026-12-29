@@ -1305,8 +1305,8 @@
     "Download limit per grant": "ダウンロード 限定 無料 無料",
     "Download limit per account": "ダウンロード制限 各アカウント",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "それぞれの制限はオプションです。空を残すか、無制限の 0 を入力します。アカウント制限は、同じアカウントのための補助金に分かれています。",
-    "Enter a whole number from 0 to 9223372036854775807.": "0 から 9223372036854775807までの整数を入力します。",
-    "Unlimited": "無制限"
+    "Unlimited": "無制限",
+    "Enter 0 for unlimited, or a positive whole number.": "無制限にするには 0、または正の整数を入力してください。"
   },
   "download-terms": {
     "Download terms": "ダウンロード用語",
@@ -2351,7 +2351,6 @@
     "Could not add the version.": "バージョンは追加できませんでした。",
     "Bound file versions": "Bound File バージョン",
     "Size": "サイズ",
-    "Uploaded (UTC)": "トップページ(UTC件)",
     "Newest": "ニュース",
     "Adding…": "追加...",
     "Add version from the media library": "メディアライブラリからバージョンを追加する",
@@ -2367,7 +2366,6 @@
     "Loading grants…": "補助金の充電...",
     "No grants yet.": "まだ補助金なし。",
     "Issued grants": "発行 補助金",
-    "Expires (UTC)": "出演者(UTC人)",
     "Downloads used": "ダウンロード 使用",
     "Account": "口座",
     "Actions": "操作",
@@ -2447,8 +2445,6 @@
     "Remove": "取り除く",
     "Add more files": "追加ファイル",
     "Choose files from the media library": "メディアライブラリからファイルを選択する",
-    "Available through (UTC)": "アクセス(UTC )",
-    "Optional. The download expires at the end of this day, UTC.": "オプションダウンロードは、この日の終わりに終了します UTC 。",
     "Choose today or a later day.": "今日か後日を選ぶ。",
     "Creating…": "創造...",
     "Create download": "ダウンロード作成",
@@ -2463,8 +2459,6 @@
     "Save": "保存",
     "Title saved.": "タイトルは救われた。",
     "The download changed elsewhere and was reloaded.": "ダウンロードは別の場所で変更され、再ロードされました。",
-    "Enter a whole number from 1 to 9223372036854775807.": "1 から 9223372036854775807までの整数を入力します。",
-    "Enter a date and time in UTC.": "UTC に日付と時間を入力します。",
     "Choose a time in the future.": "将来の時間を選ぶ。",
     "Active grants that stop because they reached the new download limit: {count}.": "ダウンロード制限を達成したため停止するアクティブな寄付: {count} .",
     "Active grants that now expire earlier: {count}.": "既に早期に終了する活躍的な補助金:{count}。",
@@ -2480,8 +2474,6 @@
     "At least 1. Shared across the grants of the same account.": "少なくとも1。同じアカウントの補助金に分けられます。",
     "0 means unlimited. {issued} grants are issued so far.": "0は無制限を意味します。現在までに{issued}件の補助金が発行されています。",
     "0 means unlimited.": "0は無制限の意味。",
-    "Expiry (UTC)": "スーパー(UTC )",
-    "The download stops at this moment, UTC.": "ダウンロードはこの瞬間、UTC で終了します。",
     "Save limits": "限界を守る",
     "Reset": "リセット",
     "Save these limits?": "これらの限界を守る?",
@@ -2541,7 +2533,14 @@
     "Account ID": "アカウント ID",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "リンク先の記事が変更されたか非公開になりました。現在公開中のリビジョン用に新しいダウンロードを作成し、古いリンクとアクセス許可を置き換えてください。",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "{name} をアーカイブしますか？過去のアクセス許可、メモ、ダウンロードの記録は残ります。復元するにはバージョンを再度追加してください。",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "受信者にブラウザー用リンクを送り、トークンは別途共有してください。直接ダウンロード用 URL には認証が必要です。"
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "受信者にブラウザー用リンクを送り、トークンは別途共有してください。直接ダウンロード用 URL には認証が必要です。",
+    "Uploaded": "アップロード日時",
+    "Available through ({zone})": "公開終了日（{zone}）",
+    "Optional. The download expires at the end of this day ({zone}).": "任意。ダウンロードはこの日の終わり（{zone}）に期限切れになります。",
+    "Enter a positive whole number (1 or more).": "1 以上の正の整数を入力してください。",
+    "Enter a valid date and time ({zone}).": "有効な日時（{zone}）を入力してください。",
+    "Expiry ({zone})": "有効期限（{zone}）",
+    "The download stops at this moment ({zone}).": "ダウンロードはこの時刻（{zone}）に停止します。"
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "編集者",
@@ -6838,7 +6837,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "記事は次の版からこのフィールドを失います。以前の版には値が残ります。",
     "First turn off its use in themes, filters and search, and save the type.": "先にテーマ、フィルター、検索での使用をオフにして、タイプを保存してください。",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "このタイプからフィールド「{name}」を削除しますか？記事は次の版からこのフィールドを失います。以前の版には値が残ります。この操作は取り消せません。",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "必須フィールドはタイプを作成する前に設計してください。後から追加したフィールドは「公開に必要」にのみ設定できます。"
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "必須フィールドはタイプを作成する前に設計してください。後から追加したフィールドは「公開に必要」にのみ設定できます。",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "空欄にすると登録済みのラベル（{label}）が使われます。タイプの名前空間とキーは固定のままです。",
+    "Delete field “{name}”?": "フィールド「{name}」を削除しますか？",
+    "Deleting…": "削除中…",
+    "Field deleted.": "フィールドを削除しました。",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "これにより、テーマ、フィルター、検索、および今後の記事リビジョンからこのフィールドが削除されます。過去のリビジョンの値は保持されます。この操作は元に戻せません。",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "テーマ、フィルター、検索、および今後の記事リビジョンからこのフィールドを削除します。過去のリビジョンの値は保持されます。",
+    "Save your other schema changes before deleting this field.": "このフィールドを削除する前に、他のスキーマ変更を保存してください。",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "選択できるコンテンツタイプを制限します。すべて未選択にすると任意のタイプを許可します。",
+    "Edit option values": "オプション値を編集"
   },
   "features/users/identity-messages": {
     "Add role": "役割追加",
@@ -8172,7 +8180,6 @@
   },
   "site-options": {
     "Site options": "サイトオプション",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "オプションページには、各言語のサイト全体でカスタムフィールドが含まれています。開発者は、オプションコマンドでそれらを定義します。",
     "Options pages": "選択ページ",
     "Loading options pages…": "ページの選択肢を...",
     "Could not load options pages.": "オプションページをロードできませんでした。",
@@ -8200,7 +8207,18 @@
     "Viewing option values for garden: {name}": "ガーデンのオプション値を表示中: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "{garden} から継承しています。保存するとこのガーデン用の上書きが作成されます。",
     "Reset to inherited": "継承値にリセット",
-    "Reset to inherited values.": "継承値にリセットしました。"
+    "Reset to inherited values.": "継承値にリセットしました。",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "オプションページでは言語ごとにサイト全体のカスタムフィールドを管理できます。ここでページを作成し、フィールドグループビルダーでフィールドを設定してください。",
+    "Add options page": "オプションページを追加",
+    "Page title": "ページタイトル",
+    "Page key": "ページキー",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "小文字の英字で始まる、小文字・数字・ハイフンのみ。",
+    "Create & add fields": "作成してフィールドを追加",
+    "Cancel": "キャンセル",
+    "Enter a title.": "タイトルを入力してください。",
+    "Enter a key of lowercase letters, digits and hyphens.": "小文字・数字・ハイフンからなるキーを入力してください。",
+    "An options page with this key already exists.": "このキーのオプションページはすでに存在します。",
+    "Edit fields": "フィールドを編集"
   },
   "site-options#termMessages": {
     "Field groups": "フィールドグループ",
@@ -8349,7 +8367,9 @@
     "Create translation": "作成翻訳",
     "Shared field edition": "Shared Field Edition シェア",
     "Select an edition": "Select an edition 編集",
-    "Adopt in this draft": "このプロジェクトで採択"
+    "Adopt in this draft": "このプロジェクトで採択",
+    "Edition {number} · {date}": "エディション {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "この時点で保存された共有フィールドの値を翻訳間で採用します。"
   },
   "type-tools-messages": {
     "Export active schema": "アクティブ輸出計画",

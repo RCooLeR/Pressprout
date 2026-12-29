@@ -338,7 +338,7 @@ test("Edit download limits: an account limit needs 1 or more, and a revoked down
     assert.equal(await account.inputValue(), "5");
     assert.equal(await account.getAttribute("readonly"), null);
     await account.fill("0");
-    await limits.getByText("Enter a whole number from 1 to 9223372036854775807.").waitFor();
+    await limits.getByText("Enter a positive whole number (1 or more).").waitFor();
     assert.equal(await limits.getByRole("button", {name: "Save limits"}).isDisabled(), true);
     await account.fill("8");
     await limits.getByRole("button", {name: "Save limits"}).click();

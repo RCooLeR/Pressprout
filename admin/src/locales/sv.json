@@ -1310,8 +1310,8 @@
     "Download limit per grant": "Nedladdningsgräns per grant",
     "Download limit per account": "Nedladdningsgräns per konto",
     "Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.": "Varje gräns är valfri. Lämna tomt eller ange 0 för obegränsad. Kontobegränsningen delas mellan bidrag för samma konto.",
-    "Enter a whole number from 0 to 9223372036854775807.": "Ange ett heltal från 0 till 9223372036854775807.",
-    "Unlimited": "obegränsad"
+    "Unlimited": "obegränsad",
+    "Enter 0 for unlimited, or a positive whole number.": "Ange 0 för obegränsat eller ett positivt heltal."
   },
   "download-terms": {
     "Download terms": "Download villkor",
@@ -2356,7 +2356,6 @@
     "Could not add the version.": "Kan inte lägga till versionen.",
     "Bound file versions": "Bound File versioner",
     "Size": "storlek",
-    "Uploaded (UTC)": "Överföring (UTC)",
     "Newest": "Nyaste",
     "Adding…": "Tillsätt...",
     "Add version from the media library": "Lägg till version från media biblioteket",
@@ -2372,7 +2371,6 @@
     "Loading grants…": "Laddning av bidrag...",
     "No grants yet.": "Inga bidrag än.",
     "Issued grants": "Utfärdade bidrag",
-    "Expires (UTC)": "Utgången av (UTC)",
     "Downloads used": "Nedladdningar som används",
     "Account": "Konto är",
     "Actions": "Åtgärder",
@@ -2452,8 +2450,6 @@
     "Remove": "Ta bort",
     "Add more files": "Lägg till fler filer",
     "Choose files from the media library": "Välj filer från mediebiblioteket",
-    "Available through (UTC)": "Tillgänglig via (UTC)",
-    "Optional. The download expires at the end of this day, UTC.": "Det valfria . Nedladdningen löper ut i slutet av denna dag, UTC .",
     "Choose today or a later day.": "Välj idag eller en senare dag.",
     "Creating…": "Skapa...",
     "Create download": "Skapa en nedladdning",
@@ -2468,8 +2464,6 @@
     "Save": "Spara",
     "Title saved.": "Titeln räddade mig.",
     "The download changed elsewhere and was reloaded.": "Nedladdningen ändrades på annat håll och laddades om.",
-    "Enter a whole number from 1 to 9223372036854775807.": "Ange ett heltal från 1 till 9223372036854775807.",
-    "Enter a date and time in UTC.": "Ange datum och tid i UTC.",
     "Choose a time in the future.": "Välj en tid i framtiden.",
     "Active grants that stop because they reached the new download limit: {count}.": "Aktiva bidrag som stannar eftersom de nått den nya nedladdningsgränsen: {count} .",
     "Active grants that now expire earlier: {count}.": "Aktiva bidrag som nu löper ut tidigare: {count} .",
@@ -2485,8 +2479,6 @@
     "At least 1. Shared across the grants of the same account.": "Åtminstone ett. Delat över bidrag från samma konto.",
     "0 means unlimited. {issued} grants are issued so far.": "0 betyder obegränsat. {issued} bidrag har utfärdats hittills.",
     "0 means unlimited.": "0 betyder obegränsat.",
-    "Expiry (UTC)": "Förlängning (UTC)",
-    "The download stops at this moment, UTC.": "Nedladdningen stannar vid denna tidpunkt, UTC .",
     "Save limits": "Spara gränser",
     "Reset": "återställ",
     "Save these limits?": "Hålla dessa gränser?",
@@ -2547,7 +2539,14 @@
     "Account ID": "Konto-ID",
     "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Den länkade artikeln har ändrats eller är inte längre offentlig. Skapa en ny nedladdning för den aktuella offentliga versionen och ersätt de gamla länkarna och åtkomsträttigheterna.",
     "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arkivera {name}? Tidigare åtkomsträttigheter, anteckningar och nedladdningar finns kvar i registret. Lägg till versionen igen för att återställa den.",
-    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Skicka webbläsarlänken till mottagaren och dela din token separat. Den direkta webbadressen kräver autentisering."
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Skicka webbläsarlänken till mottagaren och dela din token separat. Den direkta webbadressen kräver autentisering.",
+    "Uploaded": "Uppladdad",
+    "Available through ({zone})": "Tillgänglig till och med ({zone})",
+    "Optional. The download expires at the end of this day ({zone}).": "Valfritt. Nedladdningen upphör i slutet av den här dagen ({zone}).",
+    "Enter a positive whole number (1 or more).": "Ange ett positivt heltal (1 eller mer).",
+    "Enter a valid date and time ({zone}).": "Ange ett giltigt datum och klockslag ({zone}).",
+    "Expiry ({zone})": "Utgår ({zone})",
+    "The download stops at this moment ({zone}).": "Nedladdningen stoppas vid den här tidpunkten ({zone})."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Redaktör",
@@ -6848,7 +6847,16 @@
     "Articles lose this field with their next version. Earlier versions keep its values.": "Artiklar förlorar det här fältet med nästa version. Tidigare versioner behåller värdena.",
     "First turn off its use in themes, filters and search, and save the type.": "Stäng först av användningen i teman, filter och sökning och spara typen.",
     "Delete the field “{name}” from this type? Articles lose it with their next version. Earlier versions keep its values. This cannot be undone.": "Ta bort fältet ”{name}” från den här typen? Artiklar förlorar det med nästa version. Tidigare versioner behåller värdena. Det går inte att ångra.",
-    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Utforma obligatoriska fält innan du skapar typen. Ett fält som läggs till senare kan bara krävas för publicering."
+    "Design required fields before creating the type. A field that is added later can only be needed to publish.": "Utforma obligatoriska fält innan du skapar typen. Ett fält som läggs till senare kan bara krävas för publicering.",
+    "Leave empty to use the registered label ({label}). The type's namespace and key stay fixed.": "Lämna tomt för att använda den registrerade etiketten ({label}). Typens namnrymd och nyckel förblir oförändrade.",
+    "Delete field “{name}”?": "Ta bort fältet ”{name}”?",
+    "Deleting…": "Tar bort…",
+    "Field deleted.": "Fältet har tagits bort.",
+    "This removes the field from themes, filters, search, and future article revisions. Earlier revisions keep its values. This cannot be undone.": "Detta tar bort fältet från teman, filter, sökning och framtida artikelrevisioner. Tidigare revisioner behåller sina värden. Detta går inte att ångra.",
+    "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Tar bort detta fält från teman, filter, sökning och framtida artikelrevisioner. Tidigare revisioner behåller sina värden.",
+    "Save your other schema changes before deleting this field.": "Spara dina andra schemaändringar innan du tar bort det här fältet.",
+    "Restrict picks to these content types. Leave all unchecked to allow any type.": "Begränsa val till dessa innehållstyper. Lämna alla omarkerade för att tillåta valfri typ.",
+    "Edit option values": "Redigera alternativvärden"
   },
   "features/users/identity-messages": {
     "Add role": "Lägg till roll",
@@ -8187,7 +8195,6 @@
   },
   "site-options": {
     "Site options": "Webbplatsalternativ",
-    "Options pages hold site-wide custom fields for each language. Developers define them with the options command.": "Optionssidor har anpassade fält för varje språk på hela webbplatsen. Utvecklare definierar dem med kommandot alternativ.",
     "Options pages": "Alternativ sidor",
     "Loading options pages…": "Ladda alternativ sidor ...",
     "Could not load options pages.": "Kan inte ladda alternativ sidor.",
@@ -8215,7 +8222,18 @@
     "Viewing option values for garden: {name}": "Visar alternativvärden för sektion: {name}",
     "Inherited from {garden}. Saving creates an override for this garden.": "Ärvd från {garden}. Spara skapar ett åsidosättande för denna sektion.",
     "Reset to inherited": "Återställ till ärvt",
-    "Reset to inherited values.": "Återställt till ärvda värden."
+    "Reset to inherited values.": "Återställt till ärvda värden.",
+    "Options pages hold site-wide custom fields for each language. Create pages here and configure their fields in the field group builder.": "Alternativsidor innehåller webbplatsövergripande anpassade fält för varje språk. Skapa sidor här och konfigurera deras fält i fältgruppsbyggaren.",
+    "Add options page": "Lägg till alternativsida",
+    "Page title": "Sidtitel",
+    "Page key": "Sidnyckel",
+    "Lowercase letters, digits and hyphens, starting with a letter.": "Små bokstäver, siffror och bindestreck, med en bokstav först.",
+    "Create & add fields": "Skapa och lägg till fält",
+    "Cancel": "Avbryt",
+    "Enter a title.": "Ange en titel.",
+    "Enter a key of lowercase letters, digits and hyphens.": "Ange en nyckel med små bokstäver, siffror och bindestreck.",
+    "An options page with this key already exists.": "Det finns redan en alternativsida med den här nyckeln.",
+    "Edit fields": "Redigera fält"
   },
   "site-options#termMessages": {
     "Field groups": "Fältgrupper",
@@ -8364,7 +8382,9 @@
     "Create translation": "Skapa en översättning",
     "Shared field edition": "Delad fältutgåva",
     "Select an edition": "Välj en utgåva",
-    "Adopt in this draft": "Anta i detta utkast"
+    "Adopt in this draft": "Anta i detta utkast",
+    "Edition {number} · {date}": "Utgåva {number} · {date}",
+    "Adopts the shared field values saved at this point across translations.": "Använder de delade fältvärden som sparades vid den här tidpunkten i alla översättningar."
   },
   "type-tools-messages": {
     "Export active schema": "Exportaktivt schema",

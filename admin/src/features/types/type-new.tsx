@@ -5,7 +5,7 @@ import {useEffect, useState} from "react";
 import {FieldGroupEditor} from "./builder/field-group-editor";
 import {FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
-import type {Field, SchemaFieldGroup, TypeSchema, TypeSettings} from "../../api";
+import type {ContentType, Field, SchemaFieldGroup, TypeSchema, TypeSettings} from "../../api";
 import {newID} from "../../blocks";
 import {DeskIcon} from "../../desk-icons";
 import type {DeskIconName} from "../../desk-icons";
@@ -35,7 +35,7 @@ function slugifyKey(label: string): string {
     .slice(0, 64);
 }
 
-export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; onDirty: (dirty: boolean) => void}) {
+export function TypeNewScreen({types, reloadTypes, onDirty}: {types?: readonly ContentType[]; reloadTypes: () => void; onDirty: (dirty: boolean) => void}) {
   const t = useMessages(typesMessages);
   const {locale} = useDeskLanguage();
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -208,7 +208,7 @@ export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; 
       {step !== 3 && !registered && <p className="ps-muted">{t("Design required fields before creating the type. A field that is added later can only be needed to publish.")}</p>}
     </div>
     {!registered && <div hidden={step !== 3}>
-      <FieldGroupEditor group={{location: "type", key: typeID}} registration={{title: label.trim(), busy, create}} onDirty={setFieldsDirty}/>
+      <FieldGroupEditor group={{location: "type", key: typeID}} types={types} registration={{title: label.trim(), busy, create}} onDirty={setFieldsDirty}/>
     </div>}
   </main>;
 }
