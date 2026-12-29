@@ -9,7 +9,7 @@ import {canonicalLocale} from "./canonical-locale";
 import {articleMessages} from "./article-messages";
 import type {ArticleMessage} from "./article-messages";
 import type {ArticleRemovalNotice} from "./workspace-messages";
-import {api, APIError, errorText, parseJSON, writeJSON, can, canSiteWide} from "./api";
+import {api, APIError, errorText, parseJSON, writeJSON, can, canSiteWide, canTrash} from "./api";
 import type {Article, ArticleLayout, ContentType, Session, TypeSchema} from "./api";
 import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks, withoutBlocks} from "./blocks";
 import type {BlockCanvasState} from "./blocks";
@@ -698,7 +698,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const published = await api<Article>(`/content/${saved.content_id}/publication`, "POST",
       {revision: saved.draft_revision, path, visibility}, saved.version);
     if (previousPath && published.path && previousPath !== published.path && previousPath !== "/" && published.path !== "/") {
-      const gardenParam = saved.garden_id ? `?garden=${encodeURIComponent(saved.garden_id)}` : "";
+      const gardenParam = saved.garden_id ? `?garden_id=${encodeURIComponent(saved.garden_id)}` : "";
       api<{old_prefix: string; new_prefix: string; can_rename: boolean; items: {content_id: string; locale: string; title: string; current_path: string; new_path: string; conflict?: string}[]}>(
         `/routes/rename-prefix/preview${gardenParam}`, "POST",
         {old_prefix: previousPath, new_prefix: published.path, locale: saved.locale},
@@ -717,7 +717,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     if (!prefixRename || !article || prefixRenameBusy) return;
     setPrefixRenameBusy(true);
     try {
-      const gardenParam = article.garden_id ? `?garden=${encodeURIComponent(article.garden_id)}` : "";
+      const gardenParam = article.garden_id ? `?garden_id=${encodeURIComponent(article.garden_id)}` : "";
       const res = await api<{renamed_count: number; new_prefix: string}>(
         `/routes/rename-prefix${gardenParam}`, "POST",
         {old_prefix: prefixRename.old_prefix, new_prefix: prefixRename.new_prefix, locale: article.locale},
@@ -899,7 +899,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     }, removing ? "Publication password removed." : "Publication password saved.", false, true);
   };
   const moveToTrash = async () => {
-    if (!article || !can(session, "publish") || locked || unsaved ||
+    if (!article || !canTrash(session) || locked || unsaved ||
       !window.confirm(t("Move “{title}” to Trash? This withdraws any publication and cancels scheduled publication. You can restore it as a draft.")
         .replace("{title}", () => article.title || t("Untitled article")))) return;
     setBusy(true); setProblem(undefined); setMessage(undefined);
@@ -1055,7 +1055,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         canListThemes={!!session.can_list_theme_releases}/> : undefined}/>}));
   const sideBoxes: ColumnBox[] = [
     {id:"publish", title:t("Publish"), anchor:"publication-box", className:"ps-publish-box", render:() => <PublishBox article={article}
-      publicOrigin={session.public_origin} canEdit={can(session, "content")} canPublish={can(session, "publish")} section={reusableSection}
+      publicOrigin={session.public_origin} canEdit={can(session, "content")} canPublish={can(session, "publish")} canTrash={canTrash(session)} section={reusableSection}
       dirty={dirty} unsaved={unsaved} locked={locked} saveBlocked={saveBlocked} publishBlocked={publishBlocked} canCreate={types.length > 0}
       previewBlocked={locked || dirty || pendingBodySource || (!!previewTheme && (!previewTheme.id.trim() || !previewTheme.version.trim()))}
       canPreview={!!session.can_preview} previews={previews} currentPreview={preview} onRevokePreview={revokeArticlePreview}

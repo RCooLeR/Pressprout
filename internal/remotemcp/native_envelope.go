@@ -44,7 +44,7 @@ func (s *Server) admitNative(w http.ResponseWriter, r *http.Request, limit int64
 	release = func() { <-slots }
 	if !small {
 		// The wait does not count against the time allowed to send the body.
-		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyReadTimeout()))
 		if !prepareNativeRequest(w, r, limit) {
 			release()
 			return nil, false

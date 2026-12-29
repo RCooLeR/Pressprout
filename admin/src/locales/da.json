@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "Layouts i {label}",
     "Search layouts": "Søg i layouts",
     "No layout matches.": "Intet layout matcher.",
-    "Needed before publishing.": "Kræves før udgivelse."
+    "Needed before publishing.": "Kræves før udgivelse.",
+    "Value must be at least {min}.": "Værdien skal være mindst {min}.",
+    "Value must be at most {max}.": "Værdien må højst være {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Pressprout-administration",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "En menu kan indeholde op til {limit} elementer."
   },
   "features/overview/overview-messages": {
     "Overview": "Oversigt",

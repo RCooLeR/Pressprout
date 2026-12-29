@@ -217,7 +217,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     setCopyAddressTouched(false);
     const initialParent = g.parent_garden_id && parentCandidates.some(p => p.garden_id === g.parent_garden_id) ? g.parent_garden_id : "";
     setCopyParentID(initialParent);
-    setCopySegsBefore(initialParent ? g.segments_before_language : Math.min(1, g.segments_before_language || 1));
+    setCopySegsBefore(initialParent ? g.segments_before_language : Math.min(1, g.segments_before_language ?? 1));
     setCopyPublish(false);
     setProblem("");
     setNotice("");

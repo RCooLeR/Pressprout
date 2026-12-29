@@ -24214,7 +24214,20 @@
         "summary": "Read configurable site limits, defaults and server bounds",
         "responses": {
           "200": {
-            "description": "Current site limits, defaults and server min/max bounds"
+            "description": "Current site limits, defaults and server min/max bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["limits", "defaults", "bounds"],
+                  "properties": {
+                    "limits": { "type": "object" },
+                    "defaults": { "type": "object" },
+                    "bounds": { "type": "object" }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -24243,9 +24256,37 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Save configurable site limits and apply them live",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["expected_version", "limits"],
+                "properties": {
+                  "expected_version": { "type": "integer", "minimum": 0 },
+                  "limits": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Saved site limits"
+            "description": "Saved site limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["limits", "defaults", "bounds"],
+                  "properties": {
+                    "limits": { "type": "object" },
+                    "defaults": { "type": "object" },
+                    "bounds": { "type": "object" }
+                  }
+                }
+              }
+            }
           },
           "409": {
             "$ref": "#/components/responses/Problem"
@@ -24417,7 +24458,21 @@
         "summary": "List gardens configured for this site",
         "responses": {
           "200": {
-            "description": "Gardens list"
+            "description": "Gardens list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["gardens"],
+                  "properties": {
+                    "gardens": {
+                      "type": "array",
+                      "items": { "type": "object" }
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -24450,9 +24505,34 @@
             "$ref": "#/components/parameters/origin"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key", "name", "address"],
+                "properties": {
+                  "key": { "type": "string" },
+                  "name": { "type": "string" },
+                  "address": { "type": "string" },
+                  "parent_garden_id": { "type": "string", "format": "uuid" },
+                  "segments_before_language": { "type": "integer", "minimum": 0 },
+                  "all_types": { "type": "boolean" },
+                  "type_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Created garden"
+            "description": "Created garden",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object" }
+              }
+            }
           },
           "409": {
             "$ref": "#/components/responses/Problem"
@@ -32190,6 +32270,24 @@
               "maxLength": 35
             },
             "description": "Filter the collection to this locale within the caller's existing scope."
+          },
+          {
+            "name": "garden",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Filter the collection to one garden by key (or \"all\" across every accessible garden)."
+          },
+          {
+            "name": "garden_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter the collection to one garden by UUID."
           },
           {
             "name": "type_id",

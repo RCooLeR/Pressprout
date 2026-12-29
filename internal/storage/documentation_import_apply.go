@@ -191,7 +191,7 @@ func (s *Store) applyDocumentationDraft(ctx context.Context, tx *sql.Tx, in Docu
 	var snapshot Snapshot
 	var err error
 	if work.entry.Action == "create" {
-		body, err := prepareRevisionBody(work.merged.Body)
+		body, err := s.prepareRevisionBody(work.merged.Body)
 		if err != nil {
 			return result, err
 		}

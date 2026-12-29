@@ -51,7 +51,7 @@ func ParseTargetQuery(raw string) (TargetQuery, error) {
 		return TargetQuery{}, targetQueryError("query", "Invalid query encoding.")
 	}
 	for key, entries := range values {
-		if len(entries) != 1 || (entries[0] == "" && key != "q") || (key != "locale" && key != "q" && key != "after" && key != "limit" && key != "content_id" && key != "kind") {
+		if len(entries) != 1 || (entries[0] == "" && key != "q") || (key != "locale" && key != "q" && key != "after" && key != "limit" && key != "content_id" && key != "kind" && key != "garden" && key != "garden_id") {
 			return TargetQuery{}, targetQueryError("query", "Invalid reading target query.")
 		}
 	}

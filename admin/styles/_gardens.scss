@@ -98,12 +98,12 @@
 }
 
 .ps-garden-move-item {
-  border: 1px solid var(--rc-border, #dcdcde);
+  border: 1px solid var(--ps-border);
   border-radius: 4px;
   padding: 0.5rem 0.75rem;
 
   &.is-conflict {
-    border-color: var(--rc-warning, #dba617);
+    border-color: var(--rc-admin-warning-border, #dba617);
   }
 }
 
@@ -132,5 +132,7 @@
   padding: 0.1rem 0.4rem;
   border-radius: 3px;
   font-size: 0.75rem;
-  background: var(--rc-surface-subtle, #f0f0f1);
+  color: var(--ps-ink);
+  background: color-mix(in srgb, var(--ps-ink) 8%, var(--ps-paper));
+  border: 1px solid var(--ps-border);
 }

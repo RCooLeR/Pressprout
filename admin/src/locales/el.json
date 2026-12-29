@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "Layouts του {label}",
     "Search layouts": "Αναζήτηση layouts",
     "No layout matches.": "Κανένα layout δεν ταιριάζει.",
-    "Needed before publishing.": "Απαιτείται πριν από τη δημοσίευση."
+    "Needed before publishing.": "Απαιτείται πριν από τη δημοσίευση.",
+    "Value must be at least {min}.": "Η τιμή πρέπει να είναι τουλάχιστον {min}.",
+    "Value must be at most {max}.": "Η τιμή δεν μπορεί να υπερβαίνει το {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Διαχείριση Pressprout",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Ένα μενού μπορεί να περιέχει έως και {limit} στοιχεία."
   },
   "features/overview/overview-messages": {
     "Overview": "Επισκόπηση",

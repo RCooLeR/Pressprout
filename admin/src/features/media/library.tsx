@@ -103,10 +103,20 @@ export function MediaLibrary({session, activeGarden, query, onQuery, hrefFor, op
     return () => request.current?.abort();
   }, [listingKey]);
 
+  const monthsRequest = useRef<AbortController | undefined>(undefined);
   const loadMonths = useCallback(() => {
-    readMonths(undefined, gardenKey).then(setMonths, () => setMonths([]));
+    monthsRequest.current?.abort();
+    const controller = new AbortController();
+    monthsRequest.current = controller;
+    readMonths(controller.signal, gardenKey).then(
+      result => { if (!controller.signal.aborted) setMonths(result); },
+      () => { if (!controller.signal.aborted) setMonths([]); },
+    );
   }, [gardenKey]);
-  useEffect(loadMonths, [loadMonths]);
+  useEffect(() => {
+    loadMonths();
+    return () => monthsRequest.current?.abort();
+  }, [loadMonths]);
 
   const filtered = !!(query.type || query.month || query.unattached || query.search);
   const maxUploadMiB = session.limits?.max_upload_mib ?? Math.round(uploadLimit / (1024 * 1024));

@@ -4,6 +4,8 @@ import type {DeskLocale, PluralCatalog} from "./desk-language-packs";
 export const fieldMessages = defineMessages("custom-field-messages", [
   "Needed before publishing.",
   "Enter a signed 64-bit integer.",
+  "Value must be at least {min}.",
+  "Value must be at most {max}.",
   "Enter valid JSON.",
   "{label} needs at least {count}.",
   "{label} allows at most {count}.",

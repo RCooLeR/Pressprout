@@ -23,6 +23,9 @@ type TranslationCreationRelease struct {
 	schema, revision, version       int64
 }
 
+// TypeID returns the content type of the prepared source article.
+func (r TranslationCreationRelease) TypeID() uuid.UUID { return r.typ }
+
 type TranslationCreationResult struct {
 	Status   ContentStatus
 	Snapshot Snapshot

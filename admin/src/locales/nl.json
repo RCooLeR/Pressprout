@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "Layouts van {label}",
     "Search layouts": "Layouts zoeken",
     "No layout matches.": "Geen layout komt overeen.",
-    "Needed before publishing.": "Nodig vóór publicatie."
+    "Needed before publishing.": "Nodig vóór publicatie.",
+    "Value must be at least {min}.": "De waarde moet minimaal {min} zijn.",
+    "Value must be at most {max}.": "De waarde mag maximaal {max} zijn."
   },
   "desk-language": {
     "Pressprout Admin": "Pressprout-beheer",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Een menu bevat maximaal {limit} items."
   },
   "features/overview/overview-messages": {
     "Overview": "Overzicht",

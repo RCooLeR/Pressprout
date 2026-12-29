@@ -90,6 +90,11 @@ export function can(session: {capabilities?: readonly string[]} | null | undefin
   return !!session?.capabilities?.includes(capability);
 }
 
+/** Whether the session can move articles to Trash or restore them from Trash. */
+export function canTrash(session: {capabilities?: readonly string[]} | null | undefined): boolean {
+  return can(session, "publish") || can(session, "trash");
+}
+
 /** Whether the session holds a capability for the whole site: a grant narrowed to a language does not. */
 export function canSiteWide(session: {capabilities?: readonly string[]; locale?: string} | null | undefined, capability: Capability): boolean {
   return can(session, capability) && !session?.locale;

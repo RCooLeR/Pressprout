@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "{label} düzenleri",
     "Search layouts": "Düzenlerde ara",
     "No layout matches.": "Hiçbir düzen eşleşmiyor.",
-    "Needed before publishing.": "Yayımlamadan önce gerekli."
+    "Needed before publishing.": "Yayımlamadan önce gerekli.",
+    "Value must be at least {min}.": "Değer en az {min} olmalıdır.",
+    "Value must be at most {max}.": "Değer en fazla {max} olmalıdır."
   },
   "desk-language": {
     "Pressprout Admin": "Pressprout Yönetimi",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Menü {limit} öğeye kadar yer alıyor."
   },
   "features/overview/overview-messages": {
     "Overview": "Genel bakış",

@@ -1078,7 +1078,9 @@
     "Layouts of {label}": "Макети «{label}»",
     "Search layouts": "Шукати макети",
     "No layout matches.": "Жоден макет не підходить.",
-    "Needed before publishing.": "Потрібне перед публікацією."
+    "Needed before publishing.": "Потрібне перед публікацією.",
+    "Value must be at least {min}.": "Значення має бути не менше ніж {min}.",
+    "Value must be at most {max}.": "Значення має бути не більше ніж {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Панель керування Pressprout",
@@ -3942,7 +3944,8 @@
     "Restore": "Відновити",
     "Menu restored to version {version}.": "Меню відновлено до версії {version}.",
     "Could not load menu history.": "Не вдалося завантажити історію меню.",
-    "Loading history…": "Завантаження історії…"
+    "Loading history…": "Завантаження історії…",
+    "A menu holds up to {limit} items.": "Меню вміщує до {limit} пунктів."
   },
   "features/overview/overview-messages": {
     "Overview": "Огляд",

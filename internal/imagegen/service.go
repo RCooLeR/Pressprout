@@ -71,7 +71,10 @@ func (s *Service) MatchesProvider(job storage.ImageJob) bool {
 func (s *Service) Create(ctx context.Context, actor, id uuid.UUID, brief string) (storage.ImageJob, bool, error) {
 	limit := s.DailyLimit()
 	if limit <= 0 {
-		return storage.ImageJob{}, false, storage.ErrImageJobQuota
+		in := s.jobInput(actor, id, 0)
+		in.Prompt = brief
+		job, err := s.store.ReplayImageJob(ctx, in)
+		return job, false, err
 	}
 	in := s.jobInput(actor, id, limit)
 	in.Prompt = brief

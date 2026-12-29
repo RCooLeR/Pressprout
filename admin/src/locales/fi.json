@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "Kentän {label} layoutit",
     "Search layouts": "Hae layoutteja",
     "No layout matches.": "Mikään layout ei täsmää.",
-    "Needed before publishing.": "Tarvitaan ennen julkaisua."
+    "Needed before publishing.": "Tarvitaan ennen julkaisua.",
+    "Value must be at least {min}.": "Arvon on oltava vähintään {min}.",
+    "Value must be at most {max}.": "Arvo saa olla enintään {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Pressproutin hallinta",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Yksi valikko sisältää jopa {limit} kappaletta."
   },
   "features/overview/overview-messages": {
     "Overview": "Yleiskatsaus",

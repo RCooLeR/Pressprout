@@ -1074,7 +1074,9 @@
     "Layouts of {label}": "פריסות של {label}",
     "Search layouts": "חיפוש פריסות",
     "No layout matches.": "אין פריסה תואמת.",
-    "Needed before publishing.": "נדרש לפני הפרסום."
+    "Needed before publishing.": "נדרש לפני הפרסום.",
+    "Value must be at least {min}.": "הערך חייב להיות לפחות {min}.",
+    "Value must be at most {max}.": "הערך חייב להיות לכל היותר {max}."
   },
   "desk-language": {
     "Pressprout Admin": "ניהול Pressprout",
@@ -3936,7 +3938,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "תפריט אחד יכול להכיל עד {limit} פריטים."
   },
   "features/overview/overview-messages": {
     "Overview": "סקירה כללית",

@@ -1066,7 +1066,9 @@
     "Layouts of {label}": "Các bố cục của {label}",
     "Search layouts": "Tìm bố cục",
     "No layout matches.": "Không có bố cục nào khớp.",
-    "Needed before publishing.": "Cần có trước khi xuất bản."
+    "Needed before publishing.": "Cần có trước khi xuất bản.",
+    "Value must be at least {min}.": "Giá trị phải ít nhất là {min}.",
+    "Value must be at most {max}.": "Giá trị không được vượt quá {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Quản trị Pressprout",
@@ -3924,7 +3926,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Một menu chứa tới {limit} mục."
   },
   "features/overview/overview-messages": {
     "Overview": "Tổng quan",

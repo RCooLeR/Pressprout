@@ -1078,7 +1078,9 @@
     "Layouts of {label}": "Układy pola {label}",
     "Search layouts": "Szukaj układów",
     "No layout matches.": "Żaden układ nie pasuje.",
-    "Needed before publishing.": "Potrzebne przed publikacją."
+    "Needed before publishing.": "Potrzebne przed publikacją.",
+    "Value must be at least {min}.": "Wartość musi wynosić co najmniej {min}.",
+    "Value must be at most {max}.": "Wartość może wynosić co najwyżej {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Panel administracyjny Pressprout",
@@ -3942,7 +3944,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Menu mieści do {limit} pozycji."
   },
   "features/overview/overview-messages": {
     "Overview": "Przegląd",

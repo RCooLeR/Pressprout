@@ -430,7 +430,7 @@ func (s *Store) mergeDocumentationImport(work *documentationImportWork, choices 
 	if bytes.Equal(rawPromotionValue(work.merged), rawPromotionValue(documentationSourceDocument{Title: current.Title, Body: current.Body})) {
 		work.entry.Action = "unchanged"
 	}
-	if _, err := prepareRevisionBody(work.merged.Body); err != nil {
+	if _, err := prepareRevisionBodyCeiling(work.merged.Body); err != nil {
 		work.entry.Conflicts = append(work.entry.Conflicts, "merged_document_invalid")
 	}
 	return nil

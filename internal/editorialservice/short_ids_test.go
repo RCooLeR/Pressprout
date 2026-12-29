@@ -45,6 +45,14 @@ func TestShortIDs(t *testing.T) {
 	if created, problem := ExpandShortIDs([]byte(`{"values":[{"field_id":"cccc0005","value_id":"x"}]}`), values, fields); problem != nil || !strings.Contains(string(created), field.String()) {
 		t.Errorf("new article: %s %v", created, problem)
 	}
+	if changedValues, problem := ExpandShortIDs([]byte(`{"changes":{"values":[{"field_id":"cccc0005","text_value":"ok"}]}}`), values, fields); problem != nil || !strings.Contains(string(changedValues), field.String()) {
+		t.Errorf("changes.values: %s %v", changedValues, problem)
+	}
+	// Keys named field_id inside json_value payloads must never be treated as schema field IDs.
+	jsonPayload := `{"changes":{"add_values":[{"field_id":"cccc0005","json_value":{"field_id":"deadbeef"}}]}}`
+	if got, problem := ExpandShortIDs([]byte(jsonPayload), values, fields); problem != nil || !strings.Contains(string(got), `"json_value":{"field_id":"deadbeef"}`) || !strings.Contains(string(got), field.String()) {
+		t.Errorf("json_value field_id mutated or rejected: %s %v", got, problem)
+	}
 	// Two values share this end, so it names neither of them.
 	for pointer, input := range map[string]string{
 		"/changes/remove_values/1":                  `{"changes":{"remove_values":["aaaa0001","aaaa0002"]}}`,

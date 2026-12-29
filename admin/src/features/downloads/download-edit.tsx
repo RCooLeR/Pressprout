@@ -3,6 +3,7 @@ import {Notice, ScreenHeader, ScreenOptions, usePostBoxLayout} from "@rcooler/re
 import {APIError, can, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {ItemGardenProvider} from "../../hooks/use-item-garden";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import type {DeskLocation} from "../../desk/router";
@@ -124,11 +125,11 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
   };
 
   const main: ColumnBox[] = detail ? [
-    {id: "versions", title: t("Versions and files"), render: () => <DownloadVersions detail={detail} session={session} deny={deny} onBusy={versionsBusy} onDirty={versionsDirty}
+    {id: "versions", title: t("Versions and files"), render: () => <ItemGardenProvider gardenID={detail.garden_id}><DownloadVersions detail={detail} session={session} deny={deny} onBusy={versionsBusy} onDirty={versionsDirty}
       onNotes={state => setDetail(previous => previous && {...previous, versions: previous.versions.map(file => file.version_id === state.version_id
         ? {...file, notes: state.notes, notes_revision: state.notes_revision} : file)})}
       onRemoved={(next, name) => { setDetail(next); setFlash({tone: "success", text: t("Version {name} removed.", {name})}); }}
-      onChanged={(next, added) => { setDetail(next); setFlash({tone: "success", text: t(added === 1 ? "Version added." : "{count} versions added.", {count: added})}); }}/>},
+      onChanged={(next, added) => { setDetail(next); setFlash({tone: "success", text: t(added === 1 ? "Version added." : "{count} versions added.", {count: added})}); }}/></ItemGardenProvider>},
     {id: "public", title: t("Public URL"), render: () => <DownloadPublic detail={detail} deny={deny} onBusy={publicBusy}
       disabled={revoking || Object.values(busy).some(Boolean) || !!(dirty.password || dirty.terms || dirty.limits)}
       onSaved={setDetail} onStale={stale}/>},

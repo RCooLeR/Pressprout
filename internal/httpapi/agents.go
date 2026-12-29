@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -132,7 +133,7 @@ func (a *API) setAgentSettings(w http.ResponseWriter, r *http.Request, p access.
 		return
 	}
 	if in.ConnectionLifetimeHours < 1 || in.ConnectionLifetimeHours > storage.MaxAgentConnectionHours {
-		problem(w, 422, "invalid", "Choose a connection lifetime from 1 to 720 hours (30 days).")
+		problem(w, 422, "invalid", fmt.Sprintf("Choose a connection lifetime from 1 to %d hours (%d days).", storage.MaxAgentConnectionHours, storage.MaxAgentConnectionHours/24))
 		return
 	}
 	authority, ok := a.draftAuthority(w, r, p)

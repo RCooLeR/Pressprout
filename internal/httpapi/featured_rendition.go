@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
@@ -76,7 +77,7 @@ func (a *API) setImageRendition(w http.ResponseWriter, r *http.Request, p access
 	}
 	if errors.Is(err, downloads.ErrFeaturedImageFormat) {
 		if inline {
-			problem(w, http.StatusUnprocessableEntity, "inline-image-format", "Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG.")
+			problem(w, http.StatusUnprocessableEntity, "inline-image-format", fmt.Sprintf("Inline images require a decodable JPEG, PNG, GIF or WebP of at most %d megapixels, or an SVG.", a.store.Limits().MaxImageMegapixels))
 			return
 		}
 		problem(w, http.StatusUnprocessableEntity, "featured-image-format", downloads.ErrFeaturedImageFormat.Error())

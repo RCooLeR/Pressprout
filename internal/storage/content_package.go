@@ -363,7 +363,7 @@ func promotionDependencies(doc ContentPromotionDocument) []string {
 			deps = append(deps, "field_reference:"+value.Reference.String())
 		}
 	}
-	body, err := prepareRevisionBody(doc.Body)
+	body, err := prepareRevisionBodyCeiling(doc.Body)
 	if err != nil {
 		return append(deps, "invalid_body")
 	}

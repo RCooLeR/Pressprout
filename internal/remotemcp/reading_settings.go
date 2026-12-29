@@ -8,6 +8,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/readingservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -32,7 +33,7 @@ func readingInputFields(op string) (map[string]any, []string) {
 	fields["if_match"] = map[string]any{"type": "string"}
 	fields["default_locale"] = map[string]any{"type": "string", "maxLength": 35}
 	for _, name := range []string{"posts_per_page", "feed_items"} {
-		fields[name] = map[string]any{"type": "integer", "minimum": 1, "maximum": 100}
+		fields[name] = map[string]any{"type": "integer", "minimum": 1, "maximum": content.MaxArchivePageSize}
 	}
 	fields["feed_content"] = map[string]any{"type": "string", "enum": []string{"links", "excerpt", "full"}}
 	locale := map[string]any{
@@ -42,7 +43,7 @@ func readingInputFields(op string) (map[string]any, []string) {
 		"site_title":    map[string]any{"type": "string", "maxLength": 120},
 		"tagline":       map[string]any{"type": "string", "maxLength": 280},
 	}
-	fields["locales"] = map[string]any{"type": "array", "minItems": 1, "maxItems": 32, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"locale"}, "properties": locale}}
+	fields["locales"] = map[string]any{"type": "array", "minItems": 1, "maxItems": 100, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"locale"}, "properties": locale}}
 	return fields, []string{"if_match", "default_locale", "locales"}
 }
 func parseReadingInput(op string, raw []byte) (readingInput, storage.ReadingSettingsChange, error) {

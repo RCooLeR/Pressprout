@@ -1,3 +1,4 @@
+import {useEffect, useState} from "react";
 import {FormTable, FormTableRow, Notice} from "@rcooler/react-admin";
 import type {ContentType, GardenSummary, SiteUserGrant} from "../../api";
 import {useMessages} from "../../desk-language";
@@ -190,9 +191,8 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
                     <bdi>{loc}</bdi>
                   </label>)}
                 </div>
-                : <input {...control} className="form-control ps-users-short" disabled={disabled}
-                  value={(grant.locales ?? []).join(", ")}
-                  onChange={event => updateRow(index, {...grant, all_locales: false, locales: event.target.value.split(",").map(s => s.trim()).filter(Boolean)})}/>
+                : <CommaLocalesInput id={control.id} disabled={disabled} value={grant.locales ?? []}
+                  onChange={locales => updateRow(index, {...grant, all_locales: false, locales})}/>
               )}
             </div>}
           </FormTableRow>}
@@ -248,4 +248,24 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
       </button>
     </p>
   </div>;
+}
+
+function CommaLocalesInput({id, disabled, value, onChange}: {
+  id: string;
+  disabled: boolean;
+  value: readonly string[];
+  onChange: (locales: string[]) => void;
+}) {
+  const joined = value.join(", ");
+  const [text, setText] = useState(joined);
+  useEffect(() => {
+    const parsed = text.split(",").map(s => s.trim()).filter(Boolean).join(", ");
+    if (parsed !== joined) setText(joined);
+  }, [joined]);
+  return <input id={id} className="form-control ps-users-short" disabled={disabled} value={text}
+    onChange={event => {
+      const next = event.target.value;
+      setText(next);
+      onChange(next.split(",").map(s => s.trim()).filter(Boolean));
+    }}/>;
 }

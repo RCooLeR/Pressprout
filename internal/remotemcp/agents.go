@@ -694,7 +694,7 @@ func (s *Server) storeMediaInGarden(ctx context.Context, c caller, gardenID uuid
 		return toolFailure("The file is empty."), nil
 	}
 	if err != nil {
-		return toolFailure("The file could not be stored. It may be larger than 128 MiB or too slow to arrive."), nil
+		return toolFailure(fmt.Sprintf("The file could not be stored. It may be larger than %d MiB or too slow to arrive.", s.limits().MaxUploadMiB)), nil
 	}
 	return jsonResult(storedMedia{PrivateFileVersion: version, NextStep: mediaNextStep(c)})
 }

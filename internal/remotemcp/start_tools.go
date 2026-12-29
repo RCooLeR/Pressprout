@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"slices"
 	"strings"
 
@@ -48,9 +49,11 @@ func (c *toolCatalog) start() {
 	c.items = listed
 	slices.SortFunc(hidden, func(a, b registeredTool) int { return cmp.Compare(a.tool.Name, b.tool.Name) })
 	byName := make(map[string]registeredTool, len(hidden))
+	c.hiddenUse = make(map[string]string, len(hidden))
 	reads, writes := false, false
 	for _, item := range hidden {
 		byName[item.tool.Name] = item
+		c.hiddenUse[item.tool.Name] = useOf(item.tool)
 		if readsOnly(item.tool) {
 			reads = true
 		} else {
@@ -88,8 +91,8 @@ func (c *toolCatalog) start() {
 				Name      string          `json:"name"`
 				Arguments json.RawMessage `json:"arguments"`
 			}
-			if json.Unmarshal(req.Params.Arguments, &in) != nil || in.Name == "" {
-				return toolFailure("Provide name and arguments."), nil
+			if err := jsonv2.Unmarshal(req.Params.Arguments, &in, jsonv2.RejectUnknownMembers(true)); err != nil || in.Name == "" {
+				return toolFailure("Provide only name and arguments (pass tool parameters inside arguments)."), nil
 			}
 			item, ok := byName[in.Name]
 			switch {

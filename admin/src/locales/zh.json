@@ -1066,7 +1066,9 @@
     "Layouts of {label}": "{label} 的布局",
     "Search layouts": "搜索布局",
     "No layout matches.": "没有匹配的布局。",
-    "Needed before publishing.": "发布前必须填写。"
+    "Needed before publishing.": "发布前必须填写。",
+    "Value must be at least {min}.": "该值必须至少为 {min}。",
+    "Value must be at most {max}.": "该值最多为 {max}。"
   },
   "desk-language": {
     "Pressprout Admin": "Pressprout 管理后台",
@@ -3924,7 +3926,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "一个菜单可以容纳{limit}个项目。"
   },
   "features/overview/overview-messages": {
     "Overview": "概览",

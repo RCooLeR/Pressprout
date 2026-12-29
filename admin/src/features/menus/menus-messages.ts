@@ -46,6 +46,7 @@ export const menusMessages = defineMessages("features/menus/menus-messages", [
   "Search {type}",
   "Add to menu",
   "A menu holds up to 300 items.",
+  "A menu holds up to {limit} items.",
   "Draft",
   "(no title)",
   "Could not load these articles.",

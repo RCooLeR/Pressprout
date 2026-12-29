@@ -2,7 +2,7 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {Notice, ScreenHeader, ScreenOptions, useListSelection} from "@rcooler/react-admin";
 import type {ListView} from "@rcooler/react-admin";
-import {errorText, can} from "../../../api";
+import {errorText, can, canTrash} from "../../../api";
 import type {ContentType, Session} from "../../../api";
 import {useDeskLanguage, useDocumentTitle, useMessages} from "../../../desk-language";
 import {DeskIcon} from "../../../desk-icons";
@@ -303,7 +303,7 @@ export function ContentList(props: ContentListProps) {
   const rowActions = (item: LibraryItem): TableRowAction[] => {
     const title = articleTitle(item, t);
     if (trash) {
-      const restore: TableRowAction[] = can(session, "publish") ? [{key: "restore", label: t("Restore as draft"), ariaLabel: t("Restore {title} as draft", {title}),
+      const restore: TableRowAction[] = canTrash(session) ? [{key: "restore", label: t("Restore as draft"), ariaLabel: t("Restore {title} as draft", {title}),
         onSelect: () => void run("restore", () => restoreArticles([item])), disabled: busy}] : [];
       return canPurge ? [...restore, {key: "purge", label: tt("Delete permanently"), ariaLabel: tt("Delete “{title}” permanently", {title}),
         tone: "danger", disabled: busy, onSelect: () => { setOutcome(undefined); setPurging([item]); }}] : restore;
@@ -316,7 +316,7 @@ export function ContentList(props: ContentListProps) {
       key: "move-garden", label: tg("Move to garden"), disabled: busy,
       onSelect: () => { setBulkEditing(false); setEditing(undefined); setMovingItems([item]); },
     });
-    if (can(session, "publish")) actions.push({key: "trash", label: t("Move to Trash"), ariaLabel: t("Move “{title}” to Trash", {title}),
+    if (canTrash(session)) actions.push({key: "trash", label: t("Move to Trash"), ariaLabel: t("Move “{title}” to Trash", {title}),
       tone: "danger", disabled: busy, onSelect: () => trashSome([item])});
     const live = publicArticleURL(item, session.public_origin, siteLanguagesForGarden(session, item.garden_id));
     if (live) actions.push({key: "view", label: t("View"), href: live, external: true, ariaLabel: t("View “{title}” on the site", {title})});
@@ -335,7 +335,7 @@ export function ContentList(props: ContentListProps) {
     ["scheduled", tv("Scheduled"), counts?.scheduled], ["private", tv("Private"), counts?.private]] as const) {
     if (shownView(status, count)) views.push(view(status, label, count));
   }
-  if (can(session, "publish") && (!counts || counts.trash === undefined || shownView("trash", counts.trash))) views.push(view("trash", tv("Trash"), counts?.trash));
+  if (canTrash(session) && (!counts || counts.trash === undefined || shownView("trash", counts.trash))) views.push(view("trash", tv("Trash"), counts?.trash));
 
   const select = (name: keyof FilterDraft, label: string, all: string, options: [string, string][]) =>
     <select key={name} className="rc-input" aria-label={label} value={draft[name]} disabled={busy}
@@ -367,9 +367,10 @@ export function ContentList(props: ContentListProps) {
   </div> : undefined;
 
   const bulkActions = trash ?
-    [...(can(session, "publish") ? [{value: "restore", label: t("Restore as drafts")}] : []),
+    [...(canTrash(session) ? [{value: "restore", label: t("Restore as drafts")}] : []),
       ...(canPurge ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
-    [...(can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : []),
+    [...(can(session, "publish") ? [{value: "edit", label: t("Edit status")}] : []),
+      ...(canTrash(session) ? [{value: "trash", label: t("Move to Trash")}] : []),
       ...(can(session, "users") ? [{value: "transfer", label: t("Transfer ownership")}] : []),
       ...(gardenState.multiGarden && can(session, "content") ? [{value: "move-garden", label: tg("Move to garden")}] : []),
       ...(can(session, "content") ? [{value: "add-tag", label: t("Add tag to drafts")}, {value: "remove-tag", label: t("Remove tag from drafts")}] : [])];
@@ -436,7 +437,7 @@ export function ContentList(props: ContentListProps) {
       {outcome && (outcome.done.length > 0 || (outcome.unchanged?.length ?? 0) > 0) &&
         <Notice tone={outcome.done.length > 0 ? "success" : "info"} onDismiss={() => setOutcome({...outcome, done: [], unchanged: []})} dismissLabel={labels.dismiss}>
         <p>{successText(outcome)}</p>
-        {outcome.action === "trash" && can(session, "publish") && <button type="button" className="rc-button" disabled={busy}
+        {outcome.action === "trash" && canTrash(session) && <button type="button" className="rc-button" disabled={busy}
           onClick={() => void run("restore", () => restoreArticles(outcome.done))}>{t(outcome.done.length === 1 ? "Restore as draft" : "Restore as drafts")}</button>}
         {outcome.action === "restore" && outcome.done.length === 1 && <button type="button" className="rc-button"
           onClick={() => props.onOpen(outcome.done[0].content_id)}>{t("Open restored draft")}</button>}

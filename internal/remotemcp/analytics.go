@@ -627,7 +627,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		server.AddTool(item.tool, handle)
 	}
 	s.registerResources(server, remote, grant, modules)
-	s.registerPrompts(server, grant, catalog.names)
+	s.registerPrompts(server, grant, catalog.names, catalog.hiddenUse)
 	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: limit, DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
 

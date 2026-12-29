@@ -119,7 +119,7 @@ func downloadFailure(w http.ResponseWriter, err error) {
 	case errors.Is(err, storage.ErrDownloadPackageClosed):
 		problem(w, http.StatusConflict, "download-closed", "This download is revoked or expired and takes no new versions.")
 	case errors.Is(err, storage.ErrDownloadPackageFull):
-		problem(w, http.StatusConflict, "download-files-full", "A download holds at most 50 file versions.")
+		problem(w, http.StatusConflict, "download-files-full", "This download has reached the maximum number of file versions.")
 	default:
 		failure(w, err)
 	}
@@ -458,9 +458,14 @@ func (a *API) downloadLog(w http.ResponseWriter, r *http.Request, p access.Princ
 	writeJSON(w, http.StatusOK, page)
 }
 
-// csvText keeps a spreadsheet from reading a label or file name as a formula.
+// csvText keeps a spreadsheet from reading a label or file name as a formula,
+// including formulas preceded by whitespace or line breaks.
 func csvText(value string) string {
-	if value != "" && strings.ContainsRune("=+-@\t\r", rune(value[0])) {
+	if value == "" {
+		return value
+	}
+	trimmed := strings.TrimLeft(value, " \t\r\n")
+	if strings.ContainsRune("=+-@\t\r\n", rune(value[0])) || (trimmed != "" && strings.ContainsRune("=+-@", rune(trimmed[0]))) {
 		return "'" + value
 	}
 	return value

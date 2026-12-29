@@ -16,7 +16,7 @@ func TestReadingToolArguments(t *testing.T) {
 	if _, _, err := parseReadingInput("getReadingSettings", []byte(`{}`)); err != nil {
 		t.Fatal(err)
 	}
-	for _, raw := range []string{`null`, `{}`, `{"if_match":"\"0\"","default_locale":"en","locales":[{"locale":"en","admin_email":""}]}`, `{"if_match":"\"0\"","default_locale":"en","locales":[{"locale":"en","site_title":null}]}`, strings.TrimSuffix(valid, "}") + `,"host_id":"other"}`, strings.TrimSuffix(valid, "}") + `,"admin_email":null}`, strings.TrimSuffix(valid, "}") + `,"admin_email":""}`, strings.TrimSuffix(valid, "}") + `,"site_id":"other"}`, strings.TrimSuffix(valid, "}") + `,"feed_items":101}`, strings.TrimSuffix(valid, "}") + `,"feed_content":"invalid"}`, strings.TrimSuffix(valid, "}") + `,"default_locale":"uk"}`, strings.Repeat(" ", readingservice.BodyLimit) + valid} {
+	for _, raw := range []string{`null`, `{}`, `{"if_match":"\"0\"","default_locale":"en","locales":[{"locale":"en","admin_email":""}]}`, `{"if_match":"\"0\"","default_locale":"en","locales":[{"locale":"en","site_title":null}]}`, strings.TrimSuffix(valid, "}") + `,"host_id":"other"}`, strings.TrimSuffix(valid, "}") + `,"admin_email":null}`, strings.TrimSuffix(valid, "}") + `,"admin_email":""}`, strings.TrimSuffix(valid, "}") + `,"site_id":"other"}`, strings.TrimSuffix(valid, "}") + `,"feed_items":501}`, strings.TrimSuffix(valid, "}") + `,"feed_content":"invalid"}`, strings.TrimSuffix(valid, "}") + `,"default_locale":"uk"}`, strings.Repeat(" ", readingservice.BodyLimit) + valid} {
 		if _, _, err := parseReadingInput("setReadingSettings", []byte(raw)); err == nil {
 			t.Fatal("invalid delegated Reading arguments accepted")
 		}

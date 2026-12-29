@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "Layouter i {label}",
     "Search layouts": "Søk etter layouter",
     "No layout matches.": "Ingen layout samsvarer.",
-    "Needed before publishing.": "Kreves før publisering."
+    "Needed before publishing.": "Kreves før publisering.",
+    "Value must be at least {min}.": "Verdien må være minst {min}.",
+    "Value must be at most {max}.": "Verdien kan være høyst {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Pressprout-administrasjon",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "En meny kan inneholde opptil {limit} elementer."
   },
   "features/overview/overview-messages": {
     "Overview": "Oversikt",

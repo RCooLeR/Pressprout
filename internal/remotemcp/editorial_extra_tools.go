@@ -304,7 +304,15 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			if publicURL != nil {
 				copied := *publicURL
 				if status.Path != nil {
-					copied.Path = *status.Path
+					if policy, pErr := s.Store.AddressPolicy(ctx, s.Site, status.GardenID); pErr == nil {
+						if full, ok := policy.PublicURL(copied, *status.Path); ok {
+							copied = full
+						} else {
+							copied.Path = *status.Path
+						}
+					} else {
+						copied.Path = *status.Path
+					}
 				}
 				publicURL = &copied
 			}

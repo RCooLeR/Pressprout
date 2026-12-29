@@ -325,7 +325,7 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   const nameError = nameProblem(name);
   const declared = locations.locations.filter(row => row.declared || row.menu_key === menuKey);
   return <div className="ps-menus-columns">
-    <MenuSources garden={garden} locale={locale} types={types} disabled={locked} capacity={Math.max(0, maxItems - total)} onAdd={(added, articles) => {
+    <MenuSources garden={garden} locale={locale} types={types} disabled={locked} capacity={Math.max(0, maxItems - total)} maxItems={maxItems} onAdd={(added, articles) => {
       setItems(previous => [...previous, ...added]);
       if (articles.length) setSummaries(previous => new Map([...previous, ...articles.map(article => [article.content_id, article] as const)]));
       announce(added.length === 1 ? t("{label} added to the menu.", {label: added[0].label}) : t("Items added to the menu: {count}.", {count: added.length}));

@@ -1074,7 +1074,9 @@
     "Layouts of {label}": "Layout-urile {label}",
     "Search layouts": "Caută layout-uri",
     "No layout matches.": "Niciun layout nu se potrivește.",
-    "Needed before publishing.": "Necesar înainte de publicare."
+    "Needed before publishing.": "Necesar înainte de publicare.",
+    "Value must be at least {min}.": "Valoarea trebuie să fie cel puțin {min}.",
+    "Value must be at most {max}.": "Valoarea trebuie să fie cel mult {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Administrare Pressprout",
@@ -3936,7 +3938,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Un meniu poate conține până la {limit} de elemente."
   },
   "features/overview/overview-messages": {
     "Overview": "Prezentare generală",

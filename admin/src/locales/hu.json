@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "{label} elrendezései",
     "Search layouts": "Elrendezések keresése",
     "No layout matches.": "Egy elrendezés sem felel meg.",
-    "Needed before publishing.": "A közzététel előtt szükséges."
+    "Needed before publishing.": "A közzététel előtt szükséges.",
+    "Value must be at least {min}.": "Az értéknek legalább {min} kell lennie.",
+    "Value must be at most {max}.": "Az érték legfeljebb {max} lehet."
   },
   "desk-language": {
     "Pressprout Admin": "Pressprout adminisztráció",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "A menüben akár {limit} tétel is található."
   },
   "features/overview/overview-messages": {
     "Overview": "Áttekintés",

@@ -1074,7 +1074,9 @@
     "Layouts of {label}": "Layoutovi polja {label}",
     "Search layouts": "Traži layoute",
     "No layout matches.": "Nijedan layout ne odgovara.",
-    "Needed before publishing.": "Potrebno prije objave."
+    "Needed before publishing.": "Potrebno prije objave.",
+    "Value must be at least {min}.": "Vrijednost mora biti najmanje {min}.",
+    "Value must be at most {max}.": "Vrijednost može biti najviše {max}."
   },
   "desk-language": {
     "Pressprout Admin": "Administracija Pressprouta",
@@ -3936,7 +3938,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "Jedan jelovnik može sadržavati do {limit} stavki."
   },
   "features/overview/overview-messages": {
     "Overview": "Pregled",

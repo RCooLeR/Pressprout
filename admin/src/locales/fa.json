@@ -1070,7 +1070,9 @@
     "Layouts of {label}": "چیدمان‌های {label}",
     "Search layouts": "جستجوی چیدمان‌ها",
     "No layout matches.": "هیچ چیدمانی مطابقت ندارد.",
-    "Needed before publishing.": "پیش از انتشار لازم است."
+    "Needed before publishing.": "پیش از انتشار لازم است.",
+    "Value must be at least {min}.": "مقدار باید حداقل {min} باشد.",
+    "Value must be at most {max}.": "مقدار باید حداکثر {max} باشد."
   },
   "desk-language": {
     "Pressprout Admin": "مدیریت Pressprout",
@@ -3930,7 +3932,8 @@
     "Restore": "Restore",
     "Menu restored to version {version}.": "Menu restored to version {version}.",
     "Could not load menu history.": "Could not load menu history.",
-    "Loading history…": "Loading history…"
+    "Loading history…": "Loading history…",
+    "A menu holds up to {limit} items.": "یک نان تا {limit} ماده دارد."
   },
   "features/overview/overview-messages": {
     "Overview": "نمای کلی",
