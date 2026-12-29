@@ -54,8 +54,17 @@ type formRow struct {
 	fields                  []FieldDefinition
 }
 
+const maxFormFieldsCeiling = 200
+
 func formFields(all []FieldDefinition, ids []uuid.UUID) ([]FieldDefinition, error) {
-	if len(ids) == 0 || len(ids) > 32 {
+	return formFieldsWithLimit(all, ids, maxFormFieldsCeiling)
+}
+
+func formFieldsWithLimit(all []FieldDefinition, ids []uuid.UUID, maxFields int) ([]FieldDefinition, error) {
+	if maxFields < 1 {
+		maxFields = 32
+	}
+	if len(ids) == 0 || len(ids) > maxFields {
 		return nil, ErrInvalid
 	}
 	byID := make(map[uuid.UUID]FieldDefinition, len(all))
@@ -147,7 +156,7 @@ func (s *Store) SaveForm(ctx context.Context, site uuid.UUID, expected int64, de
 		if err != nil {
 			return err
 		}
-		if _, err = formFields(all, def.FieldIDs); err != nil {
+		if _, err = formFieldsWithLimit(all, def.FieldIDs, s.Limits().MaxFormFields); err != nil {
 			return err
 		}
 		if ref := def.Notification; ref != nil {
@@ -411,7 +420,7 @@ func (s *Store) FormSubmission(ctx context.Context, site uuid.UUID, key string, 
 // operator-configured notification. A client retry recovers the same receipt.
 func (s *Store) SubmitForm(ctx context.Context, site uuid.UUID, key string, version int64, id uuid.UUID, fields map[uuid.UUID]string) (FormReceipt, error) {
 	var receipt FormReceipt
-	if version < 1 || id == uuid.Nil || len(fields) > 32 {
+	if version < 1 || id == uuid.Nil || len(fields) > max(maxFormFieldsCeiling, s.Limits().MaxFormFields) {
 		return receipt, ErrInvalid
 	}
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -456,7 +465,7 @@ func (s *Store) SubmitForm(ctx context.Context, site uuid.UUID, key string, vers
 		if minute != row.minute {
 			row.count = 0
 		}
-		if row.count >= 120 {
+		if row.count >= s.Limits().FormSubmissionsPerMinute {
 			return ErrFormRateLimit
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO form_submissions(site_id,form_key,submission_id,form_version,type_id,schema_version,fields,fingerprint,created_at,submission_locale)

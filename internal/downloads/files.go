@@ -20,8 +20,11 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
-// MaxFileBytes is the bounded size of a private file import.
+// MaxFileBytes is the default bounded size of a private file import.
 const MaxFileBytes = 128 << 20
+
+// MaxConfigurableFileBytes is the hard server ceiling for stored private blobs.
+const MaxConfigurableFileBytes = 2048 << 20
 
 // ErrBlobCorrupt indicates that a private blob disagrees with its metadata.
 var ErrBlobCorrupt = errors.New("private blob failed integrity verification")
@@ -69,7 +72,7 @@ func ImportToGardenWithMirrorAs(ctx context.Context, dir string, store *storage.
 		return storage.PrivateFileVersion{}, err
 	}
 	defer root.Close()
-	file, err := stageBlob(ctx, root, expected, reader)
+	file, err := stageBlobWithLimit(ctx, root, expected, reader, store.Limits().MaxUploadBytes())
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
@@ -87,7 +90,7 @@ func ImportReplacement(ctx context.Context, dir string, store *storage.Store, si
 		return storage.PrivateFileVersion{}, err
 	}
 	defer root.Close()
-	file, err := stageBlob(ctx, root, "", reader)
+	file, err := stageBlobWithLimit(ctx, root, "", reader, store.Limits().MaxUploadBytes())
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
@@ -125,7 +128,7 @@ func ImportWordPressAttachmentToGarden(ctx context.Context, root *os.Root, store
 	if !errors.Is(err, storage.ErrNotFound) {
 		return storage.PrivateFileVersion{}, false, err
 	}
-	file, err := stageBlob(ctx, root, "", reader)
+	file, err := stageBlobWithLimit(ctx, root, "", reader, store.Limits().MaxUploadBytes())
 	if err != nil {
 		return storage.PrivateFileVersion{}, false, err
 	}
@@ -138,7 +141,7 @@ func verifyWordPressAttachment(ctx context.Context, root *os.Root, known storage
 	if known.Name != name {
 		return storage.ErrConflict
 	}
-	if known.Size < 1 || known.Size > MaxFileBytes {
+	if known.Size < 1 || known.Size > MaxConfigurableFileBytes {
 		return ErrBlobCorrupt
 	}
 	actual, err := readBlob(ctx, io.Discard, reader, known.Size)
@@ -152,14 +155,28 @@ func verifyWordPressAttachment(ctx context.Context, root *os.Root, known storage
 }
 
 func stageBlob(ctx context.Context, root *os.Root, expected string, reader io.Reader) (storage.PrivateFileVersion, error) {
-	return writeStagedBlob(ctx, root, expected, func(w *os.File) (storage.PrivateFileVersion, error) {
-		return readBlob(ctx, w, reader, MaxFileBytes)
+	return stageBlobWithLimit(ctx, root, expected, reader, MaxFileBytes)
+}
+
+func stageBlobWithLimit(ctx context.Context, root *os.Root, expected string, reader io.Reader, maxBytes int64) (storage.PrivateFileVersion, error) {
+	if maxBytes <= 0 {
+		maxBytes = MaxFileBytes
+	}
+	return writeStagedBlobWithLimit(ctx, root, expected, maxBytes, func(w *os.File) (storage.PrivateFileVersion, error) {
+		return readBlob(ctx, w, reader, maxBytes)
 	})
 }
 
 // writeStagedBlob gives streamed imports and generated archives the same
 // atomic installation, existing-file verification and staging cleanup.
 func writeStagedBlob(ctx context.Context, root *os.Root, expected string, write func(*os.File) (storage.PrivateFileVersion, error)) (storage.PrivateFileVersion, error) {
+	return writeStagedBlobWithLimit(ctx, root, expected, MaxFileBytes, write)
+}
+
+func writeStagedBlobWithLimit(ctx context.Context, root *os.Root, expected string, maxBytes int64, write func(*os.File) (storage.PrivateFileVersion, error)) (storage.PrivateFileVersion, error) {
+	if maxBytes <= 0 {
+		maxBytes = MaxFileBytes
+	}
 	stage := ".upload-" + uuid.NewString()
 	file, err := root.OpenFile(stage, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
@@ -174,7 +191,7 @@ func writeStagedBlob(ctx context.Context, root *os.Root, expected string, write 
 	if blob.Size < 1 {
 		return storage.PrivateFileVersion{}, ErrEmptyFile
 	}
-	if blob.Size > MaxFileBytes {
+	if blob.Size > maxBytes {
 		return storage.PrivateFileVersion{}, storage.ErrInvalid
 	}
 	if expected != "" && !strings.EqualFold(expected, blob.Checksum) {
@@ -288,7 +305,7 @@ func openBlob(root *os.Root, checksum string, size int64) (*os.File, error) {
 // ReadBlobAt copies a range of a recorded immutable version. The caller
 // supplies the buffer, so a small read never allocates the full file.
 func ReadBlobAt(dir string, version storage.PrivateFileVersion, offset int64, dst []byte) error {
-	if version.Size < 1 || version.Size > MaxFileBytes || offset < 0 || offset >= version.Size || int64(len(dst)) > version.Size-offset {
+	if version.Size < 1 || version.Size > MaxConfigurableFileBytes || offset < 0 || offset >= version.Size || int64(len(dst)) > version.Size-offset {
 		return storage.ErrInvalid
 	}
 	root, err := os.OpenRoot(dir)
@@ -308,7 +325,7 @@ func ReadBlobAt(dir string, version storage.PrivateFileVersion, offset int64, ds
 // VerifyBlob streams a recorded version's checksum without writing the store.
 // A missing blob returns an error matching fs.ErrNotExist.
 func VerifyBlob(ctx context.Context, dir string, version storage.PrivateFileVersion) error {
-	if version.Size < 1 || version.Size > MaxFileBytes {
+	if version.Size < 1 || version.Size > MaxConfigurableFileBytes {
 		return ErrBlobCorrupt
 	}
 	root, err := os.OpenRoot(dir)

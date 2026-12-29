@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"mime"
@@ -23,9 +24,9 @@ const (
 	// importRequestTimeout bounds one desk import, upload included. A stopped
 	// import resumes from its checkpoints when the operator runs it again.
 	importRequestTimeout = 30 * time.Minute
-	// The WXR and ACF limits match the importer's own; it checks them again.
-	wordpressImportWXRLimit = 64 << 20
-	wordpressImportACFLimit = 2 << 20
+	// The WXR and ACF defaults match the importer's own; it checks them again.
+	wordpressImportWXRLimit = 128 << 20
+	wordpressImportACFLimit = 16 << 20
 	importProgressInterval  = 500 * time.Millisecond
 )
 
@@ -100,7 +101,8 @@ func (a *API) wordpressInventory(w http.ResponseWriter, r *http.Request, p acces
 		return
 	}
 	defer a.importRunning.Store(false)
-	upload, ok := readWordPressUpload(w, r, false)
+	wxrLimit := a.store.Limits().MaxWXRImportBytes()
+	upload, ok := readWordPressUploadWithLimit(w, r, false, wxrLimit)
 	if !ok {
 		return
 	}
@@ -109,7 +111,7 @@ func (a *API) wordpressInventory(w http.ResponseWriter, r *http.Request, p acces
 	if upload.mapping != nil {
 		mapping = *upload.mapping
 	}
-	inventory, err := importer.InspectWordPressWithMapping(upload.source(), upload.acfReader(), nil, importer.Options{}, mapping)
+	inventory, err := importer.InspectWordPressWithMapping(upload.source(), upload.acfReader(), nil, importer.Options{MaxWXRBytes: wxrLimit}, mapping)
 	result := struct {
 		Inventory importer.Inventory `json:"inventory"`
 		Problem   string             `json:"problem,omitempty"`
@@ -144,13 +146,14 @@ func (a *API) wordpressApply(w http.ResponseWriter, r *http.Request, p access.Pr
 		return
 	}
 	defer a.importRunning.Store(false)
-	upload, ok := readWordPressUpload(w, r, true)
+	wxrLimit := a.store.Limits().MaxWXRImportBytes()
+	upload, ok := readWordPressUploadWithLimit(w, r, true, wxrLimit)
 	if !ok {
 		return
 	}
 	defer upload.close()
 	var processed atomic.Int64
-	opts := importer.Options{SiteID: a.siteID, ActorID: p.UserID, HostID: a.hostID, Publish: upload.publish,
+	opts := importer.Options{SiteID: a.siteID, ActorID: p.UserID, HostID: a.hostID, Publish: upload.publish, MaxWXRBytes: wxrLimit,
 		Progress: func(items int) { processed.Add(int64(items)) }}
 	ctx := r.Context()
 	if gardens, err := importer.LoadGardenTargets(ctx, a.store, a.siteID, false); err == nil {
@@ -206,12 +209,19 @@ func (a *API) wordpressApply(w http.ResponseWriter, r *http.Request, p access.Pr
 // readWordPressUpload reads a multipart form with the parts wxr (required),
 // acf and mapping, and the field publish ("true" or "false").
 func readWordPressUpload(w http.ResponseWriter, r *http.Request, apply bool) (*wordpressUpload, bool) {
+	return readWordPressUploadWithLimit(w, r, apply, wordpressImportWXRLimit)
+}
+
+func readWordPressUploadWithLimit(w http.ResponseWriter, r *http.Request, apply bool, wxrLimit int64) (*wordpressUpload, bool) {
+	if wxrLimit <= 0 {
+		wxrLimit = wordpressImportWXRLimit
+	}
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "multipart/form-data" {
 		problem(w, http.StatusUnsupportedMediaType, "media-type", "Send the export as multipart/form-data.")
 		return nil, false
 	}
-	limit := int64(wordpressImportWXRLimit + wordpressImportACFLimit + importer.MaxWordPressMappingBytes + 64<<10)
+	limit := wxrLimit + int64(wordpressImportACFLimit+importer.MaxWordPressMappingBytes+64<<10)
 	if r.ContentLength > limit {
 		problem(w, http.StatusRequestEntityTooLarge, "size", "The upload is too large.")
 		return nil, false
@@ -252,9 +262,9 @@ func readWordPressUpload(w http.ResponseWriter, r *http.Request, apply bool) (*w
 				return fail(http.StatusServiceUnavailable, "import-storage", "The server could not store the upload.")
 			}
 			upload.wxr = file
-			written, err := io.Copy(file, io.LimitReader(part, wordpressImportWXRLimit+1))
-			if err == nil && written > wordpressImportWXRLimit {
-				return fail(http.StatusRequestEntityTooLarge, "wxr-size", "Choose a WordPress export of at most 64 MB.")
+			written, err := io.Copy(file, io.LimitReader(part, wxrLimit+1))
+			if err == nil && written > wxrLimit {
+				return fail(http.StatusRequestEntityTooLarge, "wxr-size", fmt.Sprintf("Choose a WordPress export of at most %d MiB.", wxrLimit>>20))
 			}
 			if err == nil {
 				_, err = file.Seek(0, io.SeekStart)
@@ -265,7 +275,7 @@ func readWordPressUpload(w http.ResponseWriter, r *http.Request, apply bool) (*w
 		case "acf":
 			raw, err := io.ReadAll(io.LimitReader(part, wordpressImportACFLimit+1))
 			if err != nil || len(raw) > wordpressImportACFLimit {
-				return fail(http.StatusRequestEntityTooLarge, "acf-size", "Choose an ACF Local JSON file of at most 2 MB.")
+				return fail(http.StatusRequestEntityTooLarge, "acf-size", "Choose an ACF Local JSON file of at most 16 MiB.")
 			}
 			upload.acf = raw
 		case "mapping":

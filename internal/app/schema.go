@@ -99,7 +99,11 @@ func openCommandStore(ctx context.Context, c *cli.Command) (*storage.Store, erro
 	if err != nil {
 		return nil, err
 	}
-	store, err := storage.Open(ctx, engine, dsn)
+	var opts []storage.Option
+	if maxOpen, maxIdle := c.Int("db-max-open-conns"), c.Int("db-max-idle-conns"); maxOpen > 0 || maxIdle > 0 {
+		opts = append(opts, storage.WithPoolLimits(maxOpen, maxIdle))
+	}
+	store, err := storage.Open(ctx, engine, dsn, opts...)
 	if err != nil {
 		return nil, err
 	}

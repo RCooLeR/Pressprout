@@ -119,7 +119,7 @@ func (s *Store) importWordPressGroup(ctx context.Context, inputs []WordPressImpo
 				}
 			}
 			input.PostTargets, input.PublishPath = nil, ""
-			body, err := prepareRevisionBody(input.Draft.Body)
+			body, err := s.prepareRevisionBody(input.Draft.Body)
 			if err != nil {
 				return err
 			}

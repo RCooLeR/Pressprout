@@ -26,7 +26,7 @@ import {gardensMessages} from "../settings/gardens-messages";
 
 type Message = Extract<keyof typeof pagesMessages, string>;
 
-const maxPageTreeNodes = 2000;
+const maxPageTreeNodes = 5000;
 
 function problemType(error: unknown) {
   return error instanceof APIError ? (error.payload as {type?: string} | null)?.type : undefined;
@@ -107,12 +107,14 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   }, [apply, attempt, activeGardenKey]);
   useEffect(() => setBusy(pending), [pending, setBusy]);
 
+  const nodeLimit = session.limits?.max_page_tree_nodes ?? maxPageTreeNodes;
+  const depthLimit = session.limits?.max_page_tree_depth ?? maxPageTreeDepth;
   const typeLabel = (typeID: string) => types.find((type: ContentType) => type.type_id === typeID);
   const pageType = types.find(type => type.key === "page" && (type.namespace ?? "core") === "core");
   const title = useCallback((data: PageTreeNodeData) => displayItem(data, titleLocale, defaultLocale)?.title.trim() || t("(no title)"), [titleLocale, defaultLocale, t]);
-  const choices = useMemo(() => writable ? placementParents(nodes, title) : [], [writable, nodes, title]);
+  const choices = useMemo(() => writable ? placementParents(nodes, title, depthLimit) : [], [writable, nodes, title, depthLimit]);
   const parent = choices.find(option => option.id === addUnder);
-  const remaining = Math.max(0, maxPageTreeNodes - (tree?.nodes.length ?? 0));
+  const remaining = Math.max(0, nodeLimit - (tree?.nodes.length ?? 0));
   const parents = useMemo(() => parentMap(tree?.nodes ?? []), [tree]);
   const sections = useMemo(() => tree?.sections ?? [], [tree]);
 
@@ -180,7 +182,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
 
   function move(node: PageNode, direction: TreeMove) {
     pendingFocus.current = {id: node.id, direction};
-    moved(moveNode(nodes, node.id, direction, maxPageTreeDepth), node.id);
+    moved(moveNode(nodes, node.id, direction, depthLimit), node.id);
   }
 
   async function remove(node: PageNode) {
@@ -243,7 +245,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     const inherited = !own ? chain[0] : undefined;
     const type = node.data.type_id !== pageType?.type_id ? typeLabel(node.data.type_id) : undefined;
     const edit = node.data.items.find(item => item.locale === titleLocale) ?? shown;
-    const moves = writable && !pending ? availableMoves(nodes, node.id, maxPageTreeDepth) : new Set<TreeMove>();
+    const moves = writable && !pending ? availableMoves(nodes, node.id, depthLimit) : new Set<TreeMove>();
     return <div className={`ps-page-tree-item${dragged ? " is-dragged" : ""}${own ? " is-section" : ""}`} data-page-tree-node={node.id} data-depth={depth}>
       <div className="ps-page-tree-bar" {...dragHandle}>
         {writable && <span className="ps-page-tree-grip" data-tree-grip aria-hidden="true">
@@ -293,7 +295,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     {tree && <>
       <PostBox title={t("Page structure")} className="ps-page-tree-box">
         {nodes.length === 0 ? <p>{t("The tree is empty. Add pages from the list below.")}</p>
-          : <SortableTree nodes={nodes} maxDepth={maxPageTreeDepth} indent={28} label={t("Page structure")} disabled={!writable || pending}
+          : <SortableTree nodes={nodes} maxDepth={depthLimit} indent={28} label={t("Page structure")} disabled={!writable || pending}
             renderRow={row} ghostLabel={node => title(node.data)} onMove={(next, {id}) => moved(next, id)}/>}
       </PostBox>
       <h2 className="ps-page-tree-heading">{t("Pages outside the tree")}</h2>

@@ -80,14 +80,26 @@ func (n *node) attr(name string) (string, bool) {
 // most maxEdge pixels. The vector content keeps its own coordinate system: the
 // root gets the rendition width and height plus a viewBox.
 func Sanitize(src []byte, maxEdge int) (Result, error) {
+	return SanitizeWithMaxBytes(src, maxEdge, MaxBytes)
+}
+
+// SanitizeWithMaxBytes behaves like Sanitize while enforcing a custom input and
+// output byte ceiling (defaulting to MaxBytes when maxBytes <= 0).
+func SanitizeWithMaxBytes(src []byte, maxEdge, maxBytes int) (Result, error) {
 	if maxEdge < 1 {
 		return Result{}, errors.New("svgsanitize: invalid maximum edge")
+	}
+	if maxBytes <= 0 {
+		maxBytes = MaxBytes
 	}
 	if len(src) == 0 {
 		return Result{}, reject("the file is empty")
 	}
-	if len(src) > MaxBytes {
-		return Result{}, ErrTooLarge
+	if len(src) > maxBytes {
+		if maxBytes == MaxBytes {
+			return Result{}, ErrTooLarge
+		}
+		return Result{}, reject(fmt.Sprintf("the file is larger than %d KiB", maxBytes>>10))
 	}
 	src = bytes.TrimPrefix(src, []byte("\xef\xbb\xbf"))
 	if !utf8.Valid(src) {
@@ -118,8 +130,11 @@ func Sanitize(src []byte, maxEdge int) (Result, error) {
 	out.WriteString(`<svg xmlns="` + svgNamespace + `"`)
 	writeAttrs(&out, root.attrs)
 	writeChildren(&out, root)
-	if out.Len() > MaxBytes {
-		return Result{}, reject("the cleaned file is larger than 2 MiB")
+	if out.Len() > maxBytes {
+		if maxBytes == MaxBytes {
+			return Result{}, reject("the cleaned file is larger than 2 MiB")
+		}
+		return Result{}, reject(fmt.Sprintf("the cleaned file is larger than %d KiB", maxBytes>>10))
 	}
 	return Result{SVG: out.Bytes(), Width: width, Height: height}, nil
 }

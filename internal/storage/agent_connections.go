@@ -19,8 +19,8 @@ const (
 	// DefaultAgentConnectionHours is the absolute life of an agent connection,
 	// refreshes included, until an operator sets another in the agent settings.
 	DefaultAgentConnectionHours = 8
-	// MaxAgentConnectionHours caps that setting at 30 days.
-	MaxAgentConnectionHours = 720
+	// MaxAgentConnectionHours caps that setting at 1 year (8760 hours).
+	MaxAgentConnectionHours = 8760
 	// AgentAccessLifetime bounds one access token.
 	AgentAccessLifetime = 15 * time.Minute
 	// AgentUserConnectionLimit bounds the live connections of one user.
@@ -197,7 +197,8 @@ func (s *Store) admitAgentConnection(ctx context.Context, tx *sql.Tx, site, acto
 	if err != nil {
 		return err
 	}
-	if user >= AgentUserConnectionLimit || total >= agentSiteConnectionLimit {
+	maxPerUser := s.Limits().AgentConnectionsPerUser
+	if user >= maxPerUser || total >= max(agentSiteConnectionLimit, maxPerUser) {
 		return ErrConflict
 	}
 	return nil

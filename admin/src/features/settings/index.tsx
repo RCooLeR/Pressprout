@@ -13,6 +13,8 @@ import {gardensMessages} from "./gardens-messages";
 import {GardensScreen} from "./gardens-screen";
 import {GeneralSettings} from "./general";
 import {ImportScreen} from "./import";
+import {limitsMessages} from "./limits-messages";
+import {LimitsSettingsScreen, limitsTab} from "./limits";
 import {modulesMessages} from "./modules-messages";
 import {ModulesScreen} from "./modules";
 import {Network} from "./network";
@@ -46,7 +48,7 @@ export const settingsFeature = defineDeskFeature({
     {id: "gardens", path: "settings/gardens", title: deskMessage(gardensMessages, "Gardens"), visible: session => can(session, "settings"),
       render: ({types, session, setBusy, refreshSession}) => <GardensScreen types={types} languages={session.site_languages} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
-      render: ({activeGarden, setDirty, setBusy, refreshSession}) => <Reading garden={activeGarden} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
+      render: ({session, activeGarden, setDirty, setBusy, refreshSession}) => <Reading session={session} garden={activeGarden} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "announcements", module: "announcements", path: "settings/announcements", title: deskMessage(modulesMessages, "Announcements"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <AnnouncementsScreen session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => canSiteWide(session, "discussion"),
@@ -60,10 +62,12 @@ export const settingsFeature = defineDeskFeature({
       render: ({session, activeGarden, setDirty, setBusy}) => <SiteOptions garden={activeGarden} gardens={session.gardens} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "operations", path: "settings/operations", title: deskMessage(operationsMessages, "Operations"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <OperationsSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "limits", path: "settings/limits", title: deskMessage(limitsMessages, "Limits"), visible: session => can(session, "settings"),
+      render: ({location, setDirty, setBusy, refreshSession}) => <LimitsSettingsScreen tab={limitsTab(location.query.get("tab"))} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "network", module: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
       render: ({session, setDirty, setBusy}) => <Network primaryID={session.site_id} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "import", module: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => can(session, "settings"),
-      render: ({setBusy}) => <ImportScreen onBusy={setBusy}/>},
+      render: ({session, setBusy}) => <ImportScreen session={session} onBusy={setBusy}/>},
     {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => can(session, "settings"),
       render: ({session, types}) => <ExportScreen types={types} canEdit={can(session, "content")}/>},
     {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => canSiteWide(session, "seo"),
@@ -100,6 +104,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "settings", screen: "permalinks", order: 18},
     {section: "settings", screen: "options", order: 20},
     {section: "settings", screen: "operations", order: 25},
+    {section: "settings", screen: "limits", order: 26},
     {section: "announcements", screen: "announcements", order: 10},
     {section: "forms", screen: "form-builder", order: 20},
     {section: "seo", screen: "redirects", order: 57},

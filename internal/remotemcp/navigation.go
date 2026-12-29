@@ -49,13 +49,17 @@ func navigationInputFields(op string) (map[string]any, []string) {
 		}
 		if op == "saveNavigationMenu" {
 			fields["name"] = map[string]any{"anyOf": []any{map[string]any{"type": "string", "maxLength": 160}, map[string]any{"type": "null"}}}
-			fields["entries"] = map[string]any{"type": "array", "maxItems": 100, "items": map[string]any{"type": "object"}, "description": "Native navigation entry trees; at most 100 entries in total and four levels."}
+			fields["entries"] = map[string]any{"type": "array", "maxItems": 2000, "items": map[string]any{"type": "object"}, "description": "Native navigation entry trees within the site's configured item and depth limits."}
 			required = append(required, "entries")
 		}
 	}
 	return fields, required
 }
 func parseNavigationInput(op string, raw []byte) (navigationInput, error) {
+	return parseNavigationInputWithLimit(op, raw, navigationservice.InputLimit)
+}
+
+func parseNavigationInputWithLimit(op string, raw []byte, saveLimit int) (navigationInput, error) {
 	if len(raw) == 0 {
 		raw = []byte("{}")
 	}
@@ -63,7 +67,7 @@ func parseNavigationInput(op string, raw []byte) (navigationInput, error) {
 	var fields map[string]json.RawMessage
 	limit := 64 << 10
 	if op == "saveNavigationMenu" {
-		limit = navigationservice.InputLimit
+		limit = max(navigationservice.InputLimit, saveLimit)
 	}
 	if op == "assignNavigationLocations" {
 		limit = navigationservice.LocationsInputLimit
@@ -125,7 +129,8 @@ func (s *Server) navigationTool(ctx context.Context, remote caller, op string, r
 	if err != nil {
 		return toolFailure("The navigation operation is unavailable."), nil
 	}
-	input, err := parseNavigationInput(op, req.Params.Arguments)
+	navLimit := max(navigationservice.InputLimit, s.limits().MaxMenuItems*4096)
+	input, err := parseNavigationInputWithLimit(op, req.Params.Arguments, navLimit)
 	if err != nil {
 		fields, required := navigationInputFields(op)
 		return invalidArguments(req.Params.Arguments, fields, required, "Invalid navigation arguments. Check locale, menu key, entries and if_match."), nil

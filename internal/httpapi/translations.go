@@ -57,7 +57,8 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		Locale         string `json:"locale"`
 		SourceRevision int64  `json:"source_revision"`
 	}
-	if !decode(w, r, &input, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
+	bodyLimit := max(storage.MaxJSONBytes, a.store.Limits().MaxArticleBodyBytes())
+	if !decode(w, r, &input, int64(storage.MaxFieldsDocumentBytes+bodyLimit+(1<<20))) {
 		return
 	}
 	locale, err := storage.CanonicalLocale(input.Locale)

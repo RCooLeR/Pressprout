@@ -113,7 +113,7 @@ func (s *Store) editorialSEOProjection() (string, string) {
 				max(left(value::text,16384)) FILTER (WHERE key='seo') AS seo
 			FROM json_each(CASE WHEN valid.extractable THEN a.body::json ELSE '{}'::json END)
 			WHERE key IN ('format','version','seo')
-		) meta`, MaxJSONBytes)
+		) meta`, max(MaxJSONBytes, s.maxArticleBodyBytes(), 16<<20))
 	}
 	return `LEFT(meta.marker,128),LEFT(meta.doc_version,128),
 		CASE WHEN meta.has_seo=1 AND meta.seo IS NULL THEN 'null' ELSE LEFT(meta.seo,16384) END,NULL`, `
@@ -193,7 +193,7 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 	if !changed {
 		return item, nil
 	}
-	if item.DraftRevision == math.MaxInt64 || item.Version == math.MaxInt64 || len(updated) > MaxJSONBytes {
+	if item.DraftRevision == math.MaxInt64 || item.Version == math.MaxInt64 || len(updated) > s.maxArticleBodyBytes() {
 		return EditorialSEODraft{}, ErrInvalid
 	}
 	var slug string
@@ -215,7 +215,7 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 			payloadSize += len(*value.Text)
 		}
 	}
-	if payloadSize > MaxSnapshotBytes {
+	if payloadSize > s.maxSnapshotBytes() {
 		return EditorialSEODraft{}, fmt.Errorf("%w: snapshot payload exceeds limit", ErrInvalid)
 	}
 	if err := s.appendEditorialSEORevision(ctx, tx, site, actor, item, updated); err != nil {

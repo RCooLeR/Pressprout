@@ -734,8 +734,9 @@ func (s *Store) CreateGarden(ctx context.Context, in CreateGardenInput) (Garden,
 		if err != nil {
 			return err
 		}
-		if len(existing) >= MaxGardensPerSite {
-			return fmt.Errorf("%w: a site can have at most %d gardens", ErrInvalid, MaxGardensPerSite)
+		maxGardens := s.Limits().MaxGardens
+		if len(existing) >= maxGardens {
+			return fmt.Errorf("%w: a site can have at most %d gardens", ErrInvalid, maxGardens)
 		}
 		var mainGarden Garden
 		var parentGarden *Garden

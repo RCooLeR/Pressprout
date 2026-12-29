@@ -136,7 +136,7 @@ func (s *Store) CreateEditorialTranslation(ctx context.Context, a OperationAutho
 	if err != nil || in.SourceContentID == uuid.Nil || in.SourceRevision < 1 || in.ExpectedSourceVersion < 1 {
 		return TranslationCreationResult{}, ErrInvalid
 	}
-	body, err := prepareRevisionBody(in.Body)
+	body, err := s.prepareRevisionBody(in.Body)
 	if err != nil {
 		return TranslationCreationResult{}, err
 	}

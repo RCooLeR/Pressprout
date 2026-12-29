@@ -21,6 +21,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/forms"
 	"github.com/RCooLeR/Pressprout/internal/geoip"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
@@ -79,9 +80,9 @@ func serveCommand(output io.Writer) *cli.Command {
 			themesDirFlag(),
 			privateFilesDirFlag(),
 			downloadMirrorFlag(),
-			&cli.IntFlag{Name: "html-cache-entries", Usage: "Article cache entries per process (zero uses 128)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_ENTRIES")},
-			&cli.IntFlag{Name: "html-cache-bytes", Usage: "Article cache bytes per process (zero uses 32 MiB)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_BYTES")},
-			&cli.IntFlag{Name: "html-cache-entry-bytes", Usage: "Maximum cache entry size in bytes (zero uses 512 KiB)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_ENTRY_BYTES")},
+			&cli.IntFlag{Name: "html-cache-entries", Usage: "Article cache entries per process (zero uses Settings > Limits default of 1000)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_ENTRIES")},
+			&cli.IntFlag{Name: "html-cache-bytes", Usage: "Article cache bytes per process (zero uses Settings > Limits default of 128 MiB)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_BYTES")},
+			&cli.IntFlag{Name: "html-cache-entry-bytes", Usage: "Maximum cache entry size in bytes (zero uses Settings > Limits default of 1024 KiB)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_ENTRY_BYTES")},
 			&cli.IntFlag{Name: "html-render-slots", Usage: "Simultaneous article renders (zero uses 8)", Sources: cli.EnvVars("PRESSPROUT_HTML_RENDER_SLOTS")},
 			&cli.IntFlag{Name: "html-cache-fills", Usage: "Concurrent distinct cache fills (zero uses 64)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_FILLS")},
 			&cli.BoolFlag{Name: "disable-html-cache", Usage: "Bypass the anonymous article cache", Sources: cli.EnvVars("PRESSPROUT_DISABLE_HTML_CACHE")},
@@ -243,6 +244,39 @@ func serveCommand(output io.Writer) *cli.Command {
 			siteID, hostID, err := publicationIdentity(ctx, c, store)
 			if err != nil {
 				return err
+			}
+			activeLimits := storage.DefaultLimitsSettings()
+			if savedLimits, limErr := store.ReadLimitsSettings(ctx, siteID); limErr != nil {
+				slog.WarnContext(ctx, "could not read site limits; using defaults", "error", limErr)
+			} else if savedLimits.Version > 0 {
+				activeLimits = savedLimits
+			} else {
+				if c.IsSet("ai-image-daily-limit") {
+					activeLimits.AIImageDailyLimit = c.Int("ai-image-daily-limit")
+				}
+				if c.IsSet("html-cache-entries") && c.Int("html-cache-entries") > 0 {
+					activeLimits.HTMLCacheMaxEntries = c.Int("html-cache-entries")
+				}
+				if c.IsSet("html-cache-bytes") && c.Int("html-cache-bytes") > 0 {
+					activeLimits.HTMLCacheMaxMiB = max(1, c.Int("html-cache-bytes")>>20)
+				}
+				if c.IsSet("html-cache-entry-bytes") && c.Int("html-cache-entry-bytes") > 0 {
+					activeLimits.HTMLCacheMaxEntryKiB = max(1, c.Int("html-cache-entry-bytes")>>10)
+				}
+				if validated, valErr := storage.ValidateLimitsSettings(activeLimits); valErr == nil {
+					activeLimits = validated
+				}
+			}
+			store.SetLimits(activeLimits)
+			downloads.ConfigurePublicImageVariants(activeLimits.ImageVariantCacheEntries, activeLimits.ImageVariantCacheBytes(), activeLimits.ImageQuality)
+			if activeLimits.Version > 0 || !c.IsSet("html-cache-entries") {
+				cache.MaxEntries = activeLimits.HTMLCacheMaxEntries
+			}
+			if activeLimits.Version > 0 || !c.IsSet("html-cache-bytes") {
+				cache.MaxBytes = activeLimits.HTMLCacheMaxBytes()
+			}
+			if activeLimits.Version > 0 || !c.IsSet("html-cache-entry-bytes") {
+				cache.MaxEntryBytes = activeLimits.HTMLCacheMaxEntryBytes()
 			}
 			var postmarkEvents http.Handler
 			username, passwordFile := c.String("postmark-event-username"), c.String("postmark-event-password-file")
@@ -424,11 +458,12 @@ func serveCommand(output io.Writer) *cli.Command {
 			var cacheCtrl httpserver.CacheController
 			var mcpServer *remotemcp.Server
 			var applyOperational func(storage.OperationalSettings)
+			var applyLimits func(storage.LimitsSettings)
 			var providerAnalytics *provideranalytics.Service
 			hooks, _ := c.Root().Metadata[metadataKey].(metadata.Hooks)
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
 				metadata: hooks, pages: commandPages(c),
-				logs:     logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn }, onProviderAnalytics: func(pa *provideranalytics.Service) { providerAnalytics = pa },
+				logs:     logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn }, onLimitsApplier: func(fn func(storage.LimitsSettings)) { applyLimits = fn }, onProviderAnalytics: func(pa *provideranalytics.Service) { providerAnalytics = pa },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicVideoCORS:         c.Bool("public-video-cors"),
@@ -498,6 +533,17 @@ func serveCommand(output io.Writer) *cli.Command {
 					runOperationalSettingsSync(syncCtx, store.ReadOperationalSettings, siteID, activeOp.Version, 5*time.Second, applyOperational)
 				}()
 				defer func() { stopSync(); <-syncDone }()
+			}
+
+			// Keep configurable site limits synchronized across multiple serving processes.
+			if applyLimits != nil {
+				limSyncCtx, stopLimSync := context.WithCancel(ctx)
+				limSyncDone := make(chan struct{})
+				go func() {
+					defer close(limSyncDone)
+					runLimitsSettingsSync(limSyncCtx, store.ReadLimitsSettings, siteID, activeLimits.Version, 5*time.Second, applyLimits)
+				}()
+				defer func() { stopLimSync(); <-limSyncDone }()
 			}
 
 			// Periodically refresh stale Google (GA4 / Search Console) and Bing
@@ -591,6 +637,39 @@ func runOperationalSettingsSync(
 	initialVersion int64,
 	interval time.Duration,
 	apply func(storage.OperationalSettings),
+) {
+	if read == nil || apply == nil || siteID == uuid.Nil || interval <= 0 {
+		return
+	}
+	lastVersion := initialVersion
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			rCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			saved, err := read(rCtx, siteID)
+			cancel()
+			if err != nil {
+				continue
+			}
+			if saved.Version != lastVersion {
+				lastVersion = saved.Version
+				apply(saved)
+			}
+		}
+	}
+}
+
+func runLimitsSettingsSync(
+	ctx context.Context,
+	read func(context.Context, uuid.UUID) (storage.LimitsSettings, error),
+	siteID uuid.UUID,
+	initialVersion int64,
+	interval time.Duration,
+	apply func(storage.LimitsSettings),
 ) {
 	if read == nil || apply == nil || siteID == uuid.Nil || interval <= 0 {
 		return

@@ -23,19 +23,18 @@ import (
 
 const (
 	// MaxHTMLFragmentBytes bounds the HTML of one conversion.
-	MaxHTMLFragmentBytes = 1 << 20
+	MaxHTMLFragmentBytes = 2 << 20
 	// MaxHTMLFragmentRequestBytes bounds the JSON request that carries a
 	// fragment and its image mappings.
-	MaxHTMLFragmentRequestBytes = 4 << 20
+	MaxHTMLFragmentRequestBytes = 6 << 20
 	// MaxHTMLFragmentImages bounds the image mappings of one conversion.
 	MaxHTMLFragmentImages = MaxClassicReviewBlocks
 	// MaxHTMLImageSourceBytes bounds one image source.
 	MaxHTMLImageSourceBytes = 2048
 
-	// The document budgets of the WordPress import apply to a converted
-	// fragment, which leaves room for the blocks a caller adds.
-	maxHTMLFragmentBlocks = 256
-	maxHTMLFragmentNodes  = 8000
+	// Align fragment conversion budgets with native article block limits.
+	maxHTMLFragmentBlocks = content.MaxBlocks
+	maxHTMLFragmentNodes  = 20000
 	// Only the first drops are listed; DroppedTotal counts all of them.
 	maxHTMLFragmentDrops = 256
 	// Nested inline marks past this depth are unwrapped. The rich-text

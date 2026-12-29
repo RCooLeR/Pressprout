@@ -149,7 +149,11 @@ func serveApprovedVariant(w http.ResponseWriter, r *http.Request, dir string, so
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
-	result, generated, err := cache.get(r.Context(), dir, source, preset.Recipe)
+	recipe := preset.Recipe
+	if cache != nil {
+		recipe.Quality = cache.configuredQuality()
+	}
+	result, generated, err := cache.get(r.Context(), dir, source, recipe)
 	if err != nil {
 		w.Header().Set("Retry-After", "1")
 		w.WriteHeader(http.StatusServiceUnavailable)

@@ -215,8 +215,9 @@ export function AnnouncementsScreen({session, onDirty, onBusy}: {
     rows.splice(target, 0, ...rows.splice(index, 1));
     edit(rows);
   }
+  const maxAnnouncements = session.limits?.max_announcements ?? 64;
   return <main id="main" className="ps-main ps-settings-screen" lang={locale}>
-    <ScreenHeader title={modules("Announcements")} action={{label: t("Add announcement"), disabled: !draft || pending || draft.length >= 32,
+    <ScreenHeader title={modules("Announcements")} action={{label: t("Add announcement"), disabled: !draft || pending || draft.length >= maxAnnouncements,
       onSelect: () => draft && edit([{key: nextKey.current--, item: empty}, ...draft])}}>
       {outcome?.saved && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={form.clearOutcome}>{settings("Settings saved.")}</Notice>}
       {outcome && !outcome.saved && <Notice tone="error">{settings("Could not save these settings.")} <span lang="en">{errorText(outcome.error)}</span></Notice>}

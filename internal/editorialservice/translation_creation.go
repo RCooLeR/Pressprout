@@ -40,7 +40,7 @@ func (s Service) EncodeTranslationAndFence(ctx context.Context, result storage.T
 	if err != nil {
 		return nil, err
 	}
-	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+	if body.Len() > maxEditorialResponseBytes {
 		return nil, storage.ErrInvalid
 	}
 	return body.Bytes(), nil

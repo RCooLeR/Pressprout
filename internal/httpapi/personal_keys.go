@@ -150,7 +150,7 @@ func (a *API) personalKeyPage(page storage.PersonalKeyPage) personalKeyListView 
 	if !available {
 		reason = "https_required"
 	}
-	return personalKeyListView{PersonalKeyPage: page, Available: available, UnavailableReason: reason, Limits: personalKeyLimits{storage.PersonalKeyOwnerLimit, storage.PersonalKeySiteLimit, 90, storage.PersonalKeyOwnerRetainedLimit, storage.PersonalKeySiteRetainedLimit}}
+	return personalKeyListView{PersonalKeyPage: page, Available: available, UnavailableReason: reason, Limits: personalKeyLimits{storage.PersonalKeyOwnerLimit, storage.PersonalKeySiteLimit, a.store.Limits().PersonalKeyMaxDays, storage.PersonalKeyOwnerRetainedLimit, storage.PersonalKeySiteRetainedLimit}}
 }
 func (a *API) ownPersonalKeys(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	authority, ok := a.draftAuthority(w, r, p)

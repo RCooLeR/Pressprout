@@ -84,7 +84,8 @@ func (a *API) authorityNavigation(w http.ResponseWriter, r *http.Request, author
 		return
 	}
 	var input navigationservice.Input
-	if !decode(w, r, &input, navigationservice.InputLimit) {
+	navLimit := max(int64(navigationservice.InputLimit), int64(a.store.Limits().MaxMenuItems*4096))
+	if !decode(w, r, &input, navLimit) {
 		return
 	}
 	if input.Entries == nil {

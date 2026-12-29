@@ -66,6 +66,13 @@ type searchRequest struct {
 const subjectCursorPrefix = "s."
 
 func parseSearchQuery(raw string) (searchRequest, bool) {
+	return parseSearchQueryWithLimit(raw, maxSearchPageSize)
+}
+
+func parseSearchQueryWithLimit(raw string, maxPageSize int) (searchRequest, bool) {
+	if maxPageSize < 1 {
+		maxPageSize = maxSearchPageSize
+	}
 	query := searchRequest{limit: DefaultSearchPageSize}
 	// A form character can occupy three UTF-8 bytes, each percent-encoded.
 	if len(raw) > 9*storage.MaxSearchQueryBytes+128 {
@@ -98,7 +105,7 @@ func parseSearchQuery(raw string) (searchRequest, bool) {
 			continue
 		case "limit":
 			limit, err := strconv.Atoi(value)
-			if err != nil || limit < 1 || limit > maxSearchPageSize || strconv.Itoa(limit) != value {
+			if err != nil || limit < 1 || limit > maxPageSize || strconv.Itoa(limit) != value {
 				return query, false
 			}
 			query.limit = limit
@@ -202,7 +209,13 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 	if !page.HybridAvailable {
 		page.HybridLabel, page.KeywordLabel = "", ""
 	}
-	query, ok := parseSearchQuery(r.URL.RawQuery)
+	maxLimit := maxSearchPageSize
+	if lr, ok := h.lookup.(interface{ Limits() storage.LimitsSettings }); ok {
+		if n := lr.Limits().MaxPublicAPIPageSize; n > 0 {
+			maxLimit = n
+		}
+	}
+	query, ok := parseSearchQueryWithLimit(r.URL.RawQuery, maxLimit)
 	page.Query = query.text
 	page.AllLanguages = query.allLanguages
 	languages, languageReader := h.search.(languageSearchReader)

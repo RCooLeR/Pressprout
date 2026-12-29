@@ -29,7 +29,14 @@ func draftCreationInputFields() (map[string]any, []string) {
 }
 
 func parseDraftCreation(raw []byte) (editorialservice.CreateDraft, error) {
-	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit {
+	return parseDraftCreationWithLimit(raw, editorialservice.CreateBodyLimit)
+}
+
+func parseDraftCreationWithLimit(raw []byte, maxBytes int) (editorialservice.CreateDraft, error) {
+	if maxBytes < editorialservice.CreateBodyLimit {
+		maxBytes = editorialservice.CreateBodyLimit
+	}
+	if len(raw) == 0 || len(raw) > maxBytes {
 		return editorialservice.CreateDraft{}, storage.ErrInvalid
 	}
 	var in *editorialservice.CreateDraft
@@ -111,7 +118,8 @@ func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.Ca
 			}
 		}
 	}
-	in, err := parseDraftCreation(raw)
+	createLimit := max(editorialservice.CreateBodyLimit, storage.MaxFieldsDocumentBytes+s.limits().MaxArticleBodyBytes()+(1<<20))
+	in, err := parseDraftCreationWithLimit(raw, createLimit)
 	if err != nil {
 		return jsonDecodeProblem(err, "Invalid draft creation arguments.").result(), nil
 	}

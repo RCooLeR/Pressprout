@@ -245,7 +245,7 @@ func (s *Store) CreateAgentPreview(ctx context.Context, a RemoteMCPAuthority, gr
 			return ErrForbidden
 		}
 		holding := previewHolding{columns: "NULL,c.connection_id", from: previewAgentTargetFrom, scope: previewAgentTargetScopeBase,
-			scopeArgs: []any{s.id(a.SiteID), s.id(connection.id), now}, column: "agent_connection_id", value: s.id(connection.id), limit: AgentPreviewLimit}
+			scopeArgs: []any{s.id(a.SiteID), s.id(connection.id), now}, column: "agent_connection_id", value: s.id(connection.id), limit: s.Limits().AgentMaxPreviewLinks}
 		return s.insertPreview(ctx, tx, grant, theme, holding, now)
 	})
 	if err != nil {

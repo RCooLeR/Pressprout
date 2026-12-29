@@ -154,7 +154,7 @@ the lifetime. The request expires after five minutes and an authorization code a
 
 **Lifetime.** A connection lives for the site's connection lifetime from approval, refreshes
 included: eight hours until an administrator sets another under **Connection lifetime in hours** in
-Agent settings, from 1 to 720 hours (30 days). A shorter lifetime also shortens live connections and
+Agent settings, from 1 to 8760 hours (365 days). A shorter lifetime also shortens live connections and
 holds at every call; a longer one applies to connections approved afterwards. An access
 token lasts at most 15 minutes. Each refresh rotates the refresh token; presenting a refresh token
 that was already used revokes the whole connection, since someone else holds a copy. A replayed authorization code revokes the connection it opened. A connection
@@ -162,7 +162,7 @@ ends earlier when the user signs out everywhere (**Sign out everywhere else**), 
 change (password, recovery, authenticator or role change), when the user or a user manager revokes
 it, when the `agents` module is turned off or the agent's host is removed, and when the configuration
 generation changes or a backup is restored. Session expiry alone does not end it, and neither does
-signing out of the desk in one browser: a connection may last up to 30 days and has its own revoke.
+signing out of the desk in one browser: a connection may last up to 365 days and has its own revoke.
 
 **Connected agents.** The desk screen lists the user's connections with their scopes, status, start,
 end and last use, and revokes them. A user with the users capability sees every connection on the
@@ -197,8 +197,8 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
 (personal keys receive reads and private draft-only tools, never public-affecting mutations):
 
 - **Editorial & Media workflows:** `get_article`, `save_article`, `create_preview_link`, `upload_media` (up to
-  2 MiB decoded), `upload_media_chunk` (up to 128 MiB in ordered parts), `read_media_file`
-  (original bytes by version), `import_media_from_url` (up to 128 MiB public http(s) that arrive within 20 seconds, private IPs/redirects refused),
+  the site's MCP chunk limit, 2 MiB decoded by default, configurable up to 32 MiB in **Settings › Limits**), `upload_media_chunk` (up to the site's upload limit, 128 MiB by default, in ordered parts), `read_media_file`
+  (original bytes by version, up to the configured read chunk limit, 2 MiB default), `import_media_from_url` (up to the site's upload limit over public http(s) within the configured MCP request timeout, 60 seconds default, private IPs/redirects refused; large-payload calls allow 4 concurrent slots per process by default, configurable up to 32),
   `create_image_generation` / `get_image_generation` / `cancel_image_generation` (only with media for the whole site), `set_media_editorial`,
   `set_featured_rendition`, `set_inline_rendition`, `set_public_video`, `get_video_companions`, `set_video_companions`
   ([public video](storage.md#public-video)), `list_media_version_usage`, `list_expiring_media_rights`,

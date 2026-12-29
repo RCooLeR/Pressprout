@@ -173,9 +173,11 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
     });
   };
 
+  const maxUploadMiB = props.session.limits?.max_upload_mib ?? Math.round(uploadLimit / (1024 * 1024));
+  const maxUploadBytes = maxUploadMiB * 1024 * 1024;
   const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {fileID, onProgress, signal}), {
-    concurrency: 1, maxBytes: uploadLimit,
-    tooLarge: () => t("This file is larger than the 128 MiB upload limit."),
+    concurrency: 1, maxBytes: maxUploadBytes,
+    tooLarge: () => t("This file is larger than the {limit} MiB upload limit.", {limit: maxUploadMiB}),
     errorText: error => errorText(error),
     onUploaded: version => {
       setNotice(t("Replacement version uploaded with the previous version's texts and rights."));
@@ -286,7 +288,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
               {newest && <p className="ps-muted">{t("A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.", {source: newest.name + " · " + newest.version_id})}</p>}
               <DropZone multiple={false} onFiles={files => uploads.add(files.slice(0, 1))} disabled={uploads.busy} labels={{
                 region: t("Upload a new version"), title: t("Drop a file to upload"), or: t("or"), select: t("Select a file"),
-                input: t("Replacement file"), hint: t("Maximum upload file size: 128 MiB."),
+                input: t("Replacement file"), hint: t("Maximum upload file size: {limit} MiB.", {limit: maxUploadMiB}),
               }}/>
               <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
             </section>}

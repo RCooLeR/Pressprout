@@ -319,7 +319,7 @@ func (s *Store) DownloadPackage(ctx context.Context, site, packageID uuid.UUID) 
 		return DownloadPackageDetail{}, err
 	}
 	defer rows.Close()
-	detail.Versions = make([]DownloadPackageVersion, 0, min(max(int(detail.VersionCount), 0), MaxDownloadPackageFiles))
+	detail.Versions = make([]DownloadPackageVersion, 0, min(max(int(detail.VersionCount), 0), max(MaxDownloadPackageFiles, s.Limits().MaxDownloadPackageFiles)))
 	for rows.Next() {
 		var file DownloadPackageVersion
 		if err := rows.Scan(&file.VersionID, &file.FileID, &file.Name, &file.Size, &file.ContentType, &file.Checksum, &file.UploadedAt,
@@ -398,7 +398,7 @@ func (s *Store) AddDownloadPackageFile(ctx context.Context, site, packageID, ver
 		if garden != policy.gardenID && !everywhere {
 			return foreignDownloadFile(name)
 		}
-		if files >= MaxDownloadPackageFiles {
+		if files >= int64(s.Limits().MaxDownloadPackageFiles) {
 			return ErrDownloadPackageFull
 		}
 		result, err := tx.ExecContext(ctx, s.bind(`UPDATE download_package_files SET archived=false

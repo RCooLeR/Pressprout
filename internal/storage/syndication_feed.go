@@ -20,7 +20,7 @@ const (
 	FeedContentFull    = "full"
 
 	defaultFeedItems   = 20
-	maxFeedItems       = 100
+	maxFeedItems       = 500
 	smallFeedBodyBatch = 2
 	feedBodyBatchBytes = 2 << 20
 )

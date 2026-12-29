@@ -74,7 +74,7 @@ export function MenuCreate({garden = "", locale, menus, locations, types, presel
         {problem && <Notice tone="error" inline><p>{problem}</p></Notice>}
         <div className="ps-menus-field">
           <label htmlFor={`${id}-name`}>{t("Menu name")}</label>
-          <input id={`${id}-name`} className="form-control" value={name} maxLength={200} autoFocus
+          <input id={`${id}-name`} className="form-control" value={name} maxLength={160} autoFocus
             aria-invalid={submitted && !!nameError} aria-describedby={submitted && nameError ? `${id}-name-error` : undefined}
             onChange={event => setName(event.target.value)}/>
           {submitted && nameError && <p id={`${id}-name-error`} className="ps-menus-error">{nameError}</p>}

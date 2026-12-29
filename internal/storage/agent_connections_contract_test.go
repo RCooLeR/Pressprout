@@ -513,8 +513,8 @@ func TestAgentConnectionLifetimeContract(t *testing.T) {
 		return 0, ""
 	}
 	monthID, refresh := connect()
-	if got, _ := lifetime(monthID); got != 720*time.Hour {
-		t.Fatalf("a 30-day connection lives %s", got)
+	if got, _ := lifetime(monthID); got != time.Duration(MaxAgentConnectionHours)*time.Hour {
+		t.Fatalf("a max-lifetime connection lives %s", got)
 	}
 
 	// Two hours later the connection still refreshes; then the lifetime drops

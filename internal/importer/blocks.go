@@ -42,8 +42,8 @@ func convertBody(namespace uuid.UUID, item sourceItem, inline *inlineImageConver
 }
 
 func convertBlocks(namespace uuid.UUID, body string, inline *inlineImageConversion, lists *listConversion) ([]nativeBlock, []uuid.UUID, int) {
-	const maxBlocks = 256
-	const maxRichNodes = 8000
+	const maxBlocks = content.MaxBlocks
+	const maxRichNodes = 20000
 	var blocks []nativeBlock
 	var listSources []listSource
 	var headingNodes []int

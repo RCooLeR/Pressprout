@@ -372,7 +372,7 @@ func validBundlePathSize(name string, size int64) bool {
 		return size > 0
 	}
 	if digest, ok := strings.CutPrefix(name, PrivateDirectory+"/"); ok {
-		return validDigest(digest) && size > 0 && size <= downloads.MaxFileBytes
+		return validDigest(digest) && size > 0 && size <= downloads.MaxConfigurableFileBytes
 	}
 	return validThemeBundleFile(bundleFile{Path: name, Size: size})
 }

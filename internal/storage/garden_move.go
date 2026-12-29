@@ -421,7 +421,7 @@ func (s *Store) MoveContentToGarden(ctx context.Context, in GardenMoveInput) (Ga
 						anc = ancestryByGroup[node.parentGroupID] + node.parentGroupID.String() + "/"
 						ord = node.ordinal
 					}
-					if len(anc) > 400 || pageTreeDepth(anc) >= MaxPageTreeDepth {
+					if len(anc) > 768 || pageTreeDepth(anc) >= s.Limits().MaxPageTreeDepth {
 						return ErrPageTreePlacement
 					}
 					ancestryByGroup[node.groupID] = anc
@@ -431,7 +431,7 @@ func (s *Store) MoveContentToGarden(ctx context.Context, in GardenMoveInput) (Ga
 					}
 				}
 			} else {
-				if len(parentAncestry) > 400 || pageTreeDepth(parentAncestry) >= MaxPageTreeDepth {
+				if len(parentAncestry) > 768 || pageTreeDepth(parentAncestry) >= s.Limits().MaxPageTreeDepth {
 					return ErrPageTreePlacement
 				}
 				for i, gid := range plan.groupIDs {
@@ -654,10 +654,11 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 				maxRelDepth = bn.relDepth
 			}
 		}
-		if parentDepth+1+maxRelDepth >= MaxPageTreeDepth {
+		limits := s.Limits()
+		if parentDepth+1+maxRelDepth >= limits.MaxPageTreeDepth {
 			plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
 				Code:    "tree_depth",
-				Message: fmt.Sprintf("Moving this branch here would exceed the maximum page tree depth of %d levels.", MaxPageTreeDepth),
+				Message: fmt.Sprintf("Moving this branch here would exceed the maximum page tree depth of %d levels.", limits.MaxPageTreeDepth),
 			})
 		}
 		newlyPlaced := len(plan.groupIDs) - len(plan.placedGroups)
@@ -666,10 +667,10 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 			if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=?`), s.id(in.SiteID)).Scan(&existingCount); err != nil {
 				return plan, err
 			}
-			if existingCount+newlyPlaced > MaxPageTreeNodes {
+			if existingCount+newlyPlaced > limits.MaxPageTreeNodes {
 				plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
 					Code:    "tree_full",
-					Message: fmt.Sprintf("Placing these pages would exceed the %d-page tree limit.", MaxPageTreeNodes),
+					Message: fmt.Sprintf("Placing these pages would exceed the %d-page tree limit.", limits.MaxPageTreeNodes),
 				})
 			}
 		}

@@ -45,7 +45,7 @@ func (a *ContentAPI) servePublicTerms(ctx context.Context, w http.ResponseWriter
 	limit := 20
 	if raw := values.Get("limit"); raw != "" {
 		limit, err = strconv.Atoi(raw)
-		if err != nil || strconv.Itoa(limit) != raw || limit < 1 || limit > 50 {
+		if err != nil || strconv.Itoa(limit) != raw || limit < 1 || limit > a.maxPageSize() {
 			a.problem(w, r, http.StatusBadRequest)
 			return
 		}

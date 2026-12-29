@@ -32,8 +32,11 @@ type IPRule struct {
 // temporary block. Allow entries are always permanent.
 var TemporaryBlockDurations = map[string]time.Duration{"1h": time.Hour, "24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour}
 
-// MaxIPRulesPerList bounds the work of matching one request against a list.
-const MaxIPRulesPerList = 256
+// MaxIPRulesPerList bounds the work of matching one request against a list by default.
+const (
+	MaxIPRulesPerList = 256
+	maxIPRulesCeiling = 2048
+)
 
 // ErrIPRuleLimit means the list already holds MaxIPRulesPerList entries.
 var ErrIPRuleLimit = errors.New("the IP list is full")
@@ -86,7 +89,7 @@ func (s *Store) IPRules(ctx context.Context, siteID uuid.UUID) ([]IPRule, error)
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT r.rule_id,r.network,r.action,r.note,r.created_at,r.created_by,u.username,r.expires_at
 		FROM security_ip_rules r LEFT JOIN site_users u ON u.site_id=r.site_id AND u.user_id=r.created_by AND u.erased_at IS NULL
 		WHERE r.site_id=? AND (r.expires_at IS NULL OR r.expires_at>?) ORDER BY r.action,r.network LIMIT ?`),
-		s.id(siteID), s.now().UTC(), 2*MaxIPRulesPerList+2)
+		s.id(siteID), s.now().UTC(), 2*max(maxIPRulesCeiling, s.Limits().MaxIPRulesPerList)+2)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +141,7 @@ func (s *Store) AddIPRule(ctx context.Context, siteID, actorID uuid.UUID, networ
 			s.id(siteID), action).Scan(&count); err != nil {
 			return err
 		}
-		if count >= MaxIPRulesPerList {
+		if count >= s.Limits().MaxIPRulesPerList {
 			return ErrIPRuleLimit
 		}
 		var expires any

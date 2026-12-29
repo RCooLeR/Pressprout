@@ -229,7 +229,7 @@ func (s *Store) CreateBlockPattern(ctx context.Context, siteID, actorID uuid.UUI
 		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM block_patterns WHERE site_id=?`), site).Scan(&count); err != nil {
 			return err
 		}
-		if count >= MaxBlockPatterns {
+		if count >= s.Limits().MaxBlockPatterns {
 			return ErrBlockPatternLimit
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO block_patterns(site_id,pattern_id,title,block_types,document,created_by,created_at,updated_at,version)

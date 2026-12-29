@@ -9,7 +9,8 @@ import (
 )
 
 const (
-	maxCollectionLimit  = article.MaxArchivePageSize
+	// Public Content API OpenAPI caps each theme collection widget at 100 cards.
+	maxCollectionLimit  = 100
 	maxEntryCollections = 8
 )
 

@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useId, useRef, useState} from "react";
 import {ListTable, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
+import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
@@ -25,7 +26,7 @@ const tooLarge = (file: File | undefined, limit: number) => !!file && file.size 
 // uploads folder for attachments) as a background job the server runs and this screen follows;
 // the result lists the outcome counts and the items that need review. Recent imports can be
 // stopped, resumed from their checkpoints or discarded.
-export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
+export function ImportScreen({session, onBusy}: {session?: Session; onBusy: (busy: boolean) => void}) {
   const t = useMessages(toolsMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -54,7 +55,10 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
   const maxUploads = jobs.list?.max_uploads_bytes ?? 0;
   // The server counts binary units and names the limit in GB, as the other limits here.
   const uploadsLimit = `${new Intl.NumberFormat(locale).format(Math.round(maxUploads / 1024 ** 3))} GB`;
-  const filesTooLarge = tooLarge(wxr, maxExportBytes) || tooLarge(acf, maxACFBytes) || tooLarge(mapping, maxMappingBytes) ||
+  const exportMiB = session?.limits?.max_wxr_import_mib ?? Math.round(maxExportBytes / (1024 * 1024));
+  const exportLimitBytes = exportMiB * 1024 * 1024;
+  const exportLimitLabel = `${exportMiB} MiB`;
+  const filesTooLarge = tooLarge(wxr, exportLimitBytes) || tooLarge(acf, maxACFBytes) || tooLarge(mapping, maxMappingBytes) ||
     (!!maxUploads && tooLarge(uploads, maxUploads));
   const shown = viewed ? jobLine(viewed) : job ? jobLine(job) : result;
 
@@ -171,11 +175,11 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
       <section className="ps-tool-box" aria-labelledby={`${publishID}-check`}>
         <h2 id={`${publishID}-check`}>{t("1. Check the export")}</h2>
         <div className="ps-tool-box-body">
-          <FileDrop label={t("WordPress export (WXR)")} description={t("The XML file from Tools › Export in WordPress, up to 64 MB.")}
-            accept=".xml,text/xml,application/xml,application/rss+xml" file={wxr} disabled={busy} labels={fileLabels("64 MB", maxExportBytes)}
+          <FileDrop label={t("WordPress export (WXR)")} description={t("The XML file from Tools › Export in WordPress, up to {size}.", {size: exportLimitLabel})}
+            accept=".xml,text/xml,application/xml,application/rss+xml" file={wxr} disabled={busy} labels={fileLabels(exportLimitLabel, exportLimitBytes)}
             onFile={file => chooseSource(() => setWxr(file))}/>
-          <FileDrop label={t("ACF Local JSON (optional)")} description={t("Field groups exported from ACF, up to 2 MB, when the mapping converts ACF fields.")}
-            accept=".json,application/json" file={acf} disabled={busy} labels={fileLabels("2 MB", maxACFBytes)}
+          <FileDrop label={t("ACF Local JSON (optional)")} description={t("Field groups exported from ACF, up to 16 MB, when the mapping converts ACF fields.")}
+            accept=".json,application/json" file={acf} disabled={busy} labels={fileLabels("16 MB", maxACFBytes)}
             onFile={file => chooseSource(() => setAcf(file))}/>
           {checking !== undefined && <ProgressBar label={checking < 1 ? t("Uploading {percent}%", {percent: Math.round(checking * 100)}) : t("Checking the export…")}
             value={checking < 1 ? checking : undefined}/>}

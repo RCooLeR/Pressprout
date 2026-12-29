@@ -53,7 +53,7 @@ func (a *API) signInLimits(w http.ResponseWriter, r *http.Request, p access.Prin
 		return
 	}
 	limits := []fixedSignInLimit{}
-	for _, limit := range storage.AllSignInLimits() {
+	for _, limit := range storage.AllSignInLimitsFor(a.store.Limits()) {
 		limits = append(limits, fixedSignInLimit{limit.Scope, limit.Attempts, int(limit.Window / time.Minute)})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"limits": limits})
@@ -175,7 +175,7 @@ func (a *API) ipRules(w http.ResponseWriter, r *http.Request, p access.Principal
 		return
 	}
 	var hits map[uuid.UUID]ipaccess.Hit
-	body := map[string]any{"enforced": a.ipAccess != nil, "limit_per_list": storage.MaxIPRulesPerList,
+	body := map[string]any{"enforced": a.ipAccess != nil, "limit_per_list": a.store.Limits().MaxIPRulesPerList,
 		"refresh_seconds": int(ipaccess.RefreshInterval / time.Second)}
 	if a.ipAccess != nil {
 		hits = a.ipAccess.Hits()
@@ -368,7 +368,7 @@ func (a *API) listSecurityEvents(w http.ResponseWriter, r *http.Request, p acces
 		return
 	}
 	body := map[string]any{
-		"retention_days":   int(storage.SecurityEventRetention / (24 * time.Hour)),
+		"retention_days":   a.store.Limits().SecurityEventRetentionDays,
 		"recording":        a.securityEvents != nil,
 		"geoip_configured": a.geoIP.Info().Loaded,
 	}

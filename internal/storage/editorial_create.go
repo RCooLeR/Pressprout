@@ -111,7 +111,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 	if in.ContentID != uuid.Nil || in.ExpectedVersion != 0 {
 		return DraftCreationResult{}, ErrInvalid
 	}
-	body, err := prepareRevisionBody(in.Body)
+	body, err := s.prepareRevisionBody(in.Body)
 	if err != nil {
 		return DraftCreationResult{}, err
 	}

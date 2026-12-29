@@ -14,7 +14,7 @@ const screenMessages = defineMessages("content-promotion#screen", [
   "Detach this edition from future source updates?",
   "Choose a supported Pressprout content package.",
   "The package repeats a source article.",
-  "The content package exceeds 16 MiB.",
+  "The content package exceeds {limit} MiB.",
   "Changes for {title}",
   "Destination revision {revision}",
   "Source changed",
@@ -24,7 +24,7 @@ const screenMessages = defineMessages("content-promotion#screen", [
   "Content packages",
   "Move selected article revisions between installations. Review destination changes before applying drafts.",
   "Export selected revisions",
-  "Choose up to 32 saved revisions. Include a base revision when the destination should compare later source changes.",
+  "Choose up to {limit} saved revisions. Include a base revision when the destination should compare later source changes.",
   "Revision selection {number}",
   "Source article ID",
   "Source revision",
@@ -76,12 +76,13 @@ interface Receipt {entries: {source_content_id: string; content_id: string; revi
 interface Link extends PackageSource {source_revision: number; content_version: number; local_override_paths?: string[]; detached: boolean; can_detach: boolean;}
 
 const emptySelection = (): Selection => ({content_id: "", revision: "", base_revision: ""});
-const packageLimit = 16 << 20;
+const packageLimit = 128 << 20;
+const packageMaxEntries = 500;
 
 function openPackage(raw: string): Artifact {
   const value = parseJSON(raw) as Artifact | null;
   if (!value || value.format !== "pressprout.content" || !supportedPackageSource(value) ||
-    !Array.isArray(value.entries) || value.entries.length < 1 || value.entries.length > 32 ||
+    !Array.isArray(value.entries) || value.entries.length < 1 || value.entries.length > packageMaxEntries ||
     value.entries.some(entry => !entry || typeof entry.content_id !== "string" || typeof entry.locale !== "string" ||
       typeof entry.type_key !== "string" || !Number.isSafeInteger(entry.revision) || typeof entry.document?.title !== "string")) {
     throw new Error("Choose a supported Pressprout content package.");
@@ -184,7 +185,7 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
   const choose = async (file?: File) => {
     setArtifact(undefined); setPlan(undefined); setReceipt(undefined); setRequestID("");
     if (!file) return;
-    if (file.size > packageLimit) throw new Error("The content package exceeds 16 MiB.");
+    if (file.size > packageLimit) throw new Error(t("The content package exceeds {limit} MiB.", {limit: packageLimit >> 20}));
     const input = openPackage(await file.text());
     setArtifact(input);
     setTargets(input.entries.map(entry => {
@@ -218,7 +219,7 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
     <div className="ps-package-workspace">
     <form className="ps-panel ps-package-export" onSubmit={event => { event.preventDefault(); void run(exportPackage); }}>
       <h2>{t("Export selected revisions")}</h2>
-      <p className="ps-muted">{t("Choose up to 32 saved revisions. Include a base revision when the destination should compare later source changes.")}</p>
+      <p className="ps-muted">{t("Choose up to {limit} saved revisions. Include a base revision when the destination should compare later source changes.", {limit: 100})}</p>
       {selections.map((row, index) => <fieldset className="ps-package-selection" key={index} disabled={busy}>
         <legend>{t("Revision selection {number}", {number: index + 1})}</legend>
         <ArticleSelectionPicker disabled={busy} onPick={(id, rev, title) => updateSelection(index, {content_id: id, revision: rev, title})}/>
@@ -231,7 +232,7 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
         {selections.length > 1 && <button type="button" onClick={() => setSelections(rows => rows.filter((_, i) => i !== index))}>{t("Remove selection")}</button>}
       </fieldset>)}
       <div className="ps-actions">
-        <button type="button" disabled={busy || selections.length >= 32} onClick={() => setSelections(rows => [...rows, emptySelection()])}>{t("Add revision")}</button>
+        <button type="button" disabled={busy || selections.length >= packageMaxEntries} onClick={() => setSelections(rows => [...rows, emptySelection()])}>{t("Add revision")}</button>
         <button className="btn btn-primary" type="submit" disabled={busy}>{t("Download package")}</button>
       </div>
     </form>

@@ -27,10 +27,10 @@ export function buildPageTree(nodes: readonly PageTreeNodeData[]): PageNode[] {
 }
 
 /** A parent must leave room for one more level. Keep the path to distinguish repeated titles. */
-export function placementParents(nodes: readonly PageNode[], title: (data: PageTreeNodeData) => string) {
+export function placementParents(nodes: readonly PageNode[], title: (data: PageTreeNodeData) => string, depthLimit = maxPageTreeDepth) {
   const choices: {id: string; label: string}[] = [];
   function visit(branch: readonly PageNode[], path: string, depth: number) {
-    if (depth >= maxPageTreeDepth) return;
+    if (depth >= depthLimit) return;
     for (const node of branch) {
       const label = path + title(node.data);
       choices.push({id: node.id, label});

@@ -426,12 +426,13 @@ func (s *Store) RecordAnalyticsDay(ctx context.Context, siteID, hostID uuid.UUID
 	if err != nil {
 		return err
 	}
+	limits := s.Limits()
 	today := SiteDay(s.now(), location)
 	day := min(SiteDay(batch.At, location), today)
-	if day <= today-AnalyticsRetentionDays {
+	if day <= today-int64(limits.AnalyticsRetentionDays) {
 		return nil
 	}
-	if day <= today-AnalyticsSearchRetentionDays {
+	if day <= today-int64(limits.AnalyticsSearchRetentionDays) {
 		clear(terms)
 	}
 	key := []any{s.id(siteID), day, s.id(hostID)}
@@ -666,7 +667,8 @@ func admitAnalyticsKeys[K comparable](ctx context.Context, s *Store, tx *sql.Tx,
 }
 
 func (s *Store) analyticsRangeArgs(siteID uuid.UUID, from, to int64) ([]any, error) {
-	if siteID == uuid.Nil || from > to || to-from >= AnalyticsMaxRangeDays {
+	maxRangeDays := int64(s.Limits().AnalyticsRetentionDays) + 1
+	if siteID == uuid.Nil || from > to || to-from >= maxRangeDays {
 		return nil, ErrInvalid
 	}
 	return []any{s.id(siteID), from, to}, nil
@@ -921,12 +923,13 @@ func (s *Store) AnalyticsSearches(ctx context.Context, siteID uuid.UUID, from, t
 	if err != nil || limit < 0 || limit > 1000 || offset < 0 {
 		return AnalyticsSearchReport{}, ErrInvalid
 	}
+	threshold := s.Limits().AnalyticsTermThreshold
 	var report AnalyticsSearchReport
 	grouped := `SELECT SUM(searches) AS total_searches FROM analytics_search_days
 		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY locale,term`
 	err = s.db.QueryRowContext(ctx, s.bind(`SELECT COALESCE(SUM(CASE WHEN total_searches>=? THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN total_searches<? THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN total_searches<? THEN total_searches ELSE 0 END),0)
-		FROM (`+grouped+`) grouped_terms`), append([]any{AnalyticsTermThreshold, AnalyticsTermThreshold, AnalyticsTermThreshold}, args...)...).
+		FROM (`+grouped+`) grouped_terms`), append([]any{threshold, threshold, threshold}, args...)...).
 		Scan(&report.Total, &report.HiddenTerms, &report.HiddenSearches)
 	if err != nil {
 		return AnalyticsSearchReport{}, err
@@ -937,7 +940,7 @@ func (s *Store) AnalyticsSearches(ctx context.Context, siteID uuid.UUID, from, t
 	}
 	query := `SELECT locale,term,SUM(searches) AS total_searches,SUM(empty_searches) AS total_empty FROM analytics_search_days
 		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY locale,term HAVING SUM(searches)>=? ORDER BY ` + order + ",locale,term"
-	args = append(args, AnalyticsTermThreshold)
+	args = append(args, threshold)
 	if limit > 0 {
 		query += " LIMIT ? OFFSET ?"
 		args = append(args, limit, offset)
@@ -1204,20 +1207,21 @@ func (s *Store) PruneAnalytics(ctx context.Context, siteID uuid.UUID) (more bool
 	if err != nil {
 		return false, err
 	}
+	limits := s.Limits()
 	today := SiteDay(s.now(), location)
 	expired, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_days", "host_id", `SELECT host_id,utc_day FROM analytics_days WHERE site_id=? AND utc_day<=?
-		ORDER BY utc_day,host_id LIMIT ? FOR UPDATE SKIP LOCKED`, today-AnalyticsRetentionDays)
+		ORDER BY utc_day,host_id LIMIT ? FOR UPDATE SKIP LOCKED`, today-int64(limits.AnalyticsRetentionDays))
 	if err != nil {
 		return false, err
 	}
 	terms, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_search_days", "host_id", `SELECT DISTINCT host_id,utc_day FROM analytics_search_days WHERE site_id=? AND utc_day<=?
-		ORDER BY utc_day,host_id LIMIT ?`, today-AnalyticsSearchRetentionDays)
+		ORDER BY utc_day,host_id LIMIT ?`, today-int64(limits.AnalyticsSearchRetentionDays))
 	if err != nil {
 		return false, err
 	}
 	announcements, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_announcement_days", "announcement_id",
 		`SELECT announcement_id,utc_day FROM analytics_announcement_days WHERE site_id=? AND utc_day<=?
-		ORDER BY utc_day,announcement_id LIMIT ? FOR UPDATE SKIP LOCKED`, today-AnalyticsRetentionDays)
+		ORDER BY utc_day,announcement_id LIMIT ? FOR UPDATE SKIP LOCKED`, today-int64(limits.AnalyticsRetentionDays))
 	return expired == analyticsPruneDays || terms == analyticsPruneDays || announcements == analyticsPruneDays, err
 }
 

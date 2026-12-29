@@ -70,9 +70,18 @@ func (list Announcements) Match(locale, pagePath string, now time.Time) (Announc
 	return Announcement{}, false
 }
 
+const maxAnnouncementsCeiling = 256
+
 func normalizeAnnouncements(items []Announcement) ([]Announcement, error) {
-	if items == nil || len(items) > 32 {
-		return nil, fmt.Errorf("%w: supply a list of up to 32 announcements", ErrInvalid)
+	return normalizeAnnouncementsWithLimit(items, 32)
+}
+
+func normalizeAnnouncementsWithLimit(items []Announcement, maxItems int) ([]Announcement, error) {
+	if maxItems < 1 {
+		maxItems = 32
+	}
+	if items == nil || len(items) > maxItems {
+		return nil, fmt.Errorf("%w: supply a list of up to %d announcements", ErrInvalid, maxItems)
 	}
 	clean := slices.Clone(items)
 	seen := make(map[uuid.UUID]bool, len(clean))
@@ -158,7 +167,7 @@ func decodeAnnouncements(site uuid.UUID, version int64, raw []byte) (Announcemen
 			items[i].ID = uuid.NewSHA1(site, fmt.Appendf(nil, "announcement/%d/%d", version, i))
 		}
 	}
-	clean, err := normalizeAnnouncements(items)
+	clean, err := normalizeAnnouncementsWithLimit(items, maxAnnouncementsCeiling)
 	if err != nil {
 		return Announcements{}, errors.New("invalid stored announcement fields")
 	}
@@ -194,7 +203,7 @@ func (s *Store) SaveAnnouncements(ctx context.Context, a EditorialAuthority, exp
 	if expected < 0 || expected == math.MaxInt64 {
 		return Announcements{}, ErrInvalid
 	}
-	clean, err := normalizeAnnouncements(items)
+	clean, err := normalizeAnnouncementsWithLimit(items, s.Limits().MaxAnnouncements)
 	if err != nil {
 		return Announcements{}, err
 	}

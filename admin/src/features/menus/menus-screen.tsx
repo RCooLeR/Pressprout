@@ -43,6 +43,7 @@ export function MenusScreen({context}: {context: DeskScreenContext}) {
       </nav>}
     </ScreenHeader>
     {tab === "edit" && <MenuEditScreen key={`${garden}:${locale}`} garden={garden} locale={locale} location={location} types={types}
+      maxItems={session.limits?.max_menu_items} maxDepth={session.limits?.max_menu_depth}
       onDirty={setDirty} onBusy={setBusy}/>}
     {tab === "locations" && <MenuLocationsScreen key={`${garden}:${locale}`} garden={garden} gardens={session.gardens} locale={locale} onDirty={setDirty} onBusy={setBusy}/>}
     {!tab && <Notice tone="error">

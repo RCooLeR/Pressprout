@@ -18,11 +18,13 @@ import (
 
 const (
 	documentFormat = "pressprout.blocks"
-	// MaxBlocks bounds a single native block document.
-	MaxBlocks            = 1000
-	maxRuns              = 10000
-	MaxImageAltBytes     = 2048
-	MaxImageCaptionBytes = 8192
+	// MaxBlocks bounds a single native block document by default.
+	MaxBlocks = 1000
+	// MaxConfigurableBlocks is the hard ceiling for stored block documents.
+	MaxConfigurableBlocks = 5000
+	maxRuns               = 10000
+	MaxImageAltBytes      = 2048
+	MaxImageCaptionBytes  = 8192
 )
 
 // ErrBlockLimit identifies a document with more blocks than can be saved.
@@ -97,14 +99,25 @@ type blockEnvelope struct {
 // the document opts into the native format. Unknown blocks stay in the original
 // JSON stored by the caller and do not enter the rendering model.
 func ParseBlocks(raw json.RawMessage) ([]Block, bool, error) {
-	return parseBlocks(raw, nil, true, nil)
+	return parseBlocksWithMax(raw, nil, true, nil, MaxBlocks)
+}
+
+// ParseBlocksWithMax behaves like ParseBlocks with a caller-supplied block limit.
+func ParseBlocksWithMax(raw json.RawMessage, maxBlocks int) ([]Block, bool, error) {
+	return parseBlocksWithMax(raw, nil, true, nil, maxBlocks)
 }
 
 // ParseBlocksRetainingOpaqueImages permits a caller to retain exact legacy
 // image envelopes it has verified against the previous immutable revision.
 // Retained envelopes stay in the document and do not enter the rendering model.
 func ParseBlocksRetainingOpaqueImages(raw json.RawMessage, retain func(uuid.UUID, json.RawMessage) bool) ([]Block, bool, error) {
-	return parseBlocks(raw, retain, true, nil)
+	return parseBlocksWithMax(raw, retain, true, nil, MaxBlocks)
+}
+
+// ParseBlocksRetainingOpaqueImagesWithMax behaves like ParseBlocksRetainingOpaqueImages
+// with a caller-supplied block limit.
+func ParseBlocksRetainingOpaqueImagesWithMax(raw json.RawMessage, retain func(uuid.UUID, json.RawMessage) bool, maxBlocks int) ([]Block, bool, error) {
+	return parseBlocksWithMax(raw, retain, true, nil, maxBlocks)
 }
 
 // ModuleBlock is an extension envelope for host preparation. Its attributes
@@ -134,6 +147,17 @@ func presentationEnvelope(raw json.RawMessage, envelope *blockEnvelope) (bool, e
 }
 
 func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.RawMessage) bool, validateWrite bool, module func(ModuleBlock) bool) ([]Block, bool, error) {
+	return parseBlocksWithMax(raw, retainOpaqueImage, validateWrite, module, MaxBlocks)
+}
+
+func parseBlocksWithMax(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.RawMessage) bool, validateWrite bool, module func(ModuleBlock) bool, maxBlocks int) ([]Block, bool, error) {
+	limit := maxBlocks
+	if limit <= 0 {
+		limit = MaxBlocks
+	}
+	if !validateWrite && limit < MaxConfigurableBlocks {
+		limit = MaxConfigurableBlocks
+	}
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
 		return nil, false, nil
@@ -146,10 +170,13 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 	}
 	var doc document
 	if err := decodeObject(trimmed, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil {
-		return nil, true, fmt.Errorf("expected a version 1 block document with at most %d blocks", MaxBlocks)
+		return nil, true, fmt.Errorf("expected a version 1 block document with at most %d blocks", limit)
 	}
-	if len(doc.Blocks) > MaxBlocks {
-		return nil, true, ErrBlockLimit
+	if len(doc.Blocks) > limit {
+		if limit == MaxBlocks {
+			return nil, true, ErrBlockLimit
+		}
+		return nil, true, fmt.Errorf("%w (configured limit %d)", ErrBlockLimit, limit)
 	}
 	if validateWrite {
 		if len(doc.Sticky) != 0 {
@@ -183,7 +210,7 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 	seen := make(map[uuid.UUID]bool, len(doc.Blocks))
 	blocks := make([]Block, len(doc.Blocks))
 	var lists []int
-	remaining := maxRuns
+	remaining := max(maxRuns, limit*10)
 	for index, rawBlock := range doc.Blocks {
 		var envelope blockEnvelope
 		var leaf bool

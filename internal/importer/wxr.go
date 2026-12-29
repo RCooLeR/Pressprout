@@ -13,8 +13,9 @@ import (
 
 const (
 	wordpressNamespace         = "http://wordpress.org/export/1.2/"
-	maxWXRBytes                = 64 << 20
-	maxItemBytes               = 512 << 10
+	maxWXRBytes                = 128 << 20
+	maxConfigurableWXRBytes    = 1024 << 20
+	maxItemBytes               = 2 << 20
 	maxItems                   = 100000
 	maxDuplicatePostIDExamples = 100
 )
@@ -334,9 +335,19 @@ func scanWXRWithTerms(input io.Reader, info *Inventory, visit func(int64, source
 }
 
 func scanWXRWithOptions(input io.Reader, info *Inventory, visit func(int64, sourceItem) error, duplicate func(DuplicatePostID), index *wxrItemIndex, visitTerm func(wxrTermDefinition) error, discussion bool) error {
-	reader := &io.LimitedReader{R: input, N: maxWXRBytes + 1}
+	return scanWXRWithLimit(input, info, visit, duplicate, index, visitTerm, discussion, maxWXRBytes)
+}
+
+func scanWXRWithLimit(input io.Reader, info *Inventory, visit func(int64, sourceItem) error, duplicate func(DuplicatePostID), index *wxrItemIndex, visitTerm func(wxrTermDefinition) error, discussion bool, limitBytes int64) error {
+	if limitBytes <= 0 {
+		limitBytes = maxWXRBytes
+	}
+	if limitBytes > maxConfigurableWXRBytes {
+		limitBytes = maxConfigurableWXRBytes
+	}
+	reader := &io.LimitedReader{R: input, N: limitBytes + 1}
 	source := xml.NewDecoder(reader)
-	tokens := &wxrTokens{source: source, maxOffset: maxWXRBytes, strict: discussion}
+	tokens := &wxrTokens{source: source, maxOffset: limitBytes, strict: discussion}
 	decoder := xml.NewTokenDecoder(tokens)
 	depth, items, channelDepth := 0, 0, 0
 	terms := 0
@@ -346,7 +357,7 @@ func scanWXRWithOptions(input io.Reader, info *Inventory, visit func(int64, sour
 	var namespaces map[string]string
 	if index != nil {
 		*index = wxrItemIndex{items: make(map[int64]wxrItemRange),
-			attachmentsOnly: index.attachmentsOnly, splitAttachments: index.splitAttachments}
+			attachmentsOnly: index.attachmentsOnly, splitAttachments: index.splitAttachments, maxBytes: limitBytes}
 		namespaces = make(map[string]string)
 	}
 	for {
@@ -357,7 +368,7 @@ func scanWXRWithOptions(input io.Reader, info *Inventory, visit func(int64, sour
 		}
 		if err != nil {
 			if errors.Is(err, errWXRSizeLimit) {
-				return fmt.Errorf("WXR exceeds %d bytes: %w", maxWXRBytes, err)
+				return fmt.Errorf("WXR exceeds %d bytes: %w", limitBytes, err)
 			}
 			return fmt.Errorf("read WXR at byte %d: %w", source.InputOffset(), err)
 		}
@@ -485,7 +496,7 @@ func scanWXRWithOptions(input io.Reader, info *Inventory, visit func(int64, sour
 					if err != nil {
 						return fmt.Errorf("read WXR taxonomy definition %d: %w", terms, err)
 					}
-					if source.InputOffset()-tokenOffset > maxItemBytes || source.InputOffset() > maxWXRBytes {
+					if source.InputOffset()-tokenOffset > maxItemBytes || source.InputOffset() > limitBytes {
 						return fmt.Errorf("WXR taxonomy definition %d exceeds import size limits", terms)
 					}
 					if err := visitTerm(definition); err != nil {

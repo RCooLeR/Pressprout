@@ -37,7 +37,7 @@ type ClassicReviewImage struct {
 	AltMissing bool      `json:"alt_missing,omitempty"`
 }
 
-const MaxClassicReviewBlocks = 255
+const MaxClassicReviewBlocks = content.MaxBlocks - 1
 
 var classicBlankLine = regexp.MustCompile(`\n[\t ]*\n+`)
 var classicIssueName = regexp.MustCompile(`^[a-z][a-z0-9:_-]{0,63}$`)
@@ -167,7 +167,7 @@ func compileClassicFragments(namespace uuid.UUID, source string, mappings map[uu
 	mapped := func(image ClassicReviewImage) uuid.UUID { return mappings[image.ID] }
 	for _, fragment := range fragments {
 		id := uuid.NewSHA1(namespace, []byte("classic:"+strconv.Itoa(len(blocks))))
-		block, n, count, image, reason, location := wordpressMarkup.compileFragment(id, fragment, mapped, 8000-nodes, 1000-items)
+		block, n, count, image, reason, location := wordpressMarkup.compileFragment(id, fragment, mapped, maxHTMLFragmentNodes-nodes, 1000-items)
 		if reason != "" {
 			return nil, nil, nil, reason, location.issue(source)
 		}
@@ -178,7 +178,7 @@ func compileClassicFragments(namespace uuid.UUID, source string, mappings map[uu
 			lists = append(lists, id)
 		}
 		nodes, items = nodes+n, items+count
-		if nodes > 8000 {
+		if nodes > maxHTMLFragmentNodes {
 			return nil, nil, nil, "native_limits", nil
 		}
 		blocks = append(blocks, block)

@@ -124,9 +124,11 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
     return () => controller.abort();
   }, [focusedItem?.version_id, locale]);
 
+  const maxUploadMiB = session.limits?.max_upload_mib ?? Math.round(uploadLimit / (1024 * 1024));
+  const maxUploadBytes = maxUploadMiB * 1024 * 1024;
   const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {gardenID: garden, onProgress, signal}), {
-    concurrency: 2, maxBytes: uploadLimit,
-    tooLarge: () => t("This file is larger than the 128 MiB upload limit."),
+    concurrency: 2, maxBytes: maxUploadBytes,
+    tooLarge: () => t("This file is larger than the {limit} MiB upload limit.", {limit: maxUploadMiB}),
     errorText: error => errorText(error),
     onUploaded: version => {
       if (kind === "image" && !isImage(version)) return;
@@ -231,7 +233,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
       {tab === "upload" && canUpload ? <div id={`${id}-upload`} role="tabpanel" aria-labelledby={`${id}-upload-tab`} className="ps-media-picker-upload">
         <DropZone onFiles={files => uploads.add(files)} accept={rasterOnly ? [...rasterImageTypes].join(",") : kind === "image" ? "image/*" : undefined} labels={{region: t("Upload files"),
           title: t("Drop files to upload"), or: t("or"), select: t("Select files"), input: t("New file"),
-          hint: t("Maximum upload file size: 128 MiB. Files stay private until you share them with editors.")}}/>
+          hint: t("Maximum upload file size: {limit} MiB. Files stay private until you share them with editors.", {limit: maxUploadMiB})}}/>
         <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
       </div> : <div id={`${id}-library`} role={canUpload ? "tabpanel" : undefined} aria-labelledby={canUpload ? `${id}-library-tab` : undefined}
         className="ps-media-picker-library">

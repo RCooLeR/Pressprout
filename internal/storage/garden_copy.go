@@ -76,8 +76,9 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 		if err != nil {
 			return err
 		}
-		if len(existing) >= MaxGardensPerSite {
-			return fmt.Errorf("%w: a site can have at most %d gardens", ErrInvalid, MaxGardensPerSite)
+		maxGardens := s.Limits().MaxGardens
+		if len(existing) >= maxGardens {
+			return fmt.Errorf("%w: a site can have at most %d gardens", ErrInvalid, maxGardens)
 		}
 
 		var mainGarden Garden
@@ -250,7 +251,7 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 			if err != nil {
 				return err
 			}
-			body, err := prepareRevisionBody(rewrittenBody)
+			body, err := s.prepareRevisionBody(rewrittenBody)
 			if err != nil {
 				return err
 			}

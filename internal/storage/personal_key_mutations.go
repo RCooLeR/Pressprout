@@ -89,7 +89,7 @@ func (s *Store) mutatePersonalKey(ctx context.Context, a EditorialAuthority, own
 				return ErrInvalid
 			}
 			if action == "reduce" {
-				policy, err := normalizePersonalKeyPolicy(input, now)
+				policy, err := normalizePersonalKeyPolicyWithMax(input, now, s.Limits().PersonalKeyMaxLifetime())
 				if err != nil {
 					return err
 				}

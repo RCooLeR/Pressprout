@@ -556,8 +556,9 @@ func (s *Store) insertRevisionTerms(ctx context.Context, tx *sql.Tx, snap *Snaps
 		snap.TermIDs = []uuid.UUID{}
 		return nil
 	}
-	if len(snap.TermIDs) > MaxTermsPerRevision {
-		return termsUnavailable(fmt.Sprintf("an article can have at most %d terms", MaxTermsPerRevision))
+	maxTerms := s.Limits().MaxTermsPerRevision
+	if len(snap.TermIDs) > maxTerms {
+		return termsUnavailable(fmt.Sprintf("an article can have at most %d terms", maxTerms))
 	}
 	slot, err := s.archiveGardenSlot(ctx, tx, siteID, snap.GardenID)
 	if err != nil {

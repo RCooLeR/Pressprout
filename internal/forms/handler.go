@@ -164,7 +164,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var submitted submission
 	if r.Method == http.MethodPost {
 		var status int
-		submitted, status = parseSubmission(w, r)
+		submitted, status = parseSubmissionWithLimit(w, r, h.maxFieldsLimit())
 		if status != 0 {
 			formError(w, r, status)
 			return
@@ -219,26 +219,43 @@ type submission struct {
 	token   string
 }
 
+func (h *handler) maxFieldsLimit() int {
+	if lr, ok := h.store.(interface{ Limits() storage.LimitsSettings }); ok {
+		if n := lr.Limits().MaxFormFields; n > 0 {
+			return n
+		}
+	}
+	return maxFields
+}
+
 func parseSubmission(w http.ResponseWriter, r *http.Request) (submission, int) {
+	return parseSubmissionWithLimit(w, r, maxFields)
+}
+
+func parseSubmissionWithLimit(w http.ResponseWriter, r *http.Request, fieldLimit int) (submission, int) {
+	if fieldLimit < 1 {
+		fieldLimit = maxFields
+	}
+	bodyLimit := int64(3 * fieldLimit * (maxFieldBytes + 128))
 	media, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "application/x-www-form-urlencoded" || (params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8")) {
 		return submission{}, http.StatusUnsupportedMediaType
 	}
-	if r.ContentLength > maxBodyBytes {
+	if r.ContentLength > bodyLimit {
 		return submission{}, http.StatusRequestEntityTooLarge
 	}
-	body := http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	body := http.MaxBytesReader(w, r.Body, bodyLimit)
 	defer body.Close()
 	raw, err := io.ReadAll(body)
 	var large *http.MaxBytesError
 	if errors.As(err, &large) {
 		return submission{}, http.StatusRequestEntityTooLarge
 	}
-	if err != nil || bytes.Count(raw, []byte("&")) >= maxFields*maxChoices+2 {
+	if err != nil || bytes.Count(raw, []byte("&")) >= fieldLimit*maxChoices+2 {
 		return submission{}, http.StatusBadRequest
 	}
 	fields, err := url.ParseQuery(string(raw))
-	if err != nil || len(fields) > maxFields+3 || len(fields["submission_id"]) != 1 || len(fields["version"]) != 1 {
+	if err != nil || len(fields) > fieldLimit+3 || len(fields["submission_id"]) != 1 || len(fields["version"]) != 1 {
 		return submission{}, http.StatusBadRequest
 	}
 	// A reCAPTCHA token travels beside the declared fields. It is checked, never stored.
@@ -247,7 +264,7 @@ func parseSubmission(w http.ResponseWriter, r *http.Request) (submission, int) {
 		return submission{}, http.StatusBadRequest
 	}
 	delete(fields, formservice.RecaptchaField)
-	if len(fields) > maxFields+2 {
+	if len(fields) > fieldLimit+2 {
 		return submission{}, http.StatusBadRequest
 	}
 	version, err := strconv.ParseInt(fields.Get("version"), 10, 64)

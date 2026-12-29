@@ -285,7 +285,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	limit := 20
 	if value := values.Get("limit"); value != "" {
 		limit, err = strconv.Atoi(value)
-		if err != nil || strconv.Itoa(limit) != value || limit < 1 || limit > 50 {
+		if err != nil || strconv.Itoa(limit) != value || limit < 1 || limit > a.maxPageSize() {
 			a.problem(w, r, 400)
 			return
 		}
@@ -409,6 +409,15 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.send(w, r, result, locale, epoch)
+}
+
+func (a *ContentAPI) maxPageSize() int {
+	if lr, ok := a.reader.(interface{ Limits() storage.LimitsSettings }); ok {
+		if n := lr.Limits().MaxPublicAPIPageSize; n > 0 {
+			return n
+		}
+	}
+	return 50
 }
 
 type contentAPIBuffer struct{ buffer bytes.Buffer }

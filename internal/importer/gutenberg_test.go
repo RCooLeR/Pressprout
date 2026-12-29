@@ -157,11 +157,11 @@ func TestGutenbergRichHeadingsPreserveExistingBlockIDs(t *testing.T) {
 		t.Fatal("Gutenberg heading lost its formatting")
 	}
 	const paragraph = `<!-- wp:paragraph --><p>Existing paragraph</p><!-- /wp:paragraph -->`
-	full := strings.Repeat(paragraph, 256)
+	full := strings.Repeat(paragraph, content.MaxBlocks)
 	atLimit, _, _ := convertBlocks(namespace, full, nil, nil)
 	withHeading, _, inert := convertBlocks(namespace, formatted+full, nil, nil)
-	if len(atLimit) != 256 || len(withHeading) != len(atLimit) || inert != 1 ||
-		withHeading[0].ID != atLimit[0].ID || withHeading[255].ID != atLimit[255].ID {
+	if len(atLimit) != content.MaxBlocks || len(withHeading) != len(atLimit) || inert != 1 ||
+		withHeading[0].ID != atLimit[0].ID || withHeading[content.MaxBlocks-1].ID != atLimit[content.MaxBlocks-1].ID {
 		t.Fatal("the new heading displaced a previously supported block at the limit")
 	}
 }

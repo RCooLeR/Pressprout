@@ -8,7 +8,7 @@ import (
 
 const (
 	// MaxArchivePageSize excludes the extra candidate used for paging or source exclusion.
-	MaxArchivePageSize = 100
+	MaxArchivePageSize = 500
 	// MaxArchiveChoiceFilters bounds fixed theme filters and public API selections.
 	MaxArchiveChoiceFilters = 8
 	MaxChoiceValueBytes     = 4096

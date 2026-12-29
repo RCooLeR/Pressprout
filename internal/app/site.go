@@ -101,6 +101,7 @@ type siteConfig struct {
 	onCacheController                                                     func(httpserver.CacheController)
 	onRemoteMCP                                                           func(*remotemcp.Server)
 	onOperationalApplier                                                  func(func(storage.OperationalSettings))
+	onLimitsApplier                                                       func(func(storage.LimitsSettings))
 	onProviderAnalytics                                                   func(*provideranalytics.Service)
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	analytics                                                             *analytics.Recorder
@@ -546,6 +547,21 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if c.onOperationalApplier != nil {
 		c.onOperationalApplier(applyOperational)
 	}
+	var remote *remotemcp.Server
+	applyLimits := func(saved storage.LimitsSettings) {
+		store.SetLimits(saved)
+		sharedCache.SetLimits(saved.HTMLCacheMaxEntries, saved.HTMLCacheMaxBytes(), saved.HTMLCacheMaxEntryBytes())
+		downloads.ConfigurePublicImageVariants(saved.ImageVariantCacheEntries, saved.ImageVariantCacheBytes(), saved.ImageQuality)
+		if remote != nil {
+			remote.SetLimits(saved)
+		}
+		if c.imageGeneration != nil {
+			c.imageGeneration.SetDailyLimit(saved.AIImageDailyLimit)
+		}
+	}
+	if c.onLimitsApplier != nil {
+		c.onLimitsApplier(applyLimits)
+	}
 	if c.admin == "" {
 		if c.authenticatorKeyFile != "" {
 			return nil, errors.New("authenticator enrollment requires an admin origin")
@@ -620,7 +636,6 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		imports.Run(ctx)
 		imports.Close()
 	}()
-	var remote *remotemcp.Server
 	if c.remoteMCPFile != "" {
 		resolver := remotemcp.NewClientResolver(store, siteID)
 		protocol, err := loadRemoteMCPFile(c.remoteMCPFile, c.remoteMCPLoopback, resolver.Resolve)
@@ -714,7 +729,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, MailSecretsDir: c.mailSecretsDir, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
-		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, ProxyConfig: c.proxyConfig, OperationalEnvDefaults: c.operationalEnvDefaults, OnOperationalSettingsChanged: applyOperational, GeoIP: c.geoIP, GeoIPUpdater: c.geoIPUpdater, GeoIPLicenseKeyFile: c.geoIPLicenseKeyFile, GeoIPLicenseKeyWritable: c.geoIPLicenseKeyWritable, RecaptchaSecretConfigured: c.recaptcha.Configured(), ImportJobs: imports, SecurityEvents: c.securityEventSink(), AnalyticsExclusions: c.analyticsExclusions})
+		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, ProxyConfig: c.proxyConfig, OperationalEnvDefaults: c.operationalEnvDefaults, OnOperationalSettingsChanged: applyOperational, OnLimitsSettingsChanged: applyLimits, GeoIP: c.geoIP, GeoIPUpdater: c.geoIPUpdater, GeoIPLicenseKeyFile: c.geoIPLicenseKeyFile, GeoIPLicenseKeyWritable: c.geoIPLicenseKeyWritable, RecaptchaSecretConfigured: c.recaptcha.Configured(), ImportJobs: imports, SecurityEvents: c.securityEventSink(), AnalyticsExclusions: c.analyticsExclusions})
 	if err != nil {
 		return nil, err
 	}

@@ -153,7 +153,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       {form.original && <p className="ps-muted">{t("Permissions can only be reduced. Create a separate key if more access is needed.")}</p>}
       <form onSubmit={event => {event.preventDefault(); void mutate(form.original ? "reduce" : "create", form.original);}}>
         <FormTable>
-          <FormTableRow label={t("Key name")}>{control => <input {...control} className="form-control" required maxLength={160} autoComplete="off" readOnly={!!form.original} disabled={locked} value={form.name} onChange={event => setForm({...form, name: event.target.value})}/>}</FormTableRow>
+          <FormTableRow label={t("Key name")}>{control => <input {...control} className="form-control" required maxLength={80} autoComplete="off" readOnly={!!form.original} disabled={locked} value={form.name} onChange={event => setForm({...form, name: event.target.value})}/>}</FormTableRow>
           <FormTableRow label={t("Permissions")} description={t("Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, media, discussion and forms apply.")}>
             {() => <div className="ps-key-permissions">
               {customCapabilities.map(capability => {

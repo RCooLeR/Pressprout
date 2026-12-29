@@ -187,7 +187,8 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 		return
 	}
 	var req saveDraftRequest
-	if !decode(w, r, &req, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
+	bodyLimit := max(storage.MaxJSONBytes, a.store.Limits().MaxArticleBodyBytes())
+	if !decode(w, r, &req, int64(storage.MaxFieldsDocumentBytes+bodyLimit+(1<<20))) {
 		return
 	}
 	patch := editorialservice.ValuePatch{

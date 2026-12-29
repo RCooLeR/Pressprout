@@ -388,7 +388,7 @@ func (s *Store) CreateSiteSectionInGarden(ctx context.Context, site, gardenID, a
 			return ErrConflict
 		case sameRoot > 0:
 			return ErrSiteSectionRootTaken
-		case count >= MaxSiteSections:
+		case count >= s.Limits().MaxSiteSections:
 			return ErrSiteSectionLimit
 		}
 		version, err = s.advancePageTree(ctx, tx, site)

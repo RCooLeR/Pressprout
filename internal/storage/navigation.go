@@ -31,6 +31,8 @@ const (
 	MaxNavigationLabelRunes = 160
 	maxNavigationBytes      = 2 << 20
 	maxNavigationQueryBytes = 512
+	maxMenuItemsCeiling     = 2000
+	maxMenuDepthCeiling     = 8
 )
 
 // NavigationEntry retains its editor-supplied label and sibling order. An
@@ -153,10 +155,11 @@ func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site,
 	if err != nil {
 		return NavigationMenu{}, err
 	}
-	if len(raw) > maxNavigationBytes || json.Unmarshal(raw, &menu.Entries) != nil || menu.Entries == nil {
+	maxReadBytes := max(maxNavigationBytes, maxMenuItemsCeiling*4096)
+	if len(raw) > maxReadBytes || json.Unmarshal(raw, &menu.Entries) != nil || menu.Entries == nil {
 		return NavigationMenu{}, fmt.Errorf("%w: stored navigation menu is invalid", ErrInvalid)
 	}
-	if _, err := navigationTargets(menu.Entries); err != nil {
+	if _, err := navigationTargetsWithLimits(menu.Entries, maxMenuItemsCeiling, maxMenuDepthCeiling); err != nil {
 		return NavigationMenu{}, err
 	}
 	return menu, nil
@@ -199,12 +202,14 @@ func (s *Store) saveNavigationMenu(ctx context.Context, site, gardenID, actor uu
 	if entries == nil {
 		entries = []NavigationEntry{}
 	}
-	targets, err := navigationTargets(entries)
+	limits := s.Limits()
+	targets, err := navigationTargetsWithLimits(entries, limits.MaxMenuItems, limits.MaxMenuDepth)
 	if err != nil {
 		return NavigationMenu{}, err
 	}
+	maxBytes := max(maxNavigationBytes, limits.MaxMenuItems*4096)
 	raw, err := json.Marshal(entries)
-	if err != nil || len(raw) > maxNavigationBytes {
+	if err != nil || len(raw) > maxBytes {
 		return NavigationMenu{}, ErrInvalid
 	}
 	var result NavigationMenu
@@ -490,6 +495,13 @@ func ValidateNavigationEntries(entries []NavigationEntry) error {
 	return err
 }
 
+// ValidateNavigationEntriesWithLimits checks portable navigation tree constraints
+// using caller-specified item and depth limits.
+func ValidateNavigationEntriesWithLimits(entries []NavigationEntry, maxEntries, maxDepth int) error {
+	_, err := navigationTargetsWithLimits(entries, maxEntries, maxDepth)
+	return err
+}
+
 type navigationTargetIDs struct {
 	articles       []uuid.UUID
 	strictArticles map[uuid.UUID]bool
@@ -497,6 +509,16 @@ type navigationTargetIDs struct {
 }
 
 func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
+	return navigationTargetsWithLimits(entries, MaxNavigationEntries, MaxNavigationDepth)
+}
+
+func navigationTargetsWithLimits(entries []NavigationEntry, maxEntries, maxDepth int) (navigationTargetIDs, error) {
+	if maxEntries <= 0 {
+		maxEntries = MaxNavigationEntries
+	}
+	if maxDepth <= 0 {
+		maxDepth = MaxNavigationDepth
+	}
 	articles := map[uuid.UUID]struct{}{}
 	strictArticles := map[uuid.UUID]bool{}
 	terms := map[uuid.UUID]struct{}{}
@@ -506,7 +528,7 @@ func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
 		if len(entries) == 0 {
 			return nil
 		}
-		if depth > MaxNavigationDepth || len(entries) > MaxNavigationEntries-count {
+		if depth > maxDepth || len(entries) > maxEntries-count {
 			return ErrInvalid
 		}
 		count += len(entries)

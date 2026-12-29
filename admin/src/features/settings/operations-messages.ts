@@ -38,5 +38,7 @@ export const operationsMessages = defineMessages("features/settings/operations-m
   "Maintenance message",
   "The maintenance message cannot exceed 500 characters.",
   "Optional message shown on the 503 maintenance page (up to 500 characters).",
+  "Public Content-Security-Policy",
+  "Optional Content-Security-Policy header sent on ordinary public pages (up to 4096 characters). Leave empty to omit the header.",
   "Save operational settings",
 ]);

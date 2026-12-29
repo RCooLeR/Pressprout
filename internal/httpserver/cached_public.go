@@ -38,6 +38,15 @@ func NewSharedHTMLCache(options PublicCacheOptions) (*SharedHTMLCache, error) {
 	return &SharedHTMLCache{inner: newHTMLCache(options)}, nil
 }
 
+// SetLimits updates the cache's live entry count, total byte budget, and
+// per-entry size ceiling, evicting excess entries immediately.
+func (s *SharedHTMLCache) SetLimits(maxEntries, maxBytes, maxEntryBytes int) {
+	if s == nil || s.inner == nil {
+		return
+	}
+	s.inner.setLimits(maxEntries, maxBytes, maxEntryBytes)
+}
+
 // PublicCacheOptions configures the per-instance cache and opt-in tracing.
 type PublicCacheOptions struct {
 	PublicPageOptions

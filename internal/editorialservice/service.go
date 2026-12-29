@@ -219,6 +219,10 @@ func (s Service) EncodeAndFence(ctx context.Context, result storage.EditorialDra
 	return s.EncodePayloadAndFence(ctx, result.Release, article)
 }
 
+// maxEditorialResponseBytes bounds encoded editorial JSON responses up to the
+// hard configurable article body ceiling (16 MiB) with JSON expansion headroom.
+const maxEditorialResponseBytes = storage.MaxFieldsDocumentBytes + 6*(16<<20) + (1 << 20)
+
 // EncodePayloadAndFence marshals an arbitrary draft view before checking the
 // release fence, preserving the same revocation and schema-version guarantees.
 func (s Service) EncodePayloadAndFence(ctx context.Context, release storage.EditorialRelease, payload any) ([]byte, error) {
@@ -226,7 +230,7 @@ func (s Service) EncodePayloadAndFence(ctx context.Context, release storage.Edit
 	if err := json.NewEncoder(&body).Encode(payload); err != nil {
 		return nil, err
 	}
-	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+	if body.Len() > maxEditorialResponseBytes {
 		return nil, storage.ErrInvalid
 	}
 	if err := s.Store.FenceEditorialDraftRelease(ctx, release); err != nil {

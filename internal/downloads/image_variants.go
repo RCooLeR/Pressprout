@@ -23,13 +23,13 @@ import (
 )
 
 const (
-	variantSourceBytes  = 16 << 20
-	variantOutputBytes  = 16 << 20
-	variantCacheBytes   = 32 << 20
-	variantCacheEntries = 128
+	variantSourceBytes  = 32 << 20
+	variantOutputBytes  = 32 << 20
+	variantCacheBytes   = 128 << 20
+	variantCacheEntries = 512
 	variantFlights      = 16
 	variantWaiters      = 32
-	variantDeadline     = 5 * time.Second
+	variantDeadline     = 30 * time.Second
 )
 
 var errVariantBusy = errors.New("approved image variant capacity is busy")
@@ -66,6 +66,7 @@ type approvedImageVariants struct {
 	gate       chan struct{}
 	maxBytes   int
 	maxEntries int
+	quality    int
 	maxFlights int
 	maxWaiters int
 	deadline   time.Duration
@@ -73,13 +74,53 @@ type approvedImageVariants struct {
 }
 
 func newApprovedImageVariants() *approvedImageVariants {
-	return &approvedImageVariants{cache: map[variantKey]*list.Element{}, lru: list.New(), flights: map[variantKey]*variantFlight{}, gate: featuredDecodes, maxBytes: variantCacheBytes, maxEntries: variantCacheEntries, maxFlights: variantFlights, maxWaiters: variantWaiters, deadline: variantDeadline, process: processApprovedVariant}
+	return &approvedImageVariants{cache: map[variantKey]*list.Element{}, lru: list.New(), flights: map[variantKey]*variantFlight{}, gate: featuredDecodes, maxBytes: variantCacheBytes, maxEntries: variantCacheEntries, quality: defaultQuality, maxFlights: variantFlights, maxWaiters: variantWaiters, deadline: variantDeadline, process: processApprovedVariant}
 }
 
 var publicImageVariants = newApprovedImageVariants()
 
+// ConfigurePublicImageVariants updates the shared variant cache capacity and
+// JPEG quality live when site limits change.
+func ConfigurePublicImageVariants(maxEntries, maxBytes, quality int) {
+	publicImageVariants.setLimits(maxEntries, maxBytes, quality)
+}
+
+func (c *approvedImageVariants) setLimits(maxEntries, maxBytes, quality int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if maxEntries > 0 {
+		c.maxEntries = maxEntries
+	}
+	if maxBytes > 0 {
+		c.maxBytes = maxBytes
+	}
+	if quality >= 60 && quality <= 95 {
+		c.quality = quality
+	}
+	for c.lru.Len() > c.maxEntries || c.bytes > c.maxBytes {
+		last := c.lru.Back()
+		if last == nil {
+			break
+		}
+		cached := last.Value.(variantCached)
+		delete(c.cache, cached.key)
+		c.bytes -= len(cached.result.JPEG)
+		c.lru.Remove(last)
+	}
+}
+
+func (c *approvedImageVariants) configuredQuality() int {
+	c.mu.Lock()
+	q := c.quality
+	c.mu.Unlock()
+	if q < 60 || q > 95 {
+		return defaultQuality
+	}
+	return q
+}
+
 func validVariantSource(source storage.FeaturedRendition) bool {
-	return source.Size > 0 && source.Size <= variantSourceBytes && source.Width > 0 && source.Width <= featuredMaxEdge && source.Height > 0 && source.Height <= featuredMaxEdge && len(source.Checksum) == 64
+	return source.Size > 0 && source.Size <= variantSourceBytes && source.Width > 0 && source.Width <= content.MaxConfigurableImageEdge && source.Height > 0 && source.Height <= content.MaxConfigurableImageEdge && len(source.Checksum) == 64
 }
 
 func processApprovedVariant(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, error) {
@@ -103,7 +144,7 @@ func processApprovedVariant(ctx context.Context, dir string, source storage.Feat
 	if source.MediaType == content.WebPRendition {
 		return transformWebPVariant(ctx, input, source, recipe, false)
 	}
-	return imagevariant.Transform(ctx, input, imagevariant.Source{SHA256: source.Checksum, Size: source.Size, Width: source.Width, Height: source.Height}, recipe, imagevariant.Limits{MaxInputBytes: variantSourceBytes, MaxPixels: featuredMaxEdge * featuredMaxEdge, MaxOutputBytes: variantOutputBytes})
+	return imagevariant.Transform(ctx, input, imagevariant.Source{SHA256: source.Checksum, Size: source.Size, Width: source.Width, Height: source.Height}, recipe, imagevariant.Limits{MaxInputBytes: variantSourceBytes, MaxPixels: content.MaxConfigurableImageEdge * content.MaxConfigurableImageEdge, MaxOutputBytes: variantOutputBytes})
 }
 
 func transformWebPVariant(ctx context.Context, input io.Reader, source storage.FeaturedRendition, recipe imagevariant.Recipe, encodeJPEG bool) (imagevariant.Result, error) {
@@ -120,7 +161,7 @@ func transformWebPVariant(ctx context.Context, input io.Reader, source storage.F
 		return zero, ErrBlobCorrupt
 	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
-	if err != nil || format != "webp" || cfg.Width != source.Width || cfg.Height != source.Height || cfg.Width > featuredMaxEdge || cfg.Height > featuredMaxEdge {
+	if err != nil || format != "webp" || cfg.Width != source.Width || cfg.Height != source.Height || cfg.Width > content.MaxConfigurableImageEdge || cfg.Height > content.MaxConfigurableImageEdge {
 		return zero, ErrBlobCorrupt
 	}
 	pixels, decoded, err := image.Decode(bytes.NewReader(raw))

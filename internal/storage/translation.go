@@ -115,7 +115,7 @@ func (s *Store) CreateTranslationDraft(ctx context.Context, in TranslationDraftI
 	if err != nil {
 		return Snapshot{}, err
 	}
-	body, err := prepareRevisionBody(in.Body)
+	body, err := s.prepareRevisionBody(in.Body)
 	if err != nil {
 		return Snapshot{}, err
 	}

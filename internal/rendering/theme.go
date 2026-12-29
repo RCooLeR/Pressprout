@@ -22,7 +22,7 @@ import (
 
 const (
 	maxTemplateBytes = 256 << 10
-	maxThemeEntries  = 128
+	maxThemeEntries  = themelimits.Entries
 )
 
 var typeKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)

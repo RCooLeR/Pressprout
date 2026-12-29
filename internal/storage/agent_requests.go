@@ -170,11 +170,12 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 		if err := tx.QueryRowContext(ctx, s.bind("SELECT COUNT(CASE WHEN connection_id=? THEN 1 END),COUNT(*) FROM agent_requests WHERE site_id=? AND status='pending' AND expires_at>?"), s.id(g.id), s.id(a.SiteID), now).Scan(&connection, &total); err != nil {
 			return err
 		}
-		if connection >= agentRequestConnectionLimit || total >= agentRequestSiteLimit {
+		limits := s.Limits()
+		if connection >= limits.AgentInboxPerConnection || total >= limits.AgentInboxPerSite {
 			return ErrAgentInboxFull
 		}
 		id := uuid.New()
-		expires := now.Add(AgentRequestLifetime)
+		expires := now.Add(limits.AgentRequestLifetime())
 		if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO agent_requests(site_id,request_id,connection_id,actor_id,client_name,operation,content_id,locale,arguments,status,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?)"),
 			s.id(a.SiteID), s.id(id), s.id(g.id), s.id(g.actor), g.client, operation, s.id(content), locale, string(arguments), now, expires); err != nil {
 			return err
@@ -529,7 +530,7 @@ func (s *Store) ExpireAgentRequests(ctx context.Context, site uuid.UUID) (int, e
 		if err != nil {
 			return err
 		}
-		removed, err := tx.ExecContext(ctx, s.bind("DELETE FROM agent_requests WHERE site_id=? AND status<>'pending' AND decided_at<=?"), s.id(site), now.Add(-AgentRequestLifetime))
+		removed, err := tx.ExecContext(ctx, s.bind("DELETE FROM agent_requests WHERE site_id=? AND status<>'pending' AND decided_at<=?"), s.id(site), now.Add(-s.Limits().AgentRequestLifetime()))
 		if err != nil {
 			return err
 		}

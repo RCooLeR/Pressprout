@@ -58,7 +58,7 @@ func (a *ContentAPI) servePublicSearch(ctx context.Context, w http.ResponseWrite
 	limit := 20
 	if v := values.Get("limit"); v != "" {
 		limit, err = strconv.Atoi(v)
-		if err != nil || strconv.Itoa(limit) != v || limit < 1 || limit > 50 {
+		if err != nil || strconv.Itoa(limit) != v || limit < 1 || limit > a.maxPageSize() {
 			a.problem(w, r, 400)
 			return
 		}

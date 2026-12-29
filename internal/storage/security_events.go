@@ -122,7 +122,7 @@ func (s *Store) SecurityEvents(ctx context.Context, siteID uuid.UUID, q Security
 	if siteID == uuid.Nil || q.Limit < 1 || q.Limit > 201 {
 		return nil, ErrInvalid
 	}
-	query, args := `WHERE site_id=? AND last_at>?`, []any{s.id(siteID), s.now().UTC().Add(-SecurityEventRetention)}
+	query, args := `WHERE site_id=? AND last_at>?`, []any{s.id(siteID), s.now().UTC().Add(-s.Limits().SecurityEventRetention())}
 	switch q.Kind {
 	case "":
 	case SecurityEventBlocked, SecurityEventRateLimited, SecurityEventLockedOut:
@@ -206,7 +206,7 @@ func (s *Store) PruneSecurityEvents(ctx context.Context, siteID uuid.UUID) (bool
 		} {
 			cutoff := now
 			if step.table == "security_events" {
-				cutoff = now.Add(-SecurityEventRetention)
+				cutoff = now.Add(-s.Limits().SecurityEventRetention())
 			}
 			rows, err := tx.QueryContext(ctx, s.bind(`SELECT `+step.key+` FROM `+step.table+` WHERE site_id=? AND `+step.selection+
 				` ORDER BY `+step.key+` LIMIT ? FOR UPDATE SKIP LOCKED`), site, cutoff, batchSize)

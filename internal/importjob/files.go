@@ -96,7 +96,7 @@ func unpackUploads(job *os.Root, progress func(done, total int)) error {
 	var total int64
 	for i, file := range entries {
 		name, err := uploadName(strings.TrimPrefix(file.Name, prefix))
-		if err != nil || file.Mode()&fs.ModeType != 0 || file.UncompressedSize64 > uint64(downloads.MaxFileBytes) {
+		if err != nil || file.Mode()&fs.ModeType != 0 || file.UncompressedSize64 > uint64(downloads.MaxConfigurableFileBytes) {
 			return fmt.Errorf("%w: %s", ErrUploadsArchive, safeName(file.Name))
 		}
 		written, err := extract(uploads, name, file)
@@ -210,7 +210,7 @@ func openUpload(uploads *os.Root, relative string) (*os.File, error) {
 	if !info.Mode().IsRegular() {
 		return nil, importer.ErrOfflineAttachmentNotRegular
 	}
-	if info.Size() < 1 || info.Size() > downloads.MaxFileBytes {
+	if info.Size() < 1 || info.Size() > downloads.MaxConfigurableFileBytes {
 		return nil, importer.ErrOfflineAttachmentSize
 	}
 	return uploads.Open(name)

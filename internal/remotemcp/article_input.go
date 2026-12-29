@@ -341,8 +341,15 @@ func (in *articleEdit) prepareValues(raw []byte) *toolProblem {
 }
 
 func parseSaveArticle(raw []byte) (saveArticleInput, *toolProblem) {
+	return parseSaveArticleWithLimit(raw, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20))
+}
+
+func parseSaveArticleWithLimit(raw []byte, maxBytes int) (saveArticleInput, *toolProblem) {
 	var in saveArticleInput
-	if len(raw) > storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20) {
+	if maxBytes < storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20) {
+		maxBytes = storage.MaxFieldsDocumentBytes + storage.MaxJSONBytes + (1 << 20)
+	}
+	if len(raw) > maxBytes {
 		return in, inputProblem("", "The draft exceeds the article size limit.")
 	}
 	if err := jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)); err != nil {

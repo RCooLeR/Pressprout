@@ -141,7 +141,14 @@ func (s *Store) lookupWordPressTermBatch(ctx context.Context, siteID, gardenSlot
 }
 
 func normalizeWordPressTermTargets(targets []WordPressTermTarget, draftIDs []uuid.UUID) ([]WordPressTermTarget, []uuid.UUID, error) {
-	if (targets == nil) != (draftIDs == nil) || len(targets) != len(draftIDs) || len(targets) > MaxTermsPerRevision {
+	return normalizeWordPressTermTargetsWithMax(targets, draftIDs, MaxTermsPerRevision)
+}
+
+func normalizeWordPressTermTargetsWithMax(targets []WordPressTermTarget, draftIDs []uuid.UUID, maxTerms int) ([]WordPressTermTarget, []uuid.UUID, error) {
+	if maxTerms <= 0 {
+		maxTerms = MaxTermsPerRevision
+	}
+	if (targets == nil) != (draftIDs == nil) || len(targets) != len(draftIDs) || len(targets) > maxTerms {
 		return nil, nil, ErrInvalid
 	}
 	ordered := slices.Clone(targets)

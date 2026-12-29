@@ -30,32 +30,38 @@ type mediaChunk struct {
 }
 
 func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
+	limits := s.limits()
+	maxFileBytes := limits.MaxUploadBytes()
+	maxPartBytes := limits.MCPMaxUploadBytes()
 	server.AddTool(&mcp.Tool{
 		Name:        "upload_media_chunk",
-		Description: "Upload a local file up to 128 MiB in order to a garden's media library. Choose a new upload_id UUID. Repeat it, name, total_bytes, full-file SHA-256, and optional garden_id (or garden, see list_gardens) on each call. Start at offset 0, use next_offset, and encode each part separately (up to 2 MiB decoded). The final call returns complete=true and version_id.",
+		Description: fmt.Sprintf("Upload a local file up to %d MiB in order to a garden's media library. Choose a new upload_id UUID. Repeat it, name, total_bytes, full-file SHA-256, and optional garden_id (or garden, see list_gardens) on each call. Start at offset 0, use next_offset, and encode each part separately (up to %d MiB decoded). The final call returns complete=true and version_id.", limits.MaxUploadMiB, limits.MCPMaxUploadMiB),
 		InputSchema: objectSchema(map[string]any{
 			"upload_id":   map[string]any{"type": "string", "format": "uuid"},
 			"name":        map[string]any{"type": "string", "maxLength": 255},
-			"total_bytes": map[string]any{"type": "integer", "minimum": 1, "maximum": downloads.MaxFileBytes},
+			"total_bytes": map[string]any{"type": "integer", "minimum": 1, "maximum": maxFileBytes},
 			"sha256":      map[string]any{"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
 			"offset":      map[string]any{"type": "integer", "minimum": 0},
-			"data_base64": map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": base64.StdEncoding.EncodedLen(maxUploadBytes)},
+			"data_base64": map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": base64.StdEncoding.EncodedLen(maxPartBytes)},
 			"garden_id":   map[string]any{"type": "string", "format": "uuid", "description": "Target garden UUID (use list_gardens). Optional when your account covers all gardens or a single garden."},
 			"garden":      map[string]any{"type": "string", "description": "Optional target garden key or UUID (alternative to garden_id)."},
 		}, "upload_id", "name", "total_bytes", "sha256", "offset", "data_base64"),
 		Annotations: &mcp.ToolAnnotations{OpenWorldHint: new(false)},
 	}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		in, ok := decodeTool[mediaChunk](req.Params.Arguments, base64.StdEncoding.EncodedLen(maxUploadBytes)+4096)
+		liveLimits := s.limits()
+		liveMaxFile := liveLimits.MaxUploadBytes()
+		liveMaxPart := liveLimits.MCPMaxUploadBytes()
+		in, ok := decodeTool[mediaChunk](req.Params.Arguments, base64.StdEncoding.EncodedLen(liveMaxPart)+4096)
 		if ok && in.Total == 0 {
 			return toolFailure("The file is empty."), nil
 		}
 		digest, err := hex.DecodeString(in.Digest)
-		if !ok || err != nil || len(digest) != sha256.Size || in.UploadID == uuid.Nil || !validFileName(in.Name) || in.Total < 1 || in.Total > downloads.MaxFileBytes || in.Offset == nil || *in.Offset < 0 || *in.Offset >= in.Total {
+		if !ok || err != nil || len(digest) != sha256.Size || in.UploadID == uuid.Nil || !validFileName(in.Name) || in.Total < 1 || in.Total > liveMaxFile || in.Offset == nil || *in.Offset < 0 || *in.Offset >= in.Total {
 			return toolFailure("Provide upload_id, filename, total_bytes, full SHA-256 in hex and a valid byte offset."), nil
 		}
 		data, err := base64.StdEncoding.DecodeString(in.Data)
-		if err != nil || len(data) == 0 || len(data) > maxUploadBytes || int64(len(data)) > in.Total-*in.Offset {
-			return toolFailure("Each part must contain 1 to 2097152 bytes and fit within total_bytes."), nil
+		if err != nil || len(data) == 0 || len(data) > liveMaxPart || int64(len(data)) > in.Total-*in.Offset {
+			return toolFailure(fmt.Sprintf("Each part must contain 1 to %d bytes and fit within total_bytes.", liveMaxPart)), nil
 		}
 		actor, targetGarden, msg := s.resolveMediaUploadTarget(ctx, c, in.GardenID, in.Garden)
 		if msg != "" {

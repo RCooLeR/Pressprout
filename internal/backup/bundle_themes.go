@@ -10,14 +10,15 @@ import (
 	"strings"
 
 	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/themelimits"
 	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 const (
-	maxThemeEntries      = 256
+	maxThemeEntries      = themelimits.Entries
 	maxThemeDepth        = 8
-	maxThemeFileBytes    = 4 << 20
-	maxThemePackageBytes = 16 << 20
+	maxThemeFileBytes    = themelimits.FileBytes
+	maxThemePackageBytes = themelimits.PackageBytes
 )
 
 var (

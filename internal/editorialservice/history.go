@@ -75,7 +75,7 @@ func (s Service) EncodeRevisionAndFence(ctx context.Context, result storage.Edit
 	if err := json.NewEncoder(&body).Encode(view); err != nil {
 		return nil, err
 	}
-	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+	if body.Len() > maxEditorialResponseBytes {
 		return nil, storage.ErrInvalid
 	}
 	if err := s.Store.FenceEditorialDraftRelease(ctx, result.Release); err != nil {

@@ -1,0 +1,1 @@
+ALTER TABLE page_tree ALTER COLUMN ancestry TYPE VARCHAR(768);

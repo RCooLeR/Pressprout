@@ -26,11 +26,24 @@ func prepareRevisionBody(raw json.RawMessage) (revisionBody, error) {
 	if err != nil {
 		return revisionBody{}, err
 	}
-	return prepareCanonicalRevisionBody(data, nil)
+	return prepareCanonicalRevisionBodyWithMax(data, nil, content.MaxBlocks)
+}
+
+func (s *Store) prepareRevisionBody(raw json.RawMessage) (revisionBody, error) {
+	limits := s.Limits()
+	data, err := validatedJSONWithLimit(raw, limits.MaxArticleBodyBytes())
+	if err != nil {
+		return revisionBody{}, err
+	}
+	return prepareCanonicalRevisionBodyWithMax(data, nil, limits.MaxArticleBlocks)
 }
 
 func prepareCanonicalRevisionBody(data json.RawMessage, retain func(uuid.UUID, json.RawMessage) bool) (revisionBody, error) {
-	blocks, _, err := content.ParseBlocksRetainingOpaqueImages(data, retain)
+	return prepareCanonicalRevisionBodyWithMax(data, retain, content.MaxBlocks)
+}
+
+func prepareCanonicalRevisionBodyWithMax(data json.RawMessage, retain func(uuid.UUID, json.RawMessage) bool, maxBlocks int) (revisionBody, error) {
+	blocks, _, err := content.ParseBlocksRetainingOpaqueImagesWithMax(data, retain, maxBlocks)
 	if err != nil {
 		return revisionBody{}, fmt.Errorf("%w: body: %w", ErrInvalid, err)
 	}
@@ -61,12 +74,12 @@ func prepareCanonicalRevisionBody(data json.RawMessage, retain func(uuid.UUID, j
 func (s *Store) prepareSavedRevisionBody(ctx context.Context, tx *sql.Tx, in SaveDraftInput, data json.RawMessage) (revisionBody, error) {
 	var previous map[uuid.UUID]json.RawMessage
 	var readErr error
-	body, err := prepareCanonicalRevisionBody(data, func(id uuid.UUID, candidate json.RawMessage) bool {
+	body, err := prepareCanonicalRevisionBodyWithMax(data, func(id uuid.UUID, candidate json.RawMessage) bool {
 		if previous == nil && readErr == nil {
 			previous, readErr = s.previousOpaqueImages(ctx, tx, in)
 		}
 		return readErr == nil && bytes.Equal(candidate, previous[id])
-	})
+	}, s.Limits().MaxArticleBlocks)
 	if readErr != nil {
 		return revisionBody{}, readErr
 	}
@@ -90,15 +103,15 @@ func (s *Store) previousOpaqueImages(ctx context.Context, tx *sql.Tx, in SaveDra
 	}
 	// Canonicalize both submitted and stored blocks so object key order
 	// cannot change the comparison, including nested extension attributes.
-	data, err := validatedJSON(raw)
+	data, err := validatedJSONWithLimit(raw, max(MaxJSONBytes, s.maxArticleBodyBytes(), 16<<20))
 	if err != nil {
 		return nil, err
 	}
 	images := make(map[uuid.UUID]json.RawMessage)
-	_, _, err = content.ParseBlocksRetainingOpaqueImages(data, func(id uuid.UUID, block json.RawMessage) bool {
+	_, _, err = content.ParseBlocksRetainingOpaqueImagesWithMax(data, func(id uuid.UUID, block json.RawMessage) bool {
 		images[id] = block
 		return true
-	})
+	}, content.MaxConfigurableBlocks)
 	return images, err
 }
 
@@ -154,7 +167,7 @@ func (s *Store) revisionInlineImages(ctx context.Context, tx *sql.Tx, site, arti
 // Replaying a retained body can carry forward only previously validated images.
 // A legacy unknown image block may have the current shape but no projection.
 func (s *Store) replayRevisionBody(ctx context.Context, tx *sql.Tx, site uuid.UUID, snapshot Snapshot) (revisionBody, error) {
-	data, err := validatedJSON(snapshot.Body)
+	data, err := validatedJSONWithLimit(snapshot.Body, max(MaxJSONBytes, s.maxArticleBodyBytes(), 16<<20))
 	if err != nil {
 		return revisionBody{}, err
 	}

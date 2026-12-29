@@ -100,7 +100,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
         onPick={next => { if (next !== type) builder.setType(field.id, next); }} onClose={() => setPicking(false)}/>
     </SettingRow>
     <SettingRow label={tt("Field label")} hint={tt("Shown on the edit screen.")}>
-      <input value={field.label ?? ""} disabled={locked} maxLength={320} aria-label={tt("Field label")}
+      <input value={field.label ?? ""} disabled={locked} maxLength={160} aria-label={tt("Field label")}
         onChange={event => {
           const label = event.target.value;
           patch(!existing && !keyTouched ? {label: label || undefined, key: slugKey(label)} : {label: label || undefined});

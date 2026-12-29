@@ -128,6 +128,13 @@ func authorized(user storage.SiteUser, target storage.Target) bool {
 	return user.Access().Item(access.Preview, target)
 }
 
+func (s *Service) previewLifetime() time.Duration {
+	if lr, ok := s.store.(interface{ Limits() storage.LimitsSettings }); ok {
+		return lr.Limits().PreviewLinkLifetime()
+	}
+	return linkLifetime
+}
+
 // Issue validates a live admin session and snapshots the requested presentation.
 func (s *Service) Issue(ctx context.Context, sessionToken string, request Request) (Link, error) {
 	session, ok := tokenDigest(sessionToken)
@@ -158,7 +165,7 @@ func (s *Service) Issue(ctx context.Context, sessionToken string, request Reques
 	}
 	now := s.now().UTC()
 	// The advertised lifetime cannot outlast its originating admin session.
-	expires := minTime(now.Add(linkLifetime), target.SessionExpiry).Truncate(time.Microsecond)
+	expires := minTime(now.Add(s.previewLifetime()), target.SessionExpiry).Truncate(time.Microsecond)
 	if !expires.After(now) {
 		return Link{}, ErrForbidden
 	}
@@ -208,7 +215,7 @@ func (s *Service) IssueForAgent(ctx context.Context, authority storage.RemoteMCP
 	digest, _ := previewDigest(token)
 	grant := storage.PreviewGrant{
 		ID: id, SiteID: s.siteID, HostID: s.hostID, ContentID: request.ContentID, Revision: request.Revision,
-		TokenDigest: digest, ExpiresAt: now.Add(linkLifetime).Truncate(time.Microsecond),
+		TokenDigest: digest, ExpiresAt: now.Add(s.previewLifetime()).Truncate(time.Microsecond),
 		Theme: theme, ThemeGeneration: generation, FlexibleRowID: request.FlexibleRowID,
 	}
 	expires, err := s.store.CreateAgentPreview(ctx, authority, grant, now)

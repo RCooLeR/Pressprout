@@ -10,7 +10,7 @@ import (
 // DownloadBundleFiles resolves the whole selection in one site-scoped query.
 // A missing member fails the operation before a caller opens any private blob.
 func (s *Store) DownloadBundleFiles(ctx context.Context, site uuid.UUID, ids []uuid.UUID) ([]PrivateFileVersion, error) {
-	if site == uuid.Nil || len(ids) < 2 || len(ids) > MaxDownloadPackageFiles {
+	if site == uuid.Nil || len(ids) < 2 || len(ids) > s.Limits().MaxDownloadPackageFiles {
 		return nil, ErrInvalid
 	}
 	positions := make(map[uuid.UUID]int, len(ids))
