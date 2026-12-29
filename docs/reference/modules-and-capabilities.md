@@ -47,11 +47,11 @@ Built-in roles have fixed capability sets (`internal/storage/roles.go`). Create 
 | `taxonomy` | Area | No | Yes | ✅ | ✅ | ✅ | — | — | — | — | — | Create and manage taxonomies, terms, and term fields (garden-scoped). |
 | `discussion` | Area | Yes | Yes | ✅ | ✅ | ✅ | — | — | — | — | — | Moderate visitor comments and manage discussion policies (`discussion` module). |
 | `forms` | Area | Yes | Yes | ✅ | ✅ | ✅ | — | — | — | — | — | Build forms, configure actions, and read submissions (`forms` module). |
-| `themes` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Use Visual Theme Designer, preview and activate installed themes (site-wide for activation). |
-| `analytics` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | View built-in site statistics and 404 monitor (`analytics` module). |
+| `themes` | Area | No | Yes | ✅ | — | — | — | — | — | — | — | Use Visual Theme Designer, preview and activate installed themes (site-wide). |
+| `analytics` | Area | No | Yes | ✅ | — | — | — | — | — | — | — | View built-in site statistics and 404 monitor (`analytics` module, site-wide). |
 | `downloads` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Manage download packages, public links, terms, quotas, and grants (`downloads` module, garden-scoped). |
 | `users` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Manage user accounts, custom roles, grants, and private profile fields (garden-scoped for `garden_admin`). |
-| `settings` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Manage site settings, limits, gardens, schemas, modules, security, queue, diagnostics, webhooks, mail, and backups. |
+| `settings` | Area | No | Yes | ✅ | ✅ | — | — | — | — | — | — | Manage site settings, limits, gardens, schemas, modules, security, queue, diagnostics, webhooks, mail, and backups (`garden_admin` manages Reading, Languages, and Site options for its gardens). |
 | `agents` | Special | No | No | ✅ | — | — | — | — | — | — | — | Connect an AI agent over Remote MCP (`agents` module). Never delegable as an OAuth scope. |
 | `admin_bar` | Staff UX | No | No | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Display the logged-in **Admin Bar** on public pages (quick edit, new, design, cache purge). |
 | `debug_bar` | Staff UX | No | No | ✅ | — | — | — | — | — | — | — | Toggle the **In-Page Debug Bar** and inspect live SQL/cache/error diagnostics for own requests. |
