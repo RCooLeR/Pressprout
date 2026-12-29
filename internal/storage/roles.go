@@ -78,7 +78,7 @@ var builtInRoles = map[string]RoleCapabilities{
 	"viewer":       capView | capAdminBar,
 	"author":       capOwnContent | capMedia | capAdminBar,
 	"reviewer":     capView | capReview | capAdminBar,
-	"garden_admin": areaCapabilities | capAdminBar | capView | capOwnContent | capReview | capTrash,
+	"garden_admin": (areaCapabilities &^ (capThemes | capAnalytics)) | capAdminBar | capView | capOwnContent | capReview | capTrash,
 }
 
 // builtInRoleOrder lists every built-in role in a stable deterministic order.

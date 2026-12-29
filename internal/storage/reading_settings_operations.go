@@ -92,6 +92,9 @@ func (s *Store) WriteOperationReadingSettings(ctx context.Context, a OperationAu
 		if err != nil {
 			return err
 		}
+		if !grant.Place(CapSettings, PlaceIn(host)) {
+			return ErrForbidden
+		}
 		result.Release = OperationRelease{store: s, authority: a, operation: "setReadingSettings", access: grant, key: key, oauth: oauth, correlation: uuid.New()}
 		current, err := s.readCompleteReadingSettings(ctx, tx, a.SiteID, host, true)
 		if err != nil {

@@ -100,6 +100,31 @@ export function canSiteWide(session: {capabilities?: readonly string[]; locale?:
   return can(session, capability) && !session?.locale;
 }
 
+export type GardenCapability = "taxonomy" | "users" | "settings" | "seo" | "downloads";
+
+/** Whether the session exercises a per-garden capability on one specific garden. */
+export function gardenHasCapability(garden: GardenSummary | undefined, capability: GardenCapability): boolean {
+  if (!garden) return false;
+  switch (capability) {
+    case "taxonomy": return Boolean(garden.manages_terms);
+    case "users": return Boolean(garden.manages_users);
+    case "settings": return Boolean(garden.manages_settings);
+    case "seo": return Boolean(garden.manages_seo);
+    case "downloads": return Boolean(garden.manages_downloads);
+  }
+}
+
+/** Whether the session exercises a per-garden capability on at least one garden. */
+export function canAnyGarden(session: {gardens?: readonly GardenSummary[]} | null | undefined, capability: GardenCapability): boolean {
+  return Boolean(session?.gardens?.some(garden => gardenHasCapability(garden, capability)));
+}
+
+/** Resolves the active garden when it holds capability, else the first garden in session that does. */
+export function managedGardenFor(session: {gardens?: readonly GardenSummary[]} | null | undefined, activeGarden: GardenSummary | undefined, capability: GardenCapability): GardenSummary | undefined {
+  if (activeGarden && gardenHasCapability(activeGarden, capability)) return activeGarden;
+  return session?.gardens?.find(garden => gardenHasCapability(garden, capability));
+}
+
 /** Whether the session can read and preview drafts: content, SEO, publishing, view, own_content, review or trash include it. */
 export function readsDrafts(session: {capabilities?: readonly string[]} | null | undefined): boolean {
   return can(session, "content") || can(session, "seo") || can(session, "publish") ||
@@ -245,6 +270,14 @@ export interface GardenSummary {
   garden_id: string; key: string; name: string; main: boolean;
   /** This account may create and change the categories and tags of the garden. */
   manages_terms?: boolean;
+  /** This account may manage user grants inside this garden. */
+  manages_users?: boolean;
+  /** This account may manage reading settings and site options for this garden. */
+  manages_settings?: boolean;
+  /** This account may manage redirects and SEO settings for this garden. */
+  manages_seo?: boolean;
+  /** This account may manage downloads in this garden. */
+  manages_downloads?: boolean;
   parent_garden_id?: string; address: string; full_address: string;
   segments_before_language: number; state: string; effective_state: string;
   all_types: boolean; type_ids?: string[];

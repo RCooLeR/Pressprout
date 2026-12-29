@@ -147,6 +147,39 @@ export function sameSiteGrants(left: readonly SiteUserGrant[], right: readonly S
   return true;
 }
 
+/** Client-side preview of whether `after` preserves or widens every currently active grant in `before`.
+ * The server authoritatively decides revocation inside the transaction. */
+export function grantsPreserveExisting(after: readonly SiteUserGrant[], before: readonly SiteUserGrant[], nowMs = Date.now()): boolean {
+  const normAfter = normalizeSiteGrants(after);
+  const normBefore = normalizeSiteGrants(before);
+  const isActive = (g: SiteUserGrant) => !g.ends_at || Date.parse(g.ends_at) > nowMs;
+  const covers = (wider: SiteUserGrant, narrower: SiteUserGrant): boolean => {
+    if (!isActive(wider)) return false;
+    if (wider.role !== "admin" && wider.role !== narrower.role) return false;
+    if (narrower.role === "admin" && wider.role !== "admin") return false;
+    if (!wider.all_gardens) {
+      if (narrower.all_gardens) return false;
+      const wg = new Set(wider.gardens ?? []);
+      if (!(narrower.gardens ?? []).every(id => wg.has(id))) return false;
+    }
+    if (!wider.all_locales) {
+      if (narrower.all_locales) return false;
+      const wl = new Set(wider.locales ?? []);
+      if (!(narrower.locales ?? []).every(loc => wl.has(loc))) return false;
+    }
+    if (!wider.all_types) {
+      if (narrower.all_types) return false;
+      const wt = new Set(wider.types ?? []);
+      if (!(narrower.types ?? []).every(id => wt.has(id))) return false;
+    }
+    if (wider.ends_at) {
+      if (!narrower.ends_at || Date.parse(wider.ends_at) < Date.parse(narrower.ends_at)) return false;
+    }
+    return true;
+  };
+  return normBefore.filter(isActive).every(oldGrant => normAfter.some(newGrant => covers(newGrant, oldGrant)));
+}
+
 function safeTimeZone(tz?: string): string {
   if (!tz) return "UTC";
   try {

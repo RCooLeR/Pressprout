@@ -51,9 +51,9 @@ function toggleItem(list: readonly string[] | undefined, value: string, checked:
   return [...next];
 }
 
-// Multi-grant editor shared by Edit user and Add user. Supports 0 to 20 grants per account,
+// Multi-grant editor shared by Edit user, Add user, and Garden users. Supports 0 to 20 grants per account,
 // each with role, gardens, languages, content types, and an optional end date in the site timezone.
-export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZone, disabled, problems}: {
+export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZone, disabled, problems, allowedBuiltInRoles, defaultGardenID}: {
   grants: readonly SiteUserGrant[];
   onChange: (grants: SiteUserGrant[]) => void;
   roles: readonly CustomRole[];
@@ -62,11 +62,17 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
   timeZone?: string;
   disabled: boolean;
   problems: readonly SiteGrantProblem[];
+  /** When set (e.g. Garden users screen), limits built-in role choices to those assignable in this garden. */
+  allowedBuiltInRoles?: readonly string[];
+  /** When set (e.g. Garden users screen), forces grants to stay within the provided gardens list and defaults new grants to this garden. */
+  defaultGardenID?: string;
 }) {
   const t = useMessages(usersMessages);
   const siteLocales = useSiteLocales();
   const roleLabel = useRoleLabel(roles);
-  const baseChoices = [...builtInRoles, ...roles.map(role => role.id)];
+  const builtInChoices = allowedBuiltInRoles ? [...allowedBuiltInRoles] : [...builtInRoles];
+  const baseChoices = [...builtInChoices, ...roles.map(role => role.id)];
+  const gardenOnly = Boolean(defaultGardenID);
 
   const updateRow = (index: number, next: SiteUserGrant) => {
     const copy = grants.map((g, i) => i === index ? next : g);
@@ -77,7 +83,13 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
   };
   const addRow = () => {
     if (grants.length >= MAX_USER_GRANTS) return;
-    onChange([...grants, defaultSiteGrant("editor")]);
+    const firstRole = baseChoices.includes("editor") ? "editor" : (baseChoices[0] ?? "viewer");
+    const next = defaultSiteGrant(firstRole);
+    if (defaultGardenID) {
+      next.all_gardens = false;
+      next.gardens = [defaultGardenID];
+    }
+    onChange([...grants, next]);
   };
 
   return <div className="ps-users-grants">
@@ -136,10 +148,10 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
             </select>}
           </FormTableRow>
 
-          {!isAdmin && showGardens && <FormTableRow label={isGardenAdmin ? t("Gardens (required)") : t("Gardens")}
+          {!isAdmin && showGardens && <FormTableRow label={isGardenAdmin || gardenOnly ? t("Gardens (required)") : t("Gardens")}
             error={rowProblem === "garden-required" ? t("Select at least one garden.") : undefined}>
             {() => <div className="ps-users-stack">
-              {!isGardenAdmin && <>
+              {!isGardenAdmin && !gardenOnly && <>
                 <label className="form-check">
                   <input className="form-check-input" type="radio" name={`ps-grant-gardens-${index}`}
                     checked={grant.all_gardens} disabled={disabled}
@@ -153,7 +165,7 @@ export function MultiGrantEditor({grants, onChange, roles, gardens, types, timeZ
                   {t("Selected gardens")}
                 </label>
               </>}
-              {(!grant.all_gardens || isGardenAdmin) && <div className="ps-users-checklist" style={{marginLeft: isGardenAdmin ? undefined : "1.5rem", display: "grid", gap: "0.25rem"}}>
+              {(!grant.all_gardens || isGardenAdmin || gardenOnly) && <div className="ps-users-checklist" style={{marginLeft: (isGardenAdmin || gardenOnly) ? undefined : "1.5rem", display: "grid", gap: "0.25rem"}}>
                 {gardens.map(garden => <label key={garden.garden_id} className="form-check" style={{marginLeft: garden.parent_garden_id ? "1rem" : undefined}}>
                   <input className="form-check-input" type="checkbox" disabled={disabled}
                     checked={(grant.gardens ?? []).includes(garden.garden_id)}

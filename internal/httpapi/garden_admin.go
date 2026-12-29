@@ -118,7 +118,8 @@ func (a *API) setGardenUserGrants(w http.ResponseWriter, r *http.Request, p acce
 		return
 	}
 	var in struct {
-		Grants *[]storage.Grant `json:"grants"`
+		Grants            *[]storage.Grant `json:"grants"`
+		RevokeCredentials bool             `json:"revoke_credentials,omitempty"`
 	}
 	if !decode(w, r, &in, 64<<10) {
 		return
@@ -131,7 +132,7 @@ func (a *API) setGardenUserGrants(w http.ResponseWriter, r *http.Request, p acce
 	if !ok {
 		return
 	}
-	user, err := a.store.SetDeskGardenUserGrants(r.Context(), authority, gardenID, userID, expected, *in.Grants)
+	user, err := a.store.SetDeskGardenUserGrantsWithOptions(r.Context(), authority, gardenID, userID, expected, *in.Grants, in.RevokeCredentials)
 	if err != nil {
 		gardenUserFailure(w, err)
 		return

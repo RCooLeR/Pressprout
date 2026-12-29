@@ -19,12 +19,16 @@ import (
 // administrator's own rights) are exposed; everything else is summarized as
 // HasOtherAccess without disclosing outside scopes.
 type GardenManagedUser struct {
-	UserID         uuid.UUID `json:"user_id"`
-	Username       string    `json:"username"`
-	DisplayName    string    `json:"display_name,omitempty"`
-	Version        int64     `json:"version"`
-	Grants         []Grant   `json:"grants"`
-	HasOtherAccess bool      `json:"has_other_access"`
+	UserID                 uuid.UUID `json:"user_id"`
+	Username               string    `json:"username"`
+	DisplayName            string    `json:"display_name,omitempty"`
+	Version                int64     `json:"version"`
+	Grants                 []Grant   `json:"grants"`
+	HasOtherAccess         bool      `json:"has_other_access"`
+	ActiveSessions         *int      `json:"active_sessions,omitempty"`
+	ActivePersonalKeys     *int      `json:"active_personal_keys,omitempty"`
+	ActiveAgentConnections *int      `json:"active_agent_connections,omitempty"`
+	CredentialsRevoked     *bool     `json:"credentials_revoked,omitempty"`
 }
 
 // GardenUserQuery filters accounts listed for garden user management.
@@ -416,6 +420,13 @@ func (s *Store) GetGardenUser(ctx context.Context, siteID, actorID, gardenID, us
 		managed, preserved := partitionGardenGrants(actor.Grants, allGrants, subtree, now)
 		user.Grants = managed
 		user.HasOtherAccess = len(preserved) > 0
+		counts, err := s.countActiveCredentialsTx(ctx, tx, siteID, userID, user.Version, now)
+		if err != nil {
+			return err
+		}
+		user.ActiveSessions = &counts.ActiveSessions
+		user.ActivePersonalKeys = &counts.ActivePersonalKeys
+		user.ActiveAgentConnections = &counts.ActiveAgentConnections
 		return nil
 	})
 	if err != nil {
@@ -498,7 +509,7 @@ func (s *Store) ListGardenAssignableRoles(ctx context.Context, siteID, actorID, 
 // (preserving all other grants untouched) while enforcing all 7 garden-admin
 // anti-escalation rules inside the transaction against locked actor grants.
 func (s *Store) SetGardenUserGrants(ctx context.Context, siteID, actorID, gardenID, userID uuid.UUID, expected int64, grants []Grant) (GardenManagedUser, error) {
-	return s.setGardenUserGrants(ctx, siteID, actorID, gardenID, userID, expected, grants, func(apply func(*sql.Tx, UserGrant) error) error {
+	return s.setGardenUserGrants(ctx, siteID, actorID, gardenID, userID, expected, grants, false, func(apply func(*sql.Tx, UserGrant) error) error {
 		return s.runWrite(ctx, func(tx *sql.Tx) error {
 			if err := s.lockManagedAccessGeneration(ctx, tx, siteID); err != nil {
 				return err
@@ -517,7 +528,12 @@ func (s *Store) SetGardenUserGrants(ctx context.Context, siteID, actorID, garden
 
 // SetDeskGardenUserGrants is the live desk-session variant of SetGardenUserGrants.
 func (s *Store) SetDeskGardenUserGrants(ctx context.Context, a EditorialAuthority, gardenID, userID uuid.UUID, expected int64, grants []Grant) (GardenManagedUser, error) {
-	return s.setGardenUserGrants(ctx, a.SiteID, a.ActorID, gardenID, userID, expected, grants, func(apply func(*sql.Tx, UserGrant) error) error {
+	return s.SetDeskGardenUserGrantsWithOptions(ctx, a, gardenID, userID, expected, grants, false)
+}
+
+// SetDeskGardenUserGrantsWithOptions is the live desk-session variant with an optional force-revoke flag.
+func (s *Store) SetDeskGardenUserGrantsWithOptions(ctx context.Context, a EditorialAuthority, gardenID, userID uuid.UUID, expected int64, grants []Grant, forceRevoke bool) (GardenManagedUser, error) {
+	return s.setGardenUserGrants(ctx, a.SiteID, a.ActorID, gardenID, userID, expected, grants, forceRevoke, func(apply func(*sql.Tx, UserGrant) error) error {
 		return s.runWrite(ctx, func(tx *sql.Tx) error {
 			if err := s.lockManagedAccessGeneration(ctx, tx, a.SiteID); err != nil {
 				return err
@@ -537,7 +553,7 @@ func (s *Store) SetDeskGardenUserGrants(ctx context.Context, a EditorialAuthorit
 	})
 }
 
-func (s *Store) setGardenUserGrants(ctx context.Context, siteID, actorID, gardenID, userID uuid.UUID, expected int64, grants []Grant,
+func (s *Store) setGardenUserGrants(ctx context.Context, siteID, actorID, gardenID, userID uuid.UUID, expected int64, grants []Grant, forceRevoke bool,
 	run func(func(*sql.Tx, UserGrant) error) error) (GardenManagedUser, error) {
 	if siteID == uuid.Nil || actorID == uuid.Nil || gardenID == uuid.Nil || userID == uuid.Nil ||
 		expected < 1 || expected == math.MaxInt64 {
@@ -618,12 +634,14 @@ func (s *Store) setGardenUserGrants(ctx context.Context, siteID, actorID, garden
 			return fmt.Errorf("%w: an account may hold at most %d grants", ErrInvalid, MaxUserGrants)
 		}
 		if storedGrantsEqual(managed, clean) {
+			revoked := false
 			result = GardenManagedUser{
-				UserID:         userID,
-				Username:       username,
-				Version:        version,
-				Grants:         managed,
-				HasOtherAccess: len(preserved) > 0,
+				UserID:             userID,
+				Username:           username,
+				Version:            version,
+				Grants:             managed,
+				HasOtherAccess:     len(preserved) > 0,
+				CredentialsRevoked: &revoked,
 			}
 			return nil
 		}
@@ -645,18 +663,26 @@ func (s *Store) setGardenUserGrants(ctx context.Context, siteID, actorID, garden
 			WHERE site_id=? AND user_id=?`), site, user); err != nil {
 			return err
 		}
-		if err := s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, user); err != nil {
-			return err
-		}
-		// Owner Decision Q4: revoke active personal keys and AI connections immediately.
-		if err := s.disarmPersonalKeysTx(ctx, tx, siteID, userID, "owner_changed", false); err != nil {
-			return err
-		}
-		if err := s.revokeUserAgentConnections(ctx, tx, siteID, userID); err != nil {
-			return err
+		// Compare against the garden admin's managed slice only so hidden outside
+		// grants cannot leak through revocation behavior.
+		revokeNow := forceRevoke || !grantsDominate(hydrated, managed, now)
+		if revokeNow {
+			if err := s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, user); err != nil {
+				return err
+			}
+			if err := s.disarmPersonalKeysTx(ctx, tx, siteID, userID, "owner_changed", false); err != nil {
+				return err
+			}
+			if err := s.revokeUserAgentConnections(ctx, tx, siteID, userID); err != nil {
+				return err
+			}
+		} else {
+			if err := s.carryForwardCredentialsTx(ctx, tx, siteID, userID, version, version+1); err != nil {
+				return err
+			}
 		}
 		beforeRole, beforeLocale, _ := summarizeGrants(currentGrants)
 		afterRole, afterLocale, _ := summarizeGrants(finalGrants)
@@ -686,12 +712,14 @@ func (s *Store) setGardenUserGrants(ctx context.Context, siteID, actorID, garden
 			return err
 		}
 		nextManaged, nextPreserved := partitionGardenGrants(actor.Grants, reloaded, subtree, now)
+		revoked := revokeNow
 		result = GardenManagedUser{
-			UserID:         userID,
-			Username:       username,
-			Version:        version + 1,
-			Grants:         nextManaged,
-			HasOtherAccess: len(nextPreserved) > 0,
+			UserID:             userID,
+			Username:           username,
+			Version:            version + 1,
+			Grants:             nextManaged,
+			HasOtherAccess:     len(nextPreserved) > 0,
+			CredentialsRevoked: &revoked,
 		}
 		return s.notifyRoleChangedTx(ctx, tx, siteID, actorID, userID, username, beforeRole, afterRole, result.Version)
 	})

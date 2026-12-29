@@ -68,6 +68,10 @@ func allowsOperationAccess(acc Access, id string) bool {
 		case "navigation", "analytics":
 			return acc.Place(need, WholeSite)
 		default:
+			if id == "getReadingSettings" || id == "setReadingSettings" || id == "listReadingTargets" {
+				// Reading settings are per-garden; callers check Place(CapSettings, PlaceIn(host)).
+				return acc.AnyPlace(need)
+			}
 			return acc.Site(need)
 		}
 	}

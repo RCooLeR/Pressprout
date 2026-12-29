@@ -89,6 +89,15 @@ func (s Service) Targets(ctx context.Context, a storage.OperationAuthority, q Ta
 	if err != nil {
 		return Result[TargetPage]{}, err
 	}
+	if s.HostID == uuid.Nil {
+		return Result[TargetPage]{}, ErrTargetQuery
+	}
+	if !release.Access().Place(storage.CapSettings, storage.PlaceIn(s.HostID)) {
+		if fence := s.Store.FenceOperationRelease(ctx, release); fence != nil {
+			return Result[TargetPage]{}, fence
+		}
+		return Result[TargetPage]{}, storage.ErrForbidden
+	}
 	canonical, err := storage.CanonicalLocale(q.Locale)
 	if err != nil || canonical != q.Locale || s.HostID == uuid.Nil || q.Limit < 1 || q.Limit > 100 || (q.Kind != "" && q.Kind != "posts-page") || (q.ContentID != uuid.Nil && (q.Text != "" || q.After != uuid.Nil)) {
 		return Result[TargetPage]{}, ErrTargetQuery
