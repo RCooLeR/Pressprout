@@ -83,6 +83,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 		writeJSON(w, http.StatusOK, preview)
 		return
 	}
+	input.Access = &p.Access
 	snap, err := a.store.SaveDraft(r.Context(), input)
 	if err != nil {
 		a.transitionError(w, r, status, err)

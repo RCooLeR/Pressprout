@@ -301,21 +301,11 @@ func (s *Store) SetSiteRole(ctx context.Context, siteID uuid.UUID, id, label str
 		if bits == oldBits {
 			return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditRoleUpdated, uuid.Nil, id, details)
 		}
-		signedOut, err := tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
-			WHERE site_id=? AND user_id IN (SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id)
-		if err != nil {
+		if err = tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(DISTINCT user_id) FROM site_user_grants WHERE site_id=? AND custom_role=?`),
+			s.id(siteID), id).Scan(&details.SignedOut); err != nil {
 			return err
 		}
-		if details.SignedOut, err = signedOut.RowsAffected(); err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET `+clearPasswordReset+
-			` WHERE site_id=? AND token_digest IS NOT NULL AND user_id IN
-			(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id IN
-			(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
+		if err = s.revokeRoleHolders(ctx, tx, siteID, id); err != nil {
 			return err
 		}
 		return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditRoleUpdated, uuid.Nil, id, details)

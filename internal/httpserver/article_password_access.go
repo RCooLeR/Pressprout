@@ -144,9 +144,12 @@ func (a *ArticlePasswordAccess) unlock(w http.ResponseWriter, r *http.Request, g
 		return
 	}
 	now := a.now()
-	wait, err := a.store.ReserveSignIn(r.Context(), a.site, now, storage.ArticlePasswordSourceLimit.Window,
-		storage.ArticlePasswordSourceLimit.Bucket(a.site, ClientIP(r).String()),
-		storage.ArticlePasswordEditionLimit.Bucket(a.site, gate.ContentID.String()))
+	source := ClientIP(r).String()
+	buckets := []storage.SignInBucket{
+		storage.ArticlePasswordSourceLimit.Bucket(a.site, source),
+		storage.ArticlePasswordEditionLimit.Bucket(a.site, gate.ContentID.String()+"|"+source),
+	}
+	wait, err := a.store.ReserveSignIn(r.Context(), a.site, now, storage.ArticlePasswordSourceLimit.Window, buckets...)
 	if err != nil {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
@@ -167,6 +170,11 @@ func (a *ArticlePasswordAccess) unlock(w http.ResponseWriter, r *http.Request, g
 	if !matched {
 		writePasswordForm(w, r, gate.Locale, canonical.String(), true)
 		return
+	}
+	if refunder, ok := a.store.(interface {
+		RefundSignIn(context.Context, uuid.UUID, time.Time, ...storage.SignInBucket) error
+	}); ok {
+		_ = refunder.RefundSignIn(r.Context(), a.site, now, buckets...)
 	}
 	// A password can be replaced while the verifier is running. The renderer
 	// also checks the live policy when reading HTML or media on a later request.

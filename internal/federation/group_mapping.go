@@ -37,7 +37,20 @@ type GroupMappingConfig struct {
 }
 
 var domainLabelPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
-var roleIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
+var customRoleIDPattern = regexp.MustCompile(`^custom:[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$`)
+
+var assignableOIDCRoles = map[string]bool{
+	"admin":     true,
+	"editor":    true,
+	"publisher": true,
+	"reviewer":  true,
+	"author":    true,
+	"viewer":    true,
+}
+
+func validMappedOIDCRole(role string) bool {
+	return assignableOIDCRoles[role] || customRoleIDPattern.MatchString(role)
+}
 
 // Enabled reports whether either group mapping or domain-verified JIT linking is active.
 func (c GroupMappingConfig) Enabled() bool {
@@ -61,12 +74,12 @@ func (c GroupMappingConfig) Validate() error {
 			if strings.TrimSpace(group) == "" || len(group) > 256 || strings.IndexFunc(group, unicode.IsControl) >= 0 {
 				return fmt.Errorf("%w: invalid OIDC group name", ErrConfiguration)
 			}
-			if !roleIDPattern.MatchString(role) {
+			if !validMappedOIDCRole(role) {
 				return fmt.Errorf("%w: invalid mapped role %q", ErrConfiguration, role)
 			}
 		}
 	}
-	if c.DefaultRole != "" && !roleIDPattern.MatchString(c.DefaultRole) {
+	if c.DefaultRole != "" && !validMappedOIDCRole(c.DefaultRole) {
 		return fmt.Errorf("%w: invalid default_role %q", ErrConfiguration, c.DefaultRole)
 	}
 	for _, rawDomain := range c.AutoProvisionDomains {
@@ -93,9 +106,10 @@ func validEmailDomain(domain string) bool {
 	return true
 }
 
-// ResolveRoles returns the sorted deduplicated Pressprout roles mapped from
-// verified upstream groups, falling back to DefaultRole when configured.
-func (c GroupMappingConfig) ResolveRoles(groups []string) []string {
+// ResolveGroupRoles returns ONLY the sorted deduplicated Pressprout roles
+// matched from verified upstream groups via GroupRoles, without falling back
+// to DefaultRole. Use this for authoritative group sync on existing accounts.
+func (c GroupMappingConfig) ResolveGroupRoles(groups []string) []string {
 	seen := make(map[string]struct{}, len(groups))
 	var roles []string
 	for _, g := range groups {
@@ -106,10 +120,18 @@ func (c GroupMappingConfig) ResolveRoles(groups []string) []string {
 			}
 		}
 	}
+	slices.Sort(roles)
+	return roles
+}
+
+// ResolveRoles returns the sorted deduplicated Pressprout roles mapped from
+// verified upstream groups, falling back to DefaultRole when configured
+// (used for initial JIT account creation).
+func (c GroupMappingConfig) ResolveRoles(groups []string) []string {
+	roles := c.ResolveGroupRoles(groups)
 	if len(roles) == 0 && c.DefaultRole != "" {
 		roles = []string{c.DefaultRole}
 	}
-	slices.Sort(roles)
 	return roles
 }
 
@@ -137,7 +159,8 @@ func (c GroupMappingConfig) DomainAllowed(email string, emailVerified bool) bool
 }
 
 // ExtractClaimStrings reads string values from a claim that may be a JSON array
-// of strings or a single space/comma-delimited string.
+// of strings or a single/comma-delimited string. Spaces inside group names
+// (for example "ReadOnly Admins") are preserved intact.
 func ExtractClaimStrings(claims map[string]any, claimName string) []string {
 	if claimName == "" || len(claims) == 0 {
 		return nil
@@ -162,7 +185,7 @@ func ExtractClaimStrings(claims map[string]any, claimName string) []string {
 			}
 			return out
 		}
-		return strings.Fields(v)
+		return []string{v}
 	case []string:
 		out := make([]string, 0, len(v))
 		for _, s := range v {
@@ -343,21 +366,39 @@ func (p *ClaimsProvider) ExchangeClaims(ctx context.Context, code string, attemp
 	}
 	email, _ := claims["email"].(string)
 	emailVerified, _ := claims["email_verified"].(bool)
+	_, hasGroupsInIDToken := claims[p.mapping.GroupsClaim]
 	groups := ExtractClaimStrings(claims, p.mapping.GroupsClaim)
 
 	// If email or groups were not included directly in the ID token, query UserInfo once.
+	// When authoritative GroupRoles mapping is configured and the groups claim is absent
+	// from the ID token, fail closed if UserInfo cannot be fetched.
 	needEmail := len(p.mapping.AutoProvisionDomains) > 0 && email == ""
-	needGroups := p.mapping.GroupsClaim != "" && len(groups) == 0
-	if (needEmail || needGroups) && tok.AccessToken != "" {
-		if ui, uiErr := prov.UserInfo(c, oauth2.StaticTokenSource(tok)); uiErr == nil && ui != nil && ui.Subject == idToken.Subject {
-			var uiClaims map[string]any
-			if ui.Claims(&uiClaims) == nil {
-				if needEmail {
-					email, _ = uiClaims["email"].(string)
-					emailVerified, _ = uiClaims["email_verified"].(bool)
-				}
+	needGroups := p.mapping.GroupsClaim != "" && len(p.mapping.GroupRoles) > 0 && !hasGroupsInIDToken
+	if needEmail || needGroups {
+		if tok.AccessToken == "" {
+			if needGroups {
+				return ClaimsIdentity{}, ErrAuthentication
+			}
+		} else {
+			ui, uiErr := prov.UserInfo(c, oauth2.StaticTokenSource(tok))
+			if uiErr != nil || ui == nil || ui.Subject != idToken.Subject {
 				if needGroups {
-					groups = ExtractClaimStrings(uiClaims, p.mapping.GroupsClaim)
+					return ClaimsIdentity{}, ErrAuthentication
+				}
+			} else {
+				var uiClaims map[string]any
+				if err := ui.Claims(&uiClaims); err != nil {
+					if needGroups {
+						return ClaimsIdentity{}, ErrAuthentication
+					}
+				} else {
+					if needEmail {
+						email, _ = uiClaims["email"].(string)
+						emailVerified, _ = uiClaims["email_verified"].(bool)
+					}
+					if needGroups {
+						groups = ExtractClaimStrings(uiClaims, p.mapping.GroupsClaim)
+					}
 				}
 			}
 		}

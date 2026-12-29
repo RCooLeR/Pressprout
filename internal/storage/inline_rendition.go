@@ -41,17 +41,18 @@ func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, dige
 	}
 	defer tx.Rollback()
 	var gardenID, typeID, ownerID uuid.UUID
+	var agentConnID uuid.NullUUID
 	var direct bool
 	gate, gateArgs := previewArticleGrantGate(now)
 	qArgs := append([]any{s.id(site), digest[:], now.UTC(), now.UTC()}, gateArgs...)
 	qArgs = append(qArgs, s.id(version))
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.locale,i.type_id,i.owner_id,u.user_id,
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.locale,i.type_id,i.owner_id,u.user_id,p.agent_connection_id,
 		f.checksum,f.byte_length,f.width,f.height,f.media_type,im.direct_reference `+previewGrantFrom+`
 		JOIN revision_inline_images im ON im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id
 		JOIN public_inline_media f ON f.site_id=p.site_id AND f.version_id=im.version_id
 		`+previewGrantScopeBase+gate+` AND p.flexible_row_id IS NULL AND im.version_id=?`),
 		qArgs...).
-		Scan(&result.ContentID, &gardenID, &result.Locale, &typeID, &ownerID, &result.User.UserID,
+		Scan(&result.ContentID, &gardenID, &result.Locale, &typeID, &ownerID, &result.User.UserID, &agentConnID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType, &direct)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
@@ -59,14 +60,15 @@ func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, dige
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
-	grants, nextExp, err := s.loadUserGrants(ctx, tx, site, result.User.UserID, true, now.UTC())
+	target := TargetFor(gardenID, result.Locale, typeID, ownerID)
+	ug, acc, err := s.loadPreviewHolderAccess(ctx, tx, site, result.User.UserID, agentConnID, target, now)
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
 	result.GardenID, result.TypeID, result.OwnerID = gardenID, typeID, ownerID
-	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
+	result.User.UserGrant = ug
 	// All nested sections use the article's locale.
-	if !direct && !result.User.Access().Item(CapReadDraft, TargetFor(gardenID, result.Locale, typeID, ownerID)) {
+	if !direct && !acc.Item(CapReadDraft, target) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
 	return result, tx.Commit()

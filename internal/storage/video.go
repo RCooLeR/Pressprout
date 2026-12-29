@@ -54,7 +54,7 @@ func (s *Store) SetPublicVideo(ctx context.Context, site, version uuid.UUID, vid
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.lockVideo(ctx, tx, site, version); err != nil {
+		if _, err := s.lockVideo(ctx, tx, site, version); err != nil {
 			return err
 		}
 		removed, err := tx.ExecContext(ctx, s.bind(`DELETE FROM public_video_media WHERE site_id=? AND version_id=?`), s.id(site), s.id(version))
@@ -74,20 +74,21 @@ func (s *Store) SetPublicVideo(ctx context.Context, site, version uuid.UUID, vid
 	})
 }
 
-func (s *Store) lockVideo(ctx context.Context, tx *sql.Tx, site, version uuid.UUID) error {
+func (s *Store) lockVideo(ctx context.Context, tx *sql.Tx, site, version uuid.UUID) (uuid.UUID, error) {
 	var detected string
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT detected_type FROM private_file_versions
-		WHERE site_id=? AND version_id=? FOR UPDATE`), s.id(site), s.id(version)).Scan(&detected)
+	var gardenID uuid.UUID
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT detected_type,garden_id FROM private_file_versions
+		WHERE site_id=? AND version_id=? FOR UPDATE`), s.id(site), s.id(version)).Scan(&detected, &gardenID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
+		return uuid.Nil, ErrNotFound
 	}
 	if err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	if detected != mp4.MediaType {
-		return ErrInvalid
+		return uuid.Nil, ErrInvalid
 	}
-	return nil
+	return gardenID, nil
 }
 
 // VideoSubtitles is one WebVTT file shown with a video: Locale is the language
@@ -204,7 +205,8 @@ func (s *Store) SetVideoCompanions(ctx context.Context, site, version uuid.UUID,
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.lockVideo(ctx, tx, site, version); err != nil {
+		videoGardenID, err := s.lockVideo(ctx, tx, site, version)
+		if err != nil {
 			return err
 		}
 		current, err := s.videoCompanions(ctx, tx, site, version)
@@ -218,7 +220,7 @@ func (s *Store) SetVideoCompanions(ctx context.Context, site, version uuid.UUID,
 		if current.equal(companions) {
 			return nil
 		}
-		if err := s.checkVideoCompanions(ctx, tx, site, companions, current.PosterVersionID); err != nil {
+		if err := s.checkVideoCompanions(ctx, tx, site, videoGardenID, companions, current); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM video_companions WHERE site_id=? AND video_version_id=?`), s.id(site), s.id(version)); err != nil {
@@ -244,7 +246,7 @@ func (s *Store) SetVideoCompanions(ctx context.Context, site, version uuid.UUID,
 }
 
 // checkVideoCompanions locks the chosen files against deletion in version ID order.
-func (s *Store) checkVideoCompanions(ctx context.Context, tx *sql.Tx, site uuid.UUID, companions VideoCompanions, previousPoster *uuid.UUID) error {
+func (s *Store) checkVideoCompanions(ctx context.Context, tx *sql.Tx, site, videoGardenID uuid.UUID, companions, current VideoCompanions) error {
 	subtitles := make(map[uuid.UUID]bool, len(companions.Subtitles)+1)
 	for _, track := range companions.Subtitles {
 		subtitles[track.VersionID] = true
@@ -255,13 +257,22 @@ func (s *Store) checkVideoCompanions(ctx context.Context, tx *sql.Tx, site uuid.
 		}
 		subtitles[*poster] = false
 	}
+	existing := make(map[uuid.UUID]bool, len(current.Subtitles)+1)
+	if current.PosterVersionID != nil {
+		existing[*current.PosterVersionID] = true
+	}
+	for _, track := range current.Subtitles {
+		existing[track.VersionID] = true
+	}
 	ids := slices.SortedFunc(maps.Keys(subtitles), func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
 	for _, id := range ids {
 		var detected string
-		var approved bool
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT v.detected_type,
+		var compGardenID uuid.UUID
+		var allGardens, approved bool
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT v.detected_type,v.garden_id,v.all_gardens,
 			EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id)
-			FROM private_file_versions v WHERE v.site_id=? AND v.version_id=? FOR UPDATE`), s.id(site), s.id(id)).Scan(&detected, &approved)
+			FROM private_file_versions v WHERE v.site_id=? AND v.version_id=? FOR UPDATE`), s.id(site), s.id(id)).
+			Scan(&detected, &compGardenID, &allGardens, &approved)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
@@ -269,8 +280,12 @@ func (s *Store) checkVideoCompanions(ctx context.Context, tx *sql.Tx, site uuid.
 			return ErrVideoSubtitles
 		}
 		// Keeping a withdrawn poster does not restore its inline approval.
-		if !subtitles[id] && !approved && (previousPoster == nil || *previousPoster != id) {
+		if !subtitles[id] && !approved && (current.PosterVersionID == nil || *current.PosterVersionID != id) {
 			return ErrVideoPoster
+		}
+		// Newly attached companion files must belong to the video's garden or be shared across all gardens.
+		if !existing[id] && !allGardens && compGardenID != videoGardenID {
+			return ErrForbidden
 		}
 	}
 	return nil

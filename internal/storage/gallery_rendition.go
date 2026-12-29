@@ -54,19 +54,20 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	}
 	defer tx.Rollback()
 	var rowID uuid.NullUUID
+	var agentConnID uuid.NullUUID
 	var fieldID uuid.UUID
 	item := PublishedItem{SiteID: site}
 	var retained, active int64
 	gate, gateArgs := previewArticleGrantGate(now)
 	qArgs := append([]any{s.id(site), digest[:], now.UTC(), now.UTC()}, gateArgs...)
 	qArgs = append(qArgs, s.id(version))
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.owner_id,i.locale,u.user_id,
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.owner_id,i.locale,u.user_id,p.agent_connection_id,
 		p.flexible_row_id,i.type_id,a.revision,a.schema_version,t.active_schema_version,g.field_id,
 		f.checksum,f.byte_length,f.width,f.height,f.media_type `+previewGrantFrom+galleryDeliveryJoins+`
  `+
 		previewGrantScopeBase+gate+` AND g.version_id=? LIMIT 1`),
 		qArgs...).
-		Scan(&result.ContentID, &result.GardenID, &result.OwnerID, &result.Locale, &result.User.UserID,
+		Scan(&result.ContentID, &result.GardenID, &result.OwnerID, &result.Locale, &result.User.UserID, &agentConnID,
 			&rowID, &item.TypeID, &item.Revision, &retained, &active, &fieldID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -76,11 +77,12 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 		return PreviewFeaturedAsset{}, err
 	}
 	result.TypeID = item.TypeID
-	grants, nextExp, err := s.loadUserGrants(ctx, tx, site, result.User.UserID, true, now.UTC())
+	target := TargetFor(result.GardenID, result.Locale, result.TypeID, result.OwnerID)
+	ug, _, err := s.loadPreviewHolderAccess(ctx, tx, site, result.User.UserID, agentConnID, target, now)
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
-	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
+	result.User.UserGrant = ug
 	item.ContentID, item.Locale = result.ContentID, result.Locale
 	allowed := true
 	if rowID.Valid {

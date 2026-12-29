@@ -71,7 +71,8 @@ type QualityFinding struct {
 type QualityQuery struct {
 	SiteID, ActorID, ContentID, After uuid.UUID
 	State, Rule, Locale               string
-	CredentialLocale                  string // A credential can be narrower than the actor's site grant.
+	CredentialLocale                  string  // A credential can be narrower than the actor's site grant.
+	Access                            *Access // Optional narrowed credential access (OAuth agent / personal key).
 	AssignedToMe                      bool
 	Limit                             int
 }
@@ -387,6 +388,11 @@ const qualityFindingJoins = ` FROM content_quality_findings f
 	LEFT JOIN site_users u ON u.site_id=f.site_id AND u.user_id=f.assignee_id`
 
 func scanQualityFinding(row interface{ Scan(...any) error }, grant UserGrant) (QualityFinding, error) {
+	finding, _, err := scanQualityFindingWithTarget(row, grant)
+	return finding, err
+}
+
+func scanQualityFindingWithTarget(row interface{ Scan(...any) error }, grant UserGrant) (QualityFinding, Target, error) {
 	var finding QualityFinding
 	var gardenID, typeID, ownerID uuid.UUID
 	var assignee uuid.NullUUID
@@ -406,8 +412,9 @@ func scanQualityFinding(row interface{ Scan(...any) error }, grant UserGrant) (Q
 		finding.ResolvedAt = &utc
 	}
 	finding.OpenedAt, finding.CheckedAt = finding.OpenedAt.UTC(), finding.CheckedAt.UTC()
-	finding.CanAssign = canEditQuality(grant, TargetFor(gardenID, finding.Locale, typeID, ownerID))
-	return finding, err
+	target := TargetFor(gardenID, finding.Locale, typeID, ownerID)
+	finding.CanAssign = canEditQuality(grant, target)
+	return finding, target, err
 }
 
 func (s *Store) ContentQualityFindings(ctx context.Context, in QualityQuery) ([]QualityFinding, error) {
@@ -435,6 +442,13 @@ func (s *Store) ContentQualityFindings(ctx context.Context, in QualityQuery) ([]
 			return err
 		}
 		reach := grant.Access().Reach(CapReadDraft)
+		if in.Access != nil {
+			narrowed := in.Access.Reach(CapReadDraft)
+			if narrowed.Empty() {
+				return ErrQualityForbidden
+			}
+			reach = narrowed
+		}
 		if reach.Empty() || (in.Locale != "" && !reach.covers(in.Locale)) {
 			return ErrQualityForbidden
 		}
@@ -445,10 +459,17 @@ func (s *Store) ContentQualityFindings(ctx context.Context, in QualityQuery) ([]
 		}
 		defer rows.Close()
 		result = make([]QualityFinding, 0, in.Limit)
+		dbAcc := grant.Access()
 		for rows.Next() {
-			finding, err := scanQualityFinding(rows, grant)
+			finding, target, err := scanQualityFindingWithTarget(rows, grant)
 			if err != nil {
 				return err
+			}
+			if !dbAcc.Item(CapReadDraft, target) {
+				continue
+			}
+			if in.Access != nil && !in.Access.Item(CapReadDraft, target) {
+				continue
 			}
 			result = append(result, finding)
 		}

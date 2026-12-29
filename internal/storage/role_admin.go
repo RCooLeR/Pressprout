@@ -24,7 +24,7 @@ func (e *RoleRestrictedError) Error() string {
 func (e *RoleRestrictedError) Unwrap() error { return ErrRoleRestricted }
 
 func roleRestricted(actor Access, role RoleCapabilities) error {
-	return &RoleRestrictedError{capabilityNames(role &^ effectiveCapabilities(actor.held()))}
+	return &RoleRestrictedError{capabilityNames(effectiveCapabilities(role) &^ actor.siteManagedCapabilities())}
 }
 
 // ErrRoleInUse means a custom role still has accounts holding it.
@@ -180,10 +180,30 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 	return result, signedOut, nil
 }
 
-// revokeRoleHolders invalidates the credentials, reset links and sessions of
-// every account holding a custom role, as SetSiteRole does for the CLI.
+// revokeRoleHolders invalidates the credentials, reset links, sessions,
+// personal integration keys, and AI agent connections (including pending
+// approval requests) of every account holding a custom role.
 func (s *Store) revokeRoleHolders(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, id string) error {
 	site := s.id(siteID)
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT DISTINCT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?`), site, id)
+	if err != nil {
+		return err
+	}
+	var holders []uuid.UUID
+	for rows.Next() {
+		var uid uuid.UUID
+		if err := rows.Scan(&uid); err != nil {
+			rows.Close()
+			return err
+		}
+		holders = append(holders, uid)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
 		WHERE site_id=? AND user_id IN (SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), site, site, id); err != nil {
 		return err
@@ -193,9 +213,19 @@ func (s *Store) revokeRoleHolders(ctx context.Context, tx *sql.Tx, siteID uuid.U
 		(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), site, site, id); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id IN
-		(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), site, site, id)
-	return err
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id IN
+		(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), site, site, id); err != nil {
+		return err
+	}
+	for _, uid := range holders {
+		if err := s.disarmPersonalKeysTx(ctx, tx, siteID, uid, "owner_changed", false); err != nil {
+			return err
+		}
+		if err := s.revokeUserAgentConnections(ctx, tx, siteID, uid); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // DeleteManagedSiteRole removes a custom role at the expected version. A role

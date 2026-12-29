@@ -296,6 +296,86 @@ func (s *Store) AuthorizeVideoPosterChange(ctx context.Context, siteID, videoID 
 	return s.checkLiveMediaWithdrawal(ctx, siteID, videoID, acc, "video")
 }
 
+// AuthorizeVideoCompanionsChange enforces garden/caller boundaries on newly
+// attached poster and subtitle files and requires CapPublish on every live page
+// playing the video whenever its poster or subtitles change.
+func (s *Store) AuthorizeVideoCompanionsChange(ctx context.Context, siteID, videoID, actorID uuid.UUID, proposed VideoCompanions, acc Access) error {
+	norm, err := proposed.Normalized()
+	if err != nil {
+		return err
+	}
+	current, err := s.VideoCompanions(ctx, siteID, videoID)
+	if err != nil {
+		return err
+	}
+	var videoGardenID uuid.UUID
+	err = s.db.QueryRowContext(ctx, s.bind(`SELECT garden_id FROM private_file_versions
+		WHERE site_id=? AND version_id=?`), s.id(siteID), s.id(videoID)).Scan(&videoGardenID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	existing := make(map[uuid.UUID]bool, len(current.Subtitles)+1)
+	if current.PosterVersionID != nil {
+		existing[*current.PosterVersionID] = true
+	}
+	for _, track := range current.Subtitles {
+		existing[track.VersionID] = true
+	}
+	checkCompanion := func(id uuid.UUID, isSubtitle bool) error {
+		if existing[id] {
+			return nil
+		}
+		var compGardenID uuid.UUID
+		var allGardens, editorial bool
+		var uploadedBy uuid.NullUUID
+		err := s.db.QueryRowContext(ctx, s.bind(`SELECT garden_id,all_gardens,editorial,uploaded_by FROM private_file_versions
+			WHERE site_id=? AND version_id=?`), s.id(siteID), s.id(id)).
+			Scan(&compGardenID, &allGardens, &editorial, &uploadedBy)
+		if errors.Is(err, sql.ErrNoRows) {
+			if isSubtitle {
+				return ErrVideoSubtitles
+			}
+			return ErrVideoPoster
+		}
+		if err != nil {
+			return err
+		}
+		if !allGardens && compGardenID != videoGardenID {
+			return ErrForbidden
+		}
+		if isSubtitle || !editorial {
+			if acc.Place(CapMedia, PlaceIn(compGardenID)) {
+				return nil
+			}
+			if allGardens && acc.AnyMedia() {
+				return nil
+			}
+			if acc.MediaIn(PlaceIn(compGardenID)) && actorID != uuid.Nil && uploadedBy.Valid && uploadedBy.UUID == actorID {
+				return nil
+			}
+			return ErrForbidden
+		}
+		return nil
+	}
+	if norm.PosterVersionID != nil {
+		if err := checkCompanion(*norm.PosterVersionID, false); err != nil {
+			return err
+		}
+	}
+	for _, track := range norm.Subtitles {
+		if err := checkCompanion(track.VersionID, true); err != nil {
+			return err
+		}
+	}
+	if current.equal(norm) {
+		return nil
+	}
+	return s.checkLiveMediaWithdrawal(ctx, siteID, videoID, acc, "video")
+}
+
 // checkLiveSEOImage refuses an account that may not publish every live page
 // whose SEO settings, or the site's, name versionID.
 func (s *Store) checkLiveSEOImage(ctx context.Context, siteID, versionID uuid.UUID, acc Access) error {

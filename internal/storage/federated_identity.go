@@ -178,12 +178,14 @@ func (s *Store) createFederatedSession(ctx context.Context, siteID uuid.UUID, is
 // FederatedProvisionInput describes verified upstream claims used for optional
 // group-to-role sync and verified-domain JIT account provisioning.
 type FederatedProvisionInput struct {
-	SiteID      uuid.UUID
-	Issuer      string
-	Subject     string
-	Email       string
-	Roles       []string
-	AllowCreate bool
+	SiteID       uuid.UUID
+	Issuer       string
+	Subject      string
+	Email        string
+	Roles        []string
+	InitialRoles []string
+	SyncExisting bool
+	AllowCreate  bool
 }
 
 var jitUsernameCleanup = regexp.MustCompile(`[^a-z0-9._-]+`)
@@ -250,17 +252,31 @@ func (s *Store) SyncFederatedAccount(ctx context.Context, in FederatedProvisionI
 	if err != nil {
 		return uuid.Nil, false, ErrInvalid
 	}
-	var clean []Grant
-	if len(in.Roles) > 0 {
-		rawGrants := make([]Grant, 0, len(in.Roles))
-		for _, role := range in.Roles {
+	buildRoleGrants := func(roles []string) ([]Grant, error) {
+		if len(roles) == 0 {
+			return []Grant{}, nil
+		}
+		rawGrants := make([]Grant, 0, len(roles))
+		for _, role := range roles {
 			rawGrants = append(rawGrants, LegacyGrant(role, "", 0))
 		}
-		clean, err = normalizeUserGrantsWithPolicy(rawGrants, false)
-		if err != nil {
-			return uuid.Nil, false, err
-		}
+		return normalizeUserGrantsWithPolicy(rawGrants, false)
 	}
+	clean, err := buildRoleGrants(in.Roles)
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	initialRoles := in.InitialRoles
+	if initialRoles == nil {
+		initialRoles = in.Roles
+	}
+	initialClean, err := buildRoleGrants(initialRoles)
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	// Preserve legacy direct-caller behavior: if SyncExisting wasn't set
+	// explicitly and InitialRoles wasn't separated, sync when Roles is non-empty.
+	syncExisting := in.SyncExisting || (in.InitialRoles == nil && len(clean) > 0)
 	var userID uuid.UUID
 	var created bool
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -273,7 +289,7 @@ func (s *Store) SyncFederatedAccount(ctx context.Context, in FederatedProvisionI
 		}
 		if lookupErr == nil {
 			userID = linked
-			if len(clean) == 0 {
+			if !syncExisting {
 				return nil
 			}
 			if err := s.advanceAccess(ctx, tx, in.SiteID, false); err != nil {
@@ -292,7 +308,17 @@ func (s *Store) SyncFederatedAccount(ctx context.Context, in FederatedProvisionI
 			if err != nil {
 				return err
 			}
-			prevGrants, _, err := s.loadUserGrants(ctx, tx, in.SiteID, linked, false, s.now().UTC())
+			// Re-verify the federated link row after taking the user lock.
+			var verifiedLinked uuid.UUID
+			if err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id FROM federated_identities WHERE site_id=? AND identity_digest=?`),
+				site, digest[:]).Scan(&verifiedLinked); err != nil || verifiedLinked != linked {
+				if errors.Is(err, sql.ErrNoRows) || verifiedLinked != linked {
+					return ErrNotFound
+				}
+				return err
+			}
+			now := s.now().UTC()
+			prevGrants, _, err := s.loadUserGrants(ctx, tx, in.SiteID, linked, false, now)
 			if err != nil {
 				return err
 			}
@@ -311,20 +337,47 @@ func (s *Store) SyncFederatedAccount(ctx context.Context, in FederatedProvisionI
 				WHERE site_id=? AND user_id=?`), site, s.id(linked)); err != nil {
 				return err
 			}
+			if err := s.clearAccountPasswordReset(ctx, tx, in.SiteID, linked); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, s.id(linked)); err != nil {
+				return err
+			}
 			if err := s.disarmPersonalKeysTx(ctx, tx, in.SiteID, linked, "owner_changed", false); err != nil {
 				return err
 			}
 			if err := s.revokeUserAgentConnections(ctx, tx, in.SiteID, linked); err != nil {
 				return err
 			}
-			prevRole, _, _ := summarizeGrants(prevGrants)
-			nextRole, _, _ := summarizeGrants(clean)
+			prevRole, prevLocale, _ := summarizeGrants(prevGrants)
+			nextRole, nextLocale, _ := summarizeGrants(clean)
+			if prevRole == "" {
+				prevRole = "none"
+			}
+			if nextRole == "" {
+				nextRole = "none"
+			}
+			beforeJSON, err := encodeGrantsSnapshot(prevGrants)
+			if err != nil {
+				return err
+			}
+			afterJSON, err := encodeGrantsSnapshot(clean)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_grant_changes
+				(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,after_role,after_locale,before_grants,after_grants)
+				VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
+				site, s.id(linked), version+1, s.id(uuid.Nil), now.Truncate(time.Microsecond),
+				prevRole, prevLocale, nextRole, nextLocale, beforeJSON, afterJSON); err != nil {
+				return err
+			}
 			return s.notifyRoleChangedTx(ctx, tx, in.SiteID, uuid.Nil, linked, username.String, prevRole, nextRole, version+1)
 		}
-		if !in.AllowCreate || len(clean) == 0 {
+		if !in.AllowCreate || len(initialClean) == 0 {
 			return ErrNotFound
 		}
-		if err := s.requireGrantTargetsTx(ctx, tx, in.SiteID, clean); err != nil {
+		if err := s.requireGrantTargetsTx(ctx, tx, in.SiteID, initialClean); err != nil {
 			return err
 		}
 		newID, err := s.newID()
@@ -345,7 +398,7 @@ func (s *Store) SyncFederatedAccount(ctx context.Context, in FederatedProvisionI
 		// Unmatchable verifier prefix guarantees password sign-in is disabled
 		// until an operator or account holder explicitly sets a local password.
 		verifier := "oidc-jit:" + hex.EncodeToString(randBuf[:])
-		if err := s.createSiteUserWithGrantsTx(ctx, tx, in.SiteID, newID, username, verifier, clean, false); err != nil {
+		if err := s.createSiteUserWithGrantsTx(ctx, tx, in.SiteID, newID, username, verifier, initialClean, false); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO federated_identities (site_id,user_id,identity_digest) VALUES (?,?,?)`),

@@ -103,15 +103,15 @@ func (a *API) videoCompanions(w http.ResponseWriter, r *http.Request, p access.P
 			problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
 			return
 		}
-		if err = a.store.AuthorizeVideoPosterChange(r.Context(), a.siteID, id, body.PosterVersionID, p.Access); errors.Is(err, storage.ErrForbidden) {
-			problem(w, http.StatusForbidden, "forbidden", "A live page shows this video. Removing or replacing its poster requires publishing rights there.")
+		proposed := storage.VideoCompanions{Revision: body.Revision, PosterVersionID: body.PosterVersionID, Subtitles: *body.Subtitles}
+		if err = a.store.AuthorizeVideoCompanionsChange(r.Context(), a.siteID, id, p.UserID, proposed, p.Access); errors.Is(err, storage.ErrForbidden) {
+			problem(w, http.StatusForbidden, "forbidden", "Changing video companions requires access to the companion files in this garden, and publishing rights on every live page showing this video.")
 			return
 		} else if err != nil {
 			videoFailure(w, err)
 			return
 		}
-		companions, err = downloads.SaveVideoCompanions(r.Context(), a.privateFilesDir, a.store, a.siteID, id,
-			storage.VideoCompanions{Revision: body.Revision, PosterVersionID: body.PosterVersionID, Subtitles: *body.Subtitles})
+		companions, err = downloads.SaveVideoCompanions(r.Context(), a.privateFilesDir, a.store, a.siteID, id, proposed)
 	} else {
 		companions, err = a.store.VideoCompanions(r.Context(), a.siteID, id)
 	}

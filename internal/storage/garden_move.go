@@ -632,6 +632,12 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 
 	// Verify target parent placement and depth/capacity limits if attaching to target tree.
 	if in.TargetParentGroupID != nil {
+		if in.Access != nil && !in.Access.Place(CapContent, PlaceIn(in.TargetGardenID)) {
+			plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
+				Code:    "permission_denied",
+				Message: "Placing pages in the target garden's page tree requires all-language content access in the target garden.",
+			})
+		}
 		targetParent := *in.TargetParentGroupID
 		parentDepth := -1
 		if targetParent != uuid.Nil {
@@ -886,13 +892,13 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 					Locale:    rec.locale,
 					Message:   fmt.Sprintf("Content editing access is required on both source and target gardens for %s.", rec.locale),
 				})
-			} else if rec.published && (!in.Access.Item(CapPublish, srcTarget) || !in.Access.Item(CapPublish, dstTarget)) {
+			} else if (rec.published || rec.hasSchedule) && (!in.Access.Item(CapPublish, srcTarget) || !in.Access.Item(CapPublish, dstTarget)) {
 				plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
 					Code:      "permission_denied",
 					GroupID:   rec.groupID,
 					ContentID: rec.contentID,
 					Locale:    rec.locale,
-					Message:   fmt.Sprintf("Moving a published article requires publishing rights on both source and target gardens for %s.", rec.locale),
+					Message:   fmt.Sprintf("Moving a published or scheduled article requires publishing rights on both source and target gardens for %s.", rec.locale),
 				})
 			}
 		}

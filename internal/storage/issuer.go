@@ -202,8 +202,9 @@ func (s *Store) lockPersonalKeyIssuer(ctx context.Context, tx *sql.Tx, a Editori
 		return Access{}, time.Time{}, ErrEditorialCredentials
 	}
 	acc := narrowPersonalKeyAccess(grant, record.policy)
-	s.noteIssuerPersonalKeyProof(ctx, tx, a, acc, record.policy.expires)
-	return acc, record.policy.expires, nil
+	expiry := minExpiry(record.policy.expires, grant.NextExpiry)
+	s.noteIssuerPersonalKeyProof(ctx, tx, a, acc, expiry)
+	return acc, expiry, nil
 }
 
 // proveIssuer verifies that the request credential bound to ctx is still live,

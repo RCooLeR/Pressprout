@@ -35,12 +35,8 @@ func (a *API) registerBlockPatterns() {
 	a.mux.HandleFunc("DELETE /api/v1/block-patterns/{id}", a.auth(a.deleteBlockPattern))
 }
 
-func principalGrant(p access.Principal) storage.UserGrant {
-	return storage.UserGrant{Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities}
-}
-
 func canSaveBlockPatterns(p access.Principal) bool {
-	return p.UserID != uuid.Nil && storage.CanSaveBlockPatterns(principalGrant(p))
+	return p.UserID != uuid.Nil && p.Access.Anywhere(access.Content)
 }
 
 func (a *API) blockPatternView(p access.Principal, pattern storage.BlockPattern) blockPatternResponse {

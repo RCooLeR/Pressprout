@@ -103,7 +103,7 @@ func (s *Server) registerCampaignTools(server toolRegistrar, c caller, grant cal
 			return s.getCampaign(ctx, c, req.Params.Arguments), nil
 		})
 	}
-	if grant.Access.Anywhere(storage.CapContent) {
+	if grant.Access.Anywhere(storage.CapContent) && grant.CanMutatePublic() {
 		page := objectSchema(map[string]any{
 			"content_id": map[string]any{"type": "string", "format": "uuid"},
 			"if_match":   map[string]any{"type": "string", "description": "Optional etag of the page. A page that changed since then is refused."},
@@ -190,7 +190,7 @@ func (s *Server) proposeCampaign(ctx context.Context, c caller, raw []byte) *mcp
 		return toolFailure(fmt.Sprintf("Provide a title and 2 to %d pages, each with its content_id. Use publish for a single page.", maxMembers))
 	}
 	live, err := s.readCallerGrant(ctx, c)
-	if err != nil || !live.Access.Anywhere(storage.CapContent) {
+	if err != nil || !live.Access.Anywhere(storage.CapContent) || !live.CanMutatePublic() {
 		return toolFailure(campaignsUnavailable)
 	}
 	general, err := s.Store.SiteGeneral(ctx, s.Site)

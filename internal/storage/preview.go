@@ -7,6 +7,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/google/uuid"
 )
@@ -230,6 +231,21 @@ func (s *Store) CreateAgentPreview(ctx context.Context, a RemoteMCPAuthority, gr
 		if !acc.Anywhere(CapReadDraft) {
 			return ErrForbidden
 		}
+		var gardenID, typeID, ownerID uuid.UUID
+		var locale string
+		var trashed bool
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,locale,type_id,owner_id,trashed FROM content_items
+			WHERE site_id=? AND content_id=?`), s.id(a.SiteID), s.id(grant.ContentID)).
+			Scan(&gardenID, &locale, &typeID, &ownerID, &trashed)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && trashed) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if !acc.Item(CapPreview, TargetFor(gardenID, locale, typeID, ownerID)) {
+			return ErrForbidden
+		}
 		var expires, approved time.Time
 		if err := tx.QueryRowContext(ctx, s.bind("SELECT expires_at,approved_at FROM agent_connections WHERE site_id=? AND connection_id=?"),
 			s.id(a.SiteID), s.id(connection.id)).Scan(&expires, &approved); err != nil {
@@ -287,13 +303,13 @@ func (s *Store) insertPreview(ctx context.Context, tx *sql.Tx, grant PreviewGran
 	item := append([]any{s.id(grant.ContentID), grant.Revision}, gateArgs...)
 	// Recheck the live holder and target in the insert after template validation.
 	args := append([]any{grant.TokenDigest[:], s.id(grant.ID), grant.ThemeGeneration, theme.ID, theme.Version, theme.Digest,
-		grant.ExpiresAt.UTC(), s.nullID(grant.FlexibleRowID), s.id(grant.HostID)}, holding.scopeArgs...)
+		grant.ExpiresAt.UTC(), s.nullID(grant.FlexibleRowID)}, holding.scopeArgs...)
 	res, err := tx.ExecContext(ctx, s.bind(`INSERT INTO preview_grants
 		(site_id,session_digest,agent_connection_id,token_digest,preview_id,content_id,revision,locale,
 		theme_generation,theme_id,theme_version,theme_digest,expires_at,flexible_row_id,site_title,tagline)
 		SELECT u.site_id,`+holding.columns+`,?,?,i.content_id,a.revision,i.locale,?,?,?,?,?,?,
 		COALESCE(sp.site_title,''),COALESCE(sp.tagline,'') `+holding.from+`
-		LEFT JOIN reading_site_profiles sp ON sp.site_id=i.site_id AND sp.host_id=? AND sp.locale=i.locale`+holding.scope+gate),
+		LEFT JOIN reading_site_profiles sp ON sp.site_id=i.site_id AND sp.host_id=i.garden_id AND sp.locale=i.locale`+holding.scope+gate),
 		append(args, item...)...)
 	if err != nil {
 		return err
@@ -320,6 +336,70 @@ func (s *Store) insertPreview(ctx context.Context, tx *sql.Tx, grant PreviewGran
 	return s.validateFlexiblePreviewRow(ctx, tx, published, retained, active, *grant.FlexibleRowID)
 }
 
+// loadPreviewHolderAccess resolves the live user grant and effective Access for
+// a preview grant holder (either a desk session or an OAuth agent connection).
+// For an agent-held preview, it rechecks the Agents module, shortened lifetime,
+// client allowlist, restore epoch, per-grant CapAgents eligibility, and OAuth
+// scope narrowing, and verifies CapPreview on target.
+func (s *Store) loadPreviewHolderAccess(ctx context.Context, tx *sql.Tx, siteID, userID uuid.UUID, agentConnID uuid.NullUUID, target Target, now time.Time) (UserGrant, Access, error) {
+	grants, nextExp, err := s.loadUserGrants(ctx, tx, siteID, userID, true, now.UTC())
+	if err != nil {
+		return UserGrant{}, Access{}, err
+	}
+	ug := buildUserGrant(userID, grants, nextExp)
+	if !agentConnID.Valid {
+		acc := ug.Access()
+		if !acc.Item(CapPreview, target) {
+			return UserGrant{}, Access{}, ErrNotFound
+		}
+		return ug, acc, nil
+	}
+	var scopes RoleCapabilities
+	var approved, expires time.Time
+	var revoked sql.NullTime
+	var epoch uuid.NullUUID
+	var clientID string
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT capabilities,approved_at,expires_at,revoked_at,restore_epoch,client_id
+		FROM agent_connections WHERE site_id=? AND connection_id=? AND actor_id=?`),
+		s.id(siteID), s.id(agentConnID.UUID), s.id(userID)).
+		Scan(&scopes, &approved, &expires, &revoked, &epoch, &clientID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return UserGrant{}, Access{}, ErrNotFound
+	}
+	if err != nil {
+		return UserGrant{}, Access{}, err
+	}
+	agentsOn, err := s.moduleOnTx(ctx, tx, builtinmodules.Agents)
+	if err != nil {
+		return UserGrant{}, Access{}, err
+	}
+	settings, err := s.agentSettings(ctx, tx, siteID)
+	if err != nil {
+		return UserGrant{}, Access{}, err
+	}
+	var currentEpoch uuid.UUID
+	var restorePhase string
+	if recErr := tx.QueryRowContext(ctx, "SELECT cache_epoch,phase FROM "+s.restoreTable()+" WHERE singleton=1").Scan(&currentEpoch, &restorePhase); recErr != nil && !errors.Is(recErr, sql.ErrNoRows) {
+		return UserGrant{}, Access{}, recErr
+	} else if recErr == nil && restorePhase != "ready" {
+		return UserGrant{}, Access{}, ErrNotFound
+	}
+	nowUTC := now.UTC()
+	if revoked.Valid || !nowUTC.Before(expires.UTC()) || !nowUTC.Before(approved.UTC().Add(settings.ConnectionLifetime())) ||
+		!agentsOn || !settings.allowsClient(clientID) || epoch.UUID != currentEpoch {
+		return UserGrant{}, Access{}, ErrNotFound
+	}
+	ag := agentGrantsOf(ug)
+	if ag.Held()&capAgents == 0 {
+		return UserGrant{}, Access{}, ErrNotFound
+	}
+	acc := ag.Access().narrowCapabilities(scopes)
+	if !acc.Item(CapPreview, target) {
+		return UserGrant{}, Access{}, ErrNotFound
+	}
+	return ag, acc, nil
+}
+
 // PreviewPage gates the pinned revision on current user, session and grant state.
 func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, digest [32]byte, now time.Time) (PreviewPage, error) {
 	// Permission, pinned revision and disclosure policy must describe the
@@ -331,6 +411,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	defer tx.Rollback()
 	result := PreviewPage{User: SiteUser{SiteID: siteID}}
 	var gardenID, typeID, ownerID uuid.UUID
+	var agentConnID uuid.NullUUID
 	var schemaVersion, policyVersion int64
 	var theme ThemeReference
 	var body sql.NullString
@@ -349,7 +430,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 		CASE WHEN p.flexible_row_id IS NULL THEN a.body END,a.revision,p.flexible_row_id,
 		i.type_id,a.schema_version,t.active_schema_version,a.module_overrides,
 		p.site_title,p.tagline,
-		p.theme_generation,p.theme_id,p.theme_version,p.theme_digest,u.user_id,u.username,seo.definition,
+		p.theme_generation,p.theme_id,p.theme_version,p.theme_digest,u.user_id,u.username,p.agent_connection_id,seo.definition,
 		f.version_id,f.checksum,f.byte_length,f.width,f.height,f.media_type,
 		pi.published_at,
 		EXISTS (SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id) `+previewGrantFrom+previewFeaturedJoin+`
@@ -359,7 +440,7 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 			&typeID, &schemaVersion, &policyVersion, &overrides,
 			&result.SiteTitle, &result.Tagline,
 			&result.ThemeGeneration, &theme.ID, &theme.Version, &theme.Digest,
-			&result.User.UserID, &result.User.Username, &defaults,
+			&result.User.UserID, &result.User.Username, &agentConnID, &defaults,
 			&featuredVersion, &checksum, &size, &width, &height, &mediaType, &publishedAt, &hasInline)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewPage{}, ErrNotFound
@@ -367,11 +448,12 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 	if err != nil {
 		return PreviewPage{}, err
 	}
-	grants, nextExp, err := s.loadUserGrants(ctx, tx, siteID, result.User.UserID, true, now.UTC())
+	target := TargetFor(gardenID, result.Locale, typeID, ownerID)
+	ug, acc, err := s.loadPreviewHolderAccess(ctx, tx, siteID, result.User.UserID, agentConnID, target, now)
 	if err != nil {
 		return PreviewPage{}, err
 	}
-	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
+	result.User.UserGrant = ug
 	if err := result.SiteProfile.validate(); err != nil {
 		return PreviewPage{}, err
 	}
@@ -384,7 +466,11 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 	if publishedAt.Valid {
 		result.PublishedAt = publishedAt.Time.UTC()
 	}
-	item := PublishedItem{SiteID: siteID, HostID: hostID, Locale: result.Locale, ContentID: result.ContentID, TypeID: typeID, Revision: result.Revision}
+	effectiveHost := gardenID
+	if effectiveHost == uuid.Nil {
+		effectiveHost = hostID
+	}
+	item := PublishedItem{SiteID: siteID, HostID: effectiveHost, Locale: result.Locale, ContentID: result.ContentID, TypeID: typeID, Revision: result.Revision}
 	if rowID.Valid {
 		// Row grants cannot render the article, its blocks, navigation or
 		// module data. Reapply the active disclosure policy on every read.
@@ -414,8 +500,8 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 	if err != nil {
 		return PreviewPage{}, err
 	}
-	result.Body, err = s.expandSections(ctx, tx, sectionRead{site: siteID, locale: result.Locale, includeRetired: true, allow: func(section uuid.UUID) bool {
-		return result.User.Access().Item(CapReadDraft, TargetFor(gardenID, result.Locale, typeID, ownerID))
+	result.Body, err = s.expandSections(ctx, tx, sectionRead{site: siteID, gardenID: effectiveHost, locale: result.Locale, includeRetired: true, allow: func(section uuid.UUID) bool {
+		return acc.Item(CapReadDraft, target)
 	}}, result.ContentID, json.RawMessage(body.String))
 	if err != nil {
 		return PreviewPage{}, err
@@ -430,7 +516,7 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 			return PreviewPage{}, err
 		}
 	}
-	result.Fields, result.UnpublishedLinks, err = s.loadPreviewThemeFields(ctx, tx, item, schemaVersion, policyVersion, result.User.Access())
+	result.Fields, result.UnpublishedLinks, err = s.loadPreviewThemeFields(ctx, tx, item, schemaVersion, policyVersion, acc)
 	if err != nil {
 		return PreviewPage{}, err
 	}
@@ -445,13 +531,14 @@ func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, 
 		return PreviewFeaturedAsset{}, err
 	}
 	defer tx.Rollback()
+	var agentConnID uuid.NullUUID
 	gate, gateArgs := previewArticleGrantGate(now)
 	qArgs := append([]any{s.id(siteID), digest[:], now.UTC(), now.UTC()}, gateArgs...)
 	qArgs = append(qArgs, s.id(version))
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.type_id,i.owner_id,i.locale,u.user_id,
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.type_id,i.owner_id,i.locale,u.user_id,p.agent_connection_id,
 		f.checksum,f.byte_length,f.width,f.height,f.media_type `+previewGrantFrom+previewFeaturedJoin+" "+previewGrantScopeBase+gate+` AND p.flexible_row_id IS NULL AND f.version_id=?`),
 		qArgs...).
-		Scan(&result.ContentID, &result.GardenID, &result.TypeID, &result.OwnerID, &result.Locale, &result.User.UserID,
+		Scan(&result.ContentID, &result.GardenID, &result.TypeID, &result.OwnerID, &result.Locale, &result.User.UserID, &agentConnID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
@@ -459,11 +546,12 @@ func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, 
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
-	grants, nextExp, err := s.loadUserGrants(ctx, tx, siteID, result.User.UserID, true, now.UTC())
+	target := TargetFor(result.GardenID, result.Locale, result.TypeID, result.OwnerID)
+	ug, _, err := s.loadPreviewHolderAccess(ctx, tx, siteID, result.User.UserID, agentConnID, target, now)
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
-	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
+	result.User.UserGrant = ug
 	return result, tx.Commit()
 }
 

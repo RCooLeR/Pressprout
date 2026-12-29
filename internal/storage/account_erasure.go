@@ -118,6 +118,9 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 		if err != nil {
 			return err
 		}
+		if err = s.revokeUserAgentConnections(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
 		return s.disarmPersonalKeysTx(ctx, tx, siteID, userID, "owner_erased", true)
 	})
 	if err != nil && !errors.Is(err, errAccountAlreadyErased) {
