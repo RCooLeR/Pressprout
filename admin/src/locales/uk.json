@@ -6840,7 +6840,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Розклад змінився. Перевірте цю дію, перш ніж пропонувати копію.",
     "Propose refreshed copy": "Запропонувати оновлену копію",
     "Superseded": "Замінена",
-    "Published, awaiting withdrawal": "Опубліковано, очікується зняття з публікації"
+    "Published, awaiting withdrawal": "Опубліковано, очікується зняття з публікації",
+    "Carry out now": "Виконати зараз",
+    "Carry out “{title}” now? All {count} pages change together.": "Виконати «{title}» зараз? Усі сторінки ({count}) зміняться разом."
   },
   "editorial-review": {
     "Decision recorded": "Рішення записано",
@@ -7570,7 +7572,9 @@
     "Allow changes without approval": "Дозволити зміни без схвалення",
     "Require approval for changes": "Вимагати схвалення змін",
     "Publication may have changed. Check the article before retrying.": "Публікація могла змінитися. Перевірте статтю перед повторною спробою.",
-    "Show full value": "Показати повне значення"
+    "Show full value": "Показати повне значення",
+    "Campaigns waiting for a decision": "Кампанії, що чекають на рішення",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "За цією адресою агент спершу бачить найуживаніші інструменти, а решту знаходить за потреби. Щоб одразу отримати повний список, використовуйте {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Безпечно збережено у {path} (0600).",

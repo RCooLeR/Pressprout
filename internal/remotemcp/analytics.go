@@ -572,6 +572,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		s.registerAgentTools(catalog, remote, operations, mediaAllowed, grant, modules)
 		s.registerMediaWorkflowTools(catalog, remote, grant)
 		s.registerEditorialExtraTools(catalog, remote, grant, modules)
+		s.registerCampaignTools(catalog, remote, grant)
 		if modules.On(builtinmodules.Discussion) && grant.Access.Site(storage.CapDiscussion) && grant.CanMutatePublic() {
 			s.registerDiscussionSubmit(catalog, remote, r)
 		}
@@ -615,6 +616,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			return list, nil
 		}
 	})
+	if profile == profileStart {
+		catalog.start()
+	}
 	for _, item := range catalog.items {
 		handle := item.handle
 		if !remote.personalKey() {

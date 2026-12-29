@@ -39,6 +39,8 @@ By default, an AI agent can **read**, **create drafts**, **save draft revisions*
 
 The site-wide requests come from the `purge_cache`, `save_site_design`, `create_content_type` and `update_content_type_schema` tools. There is no MCP tool for activating a theme, switching a module, maintenance mode or security rules, so none of those reaches the inbox.
 
+**Several pages at once:** An agent can propose a [campaign](../remote-mcp.md#campaign-tools) of up to 200 pages. It appears at the top of the approval inbox. Open it, check its pages and choose **Carry out now**, or authorize it for its planned time.
+
 Site administrators can optionally grant direct-execution permission per connection when appropriate. **Tools › Audit log** reports editorial changes and permanent deletions. For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.
 
 ---
@@ -46,12 +48,13 @@ Site administrators can optionally grant direct-execution permission per connect
 ## 3. 180+ MCP Tools, 8 Resources, 5 Prompts & Tool Profiles
 
 ### Tool Profiles (`X-Pressprout-MCP-Profile`)
-Keep `/mcp` for the full catalog. To focus on writing, connect to `/mcp?profile=editorial`. Clients that support custom headers can also set `X-Pressprout-MCP-Profile`. The URL parameter takes precedence. Keep the OAuth resource at `/mcp`. The profile changes discovery for a connection and leaves account permissions unchanged.
+Connect a new agent to `/mcp?profile=start`, the address that **Settings › Agents** shows. It sees the most used tools and finds the others with `find_tools`, which saves most of what a long tool list costs in every session. Use `/mcp` for the full catalog at once. To focus on writing, connect to `/mcp?profile=editorial`. Clients that support custom headers can also set `X-Pressprout-MCP-Profile`. The URL parameter takes precedence. Keep the OAuth resource at `/mcp`. The profile changes discovery for a connection and leaves account permissions unchanged.
 
 See [editing an article](../remote-mcp.md#editing-a-site-article) for an example that changes one field.
 
 | Profile | Included domains |
 | --- | --- |
+| `start` | The 17 most used tools, plus `find_tools`, `use_read_tool` and `use_write_tool` for all others |
 | `all` *(default)* | All tools available to this account, including configured module jobs |
 | `editorial` | Content, revisions, translations, SEO, media, taxonomies, reviews, discussion, redirects, writing guides, layouts |
 | `builder` | Content type schemas, modules, navigation menus, page tree, site sections, block patterns, forms, visual design, layouts |

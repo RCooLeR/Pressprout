@@ -51,3 +51,5 @@ httpapi TestSectionBecomesGardenContract
 httpapi TestRedirectIntoGardenContract
 httpapi TestRequiredToPublishContract
 httpapi TestDeletedFieldsContract
+httpapi TestAgentCampaignContract
+httpapi TestStartToolsContract

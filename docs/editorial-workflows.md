@@ -40,6 +40,8 @@ A per-edition schedule supports publication, replacement and withdrawal. A plann
 
 In **Calendar → Publication campaigns**, choose **Plan campaign** to propose two to twenty actions across article editions. Each action names the exact revision, local time and publication path where applicable. Review the saved proposal with a publisher who can publish every member. **Authorize and schedule campaign** saves all schedules in one transaction. If a revision needs approval, a grant changed or any version is stale, authorization leaves the calendar unchanged. Submit a new proposal when selections need updating.
 
+**Carry out now** launches a proposal at once: all pages change in one transaction, or none does. Desk asks about pictures that visitors would not see before it schedules or carries out a campaign. An agent can [propose a campaign](remote-mcp.md#campaign-tools) too; it waits in the approval inbox.
+
 The campaign retains its members, proposer and submission time. Authorization records the publisher, time and exact schedule generations. Authorization retries return that receipt. The actions run at their individual times under the normal worker checks.
 
 ## Reusable sections and usage lookup

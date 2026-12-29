@@ -1341,7 +1341,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Plán se změnil. Před navržením kopie tuto akci zkontrolujte.",
     "Propose refreshed copy": "Navrhnout aktualizovanou kopii",
     "Superseded": "Nadměrné",
-    "Published, awaiting withdrawal": "Publikováno, čeká na stažení"
+    "Published, awaiting withdrawal": "Publikováno, čeká na stažení",
+    "Carry out now": "Provést hned",
+    "Carry out “{title}” now? All {count} pages change together.": "Provést „{title}“ hned? Všechny stránky ({count}) se změní najednou."
   },
   "editorial-review": {
     "Decision recorded": "Rozhodnutí zaznamenané",
@@ -7570,7 +7572,9 @@
     "Allow changes without approval": "Povolit změny bez schválení",
     "Require approval for changes": "Vyžadovat schválení změn",
     "Publication may have changed. Check the article before retrying.": "Publikace se mohla změnit. Před dalším pokusem zkontrolujte článek.",
-    "Show full value": "Zobrazit celou hodnotu"
+    "Show full value": "Zobrazit celou hodnotu",
+    "Campaigns waiting for a decision": "Kampaně čekající na rozhodnutí",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "S touto adresou agent nejprve uvidí nejpoužívanější nástroje a ostatní si najde, když je potřebuje. Celý seznam najednou nabízí {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Bezpečně uloženo do {path} (0600).",

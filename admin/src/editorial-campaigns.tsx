@@ -9,6 +9,7 @@ import {ReferencePicker} from "./reference-picker";
 import {scheduleMessages, isScheduleMessage} from "./schedule-messages";
 import {chooseInstant, ScheduleOccurrence, scheduleIssues} from "./scheduling";
 import {localScheduleInstants, scheduleOffset} from "./scheduling-time";
+import {PublicationCanceled, useUnpreparedPictures} from "./features/editor/unprepared-pictures";
 
 const messages = defineMessages("editorial-campaigns", [
   "Publication campaigns",
@@ -17,6 +18,8 @@ const messages = defineMessages("editorial-campaigns", [
   "Proposed",
   "Ends",
   "Authorize and schedule campaign",
+  "Carry out now",
+  "Carry out “{title}” now? All {count} pages change together.",
   "Campaign name",
   "Propose campaign",
   "Cancel campaign plan",
@@ -86,20 +89,22 @@ interface Campaign extends Summary {
 }
 interface Page {items: Summary[]; next?: string}
 
-export function EditorialCampaigns({onOpen, onAuthorized, canEdit, canPublish}: {
+export function EditorialCampaigns({onOpen, onAuthorized, canEdit, canPublish, initial}: {
   onOpen: (id: string) => void; onAuthorized: () => void; canEdit: boolean; canPublish: boolean;
+  /** The campaign that a link opens. */
+  initial?: string;
 }) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
-  const [open, setOpen] = useState(false);
-  return <details lang={locale} className="ps-panel" onToggle={event => setOpen(event.currentTarget.open)}>
+  const [open, setOpen] = useState(!!initial);
+  return <details lang={locale} className="ps-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{t("Publication campaigns")}</summary>
-    {open && <CampaignDesk onOpen={onOpen} onAuthorized={onAuthorized} canEdit={canEdit} canPublish={canPublish}/>}
+    {open && <CampaignDesk onOpen={onOpen} onAuthorized={onAuthorized} canEdit={canEdit} canPublish={canPublish} initial={initial}/>}
   </details>;
 }
 
-function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
-  onOpen: (id: string) => void; onAuthorized: () => void; canEdit: boolean; canPublish: boolean;
+function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish, initial}: {
+  onOpen: (id: string) => void; onAuthorized: () => void; canEdit: boolean; canPublish: boolean; initial?: string;
 }) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
@@ -121,13 +126,17 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
   const load = async (request: () => Promise<void>) => {
     setBusy(true); setProblem("");
     try { await request(); }
-    catch (error) { setProblem(errorText(error)); }
+    catch (error) { if (!(error instanceof PublicationCanceled)) setProblem(errorText(error)); }
     finally { setBusy(false); }
   };
+  const pictures = useUnpreparedPictures();
+  const checkPictures = (campaign: Campaign) => pictures.checkAll(campaign.members.filter(member => member.action !== "withdraw")
+    .map(member => ({contentID: member.content_id, revision: member.revision})));
   const show = (id: string) => load(async () => {
     setSelected(await api<Campaign>(`${endpoint}/${id}`));
     setReplace(false); setEditing(false);
   });
+  useEffect(() => { if (initial) void show(initial); }, [initial]);
   const stale = selected?.members.some(member => member.changed_generation !== undefined);
   const copy = (source: Campaign) => load(async () => {
     const actions = source.members.map(member => ({
@@ -141,7 +150,17 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
     setRefresh(value => value + 1);
   });
   const displaced = selected?.members.filter(member => member.pending_schedule) ?? [];
+  // Every page goes live at once or none does; the server does it in one transaction.
+  const carryOut = (campaign: Campaign) => load(async () => {
+    if (!window.confirm(t("Carry out “{title}” now? All {count} pages change together.", {title: campaign.title, count: campaign.members.length}))) return;
+    await checkPictures(campaign);
+    await api<Campaign>(`${endpoint}/${campaign.campaign_id}/launch`, "POST");
+    setRefresh(value => value + 1);
+    onAuthorized();
+    setSelected(await api<Campaign>(`${endpoint}/${campaign.campaign_id}`));
+  });
   const authorize = (id: string) => load(async () => {
+    if (selected) await checkPictures(selected);
     const consent = replace ? {replace_generations:Object.fromEntries(displaced.map(member =>
       [member.content_id, member.pending_schedule?.generation]))} : undefined;
     const authorized = await api<Campaign>(`${endpoint}/${id}/authorize`, "POST", consent);
@@ -152,6 +171,7 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
     setSelected(await api<Campaign>(`${endpoint}/${id}`));
   });
   return <section aria-label={t("Publication campaign desk")}>
+    {pictures.dialog}
     {canEdit && !editing && <button type="button" onClick={() => {setSelected(undefined); setEditing(true); setProblem("");}}>
       {t("Plan campaign")}
     </button>}
@@ -191,6 +211,8 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
         onChange={event => setReplace(event.target.checked)}/> {t("Replace the pending actions shown above")}</label>}
       {canPublish && !stale && !selected.authorized_at && <button type="button" className="ps-primary" disabled={busy || (displaced.length > 0 && !replace)}
         onClick={() => void authorize(selected.campaign_id)}>{t("Authorize and schedule campaign")}</button>}
+      {canPublish && !stale && !selected.authorized_at && displaced.length === 0 && <>{" "}<button type="button" disabled={busy}
+        onClick={() => void carryOut(selected)}>{t("Carry out now")}</button></>}
     </section>}
   </section>;
 }

@@ -1336,7 +1336,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Raspored je promijenjen. Pregledajte ovu radnju prije nego što predložite kopiju.",
     "Propose refreshed copy": "Predloži osvježenu kopiju",
     "Superseded": "Nadomjestak",
-    "Published, awaiting withdrawal": "Objavljeno, čeka povlačenje"
+    "Published, awaiting withdrawal": "Objavljeno, čeka povlačenje",
+    "Carry out now": "Izvrši odmah",
+    "Carry out “{title}” now? All {count} pages change together.": "Izvršiti „{title}” odmah? Sve se stranice ({count}) mijenjaju zajedno."
   },
   "editorial-review": {
     "Decision recorded": "Odluka je zabilježena",
@@ -7554,7 +7556,9 @@
     "Allow changes without approval": "Dopusti izmjene bez odobrenja",
     "Require approval for changes": "Zahtijevaj odobrenje izmjena",
     "Publication may have changed. Check the article before retrying.": "Objava se možda promijenila. Provjerite članak prije ponovnog pokušaja.",
-    "Show full value": "Prikaži cijelu vrijednost"
+    "Show full value": "Prikaži cijelu vrijednost",
+    "Campaigns waiting for a decision": "Kampanje koje čekaju odluku",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "S ovom adresom agent najprije vidi najčešće korištene alate, a ostale pronalazi po potrebi. Za cijeli popis odjednom upotrijebite {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Sigurno spremljeno u {path} (0600).",

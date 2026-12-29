@@ -59,14 +59,19 @@ function UnpreparedPicturesDialog({pictures, onDecide}: {pictures: UnpreparedPic
 
 /**
  * check resolves when the revision may go live: every picture is ready, was prepared now, or the
- * person continues without it. It rejects with PublicationCanceled when they cancel. Render dialog.
+ * person continues without it. It rejects with PublicationCanceled when they cancel. checkAll asks
+ * once for several articles. Render dialog.
  */
 export function useUnpreparedPictures() {
   const [question, setQuestion] = useState<{pictures: UnpreparedPicture[]; decide: (publish: boolean) => void}>();
   const waiting = useRef<(publish: boolean) => void>(undefined);
   useEffect(() => () => waiting.current?.(false), []);
-  const check = useCallback(async (contentID: string, revision: number) => {
-    const pictures = await readUnpreparedPictures(contentID, revision);
+  const checkAll = useCallback(async (articles: readonly {contentID: string; revision: number}[]) => {
+    const found = new Map<string, UnpreparedPicture>();
+    for (const {contentID, revision} of articles) {
+      for (const picture of await readUnpreparedPictures(contentID, revision)) found.set(`${picture.placement}:${picture.version_id}`, picture);
+    }
+    const pictures = [...found.values()];
     if (!pictures.length) return;
     const publish = await new Promise<boolean>(resolve => {
       waiting.current = resolve;
@@ -76,7 +81,8 @@ export function useUnpreparedPictures() {
     setQuestion(undefined);
     if (!publish) throw new PublicationCanceled();
   }, []);
-  return {check, dialog: question && <UnpreparedPicturesDialog pictures={question.pictures} onDecide={question.decide}/>};
+  const check = useCallback((contentID: string, revision: number) => checkAll([{contentID, revision}]), [checkAll]);
+  return {check, checkAll, dialog: question && <UnpreparedPicturesDialog pictures={question.pictures} onDecide={question.decide}/>};
 }
 
 /** Tells the author of a private preview which of its pictures visitors would not see. */

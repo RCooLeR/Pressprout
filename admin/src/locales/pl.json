@@ -6664,7 +6664,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Harmonogram się zmienił. Przejrzyj tę czynność przed zaproponowaniem kopii.",
     "Propose refreshed copy": "Zaproponuj odświeżoną kopię",
     "Superseded": "Zastąpiona",
-    "Published, awaiting withdrawal": "Opublikowano, oczekuje na wycofanie"
+    "Published, awaiting withdrawal": "Opublikowano, oczekuje na wycofanie",
+    "Carry out now": "Wykonaj teraz",
+    "Carry out “{title}” now? All {count} pages change together.": "Wykonać „{title}” teraz? Wszystkie strony ({count}) zmienią się jednocześnie."
   },
   "editorial-review": {
     "Decision recorded": "Zapisano decyzję",
@@ -7570,7 +7572,9 @@
     "Allow changes without approval": "Zezwól na zmiany bez zatwierdzenia",
     "Require approval for changes": "Wymagaj zatwierdzenia zmian",
     "Publication may have changed. Check the article before retrying.": "Publikacja mogła się zmienić. Sprawdź artykuł przed ponowną próbą.",
-    "Show full value": "Pokaż pełną wartość"
+    "Show full value": "Pokaż pełną wartość",
+    "Campaigns waiting for a decision": "Kampanie czekające na decyzję",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Pod tym adresem agent najpierw widzi najczęściej używane narzędzia, a pozostałe znajduje w razie potrzeby. Aby od razu uzyskać pełną listę, użyj {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Zapisano bezpiecznie w {path} (0600).",

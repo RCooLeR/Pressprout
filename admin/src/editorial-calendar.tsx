@@ -67,7 +67,7 @@ export function defaultFilters(timeZone = deskTimeZone()): CalendarFilters {
   return {from:today, through:offsetDate(today, 6), timezone:timeZone, state:"pending", locale:"", mine:false};
 }
 
-export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone, due}: {due?: string | null; onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean; timeZone?: string}) {
+export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone, due, campaign}: {due?: string | null; campaign?: string | null; onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean; timeZone?: string}) {
   const t = useMessages(scheduleMessages);
   const {locale} = useDeskLanguage();
   const [filters, setFilters] = useState(() => {
@@ -191,7 +191,7 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone, due}: 
     })}</div>}
     {result.filters === active && result.next && <button type="button" disabled={pending}
       onClick={() => setRequest({filters:active, after:result.next})}>{t("Load more schedules")}</button>}
-    <div className="ps-calendar-campaigns"><EditorialCampaigns onOpen={onOpen} canEdit={canEdit} canPublish={canPublish}
+    <div className="ps-calendar-campaigns"><EditorialCampaigns initial={campaign ?? undefined} onOpen={onOpen} canEdit={canEdit} canPublish={canPublish}
       onAuthorized={() => setRequest({filters:active})}/></div>
   </main>;
 }

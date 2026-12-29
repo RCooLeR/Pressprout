@@ -1427,7 +1427,9 @@
     "Schedule changed. Review this action before proposing a copy.": "تغير الجدول. راجع هذا الإجراء قبل اقتراح نسخة.",
     "Propose refreshed copy": "اقتراح نسخة محدثة",
     "Superseded": "استبدال",
-    "Published, awaiting withdrawal": "نُشرت، بانتظار سحب النشر"
+    "Published, awaiting withdrawal": "نُشرت، بانتظار سحب النشر",
+    "Carry out now": "تنفيذ الآن",
+    "Carry out “{title}” now? All {count} pages change together.": "هل تريد تنفيذ «{title}» الآن؟ تتغير كل الصفحات ({count}) معًا."
   },
   "editorial-review": {
     "Decision recorded": "القرار المكتوب",
@@ -7602,7 +7604,9 @@
     "Allow changes without approval": "السماح بالتغييرات دون موافقة",
     "Require approval for changes": "اشتراط الموافقة على التغييرات",
     "Publication may have changed. Check the article before retrying.": "ربما تغير النشر. تحقق من المقالة قبل إعادة المحاولة.",
-    "Show full value": "عرض القيمة كاملة"
+    "Show full value": "عرض القيمة كاملة",
+    "Campaigns waiting for a decision": "حملات تنتظر قرارًا",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "بهذا العنوان يرى الوكيل أولًا الأدوات الأكثر استخدامًا ويعثر على البقية عند الحاجة. للحصول على القائمة الكاملة دفعة واحدة، استخدم {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "تم الحفظ بأمان في {path} (0600).",

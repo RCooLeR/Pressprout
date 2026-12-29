@@ -1407,7 +1407,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Το πρόγραμμα άλλαξε. Ελέγξτε αυτή την ενέργεια πριν προτείνετε αντίγραφο.",
     "Propose refreshed copy": "Πρόταση ενημερωμένου αντιγράφου",
     "Superseded": "Αντικαταστάθηκε",
-    "Published, awaiting withdrawal": "Δημοσιεύτηκε, αναμένεται απόσυρση"
+    "Published, awaiting withdrawal": "Δημοσιεύτηκε, αναμένεται απόσυρση",
+    "Carry out now": "Εκτέλεση τώρα",
+    "Carry out “{title}” now? All {count} pages change together.": "Να εκτελεστεί τώρα το «{title}»; Και οι {count} σελίδες αλλάζουν μαζί."
   },
   "editorial-review": {
     "Decision recorded": "Αποφάσεις καταγεγραμμένες",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "Να επιτρέπονται αλλαγές χωρίς έγκριση",
     "Require approval for changes": "Να απαιτείται έγκριση για αλλαγές",
     "Publication may have changed. Check the article before retrying.": "Η δημοσίευση ίσως άλλαξε. Ελέγξτε το άρθρο πριν δοκιμάσετε ξανά.",
-    "Show full value": "Προβολή πλήρους τιμής"
+    "Show full value": "Προβολή πλήρους τιμής",
+    "Campaigns waiting for a decision": "Καμπάνιες που περιμένουν απόφαση",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Με αυτή τη διεύθυνση ο πράκτορας βλέπει πρώτα τα πιο χρησιμοποιούμενα εργαλεία και βρίσκει τα υπόλοιπα όταν τα χρειάζεται. Για ολόκληρη τη λίστα αμέσως, χρησιμοποιήστε {address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Αποθηκεύτηκε με ασφάλεια στο {path} (0600).",

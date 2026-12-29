@@ -54,12 +54,13 @@ function MCPSetupCard() {
   };
   const [copied, setCopied] = useState(false);
   const [probe, setProbe] = useState<"idle" | "ok" | "fail">("idle");
-  const endpoint = `${window.location.origin}/mcp`;
+  const complete = `${window.location.origin}/mcp`;
+  const endpoint = `${complete}?profile=start`;
 
   const snippet = (() => {
     switch (clientTab) {
       case "claude-code":
-        return `claude mcp add --transport http pressprout ${endpoint}`;
+        return `claude mcp add --transport http pressprout "${endpoint}"`;
       case "vscode":
         return JSON.stringify({servers: {pressprout: {type: "http", url: endpoint}}}, null, 2);
       case "key":
@@ -94,6 +95,7 @@ function MCPSetupCard() {
       {key: "key", label: "Personal Key (ppk1)", current: clientTab === "key", onSelect: () => selectClientTab("key")},
     ]}/>
     <pre style={{padding: "10px 12px", borderRadius: "6px", overflowX: "auto", marginTop: "8px"}}><code>{snippet}</code></pre>
+    <p className="ps-muted">{t("With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.", {address: complete})}</p>
     <div style={{display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap"}}>
       <button type="button" className="rc-button" onClick={() => void copy()}>{copied ? t("Copied") : t("Copy snippet")}</button>
       <button type="button" className="rc-button" onClick={() => void testDiscovery()}>{t("Test discovery")}</button>
@@ -185,6 +187,26 @@ export function AgentsScreen({session}: {session: Session}) {
   </main>;
 }
 
+/** Proposed campaigns wait for a person as requests do, so the inbox leads to them. */
+function WaitingCampaigns() {
+  const t = useMessages(agentMessages);
+  const date = useDate();
+  const [items, setItems] = useState<{campaign_id: string; title: string; proposed_at: string; authorized_at?: string}[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    // Somebody who may not read drafts has no campaigns; the inbox works without them.
+    api<{items: typeof items}>("/editorial-campaigns", "GET", undefined, undefined, controller.signal).then(
+      page => { if (!controller.signal.aborted) setItems(page.items.filter(item => !item.authorized_at)); }, () => undefined);
+    return () => controller.abort();
+  }, []);
+  if (!items.length) return null;
+  return <PostBox title={t("Campaigns waiting for a decision")}>
+    <ul className="ps-list">{items.map(item => <li key={item.campaign_id}>
+      <a href={deskHref("calendar", {campaign: item.campaign_id})}>{item.title}</a> · {date(item.proposed_at)}
+    </li>)}</ul>
+  </PostBox>;
+}
+
 /** The revision that the request would make public. */
 function publishedRevision(item: AgentRequest): number | undefined {
   if (item.operation !== "publish" && item.operation !== "schedule") return undefined;
@@ -261,6 +283,7 @@ export function AgentRequestsScreen() {
       <input type="checkbox" className="form-check-input" checked={pendingOnly} disabled={busy} onChange={event => { setPendingOnly(event.target.checked); setBefore(undefined); }}/>
       <span>{t("Show waiting requests only")}</span>
     </label></p>
+    <WaitingCampaigns/>
     {items.length === 0 ? <PostBox title={t("Approval inbox")}><p className="ps-muted">{t("No request is waiting.")}</p></PostBox>
       : <div style={{display: "flex", flexDirection: "column", gap: "1rem"}}>{items.map(item => {
         const isSiteWide = !item.content_id || item.content_id === "00000000-0000-0000-0000-000000000000";

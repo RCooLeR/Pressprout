@@ -1412,7 +1412,9 @@
     "Schedule changed. Review this action before proposing a copy.": "לוח הזמנים השתנה. יש לבדוק את הפעולה לפני הצעת עותק.",
     "Propose refreshed copy": "הצעת עותק מעודכן",
     "Superseded": "תחליף",
-    "Published, awaiting withdrawal": "פורסם, בהמתנה להסרה מפרסום"
+    "Published, awaiting withdrawal": "פורסם, בהמתנה להסרה מפרסום",
+    "Carry out now": "ביצוע עכשיו",
+    "Carry out “{title}” now? All {count} pages change together.": "לבצע את ”{title}“ עכשיו? כל {count} הדפים משתנים יחד."
   },
   "editorial-review": {
     "Decision recorded": "החלטה רשומה",
@@ -7554,7 +7556,9 @@
     "Allow changes without approval": "מתן אפשרות לשינויים ללא אישור",
     "Require approval for changes": "דרישת אישור לשינויים",
     "Publication may have changed. Check the article before retrying.": "ייתכן שהפרסום השתנה. יש לבדוק את המאמר לפני ניסיון נוסף.",
-    "Show full value": "הצגת הערך המלא"
+    "Show full value": "הצגת הערך המלא",
+    "Campaigns waiting for a decision": "קמפיינים שממתינים להחלטה",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "עם הכתובת הזו הסוכן רואה תחילה את הכלים הנפוצים ביותר ומוצא את השאר לפי הצורך. לרשימה המלאה בבת אחת השתמשו ב־{address}."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "נשמר באופן מאובטח ב-{path} (0600).",

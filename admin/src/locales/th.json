@@ -1402,7 +1402,9 @@
     "Schedule changed. Review this action before proposing a copy.": "กำหนดการเปลี่ยนไป โปรดตรวจสอบการดำเนินการนี้ก่อนเสนอสำเนา",
     "Propose refreshed copy": "เสนอสำเนาที่อัปเดตแล้ว",
     "Superseded": "การแทนที่",
-    "Published, awaiting withdrawal": "เผยแพร่แล้ว รอถอนการเผยแพร่"
+    "Published, awaiting withdrawal": "เผยแพร่แล้ว รอถอนการเผยแพร่",
+    "Carry out now": "ดำเนินการตอนนี้",
+    "Carry out “{title}” now? All {count} pages change together.": "ดำเนินการ “{title}” ตอนนี้หรือไม่ ทั้ง {count} หน้าจะเปลี่ยนพร้อมกัน"
   },
   "editorial-review": {
     "Decision recorded": "การตัดสินใจที่บันทึก",
@@ -7522,7 +7524,9 @@
     "Allow changes without approval": "อนุญาตให้เปลี่ยนแปลงโดยไม่ต้องขออนุมัติ",
     "Require approval for changes": "กำหนดให้ขออนุมัติการเปลี่ยนแปลง",
     "Publication may have changed. Check the article before retrying.": "การเผยแพร่อาจเปลี่ยนไป โปรดตรวจสอบบทความก่อนลองอีกครั้ง",
-    "Show full value": "แสดงค่าเต็ม"
+    "Show full value": "แสดงค่าเต็ม",
+    "Campaigns waiting for a decision": "แคมเปญที่รอการตัดสินใจ",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "เมื่อใช้ที่อยู่นี้ เอเจนต์จะเห็นเครื่องมือที่ใช้บ่อยที่สุดก่อน และค้นหาเครื่องมืออื่นเมื่อจำเป็น หากต้องการรายการทั้งหมดในครั้งเดียว ให้ใช้ {address}"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "บันทึกอย่างปลอดภัยที่ {path} (0600) แล้ว",

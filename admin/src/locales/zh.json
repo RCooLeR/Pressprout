@@ -1402,7 +1402,9 @@
     "Schedule changed. Review this action before proposing a copy.": "计划已更改。提议复制前请先检查此操作。",
     "Propose refreshed copy": "提议更新后的副本",
     "Superseded": "超级",
-    "Published, awaiting withdrawal": "已发布，等待撤回"
+    "Published, awaiting withdrawal": "已发布，等待撤回",
+    "Carry out now": "立即执行",
+    "Carry out “{title}” now? All {count} pages change together.": "要立即执行“{title}”吗？全部 {count} 个页面会同时更改。"
   },
   "editorial-review": {
     "Decision recorded": "决定记录",
@@ -7522,7 +7524,9 @@
     "Allow changes without approval": "允许免审批更改",
     "Require approval for changes": "更改须经批准",
     "Publication may have changed. Check the article before retrying.": "发布状态可能已更改。请先检查文章再重试。",
-    "Show full value": "显示完整值"
+    "Show full value": "显示完整值",
+    "Campaigns waiting for a decision": "等待决定的活动",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "使用此地址时，代理会先看到最常用的工具，并在需要时查找其他工具。若要一次获得完整列表，请使用 {address}。"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "已安全保存到 {path}（0600）。",

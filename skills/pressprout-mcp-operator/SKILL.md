@@ -25,11 +25,17 @@ MCP at `https://<site-host>/mcp` (with OAuth 2.1 + S256 PKCE discovery at
 `/.well-known/oauth-authorization-server/oauth`; an unauthenticated `/mcp` call
 returns 401 with `resource_metadata`).
 
-Pass `X-Pressprout-MCP-Profile` when configuring a client with a tight tool
-budget:
+Connect to `https://<site-host>/mcp?profile=start` unless a client needs the
+complete list. When the list contains `find_tools`, every other tool is one call
+away: search it, read the input of a tool with `names`, then call it through
+`use_read_tool` or `use_write_tool`, as its `use` says.
+
+Pass `X-Pressprout-MCP-Profile`, or the same name as `?profile=`, when
+configuring a client with a tight tool budget:
 
 | Profile | Best For |
 | --- | --- |
+| `start` | Most writing tasks: the 17 most used tools, plus `find_tools` for all others |
 | `all` *(default)* | All tools available to the connection, including enabled module jobs |
 | `editorial` | Drafting, revisions, translations, SEO, media, taxonomies, reviews, discussion, redirects, writing guides, layouts |
 | `builder` | Content type schemas, modules, navigation menus, page tree, site sections, block patterns, forms, visual design |
@@ -202,6 +208,9 @@ Follow these guardrails:
   rejected, failed, expired). Requests expire after 7 days; a connection may
   hold 50 waiting requests. An administrator can instead allow a connection to
   publish without approval.
+- To publish several pages, propose one campaign with `propose_campaign` instead
+  of one `publish` request per page. A person decides once, and all pages go live
+  or none does. Check it with `get_campaign`.
 - A `publish` or `schedule` request that cannot work is refused at once with the
   field and the reason and does not reach the inbox. Correct it, then ask again.
 - Respect locale path fencing: default locale lives at `/...`; secondary locales

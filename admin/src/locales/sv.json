@@ -1407,7 +1407,9 @@
     "Schedule changed. Review this action before proposing a copy.": "Schemat har ändrats. Granska åtgärden innan du föreslår en kopia.",
     "Propose refreshed copy": "Föreslå uppdaterad kopia",
     "Superseded": "Överlämnade",
-    "Published, awaiting withdrawal": "Publicerad, väntar på avpublicering"
+    "Published, awaiting withdrawal": "Publicerad, väntar på avpublicering",
+    "Carry out now": "Utför nu",
+    "Carry out “{title}” now? All {count} pages change together.": "Utföra ”{title}” nu? Alla {count} sidor ändras samtidigt."
   },
   "editorial-review": {
     "Decision recorded": "Beslutet registrerades",
@@ -7538,7 +7540,9 @@
     "Allow changes without approval": "Tillåt ändringar utan godkännande",
     "Require approval for changes": "Kräv godkännande för ändringar",
     "Publication may have changed. Check the article before retrying.": "Publiceringen kan ha ändrats. Kontrollera artikeln innan du försöker igen.",
-    "Show full value": "Visa hela värdet"
+    "Show full value": "Visa hela värdet",
+    "Campaigns waiting for a decision": "Kampanjer som väntar på beslut",
+    "With this address the agent first sees the most used tools and finds all others when it needs them. For the complete list at once, use {address}.": "Med den här adressen ser agenten först de mest använda verktygen och hittar resten vid behov. Använd {address} för att få hela listan på en gång."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Sparat säkert i {path} (0600).",
