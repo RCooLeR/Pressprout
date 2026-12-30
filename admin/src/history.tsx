@@ -68,7 +68,7 @@ const messages = defineMessages("history", [
   "Retry revision image details",
   "Article body",
   "Assigned term IDs",
-  "Revision {revision} cannot be restored because a reusable section was permanently deleted.",
+  "Revision {revision} cannot be restored because a reusable block was permanently deleted.",
   "Custom field values",
   "Module projection overrides",
   "Restore revision {revision} as new draft",
@@ -260,7 +260,7 @@ function RevisionComparison({article, fields, blocked, canRestore, layoutName, r
         {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label={t("Module projection overrides")}
           earlier={first.detail.module_overrides ?? {}} other={comparison.module_overrides ?? {}} historical={!!compared} />}
         {restoreTargets.map(detail => detail?.purged_section && <p key={String(detail.revision)} role="alert">
-          {t("Revision {revision} cannot be restored because a reusable section was permanently deleted.", {revision: String(detail.revision)})}
+          {t("Revision {revision} cannot be restored because a reusable block was permanently deleted.", {revision: String(detail.revision)})}
         </p>)}
         {canRestore && restoreTargets.map(detail => detail && !detail.purged_section && String(detail.revision) !== String(article.draft_revision) &&
           <button type="button" key={String(detail.revision)} disabled={blocked} onClick={() => restore(detail.revision)}>

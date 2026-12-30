@@ -100,7 +100,7 @@ export function canSiteWide(session: {capabilities?: readonly string[]; locale?:
   return can(session, capability) && !session?.locale;
 }
 
-export type GardenCapability = "taxonomy" | "users" | "settings" | "seo" | "downloads";
+export type GardenCapability = "taxonomy" | "users" | "settings" | "seo" | "downloads" | "themes";
 
 /** Whether the session exercises a per-garden capability on one specific garden. */
 export function gardenHasCapability(garden: GardenSummary | undefined, capability: GardenCapability): boolean {
@@ -111,6 +111,7 @@ export function gardenHasCapability(garden: GardenSummary | undefined, capabilit
     case "settings": return Boolean(garden.manages_settings);
     case "seo": return Boolean(garden.manages_seo);
     case "downloads": return Boolean(garden.manages_downloads);
+    case "themes": return Boolean(garden.manages_themes);
   }
 }
 
@@ -177,7 +178,6 @@ export interface Session {
   can_list_theme_releases?: boolean;
   can_preview?: boolean;
   can_purge?: boolean;
-  can_manage_network?: boolean;
   site_id?: string; user_id?: string;
   environment?: string;
   aegrail_gate?: boolean;
@@ -216,7 +216,6 @@ export interface LimitsSettings {
   max_page_tree_nodes: number;
   max_page_tree_depth: number;
   max_gardens: number;
-  max_site_sections: number;
   max_announcements: number;
   max_block_patterns: number;
   preview_link_ttl_minutes: number;
@@ -278,6 +277,8 @@ export interface GardenSummary {
   manages_seo?: boolean;
   /** This account may manage downloads in this garden. */
   manages_downloads?: boolean;
+  /** This account may manage themes in this garden. */
+  manages_themes?: boolean;
   parent_garden_id?: string; address: string; full_address: string;
   segments_before_language: number; state: string; effective_state: string;
   all_types: boolean; type_ids?: string[];
@@ -322,7 +323,16 @@ export interface HiddenRichField {value_id: string; field_id: string; field_key:
 export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string; hidden_rich_text_fields?: HiddenRichField[]; unprepared_pictures?: UnpreparedPicture[];}
 export interface ArticleLayout {key: string; label: string;}
 export interface ThemeRelease {id: string; version: string; digest: string;}
-export interface ThemeSelection {generation: JSONInteger; active: ThemeRelease | null; previous: ThemeRelease | null; actor_id?: string;}
+export interface ThemeSelection {
+  generation: JSONInteger;
+  active: ThemeRelease | null;
+  previous: ThemeRelease | null;
+  actor_id?: string;
+  garden_id?: string;
+  inherited?: boolean;
+  inherited_from_garden_id?: string;
+  own_active?: ThemeRelease | null;
+}
 export interface NotFoundReport {
   enabled: boolean;
   items: {path: string; hits: number; last_seen: string}[];

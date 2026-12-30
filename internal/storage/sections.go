@@ -26,7 +26,7 @@ func (s *Store) EnableReusableSections(ctx context.Context, site uuid.UUID) erro
 		return ErrInvalid
 	}
 	return s.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: SectionTypeID(site), Namespace: "core",
-		Key: sectionTypeKey, Label: "Reusable section"})
+		Key: sectionTypeKey, Label: "Reusable block"})
 }
 
 type SectionChoice struct {

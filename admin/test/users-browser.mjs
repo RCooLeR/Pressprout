@@ -89,7 +89,6 @@ function siteAPI(page, state) {
     }
     if (path === "/api/v1/users/capabilities") return route.fulfill({json: {capabilities, roles: builtIn}});
     if (path === "/api/v1/users/roles") return route.fulfill({json: query.after ? {items: customRoles.slice(1)} : {items: customRoles.slice(0, 1), next: customRoles[0].id}});
-    if (path === "/api/v1/network/sites") return route.fulfill({json: {items: state.sites}});
     if (path === "/api/v1/account-recovery") return state.recovery ? route.fulfill({json: {enabled: true}}) : route.fulfill({status: 404, json: {}});
     const [, userID, action] = path.match(/^\/api\/v1\/users\/([^/]+)(?:\/(grant|grant-history|password-reset))?$/) ?? [];
     if (action === "password-reset" && method === "POST") {
@@ -128,15 +127,10 @@ function fixture() {
   const oldChange = {version: 1, actor_id: id(1), changed_at: changedAt, before: {role: "translator", locale: "uk"}, after: {role: "editor"}};
   return {
     admin, editor, translator, signedIn: true,
-    session: {site_id: id(50), user_id: admin.user_id, username: admin.username, role: "admin", capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  can_manage_network: true, public_origin: "",
+    session: {site_id: id(50), user_id: admin.user_id, username: admin.username, role: "admin", capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"], public_origin: "",
       site_languages: {default: "en", locales: ["en", "uk"], trailing_slash: true}},
     users: new Map([admin, editor, translator].map(user => [user.user_id, user])),
     changes: new Map([[editor.user_id, [{...oldChange, version: 2}, oldChange]]]),
-    sites: [
-      {site_id: id(50), display_name: "Garden Commons", public_origin: "https://garden.example", desk_origin: "https://desk.garden.example", version: 1},
-      {site_id: id(51), display_name: "Seed Library", public_origin: "https://seeds.example", desk_origin: "https://desk.seeds.example", version: 1},
-      {site_id: id(52), display_name: "Allotments", public_origin: "https://allotments.example", desk_origin: "https://desk.allotments.example", version: 1, provision_state: "pending"},
-    ],
   };
 }
 
@@ -156,7 +150,7 @@ async function withDesk(run) {
 
 test("operators filter users by role, search them and change roles in bulk", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
   const state = fixture();
-  state.session = {...state.session, capabilities: state.session.capabilities.filter(capability => capability !== "users"), can_manage_network: false};
+  state.session = {...state.session, capabilities: state.session.capabilities.filter(capability => capability !== "users")};
   const {requests, ready} = siteAPI(page, state);
   await ready;
   const button = name => page.getByRole("button", {name, exact: true});
@@ -399,7 +393,7 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   await page.getByText("This account does not exist on this site.").waitFor();
 }));
 
-test("the roles screen reads the policy from the server and links network sites", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
+test("the roles screen reads the policy from the server", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
   const state = fixture();
   const {ready} = siteAPI(page, state);
   await ready;
@@ -413,11 +407,7 @@ test("the roles screen reads the policy from the server and links network sites"
   assert.deepEqual(await publish.locator("td").evaluateAll(cells => cells.map(cell => cell.querySelector("[aria-label='Yes']") ? "yes" : "no")),
     ["yes", "no", "yes", "no", "no", "no"]);
   await matrix.getByRole("cell", {name: "One language required"}).waitFor();
-  const sites = page.locator(".ps-users-sites");
-  await sites.getByRole("link", {name: "All users"}).waitFor();
-  assert.equal(await sites.getByRole("link", {name: "Manage users on Seed Library"}).getAttribute("href"), "https://desk.seeds.example/admin/users");
-  await sites.getByText("Not ready yet").waitFor();
-  await auditExpandedLayout(page, "Roles and network sites");
+  await auditExpandedLayout(page, "Roles");
 }));
 
 test("staff can save a Unicode directory name without changing the username", {timeout: 120_000}, async () => withDesk(async (page, origin) => {

@@ -35,7 +35,7 @@ test("optional desk destinations and recovery screens fit desktop and narrow vie
       if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
       if (path === "/style.css") return route.fulfill({contentType:"text/css",body:css});
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript",body:outputFiles[0].text});
-      if (path === "/api/v1/session") return mode === "anonymous" ? route.fulfill({status:401,json:{}}) : route.fulfill({json:{username:"layout-editor",role:mode === "operator" ? "admin" : "editor",site_id:id(1),user_id:id(2),public_origin:"https://example.test",capabilities:["content","publish",...(mode === "operator" ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],aegrail_gate:true,can_manage_network:true}});
+      if (path === "/api/v1/session") return mode === "anonymous" ? route.fulfill({status:401,json:{}}) : route.fulfill({json:{username:"layout-editor",role:mode === "operator" ? "admin" : "editor",site_id:id(1),user_id:id(2),public_origin:"https://example.test",capabilities:["content","publish",...(mode === "operator" ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],aegrail_gate:true}});
       if (path === "/api/v1/security/geoip") return route.fulfill({json:{settings:{auto_update:false,account_id:"",edition:"GeoLite2-City",interval_hours:6,version:0},
         database:{configured:false,loaded:false},license_key_writable:false,license_key_source:"none"}});
       if (path === "/api/v1/security/ip-rules") return route.fulfill({json:{rules:[],enforced:true,limit_per_list:256,refresh_seconds:15,client_address:"192.0.2.44"}});
@@ -43,7 +43,6 @@ test("optional desk destinations and recovery screens fit desktop and narrow vie
       if (path === "/api/v1/security/authenticators") return route.fulfill({json:{enrollment_available:true,operators_without_total:0,roles:[],operators_without:[]}});
       if (path === "/api/v1/security/aegrail-gate" && route.request().resourceType() === "fetch") return route.fulfill({json:{sites:[gateSite]}});
       if (path === "/api/v1/security/aegrail-gate") return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><h1>Host security events</h1><p>Local fixture content. Frame navigation remains independent.</p>'});
-      if (path === "/api/v1/network/sites") return route.fulfill({json:{items:[{site_id:id(3),host_id:id(4),display_name:"International editorial publishing workspace",public_origin:longHost,desk_origin:longHost.replace("https://","https://desk."),version:1},{site_id:id(5),host_id:id(6),display_name:"Reserved editorial workspace",public_origin:longHost,desk_origin:longHost.replace("https://","https://desk."),provision_state:"pending",provision_key:"international-editorial-workspace-pending-setup",version:1},{site_id:id(9),host_id:id(10),display_name:"Installed international editorial workspace",public_origin:longHost,desk_origin:longHost.replace("https://","https://desk."),provision_state:"installed",provision_key:"installed-editorial-workspace",version:1}]}});
       if (path === "/api/v1/editorial/media-rights/expiring") return route.fulfill({json:{items:[{version_id:id(7),name:"Photo with a detailed editorial rights description",territory:"GLOBAL",expires_at:"2027-01-01T00:00:00Z"}]}});
       if (path.endsWith("/usage")) return route.fulfill({json:{items:[{content_id:id(8),revision:1,ordinal:1,title:"Editorial article with expiring global rights",locale:"en",location:"featured"}]}});
       if (path === "/api/v1/session/authenticator") return route.fulfill({json:{available:true,enabled:false}});
@@ -130,14 +129,6 @@ test("optional desk destinations and recovery screens fit desktop and narrow vie
       await button("Raw Gate HTML panel").click();
       await page.frameLocator("iframe").getByRole("heading",{name:"Host security events"}).waitFor();
       await audit(`gate-raw-${width}`);
-      if (width <= 760) await button("Menu").click();
-      await openMenuEntry(page, "Network");
-      await page.getByRole("heading",{name:"Network sites",exact:true}).waitFor();
-      await page.getByText("Reserved editorial workspace",{exact:true}).waitFor();
-      await audit(`network-${width}`);
-      await button("Register site").click();
-      await page.getByRole("group",{name:"Register site",exact:true}).waitFor();
-      await audit(`network-register-${width}`);
       mode="editor";
       await page.reload();
       if (width <= 760) await button("Menu").click();

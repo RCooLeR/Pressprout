@@ -162,15 +162,6 @@ func (s *Store) InstallSite(ctx context.Context, username, verifier string, modu
 	return s.installSite(ctx, username, verifier, uuid.Nil, uuid.Nil, modules)
 }
 
-// InstallNetworkSite uses the two identities reserved by the primary directory.
-// Retries can recover the exact target without adopting an unrelated installation.
-func (s *Store) InstallNetworkSite(ctx context.Context, username, verifier string, siteID, hostID uuid.UUID, modules builtinmodules.Set) (InstalledSite, error) {
-	if siteID == uuid.Nil || hostID == uuid.Nil || siteID == hostID {
-		return InstalledSite{}, ErrInvalid
-	}
-	return s.installSite(ctx, username, verifier, siteID, hostID, modules)
-}
-
 func (s *Store) installSite(ctx context.Context, username, verifier string, siteID, hostID uuid.UUID, modules builtinmodules.Set) (InstalledSite, error) {
 	if module, dependency, ok := modules.Missing(); ok {
 		return InstalledSite{}, &ModuleRequiredError{Module: dependency, By: module}

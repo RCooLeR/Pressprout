@@ -75,7 +75,7 @@ func TestModuleOperationOwnership(t *testing.T) {
 	domains := map[operationcatalog.Domain]string{
 		"ai": builtinmodules.AIAssistant, "comments": builtinmodules.Discussion, "consent": builtinmodules.Consent,
 		"downloads": builtinmodules.Downloads, "forms": builtinmodules.Forms, "imports": builtinmodules.Import,
-		"measurement": builtinmodules.Consent, "network": builtinmodules.Network, "quality": builtinmodules.Quality,
+		"measurement": builtinmodules.Consent, "quality": builtinmodules.Quality,
 	}
 	operations := map[string]string{"createMediaPackage": builtinmodules.Downloads}
 	for _, operation := range catalog.Operations() {
@@ -177,7 +177,7 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 			if !slices.Equal(m.Dependencies, []string{builtinmodules.APIKeys}) || m.Default {
 				t.Fatalf("agents %+v", m)
 			}
-		case builtinmodules.HeadlessAPI, builtinmodules.Sections, builtinmodules.Announcements:
+		case builtinmodules.HeadlessAPI, builtinmodules.Announcements:
 			if m.On {
 				t.Fatalf("%s is on after the migration", m.ID)
 			}
@@ -196,7 +196,7 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 		must(json.Unmarshal(request("GET", "/api/v1/session", editor, "", nil, 200).Body.Bytes(), &out))
 		return out.Modules
 	}
-	if modules := session(); !slices.Contains(modules, builtinmodules.Forms) || slices.Contains(modules, builtinmodules.Sections) {
+	if modules := session(); !slices.Contains(modules, builtinmodules.Forms) || slices.Contains(modules, builtinmodules.Announcements) {
 		t.Fatalf("session modules %v", modules)
 	}
 	request("PUT", "/api/v1/site/modules/blog", admin, "", map[string]bool{"on": true}, 404)

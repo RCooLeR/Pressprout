@@ -36,7 +36,7 @@ export const articleMessages = defineMessages("article-messages", [
   "Use this source revision",
   "WordPress attribution",
   "Mapped author ID",
-  "Original publication (UTC)",
+  "Original publication",
   "Content type",
   "Select a type",
   "Locale",

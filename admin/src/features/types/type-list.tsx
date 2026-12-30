@@ -121,7 +121,7 @@ export function TypeList({context}: {context: DeskScreenContext}) {
   return <main className="ps-main ps-types" id="main">
     <ScreenHeader title={t("Content types")} action={{label: t("Add new type"), href: deskHref("types/new")}}
       actions={!types.some(sections) ? <button type="button" className="rc-page-action" disabled={enabling} onClick={() => void enableSections()}>
-        {ts("Enable reusable sections")}</button> : undefined}>
+        {ts("Enable reusable blocks")}</button> : undefined}>
       <p className="ps-muted ps-types-lede">{t("Each type has its own fields, admin menu section and public archive.")}</p>
       {(created || saved) && <Notice tone="success" onDismiss={() => navigate(deskHref("types"), {replace: true})} dismissLabel={labels.dismiss}>
         <p>{t(created ? "Content type created." : "Type settings saved.")}</p>

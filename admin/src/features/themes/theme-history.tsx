@@ -5,6 +5,7 @@ import {useEffect, useState} from "react";
 import {ListTable} from "@rcooler/react-admin";
 import type {ListColumn, RowAction} from "@rcooler/react-admin";
 import {errorText} from "../../api";
+import {formatDeskDateTime} from "../../desk-time";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {ThemeActivation, ThemeRelease, ThemeSelection} from "./themes-api";
@@ -14,6 +15,7 @@ import {themesMessages} from "./themes-messages";
 
 export interface ThemeHistoryProps {
   selection?: ThemeSelection;
+  gardenKey?: string;
   /** The display name of an installed theme; undefined while unknown. */
   nameOf: (release: ThemeRelease) => string | undefined;
   installed: (release: ThemeRelease) => boolean;
@@ -23,7 +25,7 @@ export interface ThemeHistoryProps {
   designHref: (release: ThemeRelease) => string;
 }
 
-export function ThemeHistory({selection, nameOf, installed, disabled, onActivate, onRollback, designHref}: ThemeHistoryProps) {
+export function ThemeHistory({selection, gardenKey, nameOf, installed, disabled, onActivate, onRollback, designHref}: ThemeHistoryProps) {
   const t = useMessages(themesMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -35,22 +37,23 @@ export function ThemeHistory({selection, nameOf, installed, disabled, onActivate
   const generation = selection ? String(selection.generation) : "";
 
   // A new generation (an activation from this screen) restarts the list from the top.
-  useEffect(() => { setRequest({before: "", generation}); }, [generation]);
+  useEffect(() => { setRequest({before: "", generation}); }, [generation, gardenKey]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setProblem("");
-    loadHistory(request.before, controller.signal).then(page => {
+    loadHistory(request.before, controller.signal, gardenKey).then(page => {
       if (controller.signal.aborted) return;
       setRows(previous => request.before ? [...previous, ...page.items] : page.items);
       setNext(page.next ?? "");
     }, error => { if (!controller.signal.aborted) setProblem(errorText(error)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [request]);
+  }, [request, gardenKey]);
 
-  const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
-  const name = (row: ThemeActivation) => row.release ? nameOf(row.release) ?? (isVisualTheme(row.release.id) ? t("Site design") : row.release.id) : t("Default theme");
+  const name = (row: ThemeActivation) => row.mode === "inherit"
+    ? t("Inherited theme")
+    : row.release ? nameOf(row.release) ?? (isVisualTheme(row.release.id) ? t("Site design") : row.release.id) : t("Default theme");
   const isActive = (row: ThemeActivation) => String(row.generation) === generation;
   // Rollback restores the generation just below the active one.
   const previousGeneration = rows.length > 1 && String(rows[0].generation) === generation ? String(rows[1].generation) : "";
@@ -68,7 +71,7 @@ export function ThemeHistory({selection, nameOf, installed, disabled, onActivate
     {key: "actor", header: t("Changed by"), render: row => row.actor ? row.actor : <span className="ps-theme-muted">
       {row.actor_id ? t("Erased account") : t("Command line or an earlier version")}</span>},
     {key: "time", header: t("Activated"), render: row => row.activated_at
-      ? <time dateTime={row.activated_at}>{dateFormat.format(new Date(row.activated_at))}</time>
+      ? <time dateTime={row.activated_at}>{formatDeskDateTime(row.activated_at, locale)}</time>
       : <span className="ps-theme-muted">{t("Not recorded")}</span>},
     {key: "generation", header: t("Generation"), render: row => <code>{String(row.generation)}</code>},
   ];

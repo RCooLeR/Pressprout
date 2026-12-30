@@ -25,6 +25,8 @@ type AuditFeedEntry struct {
 	PurgedAuditEntries    *int64         `json:"purged_audit_entries,omitempty"`
 	AuditID               uuid.UUID      `json:"audit_id"`
 	ContentID             uuid.UUID      `json:"content_id"`
+	ContentTitle          string         `json:"content_title,omitempty"`
+	ContentLocale         string         `json:"content_locale,omitempty"`
 	ActorID               uuid.UUID      `json:"actor_id"`
 	ActorUsername         string         `json:"actor_username,omitempty"`
 	Action                string         `json:"action"`
@@ -107,7 +109,7 @@ func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, filter 
 	action := strings.TrimSpace(filter.Action)
 	// Each purge is unique per site and content ID. Use that ID as the
 	// deletion event's stable cursor key, without recreating erased entries.
-	query := `SELECT a.audit_id,a.content_id,a.actor_id,COALESCE(u.username,''),a.action,a.revision,a.publication_generation,a.created_at,
+	query := `SELECT a.audit_id,a.content_id,COALESCE(r.title,''),COALESCE(i.locale,''),a.actor_id,COALESCE(u.username,''),a.action,a.revision,a.publication_generation,a.created_at,
 			a.redirect_details,a.purged_revisions,a.purged_audit_entries
 		FROM (
 			SELECT site_id,audit_id,content_id,actor_id,action,revision,publication_generation,created_at,redirect_details,
@@ -117,6 +119,8 @@ func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, filter 
 				FROM content_purges WHERE site_id=?
 		) a
 		LEFT JOIN site_users u ON u.site_id=a.site_id AND u.user_id=a.actor_id
+		LEFT JOIN content_items i ON i.site_id=a.site_id AND i.content_id=a.content_id
+		LEFT JOIN article_revisions r ON r.content_id=i.content_id AND r.revision=i.draft_revision
 		WHERE 1=1`
 	args := []any{s.id(siteID), s.id(siteID)}
 	if action != "" && action != "all" {
@@ -154,7 +158,7 @@ func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, filter 
 		var e AuditFeedEntry
 		var username sql.NullString
 		var details []byte
-		if err := rows.Scan(&e.AuditID, &e.ContentID, &e.ActorID, &username, &e.Action, &e.Revision, &e.PublicationGeneration, &e.CreatedAt, &details, &e.PurgedRevisions, &e.PurgedAuditEntries); err != nil {
+		if err := rows.Scan(&e.AuditID, &e.ContentID, &e.ContentTitle, &e.ContentLocale, &e.ActorID, &username, &e.Action, &e.Revision, &e.PublicationGeneration, &e.CreatedAt, &details, &e.PurgedRevisions, &e.PurgedAuditEntries); err != nil {
 			return err
 		}
 		if len(details) > 0 {

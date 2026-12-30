@@ -4,6 +4,7 @@ import {api, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {formatDeskDateTime} from "../../desk-time";
 import {defineMessages} from "../../desk-language-packs";
+import {deskHref} from "../../desk/router";
 import {workspaceMessages} from "../../workspace-messages";
 
 const auditMessages = defineMessages("audit#screen", [
@@ -36,7 +37,9 @@ const auditMessages = defineMessages("audit#screen", [
   "Time",
   "Action",
   "Actor",
-  "Content ID",
+  "Article",
+  "Deleted article",
+  "Untitled article",
   "Revision",
   "Generation",
 ]);
@@ -44,7 +47,8 @@ const auditMessages = defineMessages("audit#screen", [
 interface AuditEntry {
   redirect?: {host_id: string; path: string; old_status: number; new_status: number};
   purged_revisions?: number; purged_audit_entries?: number;
-  audit_id: string; content_id: string; actor_id: string; actor_username?: string;
+  audit_id: string; content_id: string; content_title?: string; content_locale?: string;
+  actor_id: string; actor_username?: string;
   action: string; revision: number; publication_generation: number; created_at: string;
 }
 
@@ -89,18 +93,31 @@ export function AuditLogScreen() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const actionLabels: Record<string, string> = {
+    "content.published": t("Published"),
+    "content.unpublished": t("Unpublished"),
+    "content.trashed": t("Trashed"),
+    "content.purged": t("Permanently deleted"),
+    "content.redirect_set": t("Redirect set"),
+    "content.redirect_removed": t("Redirect removed"),
+    "content.restored": t("Restored"),
+    "content.article_password_set": t("Article password set"),
+    "content.article_password_removed": t("Article password removed"),
+    "article.seo_focus.updated": t("SEO focus updated"),
+  };
+
   const actionOptions = [
     {value: "all", label: t("All actions")},
-    {value: "content.published", label: `${t("Published")} (content.published)`},
-    {value: "content.unpublished", label: `${t("Unpublished")} (content.unpublished)`},
-    {value: "content.trashed", label: `${t("Trashed")} (content.trashed)`},
-    {value: "content.purged", label: `${t("Permanently deleted")} (content.purged)`},
-    {value: "content.redirect_set", label: `${t("Redirect set")} (content.redirect_set)`},
-    {value: "content.redirect_removed", label: `${t("Redirect removed")} (content.redirect_removed)`},
-    {value: "content.restored", label: `${t("Restored")} (content.restored)`},
-    {value: "content.article_password_set", label: `${t("Article password set")} (content.article_password_set)`},
-    {value: "content.article_password_removed", label: `${t("Article password removed")} (content.article_password_removed)`},
-    {value: "article.seo_focus.updated", label: `${t("SEO focus updated")} (article.seo_focus.updated)`},
+    {value: "content.published", label: t("Published")},
+    {value: "content.unpublished", label: t("Unpublished")},
+    {value: "content.trashed", label: t("Trashed")},
+    {value: "content.purged", label: t("Permanently deleted")},
+    {value: "content.redirect_set", label: t("Redirect set")},
+    {value: "content.redirect_removed", label: t("Redirect removed")},
+    {value: "content.restored", label: t("Restored")},
+    {value: "content.article_password_set", label: t("Article password set")},
+    {value: "content.article_password_removed", label: t("Article password removed")},
+    {value: "article.seo_focus.updated", label: t("SEO focus updated")},
   ];
 
   return <main id="main" className="ps-main ps-tools-screen">
@@ -133,14 +150,14 @@ export function AuditLogScreen() {
           <table className="widefat striped">
             <thead><tr>
               <th>{t("Time")}</th><th>{t("Action")}</th><th>{t("Actor")}</th>
-              <th>{t("Content ID")}</th><th>{t("Revision")}</th><th>{t("Generation")}</th>
+              <th>{t("Article")}</th><th>{t("Revision")}</th><th>{t("Generation")}</th>
             </tr></thead>
             <tbody>{items.map(e => <tr key={e.audit_id}>
               <td><time dateTime={e.created_at}>{formatDeskDateTime(e.created_at, locale)}</time></td>
               <td>
-                <code>{e.action}</code>
+                {actionLabels[e.action] ? <span title={e.action}>{actionLabels[e.action]}</span> : <code>{e.action}</code>}
                 {e.redirect && <>
-                  <div><code style={{overflowWrap: "anywhere"}}>{e.redirect.path}</code> {e.redirect.old_status || "\u2014"} {"\u2192"} {e.redirect.new_status || "\u2014"}</div>
+                  <div><code style={{overflowWrap: "anywhere"}}>{e.redirect.path}</code> {e.redirect.old_status || "\u2014"} {"\u2192"} {e.redirect.new_status || "\u2192"}</div>
                   <div>{t("Host ID")} <code>{e.redirect.host_id}</code></div>
                 </>}
                 {e.action === "content.purged" && <>
@@ -149,7 +166,16 @@ export function AuditLogScreen() {
                 </>}
               </td>
               <td>{e.actor_username || <code>{e.actor_id.slice(0, 8)}</code>}</td>
-              <td><code>{e.content_id}</code></td>
+              <td>
+                {e.action === "content.purged" ? (
+                  <span className="ps-muted">{t("Deleted article")} (<code>{e.content_id.slice(0, 8)}</code>)</span>
+                ) : e.content_id ? (
+                  <>
+                    <a href={deskHref(`articles/${e.content_id}`)}>{e.content_title || t("Untitled article")}</a>
+                    {e.content_locale && <> <span className="ps-muted">({e.content_locale})</span></>}
+                  </>
+                ) : "\u2014"}
+              </td>
               <td>{e.revision || "\u2014"}</td>
               <td>{e.publication_generation}</td>
             </tr>)}</tbody>

@@ -741,12 +741,8 @@ try {
                 continue
             }
             if ($NetworkOnly) {
-                Invoke-ManagedDatabaseContract storage.test TestNetworkDirectoryContract -Required
-                Invoke-ManagedDatabaseContract storage.test TestNetworkProvisionContract -Required
-                Invoke-ManagedDatabaseContract httpapi.test TestNetworkDirectoryHTTPContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestFederatedIdentityContract -Required
                 Invoke-ManagedDatabaseContract httpapi.test TestFederatedSignInHTTPContract -Required
-                Invoke-ManagedDatabaseContract app.test TestNetworkProvisionCLIContract -Pair -Required
                 continue
             }
             if ($UpgradePlanOnly) {
@@ -1176,13 +1172,9 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestFieldColorContract -Required
                     Invoke-ManagedDatabaseContract app.test TestWordPressEventFeedHTTPAndCLIContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialProviderDiagnosticsHTTPContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestNetworkDirectoryContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestNetworkProvisionContract -Required
-                    Invoke-ManagedDatabaseContract httpapi.test TestNetworkDirectoryHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestFederatedIdentityContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestFederatedSignInHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestAccountIdentityHTTPContract -Required
-                    Invoke-ManagedDatabaseContract app.test TestNetworkProvisionCLIContract -Pair -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialMediaRightsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialWritingGuideHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialWritingGuideLocaleHTTPContract -Required

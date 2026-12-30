@@ -29,14 +29,9 @@ export const seoFeature = defineDeskFeature({
         onDirty={setDirty} onBusy={setBusy}/>},
   ],
   menu: [
-    {section: "seo", screen: "crawler-readiness", label: deskMessage(crawlerReadinessMessages, "Crawler readiness"), order: 56},
     {section: "seo", screen: "seo-dashboard", label: deskMessage(seoMessages, "Dashboard"), order: 10},
-    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "General"), order: 20},
-    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Titles & Meta"), query: {tab: "titles"}, order: 30},
-    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Social"), query: {tab: "social"}, order: 40},
-    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Schema"), query: {tab: "schema"}, order: 50},
-    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Webmaster tools"), query: {tab: "webmaster"}, order: 52},
-    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "robots.txt"), query: {tab: "robots"}, order: 54},
+    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Settings"), order: 20},
+    {section: "seo", screen: "crawler-readiness", label: deskMessage(crawlerReadinessMessages, "Crawler readiness"), order: 56},
     {section: "seo", screen: "seo-drafts", order: 60},
   ],
 });

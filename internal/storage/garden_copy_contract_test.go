@@ -36,7 +36,7 @@ func TestGardenCopyStorageContract(t *testing.T) {
 		}
 	}
 
-	installed, err := store.InstallSite(ctx, "s9-admin", "fixture-verifier", builtinmodules.Defaults().With(builtinmodules.Sections, true))
+	installed, err := store.InstallSite(ctx, "s9-admin", "fixture-verifier", builtinmodules.Defaults())
 	must(err)
 	site := installed.SiteID
 	adminCred, err := store.SiteUserCredential(ctx, site, "s9-admin")
@@ -190,16 +190,12 @@ func TestGardenCopyStorageContract(t *testing.T) {
 	_, err = store.SetReadingSettings(ctx, site, spring27.GardenID, rs27.Version, rs27)
 	must(err)
 
-	// Place home -> details in Spring 2027 page_tree and attach a site_section.
+	// Place home -> details in Spring 2027 page_tree.
 	treeVer, err := store.PageTreeVersion(ctx, site)
 	must(err)
 	treeVer, err = store.PlacePageTreeNode(ctx, site, homeEN.TranslationGroupID, uuid.Nil, 0, treeVer)
 	must(err)
 	treeVer, err = store.PlacePageTreeNode(ctx, site, detailsEN.TranslationGroupID, homeEN.TranslationGroupID, 0, treeVer)
-	must(err)
-	_, _, err = store.CreateSiteSectionInGarden(ctx, site, spring27.GardenID, adminID, "hero-band", homeEN.TranslationGroupID, treeVer, SiteSectionSettings{
-		Layout: "landing", TokenSet: "bright", Navigation: SiteSectionNavigationTree,
-	})
 	must(err)
 
 	// Navigation menu on Spring 2027 linking to detailsEN, patentArt (external garden!), childCat, internal URL, external URL.
@@ -237,7 +233,7 @@ func TestGardenCopyStorageContract(t *testing.T) {
 	}
 	if copied.ArticlesCopied != 4 || copied.ArticlesPublished != 3 || copied.TermsCopied != 2 ||
 		copied.MediaFilesCopied != 1 || copied.MenusCopied != 1 || copied.PageTreeNodesCopied != 2 ||
-		copied.SiteSectionsCopied != 1 || copied.OptionsCopied != 1 || copied.ArchivesCopied != 1 {
+		copied.OptionsCopied != 1 || copied.ArchivesCopied != 1 {
 		t.Fatalf("[%s] unexpected copy counts: %+v", engine, copied)
 	}
 
@@ -330,14 +326,11 @@ func TestGardenCopyStorageContract(t *testing.T) {
 		t.Fatalf("[%s] reading_settings28 = %+v, want homepage=%s", engine, rs28.Locales[0], home28ID)
 	}
 
-	// Verify page tree + site section copied with remapped group IDs!
+	// Verify page tree copied with remapped group IDs!
 	pt28, err := store.PageTreeForGarden(ctx, site, spring28.GardenID, uuid.Nil, uuid.Nil, "")
 	must(err)
-	if len(pt28.Nodes) != 2 || len(pt28.Sections) != 1 || pt28.Sections[0].Key != "hero-band" {
-		t.Fatalf("[%s] pageTree28 nodes=%d sections=%+v", engine, len(pt28.Nodes), pt28.Sections)
-	}
-	if pt28.Sections[0].RootGroupID != home28Snap.TranslationGroupID {
-		t.Fatalf("[%s] site section root = %s, want home28 group %s", engine, pt28.Sections[0].RootGroupID, home28Snap.TranslationGroupID)
+	if len(pt28.Nodes) != 2 || pt28.Nodes[0].GroupID != home28Snap.TranslationGroupID {
+		t.Fatalf("[%s] pageTree28 nodes=%d root=%+v", engine, len(pt28.Nodes), pt28.Nodes)
 	}
 
 	// Verify option edition copied independently to Spring 2028!

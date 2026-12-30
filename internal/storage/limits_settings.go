@@ -40,7 +40,6 @@ type LimitsSettings struct {
 	MaxPageTreeNodes    int `json:"max_page_tree_nodes"`
 	MaxPageTreeDepth    int `json:"max_page_tree_depth"`
 	MaxGardens          int `json:"max_gardens"`
-	MaxSiteSections     int `json:"max_site_sections"`
 	MaxAnnouncements    int `json:"max_announcements"`
 	MaxBlockPatterns    int `json:"max_block_patterns"`
 
@@ -116,7 +115,6 @@ func DefaultLimitsSettings() LimitsSettings {
 		MaxPageTreeNodes:    5000,
 		MaxPageTreeDepth:    8,
 		MaxGardens:          64,
-		MaxSiteSections:     64,
 		MaxAnnouncements:    64,
 		MaxBlockPatterns:    200,
 
@@ -192,7 +190,6 @@ func LimitsBounds() map[string]LimitRange {
 		"max_page_tree_nodes":    {Min: 500, Max: 50000, Default: d.MaxPageTreeNodes},
 		"max_page_tree_depth":    {Min: 2, Max: 16, Default: d.MaxPageTreeDepth},
 		"max_gardens":            {Min: 1, Max: 500, Default: d.MaxGardens},
-		"max_site_sections":      {Min: 1, Max: 500, Default: d.MaxSiteSections},
 		"max_announcements":      {Min: 10, Max: 256, Default: d.MaxAnnouncements},
 		"max_block_patterns":     {Min: 50, Max: 1000, Default: d.MaxBlockPatterns},
 
@@ -275,7 +272,6 @@ func ValidateLimitsSettings(in LimitsSettings) (LimitsSettings, error) {
 		{"max_page_tree_nodes", in.MaxPageTreeNodes},
 		{"max_page_tree_depth", in.MaxPageTreeDepth},
 		{"max_gardens", in.MaxGardens},
-		{"max_site_sections", in.MaxSiteSections},
 		{"max_announcements", in.MaxAnnouncements},
 		{"max_block_patterns", in.MaxBlockPatterns},
 		{"preview_link_ttl_minutes", in.PreviewLinkTTLMinutes},

@@ -69,8 +69,6 @@ export const limitsMessages = defineMessages("features/settings/limits-messages"
   "Maximum nested hierarchy levels in the page tree.",
   "Gardens per site",
   "Maximum sub-site gardens that can be created on this site.",
-  "Site sections",
-  "Maximum site sections that can be defined in the page tree.",
   "Announcements",
   "Maximum announcement entries configured on the site.",
   "Saved block patterns",

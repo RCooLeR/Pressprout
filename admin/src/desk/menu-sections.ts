@@ -26,5 +26,4 @@ export const deskMenuSections: readonly DeskMenuSectionDefinition[] = [
   {id: "tools", label: deskMessage(deskShellMessages, "Tools"), icon: "diagnostics", order: 75},
   {id: "settings", label: deskMessage(deskShellMessages, "Settings"), icon: "options", order: 80},
   {id: "security", label: deskMessage(deskShellMessages, "Security"), icon: "security", order: 90},
-  {id: "network", label: deskMessage(workspaceMessages, "Network"), icon: "network", order: 95},
 ];

@@ -42,13 +42,14 @@ export function visualPartsPayload(parts?: VisualParts): VisualParts | undefined
   return Object.keys(result).length ? result : undefined;
 }
 
-export function VisualPartsEditor({parts, locale, setLocale, change, languages}: {
+export function VisualPartsEditor({parts, locale, setLocale, change, languages, gardenKey}: {
   parts?: VisualParts;
   locale: PartLocale;
   setLocale: (locale: PartLocale) => void;
   change: (parts: VisualParts) => void;
   /** The site's languages (Reading settings). */
   languages?: readonly string[];
+  gardenKey?: string;
 }) {
   const t = useMessages(themesMessages);
   const id = useId();
@@ -63,6 +64,7 @@ export function VisualPartsEditor({parts, locale, setLocale, change, languages}:
     const controller = new AbortController();
     const query = new URLSearchParams({limit: "25"});
     if (request.after) query.set("after", request.after);
+    if (gardenKey && gardenKey !== "all") query.set("garden", gardenKey);
     setLoading(true);
     setProblem(false);
     void api<{items: {key: string}[] | null; next?: string}>(`/themes/design/menus/${locale}?${query}`, "GET", undefined, undefined, controller.signal)
@@ -74,7 +76,7 @@ export function VisualPartsEditor({parts, locale, setLocale, change, languages}:
       .catch(() => { if (!controller.signal.aborted) setProblem(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [locale, open, request]);
+  }, [locale, open, request, gardenKey]);
 
   const loaded = menus?.locale === locale ? menus : undefined;
   const keys = [...new Set(["primary", ...loaded?.keys ?? [], menu.key])];

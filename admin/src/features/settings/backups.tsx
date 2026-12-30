@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {ListTable, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {toolsMessages} from "./tools-messages";
 import {formatBytes, formatRelative} from "./ui/parts";
@@ -148,11 +149,11 @@ export function BackupsScreen() {
     }
   };
 
-  const date = (value: string) => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(value));
+  const date = (value: string) => formatDeskDateTime(value, locale);
   const latest = status?.latest_complete_at ?? status?.items.find(item => item.state === "complete" && item.this_site)?.created_at;
   const folder = status?.directory ?? "";
   const stateLabel = (item: BackupEntry) => item.state === "incomplete" ? t("No manifest") : item.state === "invalid" ? t("Unreadable manifest") :
-    item.this_site ? t("Manifest only") : t("Another site");
+    item.this_site ? t("Ready") : t("Another site");
   const running = activeJob?.state === "running";
 
   return <main id="main" className="ps-main ps-tools-screen ps-backups" lang={locale}>

@@ -169,37 +169,6 @@
   }
 }
 
-// Keep directory editing beside the site list and before it on narrow screens.
-.ps-network-workspace {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1.5rem;
-}
-.ps-network-directory { flex: 2 1 36rem; min-inline-size: 0; }
-.ps-network-editor {
-  flex: 1 1 25rem;
-  min-inline-size: 0;
-  max-inline-size: 38rem;
-  margin: 0;
-  > fieldset { border: 0; padding: 0; margin: 0; }
-  fieldset > div:not(.ps-actions) { margin-block-end: 1rem; }
-  label { display: flex; flex-direction: column; gap: .35rem; }
-  input { inline-size: 100%; }
-}
-.ps-network-sites {
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0 0;
-  > li { padding: 1rem 0; overflow-wrap: anywhere; }
-  > li + li { border-top: 1px solid var(--ps-border); }
-  .ps-actions { flex-wrap: wrap; }
-  .ps-actions a { flex: 1 1 18rem; min-inline-size: 0; }
-}
-@media(max-width: 991px) {
-  .ps-network-editor { order: -1; max-inline-size: none; flex-basis: 100%; }
-}
-
 // Shared parts of the settings and tools screens.
 .ps-admin {
   .ps-settings-screen,
@@ -675,22 +644,6 @@
       list-style: none;
     }
   }
-
-  // The network directory in the admin layout.
-  .ps-network-toolbar { margin-bottom: .75rem; flex-wrap: wrap; }
-  .ps-network-empty { color: var(--ps-muted); }
-  .ps-network-name { font-size: 1rem; }
-  .ps-network-links { margin-top: .4rem; }
-  // Buttons carry the site's name, which can be longer than a phone is wide.
-  .ps-network-sites :is(.rc-button, .ps-link-button) { white-space: normal; text-align: start; max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere; }
-  .ps-network-directory {
-    padding: 1rem;
-    border: 1px solid var(--ps-border);
-    border-radius: 8px;
-    background: var(--ps-paper);
-  }
-  .ps-network-editor > fieldset > legend { font-size: 1.05rem; font-weight: 650; margin-bottom: .5rem; }
-  .ps-network-latest { margin-top: 1rem; }
 }
 
 // General settings: date and time rows. Permalinks: one postbox per content type. The Publish

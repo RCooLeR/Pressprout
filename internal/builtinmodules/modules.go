@@ -29,9 +29,7 @@ const (
 	Import          = "import"
 	Syndication     = "syndication"
 	SSO             = "sso"
-	Network         = "network"
 	Collaboration   = "collaboration"
-	Sections        = "sections"
 	AegrailGate     = "aegrail-gate"
 )
 
@@ -72,9 +70,7 @@ var modules = []Module{
 	{ID: Import, Title: "Import", Description: "WordPress, ACF, feed and upload imports, and WordPress feed compatibility."},
 	{ID: Syndication, Title: "Syndication", Description: "Signed cross-site publication feeds."},
 	{ID: SSO, Title: "Single sign-on", Description: "OpenID Connect sign-in for the desk.", ServerConfig: []string{"oidc-config-file"}},
-	{ID: Network, Title: "Network", Description: "The multi-site directory and site provisioning."},
 	{ID: Collaboration, Title: "Collaboration", Description: "Editing presence, held places and live merge of saves.", Default: true},
-	{ID: Sections, Title: "Site sections", Description: "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on."},
 	{ID: AegrailGate, Title: "Aegrail Gate", Description: "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.", Default: true, ServerConfig: []string{"aegrail-gate-state"}},
 }
 

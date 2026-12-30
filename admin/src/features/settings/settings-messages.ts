@@ -18,7 +18,6 @@ export const settingsMessages = defineMessages("features/settings/settings-messa
   "On",
   "Off",
   "Site options",
-  "Network",
   "Save changes",
   "Settings saved.",
   "Email and date settings saved. Site titles and taglines were not saved.",

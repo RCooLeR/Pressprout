@@ -42,7 +42,6 @@ func TestGardensPageTreeContract(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 
 	mods := builtinmodules.Defaults().
-		With(builtinmodules.Sections, true).
 		With(builtinmodules.APIKeys, true)
 	installed, err := store.InstallSite(ctx, "bug38-owner", "fixture-verifier", mods)
 	must(err)
@@ -124,14 +123,6 @@ func TestGardensPageTreeContract(t *testing.T) {
 		must(err)
 	}
 
-	// Create site sections in Main, Patents, and Grants.
-	_, treeVer, err = store.CreateSiteSectionInGarden(ctx, site, mainHost, adminID, "main-sec", mainPlaced.TranslationGroupID, treeVer, storage.SiteSectionSettings{})
-	must(err)
-	_, treeVer, err = store.CreateSiteSectionInGarden(ctx, site, patents.GardenID, adminID, "patents-sec", patentsPlaced.TranslationGroupID, treeVer, storage.SiteSectionSettings{})
-	must(err)
-	_, treeVer, err = store.CreateSiteSectionInGarden(ctx, site, grants.GardenID, adminID, "grants-sec", grantsPlaced.TranslationGroupID, treeVer, storage.SiteSectionSettings{})
-	must(err)
-
 	makeUser := func(username string, grants []storage.Grant) (uuid.UUID, string) {
 		t.Helper()
 		pwd := "pass-" + username + "-12345"
@@ -180,16 +171,15 @@ func TestGardensPageTreeContract(t *testing.T) {
 		"SECRET-GRANTS-PLACED-DRAFT", "SECRET-GRANTS-OUTSIDE-DRAFT",
 	})
 
-	// 2. Patents user (unfiltered): sees Patents + child Awards ONLY; zero Main or Grants titles/sections!
+	// 2. Patents user (unfiltered): sees Patents + child Awards ONLY; zero Main or Grants titles!
 	patTree := desk(http.MethodGet, "/api/v1/page-tree", patentsTok, "", nil, 200).Body.String()
 	assertContainsAll("patents page-tree", patTree, []string{
 		"VISIBLE-PATENTS-PLACED", "VISIBLE-PATENTS-OUTSIDE", "VISIBLE-PATENTS-JA-OUTSIDE",
-		"VISIBLE-AWARDS-PLACED", "VISIBLE-AWARDS-OUTSIDE", "patents-sec",
+		"VISIBLE-AWARDS-PLACED", "VISIBLE-AWARDS-OUTSIDE",
 	})
 	assertContainsNone("patents page-tree", patTree, []string{
 		"SECRET-MAIN-PLACED-DRAFT", "SECRET-MAIN-OUTSIDE-DRAFT",
 		"SECRET-GRANTS-PLACED-DRAFT", "SECRET-GRANTS-OUTSIDE-DRAFT",
-		"main-sec", "grants-sec",
 		mainPlaced.TranslationGroupID.String(), grantsPlaced.TranslationGroupID.String(),
 	})
 
@@ -206,20 +196,10 @@ func TestGardensPageTreeContract(t *testing.T) {
 	assertContainsNone("awards page-tree", awdTree, []string{
 		"VISIBLE-PATENTS-PLACED", "VISIBLE-PATENTS-OUTSIDE",
 		"SECRET-MAIN-PLACED-DRAFT", "SECRET-GRANTS-PLACED-DRAFT",
-		"patents-sec", "main-sec", "grants-sec",
 	})
 	desk(http.MethodGet, "/api/v1/page-tree?garden=patents", awardsTok, "", nil, 404)
 
-	// 5. Site sections endpoints enforce garden reach too.
-	patSecs := desk(http.MethodGet, "/api/v1/site-sections", patentsTok, "", nil, 200).Body.String()
-	assertContainsAll("patents site-sections", patSecs, []string{"patents-sec"})
-	assertContainsNone("patents site-sections", patSecs, []string{"main-sec", "grants-sec"})
-	desk(http.MethodGet, "/api/v1/site-sections?garden=grants", patentsTok, "", nil, 404)
-	desk(http.MethodGet, "/api/v1/site-sections/grants-sec?garden=grants", patentsTok, "", nil, 404)
-	desk(http.MethodGet, "/api/v1/site-sections/main-sec", patentsTok, "", nil, 404)
-	desk(http.MethodGet, "/api/v1/site-sections/patents-sec?garden=patents", patentsTok, "", nil, 200)
-
-	// 6. Remote MCP (get_page_tree, pressprout://page-tree, list_site_sections, get_site_section) over personal key.
+	// 5. Remote MCP (get_page_tree, pressprout://page-tree) over personal key.
 	patDigest, err := sessionDigest(patentsTok)
 	must(err)
 	epoch, err := store.RuntimeEpoch(ctx)
@@ -294,12 +274,11 @@ func TestGardensPageTreeContract(t *testing.T) {
 	mcpTree := mcpTool("get_page_tree", map[string]any{}, false)
 	assertContainsAll("MCP get_page_tree", mcpTree, []string{
 		"VISIBLE-PATENTS-PLACED", "VISIBLE-PATENTS-OUTSIDE",
-		"VISIBLE-AWARDS-PLACED", "VISIBLE-AWARDS-OUTSIDE", "patents-sec",
+		"VISIBLE-AWARDS-PLACED", "VISIBLE-AWARDS-OUTSIDE",
 	})
 	assertContainsNone("MCP get_page_tree", mcpTree, []string{
 		"SECRET-MAIN-PLACED-DRAFT", "SECRET-MAIN-OUTSIDE-DRAFT",
 		"SECRET-GRANTS-PLACED-DRAFT", "SECRET-GRANTS-OUTSIDE-DRAFT",
-		"main-sec", "grants-sec",
 	})
 	mcpTool("get_page_tree", map[string]any{"garden": "grants"}, true)
 	mcpTool("get_page_tree", map[string]any{"garden": "patents"}, false)
@@ -311,13 +290,4 @@ func TestGardensPageTreeContract(t *testing.T) {
 		"SECRET-MAIN-PLACED-DRAFT", "SECRET-MAIN-OUTSIDE-DRAFT",
 		"SECRET-GRANTS-PLACED-DRAFT", "SECRET-GRANTS-OUTSIDE-DRAFT",
 	})
-
-	// MCP site section tools.
-	mcpSecs := mcpTool("list_site_sections", map[string]any{}, false)
-	assertContainsAll("MCP list_site_sections", mcpSecs, []string{"patents-sec"})
-	assertContainsNone("MCP list_site_sections", mcpSecs, []string{"main-sec", "grants-sec"})
-	mcpTool("list_site_sections", map[string]any{"garden": "grants"}, true)
-	mcpTool("get_site_section", map[string]any{"key": "patents-sec"}, false)
-	mcpTool("get_site_section", map[string]any{"key": "grants-sec"}, true)
-	mcpTool("get_site_section", map[string]any{"key": "main-sec"}, true)
 }

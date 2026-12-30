@@ -3,6 +3,7 @@ import type {FormEvent} from "react";
 import {Notice, Snackbar, revealRow} from "@rcooler/react-admin";
 import type {SnackbarNotice} from "@rcooler/react-admin";
 import {useDeskLanguage, useDocumentTitle, useMessages} from "./desk-language";
+import {formatDeskDateTime} from "./desk-time";
 import {useTypeLabels} from "./features/types/type-labels";
 import {languageLabel, SiteLanguageSelect} from "./site-language-select";
 import {canonicalLocale} from "./canonical-locale";
@@ -175,7 +176,7 @@ function FlexibleRowPreview({contentID, revision, rowID, canListThemes, dirty, l
         <button type="button" disabled={busy} onClick={() => void revoke()}>{t("Revoke row preview link")}</button>
         <span className="ps-muted">{link.theme ? `${link.theme.id}@${link.theme.version}` : t("Current theme")}
           {" · "}{t("Draft revision")} {String(link.revision)}</span>
-        <span className="ps-muted">{t("Expires {time}").replace("{time}", new Date(link.expires_at).toLocaleTimeString(deskLocale))}</span>
+        <span className="ps-muted">{t("Expires {time}").replace("{time}", formatDeskDateTime(link.expires_at, deskLocale))}</span>
       </>}
     </div>
     {link && <p className="ps-muted">{t("Keep the link private. Anyone with the link can open the preview while it is valid.")}</p>}
@@ -1282,12 +1283,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     ] : []),
     ...(article?.wordpress_attribution ? [{id:"attribution", title:t("WordPress attribution"), className:"ps-attribution-box", render:() => <dl>
       {article.wordpress_attribution?.author_id && <div><dt>{t("Mapped author ID")}</dt><dd>{article.wordpress_attribution.author_id}</dd></div>}
-      {article.wordpress_attribution?.published_at && <div><dt>{t("Original publication (UTC)")}</dt><dd><time dateTime={article.wordpress_attribution.published_at}>{article.wordpress_attribution.published_at}</time></dd></div>}
+      {article.wordpress_attribution?.published_at && <div><dt>{t("Original publication")}</dt><dd><time dateTime={article.wordpress_attribution.published_at}>{formatDeskDateTime(article.wordpress_attribution.published_at, deskLocale)}</time></dd></div>}
     </dl>}] : []),
-    {id:"field-data", title:t("Custom field values JSON"), className:"ps-field-data-box", render:() => <>
+    ...(can(session, "settings") || can(session, "debug_bar") ? [{id:"field-data", title:t("Custom field values JSON"), className:"ps-field-data-box", render:() => <>
       <textarea form="article-draft-form" lang={draft.locale || undefined} dir="ltr" aria-label={t("Custom field values JSON")} className="ps-code" value={draft.values}
         onChange={event => set("values", event.target.value)} disabled={!can(session, "content") || locked} />
-    </>},
+    </>}] : []),
   ];
   return <ItemGardenProvider gardenID={gardenID}><SiteLocalesProvider locales={articleLanguages?.locales}>
   <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>

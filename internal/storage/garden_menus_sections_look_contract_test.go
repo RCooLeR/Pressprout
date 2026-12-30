@@ -14,19 +14,16 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
-// TestGardenMenusSectionsLookStorageContract verifies Step 6 storage behavior across
-// PostgreSQL, MySQL, and MariaDB:
+// TestGardenMenusSectionsLookStorageContract verifies garden-scoped menus, look,
+// and site options across PostgreSQL, MySQL, and MariaDB:
 // 1. Per-garden navigation menus, theme location assignments, own -> parent -> main
 //    inheritance, and PublicRenderGate cache invalidation on ancestor or own menu changes.
-// 2. Per-garden site sections allowing the same section key and member content type to be
-//    claimed independently in multiple gardens, refusing cross-garden roots.
-// 3. Per-garden look (layout, token_set, navigation, menu_key) with parent inheritance,
-//    applied to unplaced articles and overridden field-by-field by enclosing site sections.
-// 4. Per-garden site option editions with own -> parent -> main inheritance, reset to
+// 2. Per-garden look (layout, token_set, navigation, menu_key) with parent inheritance.
+// 3. Per-garden site option editions with own -> parent -> main inheritance, reset to
 //    inherited via DeleteOptionEditionInGarden, and VerifySiteOptionPages validation.
-// 5. Garden deletion cleanup of garden-scoped menus, audit rows, sections, and option values.
-// 6. Downgrade guards refusing 000467..000439 when sub-garden rows or look exist, and clean
-//    467 -> 438 -> 467 downgrade/upgrade round trip.
+// 4. Garden deletion cleanup of garden-scoped menus, audit rows, and option values.
+// 5. Downgrade guards refusing 000467..000439 when sub-garden rows or look exist, and clean
+//    downgrade/upgrade round trip.
 func TestGardenMenusSectionsLookStorageContract(t *testing.T) {
 	ctx, store, engine, dsn := contractStore(t, false)
 	must := func(err error) {
@@ -40,12 +37,8 @@ func TestGardenMenusSectionsLookStorageContract(t *testing.T) {
 	must(err)
 	site := installed.SiteID
 	mainHost := installed.HostID
-	pageType := installed.PageTypeID
 	postType := installed.PostTypeID
 	actor, err := store.CreateSiteUser(ctx, site, "step6-admin", "fixture-verifier", UserGrant{Role: "admin"}, false)
-	must(err)
-
-	_, err = store.SetModule(ctx, builtinmodules.Sections, true)
 	must(err)
 
 	sessionDigest := sha256.Sum256([]byte("step6-owner-session"))
@@ -150,74 +143,7 @@ func TestGardenMenusSectionsLookStorageContract(t *testing.T) {
 		t.Fatalf("spring nav fallback after delete failed: gen %d->%d nav=%+v", gate3.NavigationGeneration, gate4.NavigationGeneration, page4.Navigation)
 	}
 
-	// 2. Per-garden site sections claiming the same section key AND same content type.
-	mainRoot, err := store.CreateDraft(ctx, CreateDraftInput{
-		SiteID: site, GardenID: mainHost, TypeID: pageType, OwnerID: actor, EditorID: actor,
-		Locale: "en", Title: "Main Docs", Slug: "docs", Body: []byte(`[]`),
-	})
-	must(err)
-	prodRoot, err := store.CreateDraft(ctx, CreateDraftInput{
-		SiteID: site, GardenID: products.GardenID, TypeID: pageType, OwnerID: actor, EditorID: actor,
-		Locale: "en", Title: "Products Docs", Slug: "docs", Body: []byte(`[]`),
-	})
-	must(err)
-	treeVer, err := store.PageTreeVersion(ctx, site)
-	must(err)
-	treeVer, err = store.PlacePageTreeNode(ctx, site, mainRoot.TranslationGroupID, uuid.Nil, 0, treeVer)
-	must(err)
-	treeVer, err = store.PlacePageTreeNode(ctx, site, prodRoot.TranslationGroupID, uuid.Nil, 0, treeVer)
-	must(err)
-
-	// Cross-garden root must be refused.
-	if _, _, err := store.CreateSiteSectionInGarden(ctx, site, products.GardenID, actor, "bad", mainRoot.TranslationGroupID, treeVer, SiteSectionSettings{}); !errors.Is(err, ErrPageTreePlacement) {
-		t.Fatalf("cross-garden section root error = %v, want ErrPageTreePlacement", err)
-	}
-
-	_, treeVer, err = store.CreateSiteSectionInGarden(ctx, site, uuid.Nil, actor, "docs", mainRoot.TranslationGroupID, treeVer, SiteSectionSettings{
-		Layout: "handbook", TokenSet: "slate", TypeIDs: []uuid.UUID{postType},
-	})
-	must(err)
-	prodSec, treeVer, err := store.CreateSiteSectionInGarden(ctx, site, products.GardenID, actor, "docs", prodRoot.TranslationGroupID, treeVer, SiteSectionSettings{
-		Layout: "campaign", TokenSet: "coral", TypeIDs: []uuid.UUID{postType},
-	})
-	must(err)
-	if prodSec.GardenID != products.GardenID {
-		t.Fatalf("products section garden_id = %s, want %s", prodSec.GardenID, products.GardenID)
-	}
-
-	mainPost, err := store.CreateDraft(ctx, CreateDraftInput{
-		SiteID: site, GardenID: mainHost, TypeID: postType, OwnerID: actor, EditorID: actor,
-		Locale: "en", Title: "Main Post", Slug: "main-post", Body: []byte(`[]`),
-	})
-	must(err)
-	_, err = store.Publish(ctx, PublishInput{
-		PublicationChange: PublicationChange{SiteID: site, ContentID: mainPost.ContentID, ActorID: actor, ExpectedVersion: mainPost.Version},
-		HostID:            mainHost, Revision: 1, Path: "/main-post", Visibility: "public",
-	})
-	must(err)
-	prodPost, err := store.CreateDraft(ctx, CreateDraftInput{
-		SiteID: site, GardenID: products.GardenID, TypeID: postType, OwnerID: actor, EditorID: actor,
-		Locale: "en", Title: "Prod Post", Slug: "prod-post", Body: []byte(`[]`),
-	})
-	must(err)
-	_, err = store.Publish(ctx, PublishInput{
-		PublicationChange: PublicationChange{SiteID: site, ContentID: prodPost.ContentID, ActorID: actor, ExpectedVersion: prodPost.Version},
-		HostID:            products.GardenID, Revision: 1, Path: "/prod-post", Visibility: "public",
-	})
-	must(err)
-
-	mainGate, _, err := store.ReadArticleRender(ctx, site, mainHost, "/main-post", true, nil)
-	must(err)
-	prodGate, _, err := store.ReadArticleRender(ctx, site, products.GardenID, "/prod-post", true, nil)
-	must(err)
-	if mainGate.Section.Layout != "handbook" || mainGate.Section.TokenSet != "slate" {
-		t.Fatalf("main post section = %+v, want handbook/slate", mainGate.Section)
-	}
-	if prodGate.Section.Layout != "campaign" || prodGate.Section.TokenSet != "coral" {
-		t.Fatalf("products post section = %+v, want campaign/coral", prodGate.Section)
-	}
-
-	// 3. Garden look + parent inheritance + site section precedence.
+	// 2. Garden look + parent inheritance.
 	strPtr := func(v string) *string { return &v }
 	products, err = store.UpdateGarden(ctx, UpdateGardenInput{
 		SiteID: site, GardenID: products.GardenID, ActorID: actor, ExpectedVersion: products.Version,
@@ -304,7 +230,7 @@ func TestGardenMenusSectionsLookStorageContract(t *testing.T) {
 	must(err)
 	must(store.DeleteGarden(ctx, site, tempGarden.GardenID, tempGarden.Version))
 
-	for _, table := range []string{"navigation_menus", "navigation_locations", "navigation_menu_audit", "site_sections", "site_option_editions"} {
+	for _, table := range []string{"navigation_menus", "navigation_locations", "navigation_menu_audit", "site_option_editions"} {
 		var cnt int
 		must(store.db.QueryRowContext(ctx, store.bind(`SELECT COUNT(*) FROM `+table+` WHERE site_id=? AND garden_id=?`), store.id(site), store.id(tempGarden.GardenID)).Scan(&cnt))
 		if cnt != 0 {
@@ -338,10 +264,6 @@ func TestGardenMenusSectionsLookStorageContract(t *testing.T) {
 	if err := runMig(467, source.ReadDown); err == nil {
 		t.Fatal("000467 down succeeded with sub-garden option edition present")
 	}
-	// Guard 000464 must refuse while products site_section_types exists.
-	if err := runMig(464, source.ReadDown); err == nil {
-		t.Fatal("000464 down succeeded with sub-garden site_section_types present")
-	}
 	// Guard 000454 must refuse while products navigation_locations exists.
 	if err := runMig(454, source.ReadDown); err == nil {
 		t.Fatal("000454 down succeeded with sub-garden navigation_locations present")
@@ -351,11 +273,9 @@ func TestGardenMenusSectionsLookStorageContract(t *testing.T) {
 		t.Fatal("000439 down succeeded with garden look set")
 	}
 
-	// Clean all sub-garden Step 6 rows & look, then round-trip 467 -> 438 -> 467!
+	// Clean all sub-garden Step 6 rows & look, then round-trip down -> 438 -> up!
 	for _, stmt := range []string{
 		`DELETE FROM site_option_editions WHERE garden_id <> ?`,
-		`DELETE FROM site_section_types WHERE garden_id <> ?`,
-		`DELETE FROM site_sections WHERE garden_id <> ?`,
 		`DELETE FROM navigation_locations WHERE garden_id <> ?`,
 		`DELETE FROM navigation_menu_targets WHERE garden_id <> ?`,
 		`DELETE FROM navigation_menu_term_targets WHERE garden_id <> ?`,

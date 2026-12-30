@@ -44,10 +44,13 @@ export interface ThemeDetails extends ThemeRelease {
 export interface ThemeActivation {
   generation: JSONInteger;
   release: ThemeRelease | null;
+  mode?: "override" | "inherit";
   actor_id?: string;
   actor?: string;
   activated_at?: string;
 }
+
+const gardenSuffix = (gardenKey?: string) => (gardenKey && gardenKey !== "all" ? `?garden=${encodeURIComponent(gardenKey)}` : "");
 
 /** Rollback checks require the complete installed catalog. */
 export async function loadAllReleases(signal: AbortSignal): Promise<ThemeRelease[]> {
@@ -68,12 +71,12 @@ export function screenshotURL(release: ThemeRelease) {
   return "/api/v1" + releaseAddress(release, "/screenshot");
 }
 
-export function loadSelection(signal: AbortSignal) {
-  return api<ThemeSelection>(selectionPath, "GET", undefined, undefined, signal);
+export function loadSelection(signal: AbortSignal, gardenKey?: string) {
+  return api<ThemeSelection>(selectionPath + gardenSuffix(gardenKey), "GET", undefined, undefined, signal);
 }
 
-export function activateRelease(release: ThemeRelease, generation: JSONInteger, signal: AbortSignal) {
-  return api<ThemeSelection>(selectionPath, "PUT", {id: release.id, version: release.version, digest: release.digest}, generation, signal);
+export function activateRelease(release: ThemeRelease, generation: JSONInteger, signal: AbortSignal, gardenKey?: string) {
+  return api<ThemeSelection>(selectionPath + gardenSuffix(gardenKey), "PUT", {id: release.id, version: release.version, digest: release.digest}, generation, signal);
 }
 
 /** Saves token values as a generated child of base; the same values give the same release. */
@@ -82,13 +85,15 @@ export function saveCustomization(base: ThemeRelease, values: Record<string, str
     {base: {id: base.id, version: base.version, digest: base.digest}, values}, undefined, signal);
 }
 
-export function rollBack(generation: JSONInteger, restoreDefault: boolean, signal: AbortSignal) {
-  return api<ThemeSelection>(selectionPath + "/rollback", "POST", restoreDefault ? {restore_default: true} : {}, generation, signal);
+export function rollBack(generation: JSONInteger, restoreDefault: boolean, signal: AbortSignal, gardenKey?: string, inherit = false) {
+  const payload = inherit ? {inherit: true} : restoreDefault ? {restore_default: true} : {};
+  return api<ThemeSelection>(selectionPath + "/rollback" + gardenSuffix(gardenKey), "POST", payload, generation, signal);
 }
 
-export function loadHistory(before: string, signal: AbortSignal) {
+export function loadHistory(before: string, signal: AbortSignal, gardenKey?: string) {
   const query = new URLSearchParams({limit: "20"});
   if (before) query.set("before", before);
+  if (gardenKey && gardenKey !== "all") query.set("garden", gardenKey);
   return api<{items: ThemeActivation[]; next?: string}>(`${selectionPath}/history?${query}`, "GET", undefined, undefined, signal);
 }
 

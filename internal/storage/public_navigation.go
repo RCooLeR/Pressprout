@@ -102,14 +102,11 @@ func (s *Store) readPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 		}
 		result.MenuKey = key
 	} else {
-		var ref ThemeReference
-		err = tx.QueryRowContext(ctx, s.bind("SELECT theme_id,theme_version,release_digest FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 1"), s.id(site)).Scan(&ref.ID, &ref.Version, &ref.Digest)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return result, err
+		_, effRef, _, tErr := s.effectiveHostTheme(ctx, tx, site, host)
+		if tErr != nil {
+			return result, tErr
 		}
-		if err == nil && ref.ID != "" {
-			result.Theme = &ref
-		}
+		result.Theme = effRef
 		ok, scope, err := allowed(ctx, result.Theme, location)
 		if err != nil {
 			return result, err

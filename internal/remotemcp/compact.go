@@ -234,9 +234,8 @@ type compactPageTree struct {
 	Read             string                `json:"read"`
 	Nodes            string                `json:"nodes"`
 	Outside          string                `json:"outside,omitempty"`
-	OutsideTruncated bool                  `json:"outside_truncated,omitempty"`
-	OutsideNext      string                `json:"outside_next,omitempty"`
-	Sections         []storage.SiteSection `json:"sections"`
+	OutsideTruncated bool   `json:"outside_truncated,omitempty"`
+	OutsideNext      string `json:"outside_next,omitempty"`
 }
 
 // compactTree writes the tree as indented lines. A large tree shows two levels
@@ -282,7 +281,7 @@ func compactTree(tree storage.PageTree, under uuid.UUID) (compactPageTree, bool)
 	}
 	write(under, 0)
 	out := compactPageTree{Version: tree.Version, Read: treeLegend, Nodes: strings.TrimSuffix(text.String(), "\n"),
-		OutsideTruncated: tree.OutsideTruncated, OutsideNext: tree.OutsideNext, Sections: tree.Sections}
+		OutsideTruncated: tree.OutsideTruncated, OutsideNext: tree.OutsideNext}
 	outside := make([]string, len(tree.Outside))
 	for i, node := range tree.Outside {
 		outside[i] = treeLine(node)

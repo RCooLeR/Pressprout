@@ -6,7 +6,9 @@ import {moduleOn} from "../../desk/modules";
 import {deskHref} from "../../desk/router";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {deskTimeZone} from "../../desk-time";
 import {defineMessages, languageName} from "../../desk-language-packs";
+import {formatDateTimeInput, zonedScheduleInstants} from "../../scheduling-time";
 import {consentMessages} from "../analytics/consent-messages";
 import {consentWizardMessages} from "../analytics/consent-wizard-messages";
 import {providerMessages} from "../analytics/provider-messages";
@@ -54,7 +56,9 @@ function status(item: Announcement, now: number) {
   return "Active";
 }
 
-function AnnouncementReport({saved, session, disabled}: {saved: Receipt; session: Session; disabled: boolean}) {
+function AnnouncementReport({saved, statistics, session, disabled, onRefresh}: {
+  saved: Receipt; statistics?: Record<string, Counts>; session: Session; disabled: boolean; onRefresh: () => void;
+}) {
   const t = useMessages(messages);
   const modules = useMessages(modulesMessages);
   const wizard = useMessages(consentWizardMessages);
@@ -64,12 +68,13 @@ function AnnouncementReport({saved, session, disabled}: {saved: Receipt; session
   const count = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 1});
   const ready = moduleOn(session, "analytics") && moduleOn(session, "consent");
-  const show = saved.statistics && saved.items.length > 0;
+  const stats = statistics ?? saved.statistics;
+  const show = stats && saved.items.length > 0;
   return <section className="ps-announcement-report" aria-label={wizard("Announcement analytics")}>
     <div className="ps-actions">
       <strong>{wizard("Announcement analytics")}</strong>
       {show && <button type="button" className="rc-button" disabled={disabled}
-        onClick={() => window.location.reload()}>{t("Refresh statistics")}</button>}
+        onClick={onRefresh}>{t("Refresh statistics")}</button>}
     </div>
     {!ready && <p className="ps-settings-note">
       <a href={deskHref("settings/modules")}>{modules("Modules")}</a> › {modules("Analytics")} + {modules("Consent")}
@@ -84,7 +89,7 @@ function AnnouncementReport({saved, session, disabled}: {saved: Receipt; session
           <th scope="col">{report("Clicks")}</th><th scope="col">{t("Dismissals")}</th><th scope="col">{report("CTR")}</th>
         </tr></thead>
         <tbody>{saved.items.map((item, index) => {
-          const counts = item.id ? saved.statistics?.[item.id] : undefined;
+          const counts = item.id ? stats?.[item.id] : undefined;
           const views = Number(counts?.views ?? 0);
           const clicks = Number(counts?.clicks ?? 0);
           const name = item.title || item.message.slice(0, 70);
@@ -170,14 +175,22 @@ function AnnouncementBox({row, index, languages, pending, now, change, remove, u
       <Switch label={t("Include subpages")} checked={item.descendants} disabled={!item.path || pending}
         onChange={descendants => change({descendants})}/>
       <div className="ps-settings-profile">
-        {(["starts_at", "ends_at"] as const).map(key => <label key={key}>{t(key === "starts_at" ? "From" : "To")} (UTC)
-          <input type="datetime-local" step="1" value={item[key]?.slice(0, 19) ?? ""}
-            min={key === "ends_at" ? item.starts_at?.slice(0, 19) : undefined} max="9999-12-31T23:59:59"
-            onChange={e => {
-              const text = e.target.value;
-              change({[key]: text ? text + (text.length === 16 ? ":00Z" : "Z") : undefined});
-            }}/>
-        </label>)}
+        {(() => {
+          const zone = deskTimeZone();
+          return (["starts_at", "ends_at"] as const).map(key => <label key={key}>{t(key === "starts_at" ? "From" : "To")} ({zone})
+            <input type="datetime-local" step="1" value={formatDateTimeInput(item[key], zone, true)}
+              min={key === "ends_at" ? (formatDateTimeInput(item.starts_at, zone, true) || undefined) : undefined} max="9999-12-31T23:59:59"
+              onChange={e => {
+                const text = e.target.value;
+                if (!text) {
+                  change({[key]: undefined});
+                  return;
+                }
+                const instants = zonedScheduleInstants(text, zone);
+                if (instants.length > 0) change({[key]: instants[0].toISOString()});
+              }}/>
+          </label>);
+        })()}
       </div>
       <div className="ps-actions">
         <Switch label={t("Publish")} checked={item.enabled} onChange={enabled => change({enabled})}/>
@@ -205,6 +218,22 @@ export function AnnouncementsScreen({session, onDirty, onBusy}: {
   }, []);
   const form = useVersionedForm({request, toDraft, fingerprint, onDirty, onBusy, isConflict: isVersionConflict});
   const {draft, pending, outcome, latest} = form;
+  const [liveStats, setLiveStats] = useState<Record<string, Counts> | undefined>();
+  const [refreshingStats, setRefreshingStats] = useState(false);
+  const statsAbort = useRef<AbortController | null>(null);
+  useEffect(() => { setLiveStats(undefined); }, [form.saved]);
+  useEffect(() => () => statsAbort.current?.abort(), []);
+  const refreshStatistics = () => {
+    statsAbort.current?.abort();
+    const controller = new AbortController();
+    statsAbort.current = controller;
+    setRefreshingStats(true);
+    void request("GET", undefined, undefined, controller.signal).then(fresh => {
+      if (!controller.signal.aborted) setLiveStats(fresh.statistics);
+    }, () => undefined).finally(() => {
+      if (!controller.signal.aborted) setRefreshingStats(false);
+    });
+  };
   function edit(rows: Row[]) {
     form.clearOutcome();
     form.setDraft(rows);
@@ -244,7 +273,7 @@ export function AnnouncementsScreen({session, onDirty, onBusy}: {
       if (form.dirty) void form.save(rows => ({items: items(rows)}));
     }}>
       <p className="ps-screen-lead">{t("Visitors see the first active message that matches the page and language. Move messages up to give them priority.")}</p>
-      {form.saved && <AnnouncementReport saved={form.saved} session={session} disabled={form.dirty || pending}/>}
+      {form.saved && <AnnouncementReport saved={form.saved} statistics={liveStats} session={session} disabled={pending || refreshingStats} onRefresh={refreshStatistics}/>}
       {!draft.length && <p>{t("No announcements yet.")}</p>}
       {draft.map((row, i) => <AnnouncementBox key={row.key} row={row} index={i} languages={languages} pending={pending} now={now}
         change={patch => edit(draft.map(r => r === row ? {...row, item: {...row.item, ...patch}} : r))}

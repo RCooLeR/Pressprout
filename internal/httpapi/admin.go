@@ -3,7 +3,9 @@ package httpapi
 
 import (
 	"context"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
@@ -289,12 +291,6 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}/screenshot", api.auth(api.themeReleaseScreenshot))
 	api.mux.HandleFunc("GET /api/v1/themes/selection/history", api.auth(api.themeActivationHistory))
 	api.mux.HandleFunc("POST /api/v1/themes/customizations", api.auth(api.customizeTheme))
-	api.mux.HandleFunc("GET /api/v1/network/sites", api.auth(api.listNetworkSites))
-	api.mux.HandleFunc("POST /api/v1/network/sites", api.auth(api.addNetworkSite))
-	api.mux.HandleFunc("POST /api/v1/network/provisions", api.auth(api.prepareNetworkSite))
-	api.mux.HandleFunc("PUT /api/v1/network/sites/{id}", api.auth(api.updateNetworkSite))
-	api.mux.HandleFunc("POST /api/v1/network/sites/{id}/activate", api.auth(api.activateNetworkSite))
-	api.mux.HandleFunc("DELETE /api/v1/network/sites/{id}", api.auth(api.removeNetworkSite))
 	api.mux.HandleFunc("GET /api/v1/themes/design", api.auth(api.readVisualDesign))
 	api.mux.HandleFunc("POST /api/v1/themes/design", api.auth(api.saveVisualDesign))
 	api.mux.HandleFunc("GET /api/v1/themes/design/menus/{locale}", api.auth(api.listVisualMenus))
@@ -547,11 +543,6 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/page-tree", api.auth(api.pageTree))
 	api.mux.HandleFunc("PUT /api/v1/page-tree/{group}", api.auth(api.placePageTreeNode))
 	api.mux.HandleFunc("DELETE /api/v1/page-tree/{group}", api.auth(api.removePageTreeNode))
-	api.mux.HandleFunc("GET /api/v1/site-sections", api.auth(api.siteSections))
-	api.mux.HandleFunc("POST /api/v1/site-sections", api.auth(api.createSiteSection))
-	api.mux.HandleFunc("GET /api/v1/site-sections/{key}", api.auth(api.siteSection))
-	api.mux.HandleFunc("PUT /api/v1/site-sections/{key}", api.auth(api.siteSection))
-	api.mux.HandleFunc("DELETE /api/v1/site-sections/{key}", api.auth(api.siteSection))
 	api.mux.HandleFunc("POST /api/v1/types", api.auth(api.createType))
 	api.mux.HandleFunc("POST /api/v1/types/import", api.auth(api.importSchema))
 	api.mux.HandleFunc("GET /api/v1/types/{id}/export", api.auth(api.exportSchema))
@@ -965,17 +956,15 @@ func (a *API) session(w http.ResponseWriter, r *http.Request, p access.Principal
 	a.writeSession(w, r, p, cookie.Value)
 }
 
-func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Principal, token string) {
-	digest, err := sessionDigest(token)
-	if err != nil {
-		failure(w, err)
-		return
+func sessionDigest(token string) ([sha256.Size]byte, error) {
+	raw, err := base64.RawURLEncoding.Strict().DecodeString(token)
+	if err != nil || len(raw) != sha256.Size {
+		return [sha256.Size]byte{}, access.ErrCredentials
 	}
-	network, err := a.store.NetworkDirectoryOperator(r.Context(), a.siteID, digest)
-	if err != nil {
-		failure(w, err)
-		return
-	}
+	return sha256.Sum256(raw), nil
+}
+
+func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Principal, _ string) {
 	settings := p.Access.Site(access.Settings)
 	// The desk hides the screens, menu entries and article panels of modules
 	// that are off, and the role editor their capabilities.
@@ -1015,11 +1004,8 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	if a.environment != "" {
 		info["environment"] = a.environment
 	}
-	if network && modules.On(builtinmodules.Network) {
-		info["can_manage_network"] = true
-	}
 	if a.themes != nil {
-		info["can_list_theme_releases"] = p.Access.Site(access.Themes) || p.Access.Anywhere(access.Preview)
+		info["can_list_theme_releases"] = p.Access.AnyPlace(access.Themes) || p.Access.Anywhere(access.Preview)
 	}
 	if a.remoteMCP != nil && modules.On(builtinmodules.Agents) {
 		info["remote_mcp"] = true

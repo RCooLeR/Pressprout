@@ -53,7 +53,6 @@ export const limitFields: readonly LimitFieldSpec[] = [
   {key: "max_page_tree_nodes", tab: "content", label: "Pages in page tree", description: "Maximum translation groups placed in the site page tree."},
   {key: "max_page_tree_depth", tab: "content", label: "Page tree nesting depth", description: "Maximum nested hierarchy levels in the page tree."},
   {key: "max_gardens", tab: "content", label: "Gardens per site", description: "Maximum sub-site gardens that can be created on this site."},
-  {key: "max_site_sections", tab: "content", label: "Site sections", description: "Maximum site sections that can be defined in the page tree."},
   {key: "max_announcements", tab: "content", label: "Announcements", description: "Maximum announcement entries configured on the site."},
   {key: "max_block_patterns", tab: "content", label: "Saved block patterns", description: "Maximum reusable block patterns stored per site."},
   // Publishing & Imports

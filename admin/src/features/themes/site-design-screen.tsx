@@ -3,7 +3,7 @@
 // ?version=&digest= reopens a saved design; without them the active design (or the defaults) opens.
 import {useEffect, useId, useMemo, useRef, useState} from "react";
 import {NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
-import {api} from "../../api";
+import {api, can, managedGardenFor} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
@@ -30,7 +30,10 @@ type PreviewWidth = keyof typeof previewWidths;
 export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
   const t = useMessages(themesMessages);
   const labels = useAdminPatternLabels();
-  const {location, session, setBusy, setDirty} = context;
+  const {location, session, activeGarden, setBusy, setDirty} = context;
+  const targetGarden = can(session, "themes") ? activeGarden : managedGardenFor(session, activeGarden, "themes");
+  const subGarden = targetGarden && !targetGarden.main ? targetGarden : undefined;
+  const targetGardenKey = subGarden?.key;
   const previewHeading = useId();
   const designID = visualThemeID(session.site_id);
   const version = location.query.get("version") ?? "";
@@ -46,7 +49,7 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
   const [width, setWidth] = useState<PreviewWidth>("desktop");
   const [partLocale, setPartLocale] = useState<PartLocale>("en");
   const mutation = useRef<AbortController>(null);
-  const state = useThemeSelection(setSelectionBusy);
+  const state = useThemeSelection(setSelectionBusy, targetGardenKey);
   const dirty = !!draft && !!receipt && designChanged(draft, receipt.design);
 
   useEffect(() => {
@@ -54,14 +57,16 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
     setReceipt(undefined);
     setDraft(undefined);
     setProblem(undefined);
-    const query = editing ? "?" + new URLSearchParams(editing) : "";
+    const params = new URLSearchParams(editing ?? {});
+    if (!editing && targetGardenKey) params.set("garden", targetGardenKey);
+    const query = params.size ? "?" + params : "";
     api<DesignReceipt>(designAPI + query, "GET", undefined, undefined, controller.signal).then(value => {
       if (controller.signal.aborted) return;
       setReceipt(value);
       setDraft(value.design);
     }, () => { if (!controller.signal.aborted) setProblem("load"); });
     return () => controller.abort();
-  }, [attempt, editing]);
+  }, [attempt, editing, targetGardenKey]);
   useEffect(() => () => mutation.current?.abort(), []);
   useEffect(() => { setDirty(dirty); }, [dirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);
@@ -122,6 +127,7 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
       {key: "design", label: t("Site design"), href: deskHref(designPath), current: true},
     ]}/>
     <p className="ps-theme-intro">{t("Design the site's own theme: colours, width, typeface, header and the order of blocks. Saving creates a release you can preview with real articles before it goes live.")}</p>
+    {subGarden && <Notice tone="info" inline><p>{t("Managing theme for garden {garden} ({address}).", {garden: subGarden.name, address: subGarden.full_address})}</p></Notice>}
     {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
       onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}><p>{t(state.notice)}</p></Notice>}
     {state.writeProblem && <Notice tone="error"><p>{t("Could not update the theme selection.")} <span lang="en">{state.writeProblem}</span></p></Notice>}
@@ -187,7 +193,7 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
             </div>
           </details>
           <VisualPartsEditor parts={draft.parts} locale={partLocale} setLocale={setPartLocale} change={parts => update("parts", parts)}
-            languages={session.site_languages?.locales}/>
+            languages={subGarden?.languages.locales ?? session.site_languages?.locales} gardenKey={targetGardenKey}/>
         </fieldset>
       </form>
       <section className="ps-site-design-stage" aria-labelledby={previewHeading}>
@@ -214,7 +220,7 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
           </div>
           {session.can_preview && <ThemeLivePreview key={release.digest} release={release}/>}
         </section>}
-        {state.approval && <ThemeReview approval={state.approval} name={t("Site design")} busy={state.busy}
+        {state.approval && <ThemeReview approval={state.approval} gardenName={subGarden?.name} name={t("Site design")} busy={state.busy}
           disableApply={dirty} onApply={() => void state.apply()} onCancel={state.cancel}/>}
       </section>
     </div>}

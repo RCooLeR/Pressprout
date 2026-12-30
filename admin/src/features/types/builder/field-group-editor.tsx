@@ -456,7 +456,7 @@ export function FieldGroupEditor({group: ref, types = [], sources, registration,
               {sources && <button type="button" className="rc-button" disabled={locked || !canAdd} aria-expanded={cloning} onClick={() => setCloning(!cloning)}>{tt("Clone fields")}</button>}
             </span>}
           </div>
-          {sectionsType ? <p className="ps-fg-empty">{t("Reusable sections use native fragment blocks in the article editor.")}</p> : <>
+          {sectionsType ? <p className="ps-fg-empty">{t("Reusable blocks use native fragment blocks in the article editor.")}</p> : <>
             {cloning && sources && <CloneFields sources={sources.filter(source => source.location !== ref.location || source.key !== ref.key)}
               references={!privateFields} target={fields} limit={maxFields - fields.length}
               onClone={copies => {

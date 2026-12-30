@@ -79,7 +79,6 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 			documentationCommand(output),
 			serveCommand(output),
 			siteCommand(output),
-			forModule(builtinmodules.Network, networkCommand(output)),
 			forModule(builtinmodules.SSO, federationCommand(output)),
 			forModule(builtinmodules.SemanticSearch, searchCommand(output)),
 			mcpCommand(),

@@ -6,13 +6,11 @@ import {useMessages} from "../../desk-language";
 import {languageName} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
-import {moduleOn} from "../../desk/modules";
-import {deskHref} from "../../desk/router";
 import {SortableTree} from "../menus/ui/sortable-tree";
 import {availableMoves, moveNode} from "../menus/ui/tree-moves";
 import type {TreeMove} from "../menus/ui/tree-moves";
 import {useAnnouncer} from "../menus/ui/use-announcer";
-import {buildPageTree, displayItem, languageState, maxPageTreeDepth, parentMap, placementOf, placementParents, sectionChain} from "./page-tree-model";
+import {buildPageTree, displayItem, languageState, maxPageTreeDepth, placementOf, placementParents} from "./page-tree-model";
 import type {LanguageState, PageNode} from "./page-tree-model";
 import {loadPageTree, placePage, removePage} from "./pages-api";
 import type {PageTreeData, PageTreeNodeData} from "./pages-api";
@@ -85,7 +83,6 @@ function PageTreeScreenBody({context, activeGardenKey}: {context: DeskScreenCont
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const {announce, region} = useAnnouncer();
   const writable = changesPageTree(session);
-  const sectionsOn = moduleOn(session, "sections");
   const root = useRef<HTMLElement>(null);
   const pendingFocus = useRef<{id: string; direction: TreeMove} | undefined>(undefined);
   useLayoutEffect(() => {
@@ -120,8 +117,6 @@ function PageTreeScreenBody({context, activeGardenKey}: {context: DeskScreenCont
   const choices = useMemo(() => writable ? placementParents(nodes, title, depthLimit) : [], [writable, nodes, title, depthLimit]);
   const parent = choices.find(option => option.id === addUnder);
   const remaining = Math.max(0, nodeLimit - (tree?.nodes.length ?? 0));
-  const parents = useMemo(() => parentMap(tree?.nodes ?? []), [tree]);
-  const sections = useMemo(() => tree?.sections ?? [], [tree]);
 
   async function showOutsidePage(page: number, type = outsideType) {
     if (!tree || pending) return;
@@ -201,9 +196,7 @@ function PageTreeScreenBody({context, activeGardenKey}: {context: DeskScreenCont
     } catch (error) {
       await reload(error instanceof APIError && error.status === 412
         ? "The tree changed while you were moving a page. Your move was not saved; try again."
-        : !sectionsOn && problemType(error) === "urn:pressprout:problem:site-section-root"
-          ? "This page is a site section root. A site administrator can re-enable Site sections to manage it."
-          : "The page could not be removed. A site section's root stays until the section is deleted.");
+        : "The page could not be removed.");
     } finally {
       setPending(false);
     }
@@ -245,13 +238,10 @@ function PageTreeScreenBody({context, activeGardenKey}: {context: DeskScreenCont
   const row = ({node, depth, dragged, dragHandle}: {node: PageNode; depth: number; dragged: boolean; dragHandle: object}) => {
     const name = title(node.data);
     const shown = displayItem(node.data, titleLocale, defaultLocale);
-    const chain = sectionsOn ? sectionChain(node.id, parents, sections) : [];
-    const own = chain[0]?.root_group_id === node.id ? chain[0] : undefined;
-    const inherited = !own ? chain[0] : undefined;
     const type = node.data.type_id !== pageType?.type_id ? typeLabel(node.data.type_id) : undefined;
     const edit = node.data.items.find(item => item.locale === titleLocale) ?? shown;
     const moves = writable && !pending ? availableMoves(nodes, node.id, depthLimit) : new Set<TreeMove>();
-    return <div className={`ps-page-tree-item${dragged ? " is-dragged" : ""}${own ? " is-section" : ""}`} data-page-tree-node={node.id} data-depth={depth}>
+    return <div className={`ps-page-tree-item${dragged ? " is-dragged" : ""}`} data-page-tree-node={node.id} data-depth={depth}>
       <div className="ps-page-tree-bar" {...dragHandle}>
         {writable && <span className="ps-page-tree-grip" data-tree-grip aria-hidden="true">
           <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="14" r="1.6"/><circle cx="10" cy="14" r="1.6"/></svg>
@@ -260,30 +250,25 @@ function PageTreeScreenBody({context, activeGardenKey}: {context: DeskScreenCont
           <strong lang={shown?.locale}>{name}</strong>
           {shown && shown.locale !== titleLocale && <span className="ps-muted"> ({shown.locale})</span>}
           {type && <span className="ps-page-tree-type">{t("Type: {type}", {type: type.label})}</span>}
-          {own && <span className="ps-page-tree-badge">{t("Site section · {key}", {key: own.key})}</span>}
-          {inherited && <span className="ps-page-tree-inherited">{t("In site section {key}", {key: inherited.key})}</span>}
         </span>
         <LanguageStates data={node.data} locales={locales}/>
       </div>
       <div className="ps-page-tree-actions">
         {edit && <button type="button" className="ps-page-tree-action" aria-label={t("Edit {title}", {title: name})} onClick={() => articles.open(edit.content_id)}>{t("Edit")}</button>}
-        {!sectionsOn ? null : own ? <a className="ps-page-tree-action" href={deskHref(`pages/sections/edit/${own.key}`)} aria-label={t("Section settings for {title}", {title: name})}>{t("Section settings")}</a>
-          : writable && <a className="ps-page-tree-action" href={deskHref("pages/sections/new", {root: node.id})} aria-label={t("Make {title} a site section", {title: name})}>{t("Make site section")}</a>}
         {moves.size > 0 && <span className="ps-page-tree-moves" role="group" aria-label={name}>
           {(["up", "down", "under", "out", "top"] as const).filter(direction => moves.has(direction)).map(direction =>
             <button key={direction} type="button" className="ps-page-tree-action" data-move={direction} onClick={() => move(node, direction)}>{t(moveLabels[direction])}</button>)}
         </span>}
-        {writable && !own && multiGarden && <button type="button" className="ps-page-tree-action" disabled={pending}
+        {writable && multiGarden && <button type="button" className="ps-page-tree-action" disabled={pending}
           onClick={() => setMovingBranch(node.id)}>{tg("Move branch to garden")}</button>}
-        {writable && !own && <button type="button" className="ps-page-tree-action is-danger" disabled={pending}
+        {writable && <button type="button" className="ps-page-tree-action is-danger" disabled={pending}
           aria-label={t("Remove {title} from the tree", {title: name})} onClick={() => void remove(node)}>{t("Remove from tree")}</button>}
       </div>
     </div>;
   };
 
   return <main ref={root} id="main" className="ps-main ps-page-tree" aria-labelledby="ps-page-tree-title">
-    <ScreenHeader title={<span id="ps-page-tree-title">{t("Page tree")}</span>}
-      action={sectionsOn ? {label: t("Site sections"), href: deskHref("pages/sections")} : undefined}>
+    <ScreenHeader title={<span id="ps-page-tree-title">{t("Page tree")}</span>}>
       {problem && <Notice tone="error" onDismiss={() => setProblem(undefined)} dismissLabel={labels.dismiss}>{typeof problem === "string" ? t(problem)
         : t("Added {completed} of {total} pages. Could not add “{title}”. {cause}", {...problem, cause: t(problem.cause)})}</Notice>}
       {moveNotice && <Notice tone="success" onDismiss={() => setMoveNotice("")} dismissLabel={labels.dismiss}><p>{moveNotice}</p></Notice>}

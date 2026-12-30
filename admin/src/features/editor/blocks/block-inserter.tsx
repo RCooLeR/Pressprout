@@ -169,7 +169,7 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
       aria-labelledby={query.trim() ? undefined : `${id}-tab-${tab}`} onKeyDown={move}>
       {problem && <p role="alert">{problem}</p>}
       {replacement && saved && <div className="ps-inserter-group">
-        <p role="alert">{t("Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.",
+        <p role="alert">{t("Block {number} in “{title}” links to a reusable block unavailable here. Choose a replacement to insert the pattern.",
           {number: replacement.index + 1, title: replacement.pattern.title})}</p>
         <SectionControl locale={saved.locale} disabled={false} link={pin => {
           replacement.pattern.document.blocks[replacement.index].attrs = pin;

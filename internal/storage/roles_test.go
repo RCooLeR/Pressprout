@@ -81,7 +81,7 @@ func TestBuiltInRoleCapabilities(t *testing.T) {
 		"viewer":       "admin_bar view",
 		"author":       "media admin_bar own_content",
 		"reviewer":     "admin_bar view review",
-		"garden_admin": "content seo publish media menus taxonomy discussion forms downloads users settings admin_bar view own_content review trash",
+		"garden_admin": "content seo publish media menus taxonomy discussion forms themes downloads users settings admin_bar view own_content review trash",
 	} {
 		if got := strings.Join(BuiltInRoleCapabilities(role), " "); got != want {
 			t.Errorf("%s capabilities = %q, want %q", role, got, want)

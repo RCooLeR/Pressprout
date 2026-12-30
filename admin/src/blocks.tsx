@@ -194,7 +194,7 @@ function knownBlockProblem(block: ObjectValue): string {
   if (isImage(block)) return imageProblem(block);
   if (isResourceSummary(block)) return resourceSummaryProblem(block);
   if (block.type === productBlockType && block.version === 1 && productReferenceProblem(block)) return "Choose a product for each reference block or remove the empty block.";
-  if (block.type === sectionType && !readSectionPin(object(block.attrs))) return "Choose a saved revision for each reusable section or remove the empty block.";
+  if (block.type === sectionType && !readSectionPin(object(block.attrs))) return "Choose a saved revision for each reusable block or remove the empty block.";
   return "";
 }
 
@@ -880,7 +880,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         <button type="button" disabled={disabled || sourcePending || !canAddListItem} onClick={() => add(listType, true)}>{t("Add numbered list")}</button>
         <button type="button" disabled={disabled || sourcePending} onClick={() => addMedia()}>{t("Add image")}</button>
         {!sectionOnly && <button type="button" disabled={disabled || sourcePending} onClick={() => add(resourceSummaryType)}>{t("Add resource summary")}</button>}
-        {allowSections && <button type="button" disabled={disabled || sourcePending || !locale.trim()} onClick={() => add(sectionType)}>{t("Add reusable section")}</button>}
+        {allowSections && <button type="button" disabled={disabled || sourcePending || !locale.trim()} onClick={() => add(sectionType)}>{t("Add reusable block")}</button>}
       </div>
         </details>
       </div>}
@@ -889,7 +889,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           <button type="button" aria-pressed={classicMode} disabled={!canvasModel || sourcePending} aria-describedby={!canvasModel ? modeHint : undefined}
             onClick={() => chooseMode("classic")}>{b("Classic editor")}</button>
           <button type="button" aria-pressed={!classicMode} disabled={sourcePending} onClick={() => chooseMode("block")}>{b("Block editor")}</button>
-          {!canvasModel && <span id={modeHint} className="visually-hidden">{b("The classic editor cannot show some blocks of this article, such as reusable sections, resource summaries or extension blocks.")}</span>}
+          {!canvasModel && <span id={modeHint} className="visually-hidden">{b("The classic editor cannot show some blocks of this article, such as reusable blocks, resource summaries or extension blocks.")}</span>}
         </div>}
         {blocks && <button type="button" className="ps-quiet" disabled={sourcePending} onClick={()=>setShowJSON(!showJSON)}>{t(showJSON ? "Visual editor" : "Edit JSON")}</button>}
       </div>

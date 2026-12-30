@@ -134,7 +134,7 @@ async function desk(sectionCopy) {
 
 const button = (page, name, within = page) => within.getByRole("button", {name, exact:true});
 
-for (const action of ["Detach section", "Copy section blocks"]) test(`${action} preserves block design and duplicating keeps only unique anchors`, async () => {
+for (const action of ["Detach reusable block", "Copy block content"]) test(`${action} preserves block design and duplicating keeps only unique anchors`, async () => {
   // The server expands nested sections and remaps their IDs before responding.
   const section = {blocks:[
     {id:id(401), type:"core.heading", version:1, attrs:{level:2, text:"Nested heading"}},
@@ -149,9 +149,9 @@ for (const action of ["Detach section", "Copy section blocks"]) test(`${action} 
       return state.writes.at(-1).body;
     };
     await page.goto(`${origin}/admin/articles/${blockID}`);
-    if (action === "Copy section blocks") {
-      await button(page, "Choose reusable section").click();
-      await page.getByLabel("Saved section", {exact:true}).selectOption({label:"Approved copy · Revision 1 · Approved"});
+    if (action === "Copy block content") {
+      await button(page, "Choose reusable block").click();
+      await page.getByLabel("Saved reusable block", {exact:true}).selectOption({label:"Approved copy · Revision 1 · Approved"});
     }
     await button(page, action).click();
     const local = page.locator(`[data-block-id="${id(401)}"]`).first();
@@ -357,8 +357,8 @@ test("linked sections show the pinned title after opening and changing revisions
   try {
     await page.goto(`${origin}/admin/articles/${blockID}`);
     await page.locator(".ps-section-pin").filter({hasText:"Approved copy"}).first().waitFor();
-    await button(page, "Choose reusable section").click();
-    await page.getByLabel("Saved section", {exact:true}).selectOption(id(805)+":2");
+    await button(page, "Choose reusable block").click();
+    await page.getByLabel("Saved reusable block", {exact:true}).selectOption(id(805)+":2");
     await button(page, "Link to saved revision").click();
     await page.locator(".ps-section-pin").filter({hasText:"Unfinished"}).first().waitFor();
   } finally { await browser.close(); }
@@ -436,8 +436,8 @@ test("saved patterns: refresh across tabs and replace unavailable pins before in
       assert.equal(state.writes.length, 0);
       if (title === "French") await button(page, "Cancel", inserter).click();
     }
-    await button(page, "Choose reusable section", inserter).click();
-    const choices = inserter.getByLabel("Saved section", {exact:true});
+    await button(page, "Choose reusable block", inserter).click();
+    const choices = inserter.getByLabel("Saved reusable block", {exact:true});
     await choices.selectOption({label:"Approved copy · Revision 1 · Approved"});
     assert.match(await choices.innerText(), /Unfinished · Revision 2/);
     await button(page, "Link to saved revision", inserter).click();

@@ -78,14 +78,14 @@ const descriptions: Record<BlockKind, BlockEditorMessage> = {
   "list": "A list of points, in order or not.",
   "image": "Insert an image from the media library.",
   "resource": "Link a published resource with its summary.",
-  "section": "Show a saved revision of a reusable section.",
+  "section": "Show a saved revision of a reusable block.",
   "field-row": "Place a flexible content row from the custom fields.",
   "source": "HTML kept from the WordPress import for review.",
   "extension": "A block from a module or an import. The desk keeps its data as it is.",
 };
 
 export const historyLabels: Record<HistoryAction, BlockEditorMessage> = {
-  move: "Move block", detach: "Detach section", insert: "Add block", transform: "Change block type", duplicate: "Duplicate block", remove: "Remove block", pattern: "Add pattern",
+  move: "Move block", detach: "Detach reusable block", insert: "Add block", transform: "Change block type", duplicate: "Duplicate block", remove: "Remove block", pattern: "Add pattern",
 };
 
 type FocusTarget = "wrapper" | "content" | "up" | "down";

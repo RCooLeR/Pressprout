@@ -65,8 +65,7 @@ func TestIssuerProofHTTPContract(t *testing.T) {
 	admin, err := identity.CreateUser(ctx, site, "issuer-http-admin", password, access.Admin, "", true)
 	must(err)
 
-	_, err = store.SetModule(ctx, builtinmodules.Sections, true)
-	must(err)
+	// Site sections were removed; only built-in modules remain.
 
 	pageType := uuid.New()
 	must(store.ProvisionType(ctx, storage.TypeDefinition{

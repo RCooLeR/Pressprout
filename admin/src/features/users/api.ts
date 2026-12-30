@@ -23,7 +23,6 @@ export interface GrantChange {version: number; actor_id: string; changed_at: str
 export interface AccountSession {id: string; signed_in_at: string; expires_at: string; current: boolean;}
 export interface AccountFederation {enabled: boolean; linked: boolean; direct_provider?: string; social_providers?: string[]; callback_url?: string;}
 export interface AuthenticatorStatus {available: boolean; enabled: boolean; recovery_codes_remaining?: number;}
-export interface NetworkSite {site_id: string; display_name: string; public_origin: string; desk_origin: string; provision_state?: string;}
 
 const query = (values: Record<string, string | number | undefined>) => {
   const params = new URLSearchParams();
@@ -111,8 +110,6 @@ export const setGardenUserGrants = (gardenID: string, user: GardenManagedUser, g
     revokeCredentials ? {grants, revoke_credentials: true} : {grants}, user.version, signal);
 export const listGardenAssignableRoles = (gardenID: string, signal?: AbortSignal) =>
   api<GardenAssignableRoles>("/gardens/" + encodeURIComponent(gardenID) + "/roles", "GET", undefined, undefined, signal);
-export const listNetworkSites = (after: string, signal?: AbortSignal) =>
-  api<Page<NetworkSite>>("/network/sites" + query({limit: 100, after}), "GET", undefined, undefined, signal);
 
 export async function readSessions(signal?: AbortSignal): Promise<Page<AccountSession>> {
   const items: AccountSession[] = [];

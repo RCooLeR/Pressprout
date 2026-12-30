@@ -65,8 +65,6 @@ func TestGardenMoveAndTaxonomyContract(t *testing.T) {
 		PostsPerPage:  10, FeedItems: 20, FeedContent: storage.FeedContentLinks,
 	})
 	must(err)
-	_, err = store.SetModule(ctx, builtinmodules.Sections, true)
-	must(err)
 	_, err = store.SavePermalinkBases(ctx, site, 0, storage.PermalinkBases{CategoryBase: "category", TagBase: "tag"})
 	must(err)
 
@@ -430,28 +428,7 @@ func TestGardenMoveAndTaxonomyContract(t *testing.T) {
 	treeVer, err = store.PlacePageTreeNode(ctx, site, targetAnchor.TranslationGroupID, uuid.Nil, 0, treeVer)
 	must(err)
 
-	// Make branchRoot a site section root -> move preview & execute MUST refuse with section_root!
-	_, _, err = store.CreateSiteSection(ctx, site, adminUser, "docs-sec", branchRoot.TranslationGroupID, treeVer, storage.SiteSectionSettings{})
-	must(err)
-	var secPrev storage.GardenMovePreview
-	must(json.Unmarshal(deskCall(http.MethodPost, "/api/v1/gardens/"+patents.GardenID.String()+"/move/preview", adminSess.Token, "", map[string]any{
-		"branch_root_group_id":   branchRoot.TranslationGroupID,
-		"target_parent_group_id": targetAnchor.TranslationGroupID,
-	}, 200).Body.Bytes(), &secPrev))
-	if secPrev.CanMove || len(secPrev.Blockers) == 0 || secPrev.Blockers[0].Code != "section_root" {
-		t.Fatalf("section root preview = %+v, want section_root", secPrev)
-	}
-	deskCall(http.MethodPost, "/api/v1/gardens/"+patents.GardenID.String()+"/move", adminSess.Token, "", map[string]any{
-		"branch_root_group_id":   branchRoot.TranslationGroupID,
-		"target_parent_group_id": targetAnchor.TranslationGroupID,
-	}, 409)
-
-	// Delete the site section -> now moving the entire branch under targetAnchor in patents succeeds and preserves shape!
-	treeVer, err = store.PageTreeVersion(ctx, site)
-	must(err)
-	_, err = store.DeleteSiteSection(ctx, site, "docs-sec", treeVer)
-	must(err)
-
+	// Moving the entire branch under targetAnchor in patents succeeds and preserves shape!
 	var branchRes storage.GardenMoveResult
 	must(json.Unmarshal(deskCall(http.MethodPost, "/api/v1/gardens/"+patents.GardenID.String()+"/move", adminSess.Token, "", map[string]any{
 		"branch_root_group_id":   branchRoot.TranslationGroupID,
