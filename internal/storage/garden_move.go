@@ -233,10 +233,6 @@ func (s *Store) MoveContentToGarden(ctx context.Context, in GardenMoveInput) (Ga
 					cause = ErrForbidden
 					break
 				}
-				if b.Code == "section_root" {
-					cause = ErrSiteSectionRoot
-					break
-				}
 			}
 			return &GardenMoveBlockedError{Preview: plan.preview, Cause: cause}
 		}
@@ -737,31 +733,6 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 	}
 	if len(groupsMeta) != len(plan.groupIDs) {
 		return plan, ErrNotFound
-	}
-
-	// Refuse moving the root of any site section.
-	secRows, err := tx.QueryContext(ctx, s.bind(`SELECT root_group_id FROM site_sections WHERE site_id=? AND root_group_id IN (`+placeholders+`)`), groupArgs...)
-	if err != nil {
-		return plan, err
-	}
-	for secRows.Next() {
-		var rootID uuid.UUID
-		if err := secRows.Scan(&rootID); err != nil {
-			secRows.Close()
-			return plan, err
-		}
-		plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
-			Code:    "section_root",
-			GroupID: rootID,
-			Message: "A site section root cannot be moved to another garden. Remove the site section first.",
-		})
-	}
-	if err := secRows.Err(); err != nil {
-		secRows.Close()
-		return plan, err
-	}
-	if err := secRows.Close(); err != nil {
-		return plan, err
 	}
 
 	// Check each group's garden & allowed content types.

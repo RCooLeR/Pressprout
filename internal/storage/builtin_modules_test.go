@@ -32,7 +32,7 @@ func TestBuiltinModuleContract(t *testing.T) {
 	// Migration 334 predates announcements. Missing switches use their default.
 	initial, err := s.ReadModules(ctx)
 	must(err)
-	if want := builtinmodules.Everything().With(builtinmodules.HeadlessAPI, false).With(builtinmodules.Sections, false).With(builtinmodules.Announcements, false); initial != want {
+	if want := builtinmodules.Everything().With(builtinmodules.HeadlessAPI, false).With(builtinmodules.Announcements, false); initial != want {
 		t.Fatalf("migrated module state %v, want %v", initial, want)
 	}
 	states, err := s.BuiltinModuleStates(ctx)

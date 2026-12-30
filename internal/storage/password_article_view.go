@@ -54,6 +54,16 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}
+	if effGen, effRef, _, tErr := s.effectiveHostTheme(ctx, tx, p.SiteID, p.HostID); tErr != nil {
+		return PublicRenderGate{}, PublicPage{}, tErr
+	} else {
+		gate.ThemeGeneration = effGen
+		if effRef != nil {
+			gate.Theme = *effRef
+		} else {
+			gate.Theme = ThemeReference{}
+		}
+	}
 	gate.FeaturedImageVersionID = cover.UUID
 	page := publicPageFromGate(gate)
 	if cover.Valid {

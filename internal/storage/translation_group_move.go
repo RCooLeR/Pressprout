@@ -147,16 +147,8 @@ func (s *Store) MoveArticleTranslationGroup(ctx context.Context, in MoveTranslat
 			if !canEditTarget {
 				return ErrForbidden
 			}
-			// If moving leaves the old group empty, refuse if a site section is anchored on it.
+			// If moving leaves the old group empty, detach it from the page tree.
 			if len(oldRemaining) == 0 {
-				var anchored bool
-				if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_sections WHERE site_id=? AND root_group_id=?)`),
-					s.id(in.SiteID), s.id(oldGroupID)).Scan(&anchored); err != nil {
-					return err
-				}
-				if anchored {
-					return fmt.Errorf("%w: remove the site section anchored on this page before joining another translation group", ErrConflict)
-				}
 				var inTree bool
 				if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM page_tree WHERE site_id=? AND translation_group_id=?)`),
 					s.id(in.SiteID), s.id(oldGroupID)).Scan(&inTree); err != nil {

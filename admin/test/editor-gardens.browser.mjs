@@ -29,7 +29,7 @@ const garden = (garden_id, key, name) => ({garden_id, key, name, main:garden_id 
   segments_before_language:garden_id === main ? 0 : 1, state:"active", effective_state:"active", all_types:true,
   languages:{default:languages[garden_id][0], locales:languages[garden_id]}});
 const gardens = [garden(main, "main", "Main garden"), garden(orchard, "orchard", "Orchard"), garden(greenhouse, "greenhouse", "Greenhouse")];
-const types = [{type_id:id(1), key:"page", label:"Page", namespace:"core"}, {type_id:id(2), key:"reusable-section", label:"Reusable section", namespace:"core"}];
+const types = [{type_id:id(1), key:"page", label:"Page", namespace:"core"}, {type_id:id(2), key:"reusable-section", label:"Reusable block", namespace:"core"}];
 
 const term = (number, garden_id, kind, label, extra) => ({term_id:id(number), garden_id, kind, label, slug:label.toLowerCase(), locales:["en", "fr"], ...extra});
 const fixtureTerms = () => [
@@ -400,8 +400,8 @@ for (const account of ["administrator", "gardener"]) {
       assert.equal(state.writes[0].changes.featured_image_version_id, state.files[0].version_id);
 
       await page.locator(".ps-section-pin").filter({hasText:"Orchard opening hours"}).waitFor();
-      await button("Choose reusable section").click();
-      const saved = page.getByLabel("Saved section", {exact:true});
+      await button("Choose reusable block").click();
+      const saved = page.getByLabel("Saved reusable block", {exact:true});
       await saved.locator("option").nth(1).waitFor({state:"attached"});
       const titles = (await saved.locator("option").allTextContents()).join("\n");
       assert.match(titles, /Orchard opening hours/);

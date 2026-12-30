@@ -9,7 +9,7 @@ import (
 
 func TestRegistry(t *testing.T) {
 	all := All()
-	if len(all) != 20 {
+	if len(all) != 18 {
 		t.Fatalf("built-in modules: %d", len(all))
 	}
 	seen := map[string]bool{}
@@ -53,8 +53,8 @@ func TestSet(t *testing.T) {
 	if s.On(Forms) || s.On("vendor.module") || s.With("unknown", true) != s {
 		t.Fatal("an empty set or unknown ID")
 	}
-	s = s.With(Forms, true).With(Sections, true)
-	if !s.On(Forms) || !s.On(Sections) || s.On(Discussion) || s.String() != "forms,sections" {
+	s = s.With(Forms, true).With(Quality, true)
+	if !s.On(Forms) || !s.On(Quality) || s.On(Discussion) || s.String() != "forms,quality" {
 		t.Fatalf("set %v", s)
 	}
 	if s.With(Forms, false).On(Forms) {
@@ -64,7 +64,7 @@ func TestSet(t *testing.T) {
 	if len(flags) != len(All()) || !flags[Forms] || flags[Discussion] {
 		t.Fatalf("flags %v", flags)
 	}
-	if s != (Set{}).With(Sections, true).With(Forms, true) {
+	if s != (Set{}).With(Quality, true).With(Forms, true) {
 		t.Fatal("sets compare by content")
 	}
 }

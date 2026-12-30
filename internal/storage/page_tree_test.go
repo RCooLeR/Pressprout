@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-
-	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 func TestPageTreeAncestry(t *testing.T) {
@@ -20,40 +18,10 @@ func TestPageTreeAncestry(t *testing.T) {
 	if pageTreeDepth("/") != 0 || pageTreeDepth(ancestry) != 2 || len(pageTreeAncestors("/")) != 0 {
 		t.Fatal("depth or top level ancestry is wrong")
 	}
-	sections := []sectionChainRow{
-		{key: "outer", root: a, rootAncestry: "/", layout: "campaign", navigation: "menu", menuKey: "outer-nav"},
-		{key: "inner", root: b, rootAncestry: "/" + a.String() + "/", tokenSet: "dark"},
-	}
-	leaf := SiteSectionPlacement{PageTree: true, GroupID: uuid.New(), Ancestry: ancestry}
-	resolveSiteSection(&leaf, sections, "")
-	if leaf.Key != "inner" || leaf.RootGroupID != b || leaf.Layout != "campaign" || leaf.TokenSet != "dark" || leaf.Navigation != "menu" || leaf.MenuKey != "outer-nav" {
-		t.Fatalf("nested inheritance = %+v", leaf)
-	}
-	claimed := SiteSectionPlacement{}
-	resolveSiteSection(&claimed, sections, "inner")
-	if claimed.Key != "inner" || claimed.Layout != "campaign" || claimed.RootAncestry != "/"+a.String()+"/" {
-		t.Fatalf("claimed type inheritance = %+v", claimed)
-	}
-	outside := SiteSectionPlacement{PageTree: true, GroupID: uuid.New(), Ancestry: "/"}
-	resolveSiteSection(&outside, sections, "")
-	if outside.Key != "" || outside.Layout != "" {
-		t.Fatalf("a page outside every section inherited %+v", outside)
-	}
-	for _, in := range []SiteSectionSettings{
-		{Layout: "Bad"}, {TokenSet: "a b"}, {Navigation: "menu"}, {Navigation: "tree", MenuKey: "nav"}, {Navigation: "sideways"},
-		{TypeIDs: []uuid.UUID{a, a}}, {TypeIDs: []uuid.UUID{uuid.Nil}},
-	} {
-		if _, err := normalizeSiteSectionSettings(in); !errors.Is(err, ErrInvalid) {
-			t.Errorf("settings %+v returned %v", in, err)
-		}
-	}
 }
 
 func TestPageTreeContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
-	if _, err := store.SetModule(ctx, builtinmodules.Sections, true); err != nil {
-		t.Fatal(err)
-	}
 	pageType, researcherType := uuid.New(), contractType
 	for _, def := range []TypeDefinition{
 		{SiteID: contractSite, TypeID: pageType, Namespace: "core", Key: "page", Label: "Page"},
@@ -195,44 +163,7 @@ func TestPageTreeContract(t *testing.T) {
 		t.Fatalf("too deep subtree move returned %v", err)
 	}
 
-	// Site sections: one per root, keys unique, roots in the tree, member types
-	// claimed once.
-	hcrSection, next, err := store.CreateSiteSection(ctx, contractSite, contractActor, "hcr", hcr.TranslationGroupID, version,
-		SiteSectionSettings{Layout: "campaign", Navigation: SiteSectionNavigationTree, TypeIDs: []uuid.UUID{researcherType}})
-	if err != nil || next <= version || hcrSection.Version != next || len(hcrSection.TypeIDs) != 1 {
-		t.Fatalf("create section = %+v, %d, %v", hcrSection, next, err)
-	}
-	version = next
-	for name, check := range map[string]struct {
-		key  string
-		root uuid.UUID
-		in   SiteSectionSettings
-		want error
-	}{
-		"same root":    {"other", hcr.TranslationGroupID, SiteSectionSettings{}, ErrSiteSectionRootTaken},
-		"same key":     {"hcr", method.TranslationGroupID, SiteSectionSettings{}, ErrConflict},
-		"outside root": {"about", about.TranslationGroupID, SiteSectionSettings{}, ErrPageTreePlacement},
-		"page type":    {"pages", method.TranslationGroupID, SiteSectionSettings{TypeIDs: []uuid.UUID{pageType}}, ErrInvalid},
-		"claimed type": {"methods", method.TranslationGroupID, SiteSectionSettings{TypeIDs: []uuid.UUID{researcherType}}, ErrConflict},
-	} {
-		if _, _, err := store.CreateSiteSection(ctx, contractSite, contractActor, check.key, check.root, version, check.in); !errors.Is(err, check.want) {
-			t.Fatalf("%s returned %v", name, err)
-		}
-	}
-	methods, next, err := store.CreateSiteSection(ctx, contractSite, contractActor, "methods", method.TranslationGroupID, version, SiteSectionSettings{TokenSet: "dark"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	version = next
-	if _, _, err := store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version+1, version, SiteSectionSettings{}); !errors.Is(err, ErrConflict) {
-		t.Fatalf("stale section version returned %v", err)
-	}
-	if _, err := store.RemovePageTreeNode(ctx, contractSite, hcr.TranslationGroupID, version); !errors.Is(err, ErrSiteSectionRoot) {
-		t.Fatalf("removing a section root returned %v", err)
-	}
-
-	// Public pages read their tree neighbourhood and inherited section values
-	// in the gate's snapshot.
+	// Public pages read their tree neighbourhood in the gate's snapshot.
 	publish(home, "/home")
 	publish(hcr, "/hcr")
 	publish(hcrUK, "/uk/hcr")
@@ -249,114 +180,31 @@ func TestPageTreeContract(t *testing.T) {
 		return gate, page
 	}
 	gate, page := read("/hcr/method")
-	if s := gate.Section; s.Key != "methods" || s.Layout != "campaign" || s.TokenSet != "dark" || s.Navigation != SiteSectionNavigationTree || s.TreeGeneration != version {
-		t.Fatalf("nested section placement = %+v", s)
+	if gate.Section.TreeGeneration != version {
+		t.Fatalf("tree placement = %+v", gate.Section)
 	}
 	if page.PageTree == nil || len(page.PageTree.Ancestors) != 2 || page.PageTree.Ancestors[0].Title != "Home" || len(page.PageTree.Siblings) != 2 ||
 		page.PageTree.Siblings[1].Title != "Methodology" || !page.PageTree.Siblings[1].Current || page.PageTree.Siblings[0].Current ||
 		!page.PageTree.Ancestors[1].Active || page.PageTree.Ancestors[1].URL != "/hcr/" {
 		t.Fatalf("tree neighbourhood = %+v", page.PageTree)
 	}
-	if page.SiteSection == nil || page.SiteSection.Title != "Methodology" || page.SiteSection.URL != "/hcr/method/" || len(page.SiteSection.Pages) != 0 {
-		t.Fatalf("nested section view = %+v", page.SiteSection)
-	}
-	faqGate, page := read("/hcr/faq")
-	if page.SiteSection == nil || page.SiteSection.Key != "hcr" || page.SiteSection.Title != "Highly Cited Researchers" || len(page.SiteSection.Pages) != 2 ||
-		len(page.SiteSection.Menu) != 2 || page.SiteSection.Menu[1].URL != "/hcr/method/" || !page.SiteSection.Pages[0].Current {
-		t.Fatalf("section pages and tree menu = %+v", page.SiteSection)
-	}
-	gate, page = read("/researchers/jane")
-	if gate.Section.Key != "hcr" || gate.Section.PageTree || page.PageTree != nil || page.SiteSection == nil || page.SiteSection.URL != "/hcr/" {
-		t.Fatalf("claimed type placement = %+v, %+v", gate.Section, page.SiteSection)
-	}
+	faqGate, _ := read("/hcr/faq")
 	gate, page = read("/uk/hcr")
-	if gate.Section.Key != "hcr" || page.SiteSection.Title != "Найцитованіші дослідники" || len(page.SiteSection.Pages) != 0 || len(page.PageTree.Ancestors) != 0 {
-		t.Fatalf("language of the shared tree = %+v, %+v", page.SiteSection, page.PageTree)
+	if len(page.PageTree.Ancestors) != 0 {
+		t.Fatalf("language of the shared tree = %+v", page.PageTree)
 	}
 	gate, page = read("/about")
 	if gate.Section.Reads() || page.PageTree != nil || page.SiteSection != nil || gate.Section.TreeGeneration != 0 {
 		t.Fatalf("a page outside the tree read it: %+v", gate.Section)
 	}
 
-	// With site sections off the tree stays, sections are ignored and kept.
-	if _, err := store.SetModule(ctx, builtinmodules.Sections, false); err != nil {
-		t.Fatal(err)
-	}
-	gate, page = read("/hcr/faq")
-	if gate.Section.Key != "" || gate.Section.Layout != "" || page.SiteSection != nil || page.PageTree == nil || page.Modules.On(builtinmodules.Sections) || gate.Section.TreeGeneration == 0 {
-		t.Fatalf("sections off = %+v, %+v", gate.Section, page.SiteSection)
-	}
-	if gate, _ = read("/researchers/jane"); gate.Section.Reads() {
-		t.Fatalf("a claimed type read sections while they are off: %+v", gate.Section)
-	}
-	if _, _, view, err := store.PageTreeContext(ctx, contractSite, contractHost, faq.ContentID); err != nil || view != nil {
-		t.Fatalf("a preview resolved a section while they are off: %+v, %v", view, err)
-	}
-	if _, err := store.SetModule(ctx, builtinmodules.Sections, true); err != nil {
-		t.Fatal(err)
-	}
-
-	// A move and a section's menu reach the gate.
+	// A move reaches the gate.
 	place(faq, hcr.TranslationGroupID, 1)
 	if gate, _ = read("/hcr/faq"); gate.Section.TreeGeneration == faqGate.Section.TreeGeneration {
 		t.Fatal("a tree move kept the cached page's tree generation")
 	}
-	if _, err := store.SaveNavigationMenu(ctx, contractSite, contractActor, "en", "hcr-nav", 0, []NavigationEntry{{Label: "Custom", URL: "/hcr"}}); err != nil {
-		t.Fatal(err)
-	}
-	if hcrSection, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version, version,
-		SiteSectionSettings{Layout: "campaign", Navigation: SiteSectionNavigationMenu, MenuKey: "hcr-nav", TypeIDs: []uuid.UUID{researcherType}}); err != nil || hcrSection.Version != version {
-		t.Fatalf("update section = %+v, %v", hcrSection, err)
-	}
-	gate, page = read("/hcr/faq")
-	if gate.Section.MenuGeneration == 0 || len(page.SiteSection.Menu) != 1 || page.SiteSection.Menu[0].Label != "Custom" || page.SiteSection.Pages[1].Title != "Questions" {
-		t.Fatalf("section menu = %+v, %+v", gate.Section, page.SiteSection)
-	}
 
-	if _, _, err := store.UpdateSiteSection(ctx, contractSite, contractActor, "methods", methods.Version, version-1, SiteSectionSettings{}); !errors.Is(err, ErrSectionTreeChanged) {
-		t.Fatalf("stale inherited settings: %v", err)
-	}
-
-	// The nested section inherits the key, but each language supplies its own links.
-	publish(draft(pageType, method.TranslationGroupID, "fr", "Sommaire"), "/fr/methode")
-	if _, err := store.SaveNavigationMenu(ctx, contractSite, contractActor, "fr", "sommaire", 0, []NavigationEntry{{Label: "Sommaire", URL: "/fr/methode"}}); err != nil {
-		t.Fatal(err)
-	}
-	if _, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version, version,
-		SiteSectionSettings{Navigation: SiteSectionNavigationMenu, MenuKey: "sommaire"}); err != nil {
-		t.Fatal(err)
-	}
-	_, page = read("/fr/methode")
-	if page.SiteSection == nil || page.SiteSection.Key != "methods" || len(page.SiteSection.Menu) != 1 || page.SiteSection.Menu[0].Label != "Sommaire" {
-		t.Fatalf("inherited French menu = %+v", page.SiteSection)
-	}
-	_, page = read("/hcr/method")
-	if page.SiteSection == nil || len(page.SiteSection.Menu) != 0 {
-		t.Fatalf("missing English menu = %+v", page.SiteSection)
-	}
-
-	// Removing a page lifts its children into its place; deleting a section
-	// keeps its pages; purging a group's last language detaches it.
-	if version, err = store.DeleteSiteSection(ctx, contractSite, "methods", methods.Version); err != nil {
-		t.Fatal(err)
-	}
-	replacement, version, err := store.CreateSiteSection(ctx, contractSite, contractActor, "methods", faq.TranslationGroupID, version, SiteSectionSettings{TokenSet: "light"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := store.UpdateSiteSection(ctx, contractSite, contractActor, "methods", methods.Version, version, SiteSectionSettings{}); !errors.Is(err, ErrConflict) {
-		t.Fatalf("stale replacement edit: %v", err)
-	}
-	if _, err := store.DeleteSiteSection(ctx, contractSite, "methods", methods.Version); !errors.Is(err, ErrConflict) {
-		t.Fatalf("stale replacement delete: %v", err)
-	}
-	current, err := store.SiteSection(ctx, contractSite, "methods")
-	if err != nil || current.TokenSet != "light" || current.RootGroupID != faq.TranslationGroupID {
-		t.Fatalf("replacement lost: %+v, %v", current, err)
-	}
-	if version, err = store.DeleteSiteSection(ctx, contractSite, "methods", replacement.Version); err != nil {
-		t.Fatal(err)
-	}
+	// Removing a page lifts its children into its place; purging a group's last language detaches it.
 	place(chain[MaxPageTreeDepth], method.TranslationGroupID, 0)
 	if version, err = store.RemovePageTreeNode(ctx, contractSite, method.TranslationGroupID, version); err != nil {
 		t.Fatal(err)
@@ -370,7 +218,7 @@ func TestPageTreeContract(t *testing.T) {
 		positions[node.GroupID] = node
 	}
 	if lifted := positions[chain[MaxPageTreeDepth].TranslationGroupID]; lifted.ParentID != hcr.TranslationGroupID || lifted.Ordinal != 0 ||
-		positions[faq.TranslationGroupID].Ordinal != 1 || len(tree.Sections) != 1 {
+		positions[faq.TranslationGroupID].Ordinal != 1 {
 		t.Fatalf("lifted child = %+v, faq = %+v", lifted, positions[faq.TranslationGroupID])
 	}
 	status, err := store.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: chain[MaxPageTreeDepth].ContentID, ActorID: contractActor, ExpectedVersion: 1})
@@ -451,13 +299,10 @@ func TestPageTreeContract(t *testing.T) {
 	}
 }
 
-// TestPageTreeMigrationContract checks that each downgrade of schemas 318–320
-// refuses while its table holds rows and that the upgrades apply again.
+// TestPageTreeMigrationContract checks that downgrading schema 318
+// refuses while page_tree holds rows and that the upgrades apply again.
 func TestPageTreeMigrationContract(t *testing.T) {
 	ctx, store, engine, _ := contractStore(t, false)
-	if _, err := store.SetModule(ctx, builtinmodules.Sections, true); err != nil {
-		t.Fatal(err)
-	}
 	source, err := newCoreMigrationSource(engine)
 	if err != nil {
 		t.Fatal(err)
@@ -488,26 +333,18 @@ func TestPageTreeMigrationContract(t *testing.T) {
 	}
 	pageType := uuid.New()
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: pageType, Namespace: "core", Key: "page", Label: "Page"}))
-	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "contract", Key: "entry", Label: "Entry"}))
 	page, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: pageType, OwnerID: contractActor, EditorID: contractActor,
 		Locale: "en", Title: "Root", Slug: "root", Body: []byte(`[]`)})
 	must(err)
 	_, err = store.PlacePageTreeNode(ctx, contractSite, page.TranslationGroupID, uuid.Nil, 0, 1)
 	must(err)
-	_, _, err = store.CreateSiteSection(ctx, contractSite, contractActor, "root", page.TranslationGroupID, 2, SiteSectionSettings{TypeIDs: []uuid.UUID{contractType}})
-	must(err)
-	for _, step := range []struct {
-		version uint
-		table   string
-	}{{320, "site_section_types"}, {319, "site_sections"}, {318, "page_tree"}} {
-		if err := run(step.version, source.ReadDown); err == nil {
-			t.Fatalf("downgraded below schema %d while %s holds rows", step.version, step.table)
-		}
-		_, err := store.db.ExecContext(ctx, "DELETE FROM "+step.table)
-		must(err)
-		must(run(step.version, source.ReadDown))
+	if err := run(318, source.ReadDown); err == nil {
+		t.Fatal("downgraded below schema 318 while page_tree holds rows")
 	}
-	for _, version := range []uint{318, 319, 320, 406, 407, 408, 409, 458, 459, 460, 461, 462, 463, 464} {
+	_, err = store.db.ExecContext(ctx, "DELETE FROM page_tree")
+	must(err)
+	must(run(318, source.ReadDown))
+	for _, version := range []uint{318, 406, 407, 408, 409, 493} {
 		must(run(version, source.ReadUp))
 	}
 	version, err := store.PageTreeVersion(ctx, contractSite)

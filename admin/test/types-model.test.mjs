@@ -198,7 +198,7 @@ test("each visible type gets its own menu section with its list and Add new", ()
     {type_id:id(3), key:"book", namespace:"library", label:"Book", settings:{plural_label:"Books", menu_position:6, menu_icon:"guides"}},
     {type_id:id(1), key:"post", namespace:"core", label:"Post"},
     {type_id:id(2), key:"event", namespace:"site", label:"Event", settings:{hide_from_menu:true}},
-    {type_id:id(4), key:"reusable-section", namespace:"core", label:"Reusable section"},
+    {type_id:id(4), key:"reusable-section", namespace:"core", label:"Reusable block"},
   ];
   assert.deepEqual(m.menuTypes(types).map(type => type.key), ["book", "post"]);
   assert.equal(m.typeMenuIcon("unknown"), "articles");
@@ -231,7 +231,7 @@ test("each visible type gets its own menu section with its list and Add new", ()
     {type_id:id(1), key:"page", namespace:"core", label:"Page"},
     {type_id:id(2), key:"page", namespace:"library", label:"Catalogue page", settings:{plural_label:"Catalogue pages"}},
     {type_id:id(3), key:"book", namespace:"library", label:"Book"},
-    {type_id:id(4), key:"reusable-section", namespace:"core", label:"Reusable section"},
+    {type_id:id(4), key:"reusable-section", namespace:"core", label:"Reusable block"},
     {type_id:id(5), key:"reusable-section", namespace:"custom", label:"Custom section"},
   ];
   assert.deepEqual(m.menuTypes(colliding).map(type => `${type.namespace}/${type.key}`), ["library/book", "library/page", "custom/reusable-section", "core/page"]);
@@ -239,7 +239,7 @@ test("each visible type gets its own menu section with its list and Add new", ()
   assert.equal(m.isReusableSectionType(colliding[4]), false);
   const dupMenu = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, operator, {screen:"articles", href:"/admin/articles?type=library%2Fpage"}, {canCreate:true, types:colliding});
   assert.deepEqual(dupMenu.find(section => section.id === `type:${id(1)}`).items.map(item => item.href),
-    ["/admin/articles?type=core%2Fpage", "/admin/articles/new?type=core%2Fpage", "/admin/pages/tree", "/admin/pages/sections"]);
+    ["/admin/articles?type=core%2Fpage", "/admin/articles/new?type=core%2Fpage", "/admin/pages/tree"]);
   const catSection = dupMenu.find(section => section.id === `type:${id(2)}`);
   assert.deepEqual(catSection.items.map(item => item.href),
     ["/admin/articles?type=library%2Fpage", "/admin/articles/new?type=library%2Fpage"]);

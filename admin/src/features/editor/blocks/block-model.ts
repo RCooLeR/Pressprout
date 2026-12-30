@@ -29,7 +29,7 @@ export interface ListValue {ordered: boolean; start?: number | string; reversed?
 
 export const kindLabels: Record<BlockKind, BlockEditorMessage> = {
   "paragraph": "Paragraph", "rich-text": "Rich text", "quote": "Quotation", "heading": "Heading", "list": "List",
-  "image": "Image", "resource": "Resource summary", "product": "Product reference", "section": "Reusable section", "field-row": "Flexible row",
+  "image": "Image", "resource": "Resource summary", "product": "Product reference", "section": "Reusable block", "field-row": "Flexible row",
   "source": "WordPress source", "extension": "Extension block",
 };
 
@@ -60,7 +60,7 @@ export const inserterItems: readonly InserterItem[] = [
   {key: "image", label: "Image", description: "Insert an image from the media library.", category: "media", keywords: ["picture", "photo", "media", "img"]},
   {key: "resource", label: "Resource summary", description: "Link a published resource with its summary.", category: "content", keywords: ["resource", "download", "link", "card"]},
   {key: "product", label: "Product reference", description: "Select an approved product offer.", category: "content", keywords: ["product", "commerce", "offer", "sku"]},
-  {key: "section", label: "Reusable section", description: "Show a saved revision of a reusable section.", category: "content", keywords: ["section", "pattern", "synced", "reusable"]},
+  {key: "section", label: "Reusable block", description: "Show a saved revision of a reusable block.", category: "content", keywords: ["block", "section", "pattern", "synced", "reusable"]},
   {key: "field-row", label: "Flexible row", description: "Place a flexible content row from the custom fields.", category: "content", keywords: ["row", "field", "layout", "flexible"]},
 ];
 

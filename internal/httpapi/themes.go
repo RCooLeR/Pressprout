@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
@@ -70,38 +72,47 @@ func (a *API) canManageThemes(w http.ResponseWriter, p access.Principal) bool {
 	return a.themeRepositoryAvailable(w)
 }
 
+func (a *API) canManageThemesInGarden(w http.ResponseWriter, p access.Principal, gardenID uuid.UUID) bool {
+	allowed := p.Access.Site(access.Themes)
+	if !allowed && gardenID != uuid.Nil {
+		allowed = p.Access.Place(access.Themes, storage.PlaceIn(gardenID))
+	}
+	if !allowed {
+		themeManagementForbidden(w)
+		return false
+	}
+	return a.themeRepositoryAvailable(w)
+}
+
 // canDesignThemes allows the design editors, which add preview candidates
-// without activating them, to designers and theme managers.
+// without activating them, to site-wide and garden theme managers.
 func (a *API) canDesignThemes(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Access.Site(access.Themes) {
-		problem(w, http.StatusForbidden, "forbidden", "Designing a theme requires a site-wide theme design or management grant.")
+	if !p.Access.AnyPlace(access.Themes) {
+		problem(w, http.StatusForbidden, "forbidden", "Designing a theme requires a theme design or management grant.")
 		return false
 	}
 	return a.themeRepositoryAvailable(w)
 }
 
 // canBrowseThemes allows the catalog and release details to editors who
-// preview articles and to site-wide designers and theme managers.
+// preview articles and to site-wide or garden theme managers.
 func canBrowseThemes(p access.Principal) bool {
-	return p.Access.Anywhere(access.Preview) || p.Access.Site(access.Themes) ||
-		p.Access.Site(access.Themes)
+	return p.Access.Anywhere(access.Preview) || p.Access.AnyPlace(access.Themes)
 }
 
 func themeManagementForbidden(w http.ResponseWriter) {
-	problem(w, http.StatusForbidden, "forbidden", "Changing or viewing the theme selection requires a site-wide theme management grant.")
+	problem(w, http.StatusForbidden, "forbidden", "Changing or viewing the theme selection requires a theme management grant for this site or garden.")
 }
 
 func (a *API) themeSelection(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	// A designer reads the selection to customize the active theme; changing
-	// it stays with theme managers.
-	if !p.Access.Site(access.Themes) {
-		themeManagementForbidden(w)
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
 		return
 	}
-	if !a.themeRepositoryAvailable(w) {
+	if !a.canManageThemesInGarden(w, p, gardenID) {
 		return
 	}
-	state, err := a.store.ThemeStatus(r.Context(), a.siteID)
+	state, err := a.store.ThemeStatusForGarden(r.Context(), a.siteID, gardenID)
 	if err != nil {
 		failure(w, err)
 		return
@@ -110,7 +121,11 @@ func (a *API) themeSelection(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) activateTheme(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !a.canManageThemes(w, p) {
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !a.canManageThemesInGarden(w, p, gardenID) {
 		return
 	}
 	expected, ok := requiredVersion(w, r, 0, "theme selection")
@@ -121,13 +136,17 @@ func (a *API) activateTheme(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !decode(w, r, &next, 2<<10) {
 		return
 	}
-	if _, ok := a.currentThemeSelection(w, r, expected); ok {
-		a.changeThemeSelection(w, r, p, expected, &next)
+	if _, ok := a.currentThemeSelectionForGarden(w, r, gardenID, expected); ok {
+		a.changeThemeSelectionForGarden(w, r, p, gardenID, expected, &next, false)
 	}
 }
 
 func (a *API) rollbackTheme(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !a.canManageThemes(w, p) {
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !a.canManageThemesInGarden(w, p, gardenID) {
 		return
 	}
 	expected, ok := requiredVersion(w, r, 0, "theme selection")
@@ -136,27 +155,40 @@ func (a *API) rollbackTheme(w http.ResponseWriter, r *http.Request, p access.Pri
 	}
 	var input struct {
 		RestoreDefault bool `json:"restore_default"`
+		Inherit        bool `json:"inherit"`
 	}
 	if !decode(w, r, &input, 2<<10) {
 		return
 	}
-	state, ok := a.currentThemeSelection(w, r, expected)
+	state, ok := a.currentThemeSelectionForGarden(w, r, gardenID, expected)
 	if !ok {
 		return
 	}
+	if input.Inherit {
+		if gardenID == uuid.Nil || gardenID == a.hostID {
+			problem(w, http.StatusUnprocessableEntity, "theme-inherit", "The main site cannot inherit its theme from another garden.")
+			return
+		}
+		a.changeThemeSelectionForGarden(w, r, p, gardenID, expected, nil, true)
+		return
+	}
 	if input.RestoreDefault {
-		a.changeThemeSelection(w, r, p, expected, nil)
+		a.changeThemeSelectionForGarden(w, r, p, gardenID, expected, nil, false)
 		return
 	}
 	if state.Generation == 0 {
 		problem(w, http.StatusConflict, "theme-rollback-unavailable", "This site has no previous theme activation.")
 		return
 	}
-	a.changeThemeSelection(w, r, p, expected, state.Previous)
+	if gardenID != uuid.Nil && gardenID != a.hostID && state.Generation == 1 && state.Previous == nil {
+		a.changeThemeSelectionForGarden(w, r, p, gardenID, expected, nil, true)
+		return
+	}
+	a.changeThemeSelectionForGarden(w, r, p, gardenID, expected, state.Previous, false)
 }
 
-func (a *API) currentThemeSelection(w http.ResponseWriter, r *http.Request, expected int64) (storage.ThemeState, bool) {
-	state, err := a.store.ThemeStatus(r.Context(), a.siteID)
+func (a *API) currentThemeSelectionForGarden(w http.ResponseWriter, r *http.Request, gardenID uuid.UUID, expected int64) (storage.ThemeState, bool) {
+	state, err := a.store.ThemeStatusForGarden(r.Context(), a.siteID, gardenID)
 	if err != nil {
 		failure(w, err)
 		return storage.ThemeState{}, false
@@ -168,7 +200,7 @@ func (a *API) currentThemeSelection(w http.ResponseWriter, r *http.Request, expe
 	return state, true
 }
 
-func (a *API) changeThemeSelection(w http.ResponseWriter, r *http.Request, p access.Principal, expected int64, next *storage.ThemeReference) {
+func (a *API) changeThemeSelectionForGarden(w http.ResponseWriter, r *http.Request, p access.Principal, gardenID uuid.UUID, expected int64, next *storage.ThemeReference, inherit bool) {
 	cookie, err := r.Cookie(a.cookie)
 	if err != nil {
 		failure(w, access.ErrCredentials)
@@ -191,7 +223,7 @@ func (a *API) changeThemeSelection(w http.ResponseWriter, r *http.Request, p acc
 		}
 		next = &release.Reference
 	}
-	state, err := a.store.SetThemeForUser(r.Context(), a.siteID, p.UserID, session, expected, next)
+	state, err := a.store.SetThemeForGardenUser(r.Context(), a.siteID, gardenID, p.UserID, session, expected, next, inherit)
 	switch {
 	case errors.Is(err, storage.ErrConflict):
 		themeSelectionChanged(w)
@@ -299,7 +331,11 @@ type themeActivationPage struct {
 }
 
 func (a *API) themeActivationHistory(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !a.canManageThemes(w, p) {
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	if !a.canManageThemesInGarden(w, p, gardenID) {
 		return
 	}
 	query, err := url.ParseQuery(r.URL.RawQuery)
@@ -322,7 +358,7 @@ func (a *API) themeActivationHistory(w http.ResponseWriter, r *http.Request, p a
 			return
 		}
 	}
-	items, err := a.store.ThemeActivations(r.Context(), a.siteID, before, limit+1)
+	items, err := a.store.ThemeActivationsForGarden(r.Context(), a.siteID, gardenID, before, limit+1)
 	if err != nil {
 		failure(w, err)
 		return

@@ -10,10 +10,44 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
+
+// Garden look navigation modes. Empty inherits from the parent or main garden.
+const (
+	SiteSectionNavigationInherit = ""
+	SiteSectionNavigationTree    = "tree"
+	SiteSectionNavigationMenu    = "menu"
+	SiteSectionNavigationNone    = "none"
+)
+
+// SiteSectionPlacement is where a public article sits in the page tree and
+// the garden look values it inherits. It is comparable so it can be part of
+// the render gate.
+type SiteSectionPlacement struct {
+	// PageTree reports that the article's translation group is placed;
+	// Ancestry is then its stored ancestry and GroupID the group.
+	PageTree bool
+	Ancestry string
+	GroupID  uuid.UUID
+	// Layout, TokenSet, Navigation and MenuKey come from the garden's effective look.
+	Layout, TokenSet, Navigation, MenuKey string
+	// TreeGeneration and ContentGeneration version the tree and the locale's
+	// published titles and paths that tree navigation shows.
+	TreeGeneration, ContentGeneration int64
+	// MenuGeneration versions the garden's menu when Navigation is "menu".
+	MenuGeneration int64
+}
+
+// HasLook reports whether the article carries a layout, token set, or navigation choice
+// from its garden's effective look.
+func (p SiteSectionPlacement) HasLook() bool {
+	return p.Layout != "" || p.TokenSet != "" || p.Navigation != ""
+}
+
+// Reads reports whether the article reads the page tree at all.
+func (p SiteSectionPlacement) Reads() bool { return p.PageTree }
 
 // publicTreeRow is a placed group published in the page's language.
 type publicTreeRow struct {
@@ -23,34 +57,16 @@ type publicTreeRow struct {
 	title, url    string
 }
 
-// resolveGateSection reads the site sections for an article that is placed in
-// the page tree or whose type a section claims, resolves its values, and fills
-// any remaining empty look values from the article's garden (and its parent/main).
-func (s *Store) resolveGateSection(ctx context.Context, tx *sql.Tx, gate *PublicRenderGate, claimed string) error {
-	if gate.Modules.On(builtinmodules.Sections) && (gate.Section.PageTree || claimed != "") {
-		slot, err := s.taxonomyGardenSlot(ctx, tx, gate.Item.SiteID, gate.Item.HostID, false)
-		if err != nil {
-			return err
-		}
-		started := time.Now()
-		sections, err := s.readSectionChain(ctx, tx, gate.Item.SiteID, slot)
-		diagnostics.SQL(ctx, "public_site_sections", "site_sections", started)
-		if err != nil {
-			return err
-		}
-		resolveSiteSection(&gate.Section, sections, claimed)
-	}
+// resolveGateSection resolves the effective look values from the article's
+// garden (and its parent/main garden).
+func (s *Store) resolveGateSection(ctx context.Context, tx *sql.Tx, gate *PublicRenderGate) error {
 	gLayout, gTokenSet, gNav, gMenuKey, err := s.gardenEffectiveLook(ctx, tx, gate.Item.SiteID, gate.Item.HostID)
 	if err != nil {
 		return err
 	}
-	if gate.Section.Layout == "" {
-		gate.Section.Layout = gLayout
-	}
-	if gate.Section.TokenSet == "" {
-		gate.Section.TokenSet = gTokenSet
-	}
-	if gate.Section.Navigation == "" && gNav != "" {
+	gate.Section.Layout = gLayout
+	gate.Section.TokenSet = gTokenSet
+	if gNav != "" {
 		gate.Section.Navigation = gNav
 		gate.Section.MenuKey = gMenuKey
 	}
@@ -91,11 +107,6 @@ func (s *Store) loadPublicPageTree(ctx context.Context, tx *sql.Tx, gate PublicR
 	}
 	var where []string
 	args := []any{p.Locale, s.id(p.HostID), s.id(p.SiteID)}
-	if placement.InSiteSection() {
-		groups = append(groups, s.id(placement.RootGroupID))
-		where = append(where, "t.ancestry LIKE ?")
-		args = append(args, placement.RootAncestry+placement.RootGroupID.String()+"/%")
-	}
 	if len(groups) > 0 {
 		where = append(where, "t.translation_group_id IN (?"+strings.Repeat(",?", len(groups)-1)+")")
 		args = append(args, groups...)
@@ -174,22 +185,7 @@ func (s *Store) loadPublicPageTree(ctx context.Context, tx *sql.Tx, gate PublicR
 		}
 	}
 	var section *content.SiteSectionView
-	if placement.InSiteSection() {
-		section = &content.SiteSectionView{Key: placement.Key, Layout: placement.Layout, TokenSet: placement.TokenSet}
-		if root, ok := byGroup[placement.RootGroupID]; ok {
-			section.Title, section.URL = root.title, root.url
-		}
-		section.Pages = sectionPages(byGroup, placement, link)
-		switch placement.Navigation {
-		case SiteSectionNavigationMenu:
-			if section.Menu, err = s.navigationMenuLinks(ctx, tx, p.SiteID, p.HostID, p.Locale, placement.MenuKey); err != nil {
-				return nil, nil, err
-			}
-		case SiteSectionNavigationNone:
-		default:
-			section.Menu = treeNavigation(section.Pages)
-		}
-	} else if placement.HasLook() {
+	if placement.HasLook() {
 		section = &content.SiteSectionView{Layout: placement.Layout, TokenSet: placement.TokenSet}
 		if placement.Navigation == SiteSectionNavigationMenu {
 			if section.Menu, err = s.navigationMenuLinks(ctx, tx, p.SiteID, p.HostID, p.Locale, placement.MenuKey); err != nil {
@@ -226,65 +222,7 @@ func sortedTreeRows(rows map[uuid.UUID]publicTreeRow, keep func(publicTreeRow) b
 	return kept
 }
 
-// sectionPages nests the published pages below a section's root in linear time
-// relative to the loaded rows. A page whose parent is not published in the
-// language hangs from its nearest published ancestor instead.
-func sectionPages(rows map[uuid.UUID]publicTreeRow, placement SiteSectionPlacement, link func(publicTreeRow) content.PageTreeLink) []content.PageTreeLink {
-	prefix := placement.RootAncestry + placement.RootGroupID.String() + "/"
-	children := make(map[uuid.UUID][]publicTreeRow)
-	for _, row := range rows {
-		if !strings.HasPrefix(row.ancestry, prefix) {
-			continue
-		}
-		parent := placement.RootGroupID
-		ancestors := pageTreeAncestors(row.ancestry)
-		for i := len(ancestors) - 1; i >= 0; i-- {
-			if ancestors[i] == placement.RootGroupID {
-				break
-			}
-			if _, ok := rows[ancestors[i]]; ok {
-				parent = ancestors[i]
-				break
-			}
-		}
-		children[parent] = append(children[parent], row)
-	}
-	for parent, level := range children {
-		slices.SortFunc(level, func(a, b publicTreeRow) int {
-			if a.ordinal != b.ordinal {
-				return a.ordinal - b.ordinal
-			}
-			return strings.Compare(a.group.String(), b.group.String())
-		})
-		children[parent] = level
-	}
-	var build func(parent uuid.UUID) []content.PageTreeLink
-	build = func(parent uuid.UUID) []content.PageTreeLink {
-		level := children[parent]
-		if len(level) == 0 {
-			return nil
-		}
-		links := make([]content.PageTreeLink, 0, len(level))
-		for _, row := range level {
-			item := link(row)
-			item.Children = build(row.group)
-			links = append(links, item)
-		}
-		return links
-	}
-	return build(placement.RootGroupID)
-}
-
-// treeNavigation turns a section's pages into navigation links.
-func treeNavigation(pages []content.PageTreeLink) []content.NavigationLink {
-	var links []content.NavigationLink
-	for _, page := range pages {
-		links = append(links, content.NavigationLink{Label: page.Title, URL: page.URL, Children: treeNavigation(page.Children)})
-	}
-	return links
-}
-
-// PageTreeContext resolves an article's page tree place and site section for
+// PageTreeContext resolves an article's page tree place and garden look for
 // a private preview, with the pages its language publishes on the host.
 func (s *Store) PageTreeContext(ctx context.Context, site, host, contentID uuid.UUID) (SiteSectionPlacement, *content.PageTreeView, *content.SiteSectionView, error) {
 	if site == uuid.Nil || host == uuid.Nil || contentID == uuid.Nil {
@@ -296,16 +234,10 @@ func (s *Store) PageTreeContext(ctx context.Context, site, host, contentID uuid.
 	}
 	defer tx.Rollback()
 	gate := PublicRenderGate{Item: PublishedItem{ContentID: contentID, SiteID: site, HostID: host}, Modules: s.Modules(ctx)}
-	slot, err := s.taxonomyGardenSlot(ctx, tx, site, host, false)
-	if err != nil {
-		return SiteSectionPlacement{}, nil, nil, err
-	}
-	var claimed string
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.translation_group_id,i.type_id,i.locale,COALESCE(pt.ancestry,''),COALESCE(sst.section_key,'') FROM content_items i
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.translation_group_id,i.type_id,i.locale,COALESCE(pt.ancestry,'') FROM content_items i
 		LEFT JOIN page_tree pt ON pt.site_id=i.site_id AND pt.translation_group_id=i.translation_group_id
-		LEFT JOIN site_section_types sst ON sst.site_id=i.site_id AND sst.garden_id=? AND sst.type_id=i.type_id
-		WHERE i.site_id=? AND i.content_id=?`), s.id(slot), s.id(site), s.id(contentID)).
-		Scan(&gate.TranslationGroupID, &gate.Item.TypeID, &gate.Item.Locale, &gate.Section.Ancestry, &claimed)
+		WHERE i.site_id=? AND i.content_id=?`), s.id(site), s.id(contentID)).
+		Scan(&gate.TranslationGroupID, &gate.Item.TypeID, &gate.Item.Locale, &gate.Section.Ancestry)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SiteSectionPlacement{}, nil, nil, ErrNotFound
 	}
@@ -315,7 +247,7 @@ func (s *Store) PageTreeContext(ctx context.Context, site, host, contentID uuid.
 	if gate.Section.PageTree = gate.Section.Ancestry != ""; gate.Section.PageTree {
 		gate.Section.GroupID = gate.TranslationGroupID
 	}
-	if err := s.resolveGateSection(ctx, tx, &gate, claimed); err != nil {
+	if err := s.resolveGateSection(ctx, tx, &gate); err != nil {
 		return SiteSectionPlacement{}, nil, nil, err
 	}
 	view, section, err := s.loadPublicPageTree(ctx, tx, gate)

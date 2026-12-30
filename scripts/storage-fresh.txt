@@ -65,3 +65,4 @@ TestDownloadGardenMigrationContract
 TestLimitsSettingsContract
 TestSmartGrantRevocationAndBlastRadiusCounts
 TestGardenAdminReadingSettingsScope
+TestGardenThemesStorageContract

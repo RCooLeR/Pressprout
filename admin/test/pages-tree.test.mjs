@@ -45,34 +45,3 @@ test("each language has one state and pages are named in the chosen language", (
   assert.equal(model.displayItem(data, "uk", "en").title, "Головна");
   assert.equal(model.displayItem(data, "de", "en").title, "Home");
 });
-
-test("pages inherit each section value from the nearest section that sets it", () => {
-  const theme = {section_layouts:[{key:"campaign", label:"Campaign", token_set:"bold"}], token_sets:[{key:"bold", label:"Bold", values:{}}, {key:"dark", label:"Dark", values:{}}], tokens:[]};
-  const sections = [
-    {key:"hcr", root_group_id:"hcr", layout:"campaign", navigation:"menu", menu_key:"hcr-nav", type_ids:[], version:1},
-    {key:"methods", root_group_id:"method", token_set:"dark", type_ids:[], version:1},
-  ];
-  const parents = model.parentMap(flat);
-  const chain = model.sectionChain("method", parents, sections);
-  assert.deepEqual(chain.map(section => section.key), ["methods", "hcr"]);
-  const nested = model.effectiveSection(chain, theme);
-  assert.deepEqual(nested.layout, {value:"campaign", source:{kind:"section", key:"hcr"}});
-  assert.deepEqual(nested.tokenSet, {value:"dark", source:{kind:"section", key:"methods"}});
-  assert.deepEqual(nested.navigation, {value:"menu", menuKey:"hcr-nav", source:{kind:"section", key:"hcr"}});
-  const faq = model.effectiveSection(model.sectionChain("faq", parents, sections), theme);
-  assert.deepEqual(faq.tokenSet, {value:"bold", source:{kind:"layout", key:"campaign"}});
-  const outside = model.effectiveSection(model.sectionChain("about", parents, sections), theme);
-  assert.deepEqual(outside.layout, {value:"", source:{kind:"theme"}});
-  assert.equal(outside.navigation.value, "tree");
-  const retired = model.effectiveSection([{key:"old", root_group_id:"about", layout:"retired", token_set:"gone", type_ids:[], version:1}], theme);
-  assert.deepEqual([retired.layout.value, retired.tokenSet.value], ["", ""]);
-});
-
-test("section keys follow the server rule and suggestions are valid", () => {
-  assert.equal(model.suggestSectionKey("Highly Cited Researchers 2024"), "highly-cited-researchers-2024");
-  assert.equal(model.suggestSectionKey("Café — Ünïcode"), "cafe-unicode");
-  assert.equal(model.suggestSectionKey("2024 report"), "section-2024-report");
-  assert.equal(model.suggestSectionKey("Найцитованіші"), "");
-  for (const key of ["hcr", "a-b-2", "x".repeat(48)]) assert.ok(model.validSectionKey(key), key);
-  for (const key of ["", "Hcr", "-a", "a--b", "a-", "1a", "x".repeat(49)]) assert.ok(!model.validSectionKey(key), key);
-});

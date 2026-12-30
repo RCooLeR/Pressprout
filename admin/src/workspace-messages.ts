@@ -41,7 +41,6 @@ export const workspaceMessages = defineMessages("workspace-messages", [
   "Users",
   "Writing guides",
   "Themes",
-  "Network",
   "Export my account",
   "Sign out",
   "Could not load content types.",

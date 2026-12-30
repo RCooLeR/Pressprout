@@ -3,7 +3,7 @@
 // are reviewed with the release digest before they apply.
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
-import {errorText} from "../../api";
+import {can, errorText, managedGardenFor} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
@@ -45,10 +45,17 @@ function useInstalledReleases() {
 export function ThemesScreen({context}: {context: DeskScreenContext}) {
   const t = useMessages(themesMessages);
   const labels = useAdminPatternLabels();
-  const {location, rest, session, setBusy} = context;
+  const {location, rest, session, activeGarden, setBusy} = context;
+  const targetGarden = can(session, "themes") ? activeGarden : managedGardenFor(session, activeGarden, "themes");
+  const subGarden = targetGarden && !targetGarden.main ? targetGarden : undefined;
+  const targetGardenKey = subGarden?.key;
   const tab = rest === "" ? "installed" : rest === "history" ? "history" : "";
-  const state = useThemeSelection(setBusy);
+  const state = useThemeSelection(setBusy, targetGardenKey);
   const {selection, approval} = state;
+  const inheritedFromName = useMemo(() => {
+    const src = session.gardens?.find(g => g.garden_id === selection?.inherited_from_garden_id);
+    return src ? src.name : undefined;
+  }, [session.gardens, selection?.inherited_from_garden_id]);
   const {releases, problem: catalogProblem, retry: retryCatalog} = useInstalledReleases();
   const [search, setSearch] = useState("");
   const entries = useMemo(() => releases && selection ? groupThemes(releases, selection) : [], [releases, selection]);
@@ -77,7 +84,7 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
   };
   const activate = (release: ThemeRelease) => state.review({action: "activate", release});
   const rollback = () => selection && state.review({action: "rollback", release: selection.previous});
-  const review = approval && <ThemeReview approval={approval} busy={state.busy}
+  const review = approval && <ThemeReview approval={approval} busy={state.busy} gardenName={subGarden?.name}
     name={approval.release ? releaseName(approval.release) : undefined} onApply={() => void state.apply()} onCancel={state.cancel}/>;
   const loading = (!selection && !state.readProblem) || (!releases && !catalogProblem);
 
@@ -103,6 +110,14 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
       ]}/>}
     </ScreenHeader>
     {!open && outcome}
+    {subGarden && <Notice tone="info" inline>
+      <p>
+        {t("Managing theme for garden {garden} ({address}).", {garden: subGarden.name, address: subGarden.full_address})}{" "}
+        {selection?.inherited
+          ? t("Currently inheriting the theme from {source}. Activating or customizing a theme overrides it only for this garden.", {source: inheritedFromName ?? t("Main site")})
+          : t("This garden uses its own theme override independent of the main site.")}
+      </p>
+    </Notice>}
     {state.readProblem && <Notice tone="error">
       <p>{t("Could not load the theme selection.")} <span lang="en">{state.readProblem}</span></p>
       <button type="button" className="rc-button" onClick={state.refresh}>{t("Retry")}</button>
@@ -112,13 +127,15 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
       <button type="button" className="rc-button" onClick={retryCatalog}>{t("Retry loading theme releases")}</button>
     </Notice>}
     {selection && tab && <div className="ps-theme-selection" role="group" aria-label={t("Theme selection")}>
-      <span>{t("Active theme:")} <strong>{selection.active ? `${releaseName(selection.active) ?? selection.active.id} ${selection.active.version}` : t("Default theme")}</strong></span>
+      <span>{t("Active theme:")} <strong>{selection.active ? `${releaseName(selection.active) ?? selection.active.id} ${selection.active.version}` : t("Default theme")}</strong>{selection.inherited && <> <span className="ps-theme-chip is-quiet">{t("Inherited")}</span></>}</span>
       {state.canRollback && <span>{t("Previous theme:")} <strong>{selection.previous ?
         `${releaseName(selection.previous) ?? selection.previous.id} ${selection.previous.version}` : t("Default theme")}</strong></span>}
       {state.canRollback && <button type="button" className="rc-button" disabled={disabled || !!missingPrevious} aria-pressed={approval?.action === "rollback"}
         onClick={rollback}>{t("Review rollback")}</button>}
       {missingPrevious && <span>{t("Reinstall this exact release to roll back.")} <code>{missingPrevious.id}@{missingPrevious.version} · {missingPrevious.digest}</code></span>}
-      {selection.active && <button type="button" className="rc-button" disabled={disabled} aria-pressed={approval?.action === "restore-default"}
+      {subGarden && !selection.inherited && <button type="button" className="rc-button" disabled={disabled} aria-pressed={approval?.action === "inherit"}
+        onClick={() => state.review({action: "inherit", release: null})}>{t("Reset to inherited theme")}</button>}
+      {selection.active && (!subGarden || !selection.inherited) && <button type="button" className="rc-button" disabled={disabled} aria-pressed={approval?.action === "restore-default"}
         onClick={() => state.review({action: "restore-default", release: null})}>{t("Review restore to default")}</button>}
       <button type="button" className="rc-button" disabled={disabled} onClick={() => { state.dismissNotice(); state.refresh(); }}>
         {t("Refresh theme selection")}</button>
@@ -128,7 +145,7 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
     {!loading && selection && releases && tab === "installed" && <ThemeGrid entries={filtered} builtInActive={!selection.active}
       details={themeDetails.details} problem={themeDetails.problem} disabled={disabled} onActivate={activate}
       detailsHref={detailsHref} designHref={designHref} searching={search.trim() !== ""}/>}
-    {selection && releases && tab === "history" && <ThemeHistory selection={selection} disabled={disabled}
+    {selection && releases && tab === "history" && <ThemeHistory selection={selection} gardenKey={targetGardenKey} disabled={disabled}
       nameOf={releaseName} installed={installedIn(releases)} onActivate={activate} onRollback={rollback} designHref={designHref}/>}
     {!tab && <Notice tone="error">
       <p>{t("This address names no theme screen.")} <a href={deskHref(themesPath)}>{t("Installed themes")}</a></p>

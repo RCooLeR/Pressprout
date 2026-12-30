@@ -83,7 +83,7 @@ func TestM2ToolsStrictSchemasAndGating(t *testing.T) {
 		"read_media_file", "set_media_editorial", "set_featured_rendition", "set_inline_rendition", "set_public_video", "get_video_companions", "set_video_companions", "list_media_version_usage", "list_expiring_media_rights",
 		"get_writing_guide", "set_writing_guide", "list_quality_queue", "list_article_quality_findings", "check_article_quality",
 		"get_article_quality_policy", "set_article_quality_policy", "list_editorial_calendar", "count_articles_by_type", "list_recent_edits", "list_article_reference_usage",
-		"get_page_tree", "place_page_tree_node", "remove_page_tree_node", "list_site_sections", "get_site_section", "save_site_section", "delete_site_section",
+		"get_page_tree", "place_page_tree_node", "remove_page_tree_node",
 		"list_block_patterns", "get_block_pattern", "create_block_pattern", "rename_block_pattern", "delete_block_pattern", "list_reusable_sections",
 		"list_not_found_report", "list_article_redirects", "set_article_redirect", "delete_article_redirect", "set_prefix_redirect", "remove_prefix_redirect",
 	}
@@ -109,7 +109,6 @@ func TestM2ToolsStrictSchemasAndGating(t *testing.T) {
 	forbiddenForPK := []string{
 		"set_media_editorial", "set_featured_rendition", "set_inline_rendition", "set_public_video", "set_video_companions",
 		"set_writing_guide", "place_page_tree_node", "remove_page_tree_node",
-		"save_site_section", "delete_site_section",
 		"set_article_redirect", "delete_article_redirect", "set_prefix_redirect", "remove_prefix_redirect",
 	}
 	for _, name := range forbiddenForPK {
@@ -132,7 +131,7 @@ func TestM2ToolsStrictSchemasAndGating(t *testing.T) {
 	for _, tool := range listRegisteredTools(t, noModSrv) {
 		noModTools[tool.Name] = true
 	}
-	for _, hidden := range []string{"list_quality_queue", "check_article_quality", "list_site_sections", "save_site_section", "list_not_found_report"} {
+	for _, hidden := range []string{"list_quality_queue", "check_article_quality", "list_not_found_report"} {
 		if noModTools[hidden] {
 			t.Fatalf("tool %q must be hidden when its built-in module is off", hidden)
 		}

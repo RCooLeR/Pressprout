@@ -4,7 +4,7 @@
 // release or a saved customization.
 import {useEffect, useMemo, useRef, useState} from "react";
 import {NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
-import {errorText} from "../../api";
+import {can, errorText, managedGardenFor} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
@@ -53,7 +53,10 @@ function useSubject(target: ThemeRelease | null | undefined, attempt: number) {
 export function CustomizeScreen({context}: {context: DeskScreenContext}) {
   const t = useMessages(themesMessages);
   const labels = useAdminPatternLabels();
-  const {location, session, setBusy, setDirty} = context;
+  const {location, session, activeGarden, setBusy, setDirty} = context;
+  const targetGarden = can(session, "themes") ? activeGarden : managedGardenFor(session, activeGarden, "themes");
+  const subGarden = targetGarden && !targetGarden.main ? targetGarden : undefined;
+  const targetGardenKey = subGarden?.key;
   const query = location.query;
   const requested = useMemo<ThemeRelease | undefined>(() => {
     const id = query.get("id") ?? "", version = query.get("version") ?? "", digest = query.get("digest") ?? "";
@@ -61,7 +64,7 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
   }, [query.get("id"), query.get("version"), query.get("digest")]);
   const [attempt, setAttempt] = useState(0);
   const [selectionBusy, setSelectionBusy] = useState(false);
-  const state = useThemeSelection(setSelectionBusy);
+  const state = useThemeSelection(setSelectionBusy, targetGardenKey);
   const target = requested ?? (state.selection ? state.selection.active ?? null : undefined);
   const [load, setLoad] = useSubject(target, attempt);
   const [values, setValues] = useState<TokenValues>({});
@@ -125,6 +128,7 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
       {key: "design", label: t("Site design"), href: deskHref(designPath), current: false},
     ]}/>
     <p className="ps-theme-intro">{t("Change the colours, sizes and fonts the active theme declares as design tokens. Saving creates a release of your values on top of the theme, ready to preview with real articles before it goes live.")}</p>
+    {subGarden && <Notice tone="info" inline><p>{t("Managing theme for garden {garden} ({address}).", {garden: subGarden.name, address: subGarden.full_address})}</p></Notice>}
     {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
       onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}><p>{t(state.notice)}</p></Notice>}
     {state.writeProblem && <Notice tone="error"><p>{t("Could not update the theme selection.")} <span lang="en">{state.writeProblem}</span></p></Notice>}
@@ -183,7 +187,7 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
           </div>
           {session.can_preview && <ThemeLivePreview key={saved.digest} release={saved}/>}
         </section>}
-        {state.approval && <ThemeReview approval={state.approval} name={t("Customized {name}", {name: baseName})} busy={state.busy}
+        {state.approval && <ThemeReview approval={state.approval} gardenName={subGarden?.name} name={t("Customized {name}", {name: baseName})} busy={state.busy}
           disableApply={dirty} onApply={() => void state.apply()} onCancel={state.cancel}/>}
       </section>
     </div>}

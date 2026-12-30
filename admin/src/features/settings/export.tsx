@@ -35,7 +35,7 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
   }, [wxrQuery, retry]);
   return <main id="main" className="ps-main ps-tools-screen ps-export" lang={locale}>
     <ScreenHeader title={t("Export")}>
-      <p className="ps-screen-lead">{t("Download parts of this site as files. A complete copy with media and themes is a backup taken on the server.")}</p>
+      <p className="ps-screen-lead">{t("Download parts of this site as files. For a complete copy with media and themes, use Tools › Backups.")}</p>
     </ScreenHeader>
     <FormTable>
       <FormTableRow label={<span className="ps-inline-icon-heading"><DeskIcon name="fileExport" size={16}/><span>{t("WordPress (WXR)")}</span></span>} group
@@ -77,7 +77,7 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
       <FormTableRow label={<span className="ps-inline-icon-heading"><DeskIcon name="users" size={16}/><span>{t("Your account")}</span></span>} description={t("What this site stores about your account, as JSON.")}>
         {() => <a className="rc-button" href="/api/v1/session/export" download>{t("Download account data")}</a>}
       </FormTableRow>
-      <FormTableRow label={<span className="ps-inline-icon-heading"><DeskIcon name="backup" size={16}/><span>{t("Whole site")}</span></span>} description={t("Take a backup on the server with pressprout backup. The Backups screen lists the bundles.")}>
+      <FormTableRow label={<span className="ps-inline-icon-heading"><DeskIcon name="backup" size={16}/><span>{t("Whole site")}</span></span>} description={t("Create, verify, and download full site backups (database, media, and themes) from Tools › Backups.")}>
         {() => <a className="rc-button" href={deskHref("tools/backups")}>{t("Open Backups")}</a>}
       </FormTableRow>
     </FormTable>

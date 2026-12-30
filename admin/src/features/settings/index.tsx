@@ -18,7 +18,6 @@ import {limitsMessages} from "./limits-messages";
 import {LimitsSettingsScreen, limitsTab} from "./limits";
 import {modulesMessages} from "./modules-messages";
 import {ModulesScreen} from "./modules";
-import {Network} from "./network";
 import {NotFoundReport} from "./not-found-report";
 import {OperationsSettings} from "./operations";
 import {operationsMessages} from "./operations-messages";
@@ -73,8 +72,6 @@ export const settingsFeature = defineDeskFeature({
       render: ({session, setDirty, setBusy}) => <OperationsSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "limits", path: "settings/limits", title: deskMessage(limitsMessages, "Limits"), visible: session => can(session, "settings"),
       render: ({location, setDirty, setBusy, refreshSession}) => <LimitsSettingsScreen tab={limitsTab(location.query.get("tab"))} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
-    {id: "network", module: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
-      render: ({session, setDirty, setBusy}) => <Network primaryID={session.site_id} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "import", module: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => can(session, "settings"),
       render: ({session, setBusy}) => <ImportScreen session={session} onBusy={setBusy}/>},
     {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => can(session, "settings"),
@@ -129,6 +126,5 @@ export const settingsFeature = defineDeskFeature({
     {section: "tools", screen: "webhooks", order: 70},
     {section: "tools", screen: "audit", order: 80},
     {section: "tools", screen: "diagnostics", order: 90},
-    {section: "network", screen: "network", order: 10},
   ],
 });

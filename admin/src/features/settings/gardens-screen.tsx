@@ -3,6 +3,7 @@ import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} fro
 import {errorText} from "../../api";
 import type {ContentType, SiteLanguages} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {deskLocales, languageName} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {isReusableSectionType} from "../../sections";
 import {copyGarden, createGarden, deleteGarden, deleteGardenFormerAddress, listGardensWithTheme, updateGarden} from "./gardens-api";
@@ -20,6 +21,18 @@ function slugifyGarden(raw: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
+}
+
+function canonicalLanguageTag(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    const canonical = Intl.getCanonicalLocales(trimmed)[0] ?? "";
+    if (!canonical || canonical.length > 35 || canonical === "und") return "";
+    return canonical;
+  } catch {
+    return "";
+  }
 }
 
 function examplePaths(fullAddress: string, segsBefore: number, trailingSlash: boolean, defaultLocale = "en", secondLocale = "ja") {
@@ -52,6 +65,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   const [gardens, setGardens] = useState<GardenDetail[]>([]);
   const [theme, setTheme] = useState<SectionTheme>();
   const [savedMenus, setSavedMenus] = useState<MenuSummary[]>([]);
+  const [editSavedMenus, setEditSavedMenus] = useState<MenuSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -68,7 +82,11 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   const [parentID, setParentID] = useState("");
   const [segsBefore, setSegsBefore] = useState(1);
   const [defaultLocale, setDefaultLocale] = useState(siteDefaultLocale);
-  const [extraLocales, setExtraLocales] = useState("");
+  const [customDefaultLocale, setCustomDefaultLocale] = useState(false);
+  const [extraLocales, setExtraLocales] = useState<string[]>([]);
+  const [extraPicker, setExtraPicker] = useState("");
+  const [customExtraTag, setCustomExtraTag] = useState("");
+  const [langProblem, setLangProblem] = useState("");
   const [allTypes, setAllTypes] = useState(true);
   const [selectedTypeIDs, setSelectedTypeIDs] = useState<string[]>([]);
   const [layout, setLayout] = useState("");
@@ -122,6 +140,43 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     return () => controller.abort();
   }, [attempt, siteDefaultLocale]);
 
+  useEffect(() => {
+    if (!editingID) { setEditSavedMenus([]); return; }
+    const target = gardens.find(g => g.garden_id === editingID);
+    if (!target) { setEditSavedMenus([]); return; }
+    const controller = new AbortController();
+    loadMenus(target.languages.default || siteDefaultLocale, controller.signal, target.main ? "" : target.key).then(
+      menus => { if (!controller.signal.aborted) setEditSavedMenus(menus); },
+      () => { if (!controller.signal.aborted) setEditSavedMenus([]); },
+    );
+    return () => controller.abort();
+  }, [editingID, gardens, siteDefaultLocale]);
+
+  const languageOptions = useMemo(
+    () => Array.from(new Set([...(languages?.locales ?? []), ...deskLocales]))
+      .sort((a, b) => languageName(a).localeCompare(languageName(b), locale)),
+    [languages, locale],
+  );
+  const availableExtraLanguages = useMemo(() => {
+    const taken = new Set([defaultLocale.toLowerCase(), ...extraLocales.map(l => l.toLowerCase())]);
+    return languageOptions.filter(tag => !taken.has(tag.toLowerCase()));
+  }, [languageOptions, defaultLocale, extraLocales]);
+
+  const addExtraLanguage = (raw: string) => {
+    const canonical = canonicalLanguageTag(raw);
+    if (!canonical) {
+      setLangProblem(t("Enter a supported language tag, such as en or uk."));
+      return;
+    }
+    setLangProblem("");
+    if (canonical.toLowerCase() !== defaultLocale.toLowerCase() &&
+        !extraLocales.some(tag => tag.toLowerCase() === canonical.toLowerCase())) {
+      setExtraLocales(prev => [...prev, canonical]);
+    }
+    setExtraPicker("");
+    setCustomExtraTag("");
+  };
+
   const parentCandidates = useMemo(
     () => gardens.filter(g => !g.main && !g.parent_garden_id && g.state !== "separate"),
     [gardens],
@@ -156,10 +211,14 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     event.preventDefault();
     setProblem("");
     setNotice("");
+    const def = canonicalLanguageTag(defaultLocale) || (defaultLocale.trim() ? "" : siteDefaultLocale);
+    if (!def) {
+      setProblem(t("Enter a supported language tag, such as en or uk."));
+      return;
+    }
     setBusy(true);
     try {
-      const def = defaultLocale.trim() || siteDefaultLocale;
-      const extras = extraLocales.split(",").map(s => s.trim()).filter(Boolean);
+      const extras = extraLocales.filter(tag => tag.toLowerCase() !== def.toLowerCase());
       await createGarden({
         parent_garden_id: parentID || undefined,
         key: key.trim(),
@@ -182,7 +241,12 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
       setAddressTouched(false);
       setParentID("");
       setSegsBefore(1);
-      setExtraLocales("");
+      setDefaultLocale(siteDefaultLocale);
+      setCustomDefaultLocale(false);
+      setExtraLocales([]);
+      setExtraPicker("");
+      setCustomExtraTag("");
+      setLangProblem("");
       setAllTypes(true);
       setSelectedTypeIDs([]);
       setLayout("");
@@ -382,6 +446,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     curTokenSet: string, setCurTokenSet: (v: string) => void,
     curNav: SectionNavigation, setCurNav: (v: SectionNavigation) => void,
     curMenu: string, setCurMenu: (v: string) => void,
+    menus: readonly MenuSummary[],
   ) => (
     <>
       <FormTableRow label={t("Layout")} description={t("Empty look settings inherit from the parent garden or the active theme.")}>
@@ -418,11 +483,11 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
       </FormTableRow>
       {curNav === "menu" && (
         <FormTableRow label={t("Saved menu")}>
-          {control => savedMenus.length > 0 ? (
+          {control => menus.length > 0 ? (
             <select {...control} className="form-select" value={curMenu} onChange={e => setCurMenu(e.target.value)}>
               <option value="">{t("Choose a menu")}</option>
-              {savedMenus.map(menu => <option key={menu.key} value={menu.key}>{menu.name} ({menu.key})</option>)}
-              {curMenu && !savedMenus.some(menu => menu.key === curMenu) && <option value={curMenu}>{curMenu}</option>}
+              {menus.map(menu => <option key={menu.key} value={menu.key}>{menu.name} ({menu.key})</option>)}
+              {curMenu && !menus.some(menu => menu.key === curMenu) && <option value={curMenu}>{curMenu}</option>}
             </select>
           ) : (
             <input {...control} type="text" maxLength={48} spellCheck={false} value={curMenu} onChange={e => setCurMenu(e.target.value)} />
@@ -436,7 +501,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
     <main id="main" className="ps-main ps-settings-screen" lang={locale}>
       <ScreenHeader title={t("Gardens (Sub-sites)")} />
       <p className="ps-screen-lead">{t("Gardens divide one site into independent sections with their own public address prefix, languages, home page, archives, and page tree.")}{" "}
-        <a href={deskHref("pages/sections")}>{t("For different styling inside one garden, use Site sections.")}</a></p>
+        <a href={deskHref("themes")}>{t("Each garden can inherit the site theme or use its own theme and design in Appearance › Themes.")}</a></p>
       {notice && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setNotice("")}>{notice}</Notice>}
       {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
 
@@ -458,6 +523,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                   <th>{t("Name")}</th>
                   <th>{t("Example addresses")}</th>
                   <th>{t("Parent garden")}</th>
+                  <th>{t("Theme")}</th>
                   <th>{t("State")}</th>
                   <th>{t("Articles")}</th>
                   <th>{t("Actions")}</th>
@@ -532,7 +598,26 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                                   </div>
                                 )}
                               </FormTableRow>
-                              {lookFields(editLayout, setEditLayout, editTokenSet, setEditTokenSet, editNavigation, setEditNavigation, editMenuKey, setEditMenuKey)}
+                              <FormTableRow group label={t("Languages")}>
+                                {() => (
+                                  <div className="ps-inline-controls">
+                                    <span>{g.languages.locales.map(tag => `${languageName(tag)} (${tag})`).join(", ")}</span>
+                                    <a href={deskHref("settings/languages")}>{t("Manage in Settings › Languages")}</a>
+                                  </div>
+                                )}
+                              </FormTableRow>
+                              <FormTableRow group label={t("Theme")}>
+                                {() => (
+                                  <div className="ps-inline-controls">
+                                    <span>
+                                      {g.active_theme?.id ? <><code>{g.active_theme.id}</code>{g.active_theme.version ? ` ${g.active_theme.version}` : ""}</> : t("Default theme")}
+                                      {g.active_theme?.inherited && <> · {t("Inherited")}</>}
+                                    </span>
+                                    <a href={deskHref("themes")}>{t("Manage in Appearance › Themes")}</a>
+                                  </div>
+                                )}
+                              </FormTableRow>
+                              {lookFields(editLayout, setEditLayout, editTokenSet, setEditTokenSet, editNavigation, setEditNavigation, editMenuKey, setEditMenuKey, editSavedMenus)}
                             </FormTable>
                             <FormActions>
                               <button type="button" className="rc-button rc-button-primary" disabled={busy || !editName.trim()} onClick={() => void saveEdit(g)}>{t("Save changes")}</button>
@@ -587,6 +672,18 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                         <div className="ps-muted"><code>{ex.secondary}</code></div>
                       </td>
                       <td>{parent && !parent.main ? parent.name : "—"}</td>
+                      <td>
+                        {g.active_theme?.id ? (
+                          <><code>{g.active_theme.id}</code>{g.active_theme.version ? <> <span className="ps-muted">{g.active_theme.version}</span></> : null}</>
+                        ) : (
+                          <span className="ps-muted">{t("Default theme")}</span>
+                        )}
+                        {g.active_theme?.inherited ? (
+                          <> <span className="ps-badge is-pending">{t("Inherited")}</span></>
+                        ) : (!g.main && g.active_theme?.id ? (
+                          <> <span className="ps-badge">{t("Custom")}</span></>
+                        ) : null)}
+                      </td>
                       <td>{stateLabel(g)}</td>
                       <td>{g.article_count}</td>
                       <td className="ps-gardens-actions">
@@ -646,10 +743,79 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
               {() => styleOptions(previewFullAddr, isNested, segsBefore, setSegsBefore, "create-garden-style")}
             </FormTableRow>
             <FormTableRow label={t("Default language")}>
-              {control => <input {...control} type="text" value={defaultLocale} onChange={e => setDefaultLocale(e.target.value)} maxLength={35} />}
+              {control => (
+                <div className="ps-inline-controls">
+                  <select {...control} className="form-select" value={customDefaultLocale ? "__custom__" : (languageOptions.includes(defaultLocale) ? defaultLocale : "__custom__")}
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (val === "__custom__") {
+                        setCustomDefaultLocale(true);
+                        if (languageOptions.includes(defaultLocale)) setDefaultLocale("");
+                      } else {
+                        setCustomDefaultLocale(false);
+                        setDefaultLocale(val);
+                        setExtraLocales(prev => prev.filter(tag => tag.toLowerCase() !== val.toLowerCase()));
+                      }
+                    }}>
+                    {languageOptions.map(tag => (
+                      <option key={tag} value={tag}>{languageName(tag)} ({tag})</option>
+                    ))}
+                    <option value="__custom__">{t("Other language tag…")}</option>
+                  </select>
+                  {(customDefaultLocale || !languageOptions.includes(defaultLocale)) && (
+                    <input type="text" className="form-control" maxLength={35} placeholder="en, uk, de…"
+                      value={defaultLocale} onChange={e => setDefaultLocale(e.target.value)} />
+                  )}
+                </div>
+              )}
             </FormTableRow>
-            <FormTableRow label={t("Additional languages")} description={t("Comma-separated language tags, e.g. ja, de")}>
-              {control => <input {...control} type="text" value={extraLocales} onChange={e => setExtraLocales(e.target.value)} />}
+            <FormTableRow group label={t("Additional languages")} error={langProblem ? <span role="alert">{langProblem}</span> : undefined}>
+              {() => (
+                <div style={{display: "flex", flexDirection: "column", gap: "0.5rem"}}>
+                  {extraLocales.length > 0 && (
+                    <div className="ps-gardens-former">
+                      {extraLocales.map(tag => (
+                        <span key={tag} className="ps-gardens-former-chip">
+                          <span>{languageName(tag)} (<code>{tag}</code>)</span>
+                          <button type="button" className="ps-link-button"
+                            onClick={() => setExtraLocales(prev => prev.filter(item => item !== tag))}>
+                            {t("Remove")}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="ps-inline-controls">
+                    <select className="form-select" aria-label={t("Additional languages")} value={extraPicker}
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (val === "__custom__") {
+                          setExtraPicker("__custom__");
+                        } else if (val) {
+                          addExtraLanguage(val);
+                        }
+                      }}>
+                      <option value="">{t("Add a language…")}</option>
+                      {availableExtraLanguages.map(tag => (
+                        <option key={tag} value={tag}>{languageName(tag)} ({tag})</option>
+                      ))}
+                      <option value="__custom__">{t("Other language tag…")}</option>
+                    </select>
+                    {extraPicker === "__custom__" && (
+                      <>
+                        <input type="text" className="form-control" maxLength={35} placeholder="uk, de, ja…"
+                          value={customExtraTag}
+                          onChange={e => { setCustomExtraTag(e.target.value); setLangProblem(""); }}
+                          onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addExtraLanguage(customExtraTag); } }} />
+                        <button type="button" className="rc-button" disabled={!customExtraTag.trim()}
+                          onClick={() => addExtraLanguage(customExtraTag)}>
+                          {t("Add language")}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
             </FormTableRow>
             <FormTableRow group label={t("Content types")}>
               {() => (
@@ -672,7 +838,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                 </div>
               )}
             </FormTableRow>
-            {lookFields(layout, setLayout, tokenSet, setTokenSet, navigation, setNavigation, menuKey, setMenuKey)}
+            {lookFields(layout, setLayout, tokenSet, setTokenSet, navigation, setNavigation, menuKey, setMenuKey, savedMenus)}
           </FormTable>
           <FormActions>
             <button type="submit" className="rc-button rc-button-primary" disabled={busy || !name.trim() || !key.trim() || !address.trim()}>

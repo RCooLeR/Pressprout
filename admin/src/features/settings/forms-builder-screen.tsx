@@ -5,8 +5,18 @@ import {loadFormFields} from "./form-fields";
 import {api, errorText, type ContentType, type Field, type GardenSummary, type Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {defineMessages} from "../../desk-language-packs";
+import {deskHref} from "../../desk/router";
 import {SiteLanguageSelect} from "../../site-language-select";
 import {workspaceMessages} from "../../workspace-messages";
+
+function slugifyFormKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^[^a-z]+/, "")
+    .replace(/-+$/, "")
+    .slice(0, 63);
+}
 
 const formBuilderMessages = defineMessages("forms-builder#screen", [
   "Create and edit public forms backed by your site's content type schemas.",
@@ -38,7 +48,8 @@ const formBuilderMessages = defineMessages("forms-builder#screen", [
   "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.",
   "Server secret key",
   "Loaded from the server's secret file.",
-  "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.",
+  "Not configured on this server. Ask your server administrator to set the reCAPTCHA secret file and restart. While protection is on, forms refuse submissions until it is configured.",
+  "Manage content types and fields",
   "This is Google's test key: every check passes. Use it only for local development.",
   "Save spam protection",
   "Spam protection saved.",
@@ -110,7 +121,7 @@ function RecaptchaBox() {
         </FormTableRow>
         <FormTableRow label={t("Server secret key")}>
           {() => <p className={view.secret_configured ? "" : "ps-muted"}>{view.secret_configured ? t("Loaded from the server's secret file.") :
-            t("Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.")}</p>}
+            t("Not configured on this server. Ask your server administrator to set the reCAPTCHA secret file and restart. While protection is on, forms refuse submissions until it is configured.")}</p>}
         </FormTableRow>
       </FormTable>
       {view.test_key && <Notice tone="warning"><p>{t("This is Google's test key: every check passes. Use it only for local development.")}</p></Notice>}
@@ -147,6 +158,7 @@ export function FormsBuilderScreen({session, activeGarden, types}: {session?: Se
   const [fieldError, setFieldError] = useState("");
   const [retry, setRetry] = useState(0);
   const [key, setKey] = useState("");
+  const [keyTouched, setKeyTouched] = useState(false);
   const [version, setVersion] = useState(0);
   const [title, setTitle] = useState("");
   const [locale, setLocale] = useState("en");
@@ -201,13 +213,13 @@ export function FormsBuilderScreen({session, activeGarden, types}: {session?: Se
 
   const reset = () => {
     setAction(undefined); setDelivery("inline");
-    setKey(""); setVersion(0); setTitle(""); setLocale("en"); setGardenID(defaultGardenID); setAllGardens(false); setTypeID("");
+    setKey(""); setKeyTouched(false); setVersion(0); setTitle(""); setLocale("en"); setGardenID(defaultGardenID); setAllGardens(false); setTypeID("");
     setSelectedFields([]); setEnabled(true); setNotifyFrom(""); setNotifyTo("");
   };
 
   const loadForEdit = (f: SiteFormSummary) => {
     setAction(f.definition.notification_action); setDelivery(f.definition.notification_action ? "keep" : "inline");
-    setKey(f.key); setVersion(f.version); setTitle(f.definition.title);
+    setKey(f.key); setKeyTouched(true); setVersion(f.version); setTitle(f.definition.title);
     setLocale(f.definition.locale); setGardenID(f.definition.garden_id ?? defaultGardenID); setAllGardens(!!f.definition.all_gardens); setTypeID(f.definition.type_id);
     setSelectedFields(f.definition.field_ids ?? []); setEnabled(f.definition.enabled);
     setNotifyFrom(f.definition.notify_from ?? ""); setNotifyTo(f.definition.notify_to ?? "");
@@ -276,11 +288,18 @@ export function FormsBuilderScreen({session, activeGarden, types}: {session?: Se
     <PostBox title={t("Create or edit form")}>
       <form onSubmit={e => void save(e)}>
         <FormTable>
-          <FormTableRow label={t("Form key")}>
-            {c => <input {...c} className="form-control" required pattern="[a-z][a-z0-9-]{0,62}" value={key} disabled={version > 0} onChange={e => setKey(e.target.value)} placeholder="contact-us"/>}
-          </FormTableRow>
           <FormTableRow label={t("Title")}>
-            {c => <input {...c} className="form-control" required value={title} onChange={e => setTitle(e.target.value)} placeholder={t("Contact Us")}/>}
+            {c => <input {...c} className="form-control" required value={title} onChange={e => {
+              const next = e.target.value;
+              setTitle(next);
+              if (version === 0 && !keyTouched) setKey(slugifyFormKey(next));
+            }} placeholder={t("Contact Us")}/>}
+          </FormTableRow>
+          <FormTableRow label={t("Form key")}>
+            {c => <input {...c} className="form-control" required pattern="[a-z][a-z0-9-]{0,62}" value={key} disabled={version > 0} onChange={e => {
+              setKeyTouched(true);
+              setKey(e.target.value);
+            }} placeholder="contact-us"/>}
           </FormTableRow>
           <FormTableRow label={t("Language")}>
             {c => <SiteLanguageSelect id={c.id} describedBy={c["aria-describedby"]} required value={locale} onChange={setLocale}/>}
@@ -293,7 +312,7 @@ export function FormsBuilderScreen({session, activeGarden, types}: {session?: Se
           {multiGarden && <FormTableRow label={t("Share with all gardens")}>
             {c => <input {...c} type="checkbox" checked={allGardens} onChange={e => setAllGardens(e.target.checked)}/>}
           </FormTableRow>}
-          <FormTableRow label={t("Content type")}>
+          <FormTableRow label={t("Content type")} description={<a href={deskHref("types")}>{t("Manage content types and fields")}</a>}>
             {c => <select {...c} className="form-select" required value={typeID} onChange={e => { setTypeID(e.target.value); setSelectedFields([]); }}>
               <option value="">{t("Select a content type…")}</option>
               {types.map(ct => <option key={ct.type_id} value={ct.type_id}>{ct.label} ({ct.key})</option>)}

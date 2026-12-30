@@ -63,6 +63,7 @@ type gardenSessionSummary struct {
 	ManagesSettings  bool `json:"manages_settings"`
 	ManagesSEO       bool `json:"manages_seo"`
 	ManagesDownloads bool `json:"manages_downloads"`
+	ManagesThemes    bool `json:"manages_themes"`
 }
 
 func (a *API) gardensSessionInfo(r *http.Request, p access.Principal) []gardenSessionSummary {
@@ -86,6 +87,7 @@ func (a *API) gardensSessionInfo(r *http.Request, p access.Principal) []gardenSe
 			ManagesSettings:        p.Access.Place(access.Settings, place),
 			ManagesSEO:             p.Access.Place(access.SEO, place),
 			ManagesDownloads:       p.Access.Place(access.Downloads, place),
+			ManagesThemes:          p.Access.Place(access.Themes, place),
 			GardenID:               g.GardenID,
 			Key:                    g.Key,
 			Name:                   g.Name,
@@ -200,9 +202,16 @@ func (a *API) listGardens(w http.ResponseWriter, r *http.Request, p access.Princ
 		failure(w, err)
 		return
 	}
+	type gardenThemeSummary struct {
+		ID        string `json:"id,omitempty"`
+		Version   string `json:"version,omitempty"`
+		Digest    string `json:"digest,omitempty"`
+		Inherited bool   `json:"inherited"`
+	}
 	type gardenDetail struct {
 		storage.Garden
-		Languages gardenLanguagesSummary `json:"languages"`
+		Languages   gardenLanguagesSummary `json:"languages"`
+		ActiveTheme *gardenThemeSummary    `json:"active_theme,omitempty"`
 	}
 	items := make([]gardenDetail, 0, len(list))
 	for _, g := range list {
@@ -210,8 +219,18 @@ func (a *API) listGardens(w http.ResponseWriter, r *http.Request, p access.Princ
 		if lErr != nil {
 			layout = storage.LanguageLayout{Default: "en", Locales: []string{"en"}}
 		}
+		var themeSummary *gardenThemeSummary
+		if ts, tErr := a.store.ThemeStatusForGarden(r.Context(), a.siteID, g.GardenID); tErr == nil {
+			themeSummary = &gardenThemeSummary{Inherited: ts.Inherited}
+			if ts.Active != nil {
+				themeSummary.ID = ts.Active.ID
+				themeSummary.Version = ts.Active.Version
+				themeSummary.Digest = ts.Active.Digest
+			}
+		}
 		items = append(items, gardenDetail{
-			Garden: g,
+			Garden:      g,
+			ActiveTheme: themeSummary,
 			Languages: gardenLanguagesSummary{
 				Default: layout.Default,
 				Locales: layout.Locales,

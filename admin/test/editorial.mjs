@@ -137,7 +137,7 @@ async function structuredBody(page) {
 
 // The block inserter names blocks; the former Insert menu's labels map onto them.
 const inserterNames = {"Add paragraph":"Paragraph", "Add heading":"Heading", "Add rich text":"Rich text", "Add bulleted list":"Bulleted list",
-  "Add numbered list":"Numbered list", "Add image":"Image", "Add resource summary":"Resource summary", "Add reusable section":"Reusable section"};
+  "Add numbered list":"Numbered list", "Add image":"Image", "Add resource summary":"Resource summary", "Add reusable block":"Reusable block"};
 
 async function insertBodyBlock(page, label) {
   await structuredBody(page);
@@ -3177,9 +3177,9 @@ test("selective reference changes preserve unselected pins and immutable media h
     await publish(frozen, frozenPath);
     await page.reload();
     await open(selected.title);
-    await insertBodyBlock(page, "Add reusable section");
-    await button(page, "Choose reusable section").click();
-    await field(page, "Saved section").selectOption(`${section.content_id}:${section.draft_revision}`);
+    await insertBodyBlock(page, "Add reusable block");
+    await button(page, "Choose reusable block").click();
+    await field(page, "Saved reusable block").selectOption(`${section.content_id}:${section.draft_revision}`);
     await button(page, "Link to saved revision").click();
     const linked = page.waitForResponse(response => response.url() === url(`content/${selected.content_id}`) &&
       response.request().method() === "PUT");

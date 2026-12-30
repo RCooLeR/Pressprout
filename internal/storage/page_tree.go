@@ -40,9 +40,6 @@ var ErrPageTreePlacement = fmt.Errorf("invalid page tree placement: %w", ErrInva
 // ErrPageTreeFull rejects a placement beyond MaxPageTreeNodes.
 var ErrPageTreeFull = fmt.Errorf("the page tree is full: %w", ErrInvalid)
 
-// ErrSiteSectionRoot refuses to remove a site section's root from the tree.
-var ErrSiteSectionRoot = fmt.Errorf("the page is the root of a site section: %w", ErrConflict)
-
 // PageTreeItem is one language of a placed translation group as the desk shows
 // it: the draft title, the published path and the publication state.
 type PageTreeItem struct {
@@ -66,15 +63,14 @@ type PageTreeNode struct {
 }
 
 // PageTree is the desk's view of the tree: its version, the placed groups
-// with their languages (parents before children, siblings in order), pages that
-// are not placed, and the site sections.
+// with their languages (parents before children, siblings in order), and pages
+// that are not placed.
 type PageTree struct {
 	Version          int64          `json:"version"`
 	Nodes            []PageTreeNode `json:"nodes"`
 	Outside          []PageTreeNode `json:"outside"`
 	OutsideTruncated bool           `json:"outside_truncated,omitempty"`
 	OutsideNext      string         `json:"outside_next,omitempty"`
-	Sections         []SiteSection  `json:"sections"`
 }
 
 // pageTreeRow is one stored position.
@@ -344,8 +340,7 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 }
 
 // RemovePageTreeNode takes a group out of the tree. Its children move up into
-// its place, in order. A site section's root stays until the section is
-// deleted.
+// its place, in order.
 func (s *Store) RemovePageTreeNode(ctx context.Context, site, group uuid.UUID, expected int64) (int64, error) {
 	if site == uuid.Nil || group == uuid.Nil || expected < 0 {
 		return 0, ErrInvalid
@@ -354,14 +349,6 @@ func (s *Store) RemovePageTreeNode(ctx context.Context, site, group uuid.UUID, e
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		if err := s.lockPageTree(ctx, tx, site, expected); err != nil {
 			return err
-		}
-		var root bool
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_sections WHERE site_id=? AND root_group_id=?)`),
-			s.id(site), s.id(group)).Scan(&root); err != nil {
-			return err
-		}
-		if root {
-			return ErrSiteSectionRoot
 		}
 		removed, err := s.detachPageTreeNode(ctx, tx, site, group)
 		if err != nil {
@@ -423,8 +410,7 @@ func (s *Store) pageTreeChildren(ctx context.Context, tx *sql.Tx, site, parent u
 }
 
 // purgePageTreeGroup runs when content purge deletes a translation group's last
-// language: the group leaves the tree like a removal, and a site section rooted
-// there is deleted with its member types.
+// language: the group leaves the tree like a removal.
 func (s *Store) purgePageTreeGroup(ctx context.Context, tx *sql.Tx, site, group uuid.UUID) error {
 	var placed bool
 	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM page_tree WHERE site_id=? AND translation_group_id=?)`),
@@ -432,9 +418,6 @@ func (s *Store) purgePageTreeGroup(ctx context.Context, tx *sql.Tx, site, group 
 		return err
 	}
 	if err := s.lockPageTree(ctx, tx, site, -1); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_sections WHERE site_id=? AND root_group_id=?`), s.id(site), s.id(group)); err != nil {
 		return err
 	}
 	if _, err := s.detachPageTreeNode(ctx, tx, site, group); err != nil {
@@ -496,7 +479,7 @@ func (s *Store) readPageTreeForScope(ctx context.Context, scope EditorialScope, 
 		return PageTree{}, err
 	}
 	defer tx.Rollback()
-	tree := PageTree{Nodes: []PageTreeNode{}, Outside: []PageTreeNode{}, Sections: []SiteSection{}}
+	tree := PageTree{Nodes: []PageTreeNode{}, Outside: []PageTreeNode{}}
 	if tree.Version, err = s.readPageTreeVersion(ctx, tx, site); err != nil {
 		return PageTree{}, err
 	}
@@ -602,19 +585,6 @@ func (s *Store) readPageTreeForScope(ctx context.Context, scope EditorialScope, 
 	}
 	if err := s.loadPageTreeItemsForReach(ctx, tx, site, tree.Outside, true, reach); err != nil {
 		return PageTree{}, err
-	}
-	if allGardens {
-		if tree.Sections, err = s.readSiteSections(ctx, tx, site); err != nil {
-			return PageTree{}, err
-		}
-	} else {
-		slots, sErr := s.gardenSlotsForIDs(ctx, tx, site, allowedGardens)
-		if sErr != nil {
-			return PageTree{}, sErr
-		}
-		if tree.Sections, err = s.readSiteSectionsInGardens(ctx, tx, site, slots); err != nil {
-			return PageTree{}, err
-		}
 	}
 	return tree, tx.Commit()
 }

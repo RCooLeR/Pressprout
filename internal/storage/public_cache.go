@@ -80,7 +80,7 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 		SELECT 1 FROM reading_posts_pages pp WHERE pp.site_id=p.site_id AND pp.host_id=p.host_id
 			AND pp.locale=p.locale AND pp.content_id=p.content_id
 	)),COALESCE(sp.site_title,''),COALESCE(sp.tagline,''),
-	COALESCE(pt.ancestry,''),COALESCE(sst.section_key,''),
+	COALESCE(pt.ancestry,''),
 	CASE WHEN r.kind='canonical' AND EXISTS (
 		SELECT 1 FROM term_assignments ta WHERE ta.content_id=p.content_id AND ta.revision=p.revision
 	) THEN 1+COALESCE((
@@ -99,8 +99,6 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	LEFT JOIN public_featured_media cover ON r.kind='canonical' AND cover.site_id=p.site_id AND cover.version_id=a.featured_image_version_id
 	LEFT JOIN media_texts cover_text ON cover_text.site_id=cover.site_id AND cover_text.version_id=cover.version_id AND cover_text.locale=p.locale
 	LEFT JOIN page_tree pt ON r.kind='canonical' AND pt.site_id=p.site_id AND pt.translation_group_id=i.translation_group_id
-	LEFT JOIN gardens pg ON r.kind='canonical' AND pg.site_id=p.site_id AND pg.garden_id=p.host_id
-	LEFT JOIN site_section_types sst ON r.kind='canonical' AND sst.site_id=p.site_id AND sst.garden_id=CASE WHEN pg.garden_id IS NULL OR pg.main_slot=1 THEN ? ELSE p.host_id END AND sst.type_id=p.type_id
 	LEFT JOIN theme_activations theme ON theme.site_id=p.site_id AND theme.generation=(
 		SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
 	)
@@ -188,15 +186,14 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 	gate := PublicRenderGate{Modules: modules}
 	var kind string
 	var featuredImage uuid.NullUUID
-	var claimed string
 	p := &gate.Item
 	started := time.Now()
-	err := tx.QueryRowContext(ctx, s.bind(publicGateSQL), s.id(uuid.Nil), s.id(siteID), s.id(hostID), path).
+	err := tx.QueryRowContext(ctx, s.bind(publicGateSQL), s.id(siteID), s.id(hostID), path).
 		Scan(&p.ContentID, &p.TypeID, &p.SiteID, &p.HostID, &p.Locale, &p.Title, &p.Path, &p.Revision,
 			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel, &kind, &gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.NoIndex, &gate.TranslationGroupID,
 			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
 			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.FeaturedImageMediaType, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
-			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &claimed, &gate.TermsGeneration,
+			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &gate.TermsGeneration,
 			&gate.FeaturedImageAlt, &gate.FeaturedImageCaption)
 	diagnostics.SQL(ctx, "public_route_gate", publicGateSQL, started)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -214,11 +211,21 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 	if gate.Redirect || postsMetadataOnly && gate.IsPostsPage {
 		return gate, nil
 	}
+	if effGen, effRef, _, tErr := s.effectiveHostTheme(ctx, tx, p.SiteID, p.HostID); tErr != nil {
+		return PublicRenderGate{}, tErr
+	} else {
+		gate.ThemeGeneration = effGen
+		if effRef != nil {
+			gate.Theme = *effRef
+		} else {
+			gate.Theme = ThemeReference{}
+		}
+	}
 	gate.Section.PageTree, gate.Section.GroupID = gate.Section.Ancestry != "", gate.TranslationGroupID
 	if !gate.Section.PageTree {
 		gate.Section.GroupID = uuid.Nil
 	}
-	if err := s.resolveGateSection(ctx, tx, &gate, claimed); err != nil {
+	if err := s.resolveGateSection(ctx, tx, &gate); err != nil {
 		return PublicRenderGate{}, err
 	}
 	query := renderDependenciesSQL

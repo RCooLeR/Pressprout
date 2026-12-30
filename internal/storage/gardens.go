@@ -1156,7 +1156,6 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 			`DELETE FROM pattern_redirects WHERE site_id=? AND host_id=?`,
 			`DELETE FROM navigation_menus WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM navigation_menu_audit WHERE site_id=? AND garden_id=?`,
-			`DELETE FROM site_sections WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM site_option_editions WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM reading_posts_pages WHERE site_id=? AND host_id=?`,
 			`DELETE FROM reading_site_profiles WHERE site_id=? AND host_id=?`,
@@ -1166,6 +1165,7 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 			`DELETE FROM feed_changes WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM garden_former_addresses WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM garden_types WHERE site_id=? AND garden_id=?`,
+			`DELETE FROM garden_theme_activations WHERE site_id=? AND garden_id=?`,
 			`DELETE FROM gardens WHERE site_id=? AND garden_id=?`,
 		} {
 			if _, err := tx.ExecContext(ctx, s.bind(stmt), s.id(siteID), s.id(gardenID)); err != nil {

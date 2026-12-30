@@ -106,7 +106,7 @@ func TestBackupCLIContract(t *testing.T) {
 	ownerFile := credentials("owner.password", ownerPassword)
 	// The default modules plus those whose commands and pages the bundle fixtures use. The analytics
 	// fixture turns agents on itself, which needs api-keys.
-	check(cli(sourceFile, "site", "init", "--username", "install-owner", "--password-file", ownerFile, "--modules", "analytics,collaboration,downloads,discussion,forms,api-keys,consent,network,image-generation"))
+	check(cli(sourceFile, "site", "init", "--username", "install-owner", "--password-file", ownerFile, "--modules", "analytics,collaboration,downloads,discussion,forms,api-keys,consent,image-generation"))
 	const path, title, article, media = "/en/restore-guide", "Restored field guide", "The bundle retained this article.", "Synthetic private document"
 	privateDir := filepath.Join(root, "source-private")
 	check(os.Mkdir(privateDir, 0700))
@@ -539,7 +539,6 @@ func TestBackupCLIContract(t *testing.T) {
 	checkMeasurementBackup := prepareMeasurementBackup(t, ctx, store, site, host, kind, grantOperator, library)
 	checkSecondaryEpoch := prepareSecondaryEpochBackup(t, ctx, store, privateDir)
 	checkSourceKeys, prepareRepeatKeys := preparePersonalKeyBackup(t, ctx, store, engine, site, kind, grantOperator, draft.ContentID)
-	checkNetworkBackup, prepareRepeatNetworkBackup := prepareNetworkBackup(t, ctx, store, installation, ownerPassword)
 	checkOptionsBackup, prepareRepeatOptionsBackup := prepareOptionsBackup(t, ctx, store, engine, sourceFile, site)
 	// Campaign and password fixtures can publish additional articles of the
 	// bound type. Compare the exact public feed at the instant of backup.
@@ -810,8 +809,6 @@ func TestBackupCLIContract(t *testing.T) {
 			"UPDATE reading_posts_pages SET locale='fr' WHERE locale='es'", "stored posts page assignment is invalid"},
 		{"site profile outside configured languages", "UPDATE reading_site_profiles SET locale='es' WHERE locale='fr'",
 			"UPDATE reading_site_profiles SET locale='fr' WHERE locale='es'", "stored site profile locale is invalid"},
-		{"network origin stored with a default port", "UPDATE network_site_origins SET origin='https://first.example:443' WHERE origin='https://first.example'",
-			"UPDATE network_site_origins SET origin='https://first.example' WHERE origin='https://first.example:443'", "stored network site is invalid"},
 		{"sticky projection differs from publication", "UPDATE published_items SET sticky=FALSE WHERE canonical_path='/fr/premier'",
 			"UPDATE published_items SET sticky=TRUE WHERE canonical_path='/fr/premier'", "published sticky setting differs"},
 		{"post assigned as posts page", "UPDATE reading_posts_pages SET content_id=(SELECT content_id FROM published_items WHERE canonical_path='/fr/premier') WHERE locale='fr'",
@@ -1026,12 +1023,10 @@ func TestBackupCLIContract(t *testing.T) {
 	checkArticlePasswordBackup(restoredStore, filepath.Join(assets, "themes"))
 	checkMeasurementBackup(restoredStore, filepath.Join(assets, "themes"))
 	checkSecondaryEpoch(restoredStore)
-	checkNetworkBackup(restoredStore, database)
 	checkOptionsBackup(targetFile)
 	nextBundle, nextAssets := filepath.Join(root, "repeat-bundle"), filepath.Join(root, "repeat-assets")
 	checkRepeatMCP := prepareEditorialMCPBackup(t, ctx, restoredStore, site, grantOperator, draft.ContentID)
 	checkRepeatRecovery := preparePasswordRecoveryBackup(t, ctx, restoredStore, recoveryKey, site, "restored-author", "second@example.test")
-	checkRepeatNetworkBackup := prepareRepeatNetworkBackup(restoredStore)
 	checkRepeatOptionsBackup := prepareRepeatOptionsBackup(restoredStore)
 	checkRepeatKeys := prepareRepeatKeys(restoredStore)
 	checkRepeatSharedMCP := prepareRepeatSharedMCP(restoredStore)
@@ -1059,10 +1054,6 @@ func TestBackupCLIContract(t *testing.T) {
 	checkRepeatSharedMCP(repeatStore)
 	checkAnalyticsOperations(repeatStore)
 	checkRepeatAnalyticsOperations(repeatStore)
-	repeatDatabase, err := sql.Open(driver, repeatDSN)
-	check(err)
-	t.Cleanup(func() { _ = repeatDatabase.Close() })
-	checkRepeatNetworkBackup(repeatStore, repeatDatabase)
 	checkRepeatOptionsBackup(repeatFile)
 	t.Log("both native restores discarded snapshot recovery contacts and challenges and quarantined their queued mail")
 	feedSource, err := storage.Open(ctx, engine, sourceDSN)

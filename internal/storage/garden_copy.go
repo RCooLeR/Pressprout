@@ -48,7 +48,6 @@ type CopyGardenResult struct {
 	MediaFilesCopied    int    `json:"media_files_copied"`
 	MenusCopied         int    `json:"menus_copied"`
 	PageTreeNodesCopied int    `json:"page_tree_nodes_copied"`
-	SiteSectionsCopied  int    `json:"site_sections_copied"`
 	OptionsCopied       int    `json:"options_copied"`
 	ArchivesCopied      int    `json:"archives_copied"`
 }
@@ -413,14 +412,7 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 		}
 		result.PageTreeNodesCopied = ptCopied
 
-		// 8. Copy site_sections & site_section_types.
-		secCopied, err := s.copyGardenSiteSectionsTx(ctx, tx, in.SiteID, sourceSlot, newGardenID, in.ActorID, now, groupMap)
-		if err != nil {
-			return err
-		}
-		result.SiteSectionsCopied = secCopied
-
-		// 9. Copy navigation_menus & navigation_locations (rewriting internal content/term IDs and garden URLs).
+		// 8. Copy navigation_menus & navigation_locations (rewriting internal content/term IDs and garden URLs).
 		menusCopied, err := s.copyGardenMenusTx(ctx, tx, in.SiteID, sourceSlot, newGardenID, in.ActorID, contentMap, termMap, srcPolicy, dstPolicy, srcPublishedPaths)
 		if err != nil {
 			return err
@@ -433,6 +425,26 @@ func (s *Store) CopyGarden(ctx context.Context, in CopyGardenInput) (CopyGardenR
 			return err
 		}
 		result.OptionsCopied = optsCopied
+
+		// 11. Copy explicit garden theme override when the source sub-garden overrides the site theme.
+		if !sourceGarden.Main {
+			_, srcMode, srcTheme, tErr := s.readGardenLatestThemeRow(ctx, tx, in.SiteID, sourceGarden.GardenID)
+			if tErr != nil {
+				return tErr
+			}
+			if srcMode == ThemeModeOverride {
+				var tid, tver, tdig string
+				if srcTheme != nil {
+					tid, tver, tdig = srcTheme.ID, srcTheme.Version, srcTheme.Digest
+				}
+				if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO garden_theme_activations
+					(site_id,garden_id,generation,theme_id,theme_version,release_digest,mode,actor_id,activated_at)
+					VALUES (?,?,1,?,?,?,'override',?,?)`),
+					s.id(in.SiteID), s.id(newGardenID), tid, tver, tdig, s.id(in.ActorID), now); err != nil {
+					return err
+				}
+			}
+		}
 
 		// 11. Optionally publish copied articles that were published in the source garden,
 		// and remap reading_settings homepages & posts pages if published.
@@ -1227,72 +1239,6 @@ func (s *Store) copyGardenPageTreeTx(ctx context.Context, tx *sql.Tx, siteID, so
 		if _, err := s.advancePageTree(ctx, tx, siteID); err != nil {
 			return 0, err
 		}
-	}
-	return copied, nil
-}
-
-func (s *Store) copyGardenSiteSectionsTx(ctx context.Context, tx *sql.Tx, siteID, sourceSlot, newGardenID, actorID uuid.UUID, now time.Time, groupMap map[uuid.UUID]uuid.UUID) (int, error) {
-	type secRow struct {
-		key, layout, tokenSet, nav, menuKey string
-		rootGroup                           uuid.UUID
-	}
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key
-		FROM site_sections WHERE site_id=? AND garden_id=? ORDER BY section_key`), s.id(siteID), s.id(sourceSlot))
-	if err != nil {
-		return 0, err
-	}
-	var list []secRow
-	for rows.Next() {
-		var r secRow
-		if err := rows.Scan(&r.key, &r.rootGroup, &r.layout, &r.tokenSet, &r.nav, &r.menuKey); err != nil {
-			rows.Close()
-			return 0, err
-		}
-		list = append(list, r)
-	}
-	if err := rows.Close(); err != nil {
-		return 0, err
-	}
-	if err := rows.Err(); err != nil {
-		return 0, err
-	}
-	copied := 0
-	for _, r := range list {
-		newRoot, ok := groupMap[r.rootGroup]
-		if !ok {
-			continue
-		}
-		version, err := s.advancePageTree(ctx, tx, siteID)
-		if err != nil {
-			return 0, err
-		}
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_sections
-			(site_id,garden_id,section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
-			s.id(siteID), s.id(newGardenID), r.key, s.id(newRoot), r.layout, r.tokenSet, r.nav, r.menuKey, version, s.id(actorID), now); err != nil {
-			return 0, err
-		}
-		trows, err := tx.QueryContext(ctx, s.bind(`SELECT type_id FROM site_section_types WHERE site_id=? AND garden_id=? AND section_key=?`),
-			s.id(siteID), s.id(sourceSlot), r.key)
-		if err != nil {
-			return 0, err
-		}
-		var typeIDs []uuid.UUID
-		for trows.Next() {
-			var tid uuid.UUID
-			if err := trows.Scan(&tid); err != nil {
-				trows.Close()
-				return 0, err
-			}
-			typeIDs = append(typeIDs, tid)
-		}
-		if err := trows.Close(); err != nil {
-			return 0, err
-		}
-		if err := s.writeSiteSectionTypes(ctx, tx, siteID, newGardenID, r.key, typeIDs); err != nil {
-			return 0, err
-		}
-		copied++
 	}
 	return copied, nil
 }

@@ -186,12 +186,6 @@
   .ps-capability-yes { color: var(--ps-green); }
   .ps-capability-no { color: var(--ps-muted); }
 
-  .ps-users-network {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-  }
-
   // Custom role editing: the edited column is highlighted and carries its fields and checkboxes.
   // With more columns the table grows and scrolls in its box instead of squeezing the labels.
   .ps-users-matrix {

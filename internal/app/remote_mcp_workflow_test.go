@@ -510,10 +510,6 @@ func testMCPPage(t *testing.T, cs *workflowSession, types []any) {
 		group := page["translation_group_id"]
 		w.call("place_page_tree_node", workflowArgs{"group_id": group, "position": 0, "expected_version": tree["tree"].(workflowArgs)["version"]})
 		tree = w.call("get_page_tree", workflowArgs{"view": "full"})
-		w.call("save_site_section", workflowArgs{"key": "studio", "expected_tree_version": tree["tree"].(workflowArgs)["version"], "expected_version": 0, "root_group_id": group, "menu_key": "workshops"})
-		section := w.call("get_site_section", workflowArgs{"key": "studio"})["section"].(workflowArgs)
-		w.call("delete_site_section", workflowArgs{"key": "studio", "expected_version": section["version"]})
-		tree = w.call("get_page_tree", workflowArgs{"view": "full"})
 		w.call("remove_page_tree_node", workflowArgs{"group_id": group, "expected_version": tree["tree"].(workflowArgs)["version"]})
 	})
 	current := w.call("get_article", workflowArgs{"content_id": id, "view": "full"})["article"].(workflowArgs)
@@ -912,7 +908,7 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
             listEditorialSEODrafts listFormSubmissions listGrantCapabilities listManagedUserRoles
             listManagedUsers listMedia listMediaMonths listMediaSelections listPrefixRedirects
             listSiteRedirects list_audit_log list_diagnostic_traces list_gardens list_not_found_report list_option_pages
-            list_quality_queue list_queue_jobs list_recent_edits list_site_sections list_theme_releases
+            list_quality_queue list_queue_jobs list_recent_edits list_theme_releases
             list_webhooks`) {
 			t.Run(name, func(t *testing.T) { mcpWorkflow{t, cs}.call(name, nil) })
 		}

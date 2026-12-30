@@ -11,7 +11,6 @@ import {AccountActivity} from "./account-activity";
 import {accessLost, countUsers, createRole, deleteRole, problemType, readCapabilities, updateRole} from "./api";
 import type {CapabilityMatrix, CustomRole, RoleCounts} from "./api";
 import {identityMessages, roleHolders, signedOutAccounts} from "./identity-messages";
-import {NetworkSites} from "./network-sites";
 import {RoleMatrix} from "./role-matrix";
 import type {RoleColumn, RoleDraft} from "./role-matrix";
 import {roleLabelUsable, sameCapabilities, validRoleName} from "./roles-model";
@@ -200,6 +199,5 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
     </div>}
     {matrix && !custom.roles.length && !custom.pending && !custom.problem && !readProblem && !draft && <p className="ps-muted">{ti("This site has no custom roles yet. Add one to combine capabilities for a team.")}</p>}
     <AccountActivity title={ti("Role changes")} filter={{kind: "role"}} revision={activity} deny={deny}/>
-    {session.can_manage_network && <NetworkSites session={session}/>}
   </main>;
 }

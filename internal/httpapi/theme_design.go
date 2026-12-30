@@ -25,18 +25,30 @@ func (a *API) readVisualDesign(w http.ResponseWriter, r *http.Request, p access.
 		return
 	}
 	var ref *themes.Reference
-	if r.URL.RawQuery != "" {
+	q, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		problem(w, http.StatusBadRequest, "theme-release", "Supply one theme ID, version and digest.")
+		return
+	}
+	hasRefParams := q.Has("id") || q.Has("version") || q.Has("digest")
+	if hasRefParams {
 		// A saved design is immutable. Read the exact package the editor
 		// selected, including its content digest.
-		q, err := url.ParseQuery(r.URL.RawQuery)
-		if err != nil || len(q) != 3 || len(q["id"]) != 1 || len(q["version"]) != 1 || len(q["digest"]) != 1 ||
+		if len(q["id"]) != 1 || len(q["version"]) != 1 || len(q["digest"]) != 1 ||
 			q.Get("id") == "" || q.Get("version") == "" || q.Get("digest") == "" {
 			problem(w, http.StatusBadRequest, "theme-release", "Supply one theme ID, version and digest.")
 			return
 		}
 		ref = &themes.Reference{ID: q.Get("id"), Version: q.Get("version"), Digest: q.Get("digest")}
 	} else {
-		state, err := a.store.ThemeStatus(r.Context(), a.siteID)
+		gardenID, ok := a.resolveGardenFilter(w, r)
+		if !ok {
+			return
+		}
+		if !a.canManageThemesInGarden(w, p, gardenID) {
+			return
+		}
+		state, err := a.store.ThemeStatusForGarden(r.Context(), a.siteID, gardenID)
 		if err != nil {
 			failure(w, err)
 			return

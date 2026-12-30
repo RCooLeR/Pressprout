@@ -120,7 +120,7 @@ func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p acce
 		failure(w, err)
 		return
 	}
-	state, err := a.store.ThemeStatus(ctx, a.siteID)
+	state, err := a.store.ThemeStatusForGarden(ctx, a.siteID, gardenID)
 	if err != nil {
 		failure(w, err)
 		return

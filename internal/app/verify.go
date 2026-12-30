@@ -153,6 +153,16 @@ func eachThemeRelease(ctx context.Context, store *storage.Store, site uuid.UUID,
 			seen[*ref] = true
 		}
 	}
+	gardenRefs, err := store.ActiveGardenThemeReferences(ctx, site)
+	if err != nil {
+		return fmt.Errorf("read retained garden theme releases: %w", err)
+	}
+	for _, ref := range gardenRefs {
+		if !seen[ref] {
+			visit(ref)
+			seen[ref] = true
+		}
+	}
 	var after storage.ThemeReference
 	now := time.Now().UTC()
 	for {

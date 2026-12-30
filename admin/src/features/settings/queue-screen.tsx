@@ -15,7 +15,14 @@ function byQueue(a: {queue: string}, b: {queue: string}) {
 }
 
 const queueMessages = defineMessages("queue#screen", [
-  "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
+  "Monitor durable background jobs, active background workers, and recurring scheduled tasks.",
+  "Every {count} seconds",
+  "Every minute",
+  "Every {count} minutes",
+  "Every hour",
+  "Every {count} hours",
+  "Every day",
+  "Every {count} days",
   "Refresh",
   "Load more",
   "Retry failed jobs in {queue}",
@@ -220,6 +227,21 @@ export function QueueScreen() {
 
   const jobLabel = (job: BackgroundJob) => job.state === "ready" && overview && Date.parse(job.available_at) > Date.parse(overview.checked_at)
     ? t("Delayed") : stateLabel(job.state);
+  const formatInterval = (seconds: number) => {
+    if (seconds >= 86400 && seconds % 86400 === 0) {
+      const days = seconds / 86400;
+      return days === 1 ? t("Every day") : t("Every {count} days", {count: String(days)});
+    }
+    if (seconds >= 3600 && seconds % 3600 === 0) {
+      const hours = seconds / 3600;
+      return hours === 1 ? t("Every hour") : t("Every {count} hours", {count: String(hours)});
+    }
+    if (seconds >= 60 && seconds % 60 === 0) {
+      const mins = seconds / 60;
+      return mins === 1 ? t("Every minute") : t("Every {count} minutes", {count: String(mins)});
+    }
+    return t("Every {count} seconds", {count: String(seconds)});
+  };
   const {locale} = useDeskLanguage();
   const fmtTime = (iso?: string) => formatDeskDateTime(iso, locale);
 
@@ -233,7 +255,7 @@ export function QueueScreen() {
         {!confirmPurge && <button type="button" className="rc-button" disabled={busy} onClick={() => setConfirmPurge(true)}>{t("Purge settled jobs")}</button>}
       </div>}
     >
-      <p>{t("Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.")}</p>
+      <p>{t("Monitor durable background jobs, active background workers, and recurring scheduled tasks.")}</p>
       {confirmPurge && <Notice tone="warning">
         <p>{t("Purging deletes all completed and canceled jobs and their execution attempt history immediately.")}</p>
         <div className="ps-confirm-bar">
@@ -399,7 +421,7 @@ export function QueueScreen() {
               <td><code>{s.task_key}</code></td>
               <td><code>{s.job_type}</code></td>
               <td><code>{s.queue}</code></td>
-              <td>{s.interval_seconds}s</td>
+              <td>{formatInterval(s.interval_seconds)}</td>
               <td>{fmtTime(s.next_run_at)}</td>
               <td>{s.last_outcome || "—"}</td>
               <td>

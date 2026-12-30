@@ -50,8 +50,7 @@ func TestIssuerProofContract(t *testing.T) {
 	must(err)
 	admin2, err := store.CreateSiteUser(ctx, contractSite, "issuer-admin-2", "fixture-verifier", UserGrant{Role: "admin"}, false)
 	must(err)
-	_, err = store.SetModule(ctx, builtinmodules.Sections, true)
-	must(err)
+	// Site sections were removed; only built-in modules remain.
 	_, err = store.SetModule(ctx, builtinmodules.Forms, true)
 	must(err)
 

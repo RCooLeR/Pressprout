@@ -16,10 +16,11 @@ const verifyPageSize = 100
 func (s *Store) ArtifactSitePage(ctx context.Context, after uuid.UUID) ([]uuid.UUID, error) {
 	query := `SELECT site_id FROM private_file_versions WHERE site_id>?
 		UNION SELECT site_id FROM theme_activations WHERE site_id>?
+		UNION SELECT site_id FROM garden_theme_activations WHERE site_id>?
 		UNION SELECT site_id FROM preview_grants WHERE site_id>? AND theme_id<>''
 		ORDER BY site_id LIMIT ?`
 	id := s.id(after)
-	rows, err := s.db.QueryContext(ctx, s.bind(query), id, id, id, verifyPageSize)
+	rows, err := s.db.QueryContext(ctx, s.bind(query), id, id, id, id, verifyPageSize)
 	if err != nil {
 		return nil, err
 	}

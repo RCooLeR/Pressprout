@@ -36,9 +36,7 @@ const moduleTexts: Readonly<Record<ModuleID, {title: Key; description: Key}>> = 
   "import": {title: "Import", description: "WordPress, ACF, feed and upload imports, and WordPress feed compatibility."},
   "syndication": {title: "Syndication", description: "Signed cross-site publication feeds."},
   "sso": {title: "Single sign-on", description: "OpenID Connect sign-in for the desk."},
-  "network": {title: "Network", description: "The multi-site directory and site provisioning."},
   "collaboration": {title: "Collaboration", description: "Editing presence, held places and live merge of saves."},
-  "sections": {title: "Site sections", description: "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on."},
   "aegrail-gate": {title: "Aegrail Gate", description: "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes."},
 };
 
@@ -59,17 +57,15 @@ const moduleIcons: Readonly<Record<ModuleID, DeskIconName>> = {
   "import": "fileImport",
   "syndication": "network",
   "sso": "lock",
-  "network": "network",
   "collaboration": "users",
-  "sections": "sections",
   "aegrail-gate": "security",
 };
 
 const moduleGroups: readonly {key: string; title: Key; icon: DeskIconName; ids: readonly ModuleID[]}[] = [
-  {key: "content", title: "Content & editorial", icon: "articles", ids: ["forms", "announcements", "discussion", "downloads", "quality", "sections", "collaboration"]},
+  {key: "content", title: "Content & editorial", icon: "articles", ids: ["forms", "announcements", "discussion", "downloads", "quality", "collaboration"]},
   {key: "ai", title: "AI & search", icon: "sparkles", ids: ["ai-assistant", "image-generation", "semantic-search"]},
   {key: "integrations", title: "Analytics, privacy & APIs", icon: "plug", ids: ["analytics", "consent", "headless-api", "api-keys", "agents", "syndication", "import"]},
-  {key: "security", title: "Access, security & network", icon: "security", ids: ["sso", "network", "aegrail-gate"]},
+  {key: "security", title: "Access & security", icon: "security", ids: ["sso", "aegrail-gate"]},
 ];
 
 // Settings › Modules: every built-in module with a switch, and the compiled modules of this

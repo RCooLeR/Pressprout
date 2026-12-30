@@ -8,10 +8,18 @@ export interface GardenFormerAddress {
   created_at: string;
 }
 
+export interface GardenActiveTheme {
+  id?: string;
+  version?: string;
+  digest?: string;
+  inherited: boolean;
+}
+
 export interface GardenDetail extends GardenSummary {
   site_id: string;
   segments?: string[];
   former_addresses?: GardenFormerAddress[];
+  active_theme?: GardenActiveTheme;
   article_count: number;
   version: number;
   updated_at: string;
@@ -168,7 +176,6 @@ export interface CopyGardenResult {
   media_files_copied: number;
   menus_copied: number;
   page_tree_nodes_copied: number;
-  site_sections_copied: number;
   options_copied: number;
   archives_copied: number;
 }

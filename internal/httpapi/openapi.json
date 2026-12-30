@@ -6624,325 +6624,6 @@
         }
       }
     },
-    "/site-sections": {
-      "get": {
-        "operationId": "listSiteSections",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "content",
-          "module": "sections",
-          "credential": "cookie_session",
-          "scope": "site",
-          "interaction": "business",
-          "effects": [
-            "read"
-          ],
-          "preconditions": [],
-          "replay": "read_again",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "List site sections and what the active theme offers them",
-        "description": "Requires draft access (content, SEO or publishing) in any language. Returns the sections in key order and the active theme's section layouts, token sets and tokens. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
-        "responses": {
-          "200": {
-            "description": "Sections and theme declarations",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SiteSectionList"
-                }
-              }
-            }
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "description": "Site sections are turned off (module_disabled), or no such section"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      },
-      "post": {
-        "operationId": "createSiteSection",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "content",
-          "module": "sections",
-          "credential": "cookie_session",
-          "scope": "site",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin"
-          ],
-          "replay": "no_general_guarantee",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Make a page in the tree the root of a site section",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. Empty layout, token set and navigation inherit from the enclosing section, then the theme default. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/origin"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SiteSectionInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The new section",
-            "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Strong section version."
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SiteSection"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Site sections are turned off (module_disabled), or no such section"
-          },
-          "409": {
-            "description": "The key is taken, the page is already a section root, or a member type belongs to another section"
-          },
-          "422": {
-            "description": "Invalid settings, or the root is not in the page tree"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/site-sections/{key}": {
-      "parameters": [
-        {
-          "name": "key",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "$ref": "#/components/schemas/SiteSectionKey"
-          }
-        }
-      ],
-      "get": {
-        "operationId": "getSiteSection",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "content",
-          "module": "sections",
-          "credential": "cookie_session",
-          "scope": "site",
-          "interaction": "business",
-          "effects": [
-            "read"
-          ],
-          "preconditions": [],
-          "replay": "read_again",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Read a site section",
-        "description": "Requires draft access (content, SEO or publishing) in any language. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
-        "responses": {
-          "200": {
-            "description": "The section",
-            "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Strong section version."
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SiteSection"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Site sections are turned off (module_disabled), or no such section"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      },
-      "put": {
-        "operationId": "updateSiteSection",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "content",
-          "module": "sections",
-          "credential": "cookie_session",
-          "scope": "site",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin",
-            "if_match"
-          ],
-          "replay": "conditional_version",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Change a site section's settings",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The key and root page stay. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/origin"
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Strong quoted section version."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SiteSectionInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The saved section",
-            "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Strong section version."
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SiteSection"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Site sections are turned off (module_disabled), or no such section"
-          },
-          "409": {
-            "description": "A member type belongs to another section"
-          },
-          "412": {
-            "description": "The section changed"
-          },
-          "422": {
-            "description": "Invalid settings, or a changed key or root"
-          },
-          "428": {
-            "description": "A section version is required"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteSiteSection",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "content",
-          "module": "sections",
-          "credential": "cookie_session",
-          "scope": "site",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin",
-            "if_match"
-          ],
-          "replay": "conditional_version",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Delete a site section",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The root page and its subtree stay in the tree. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/origin"
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Strong quoted section version."
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "404": {
-            "description": "Site sections are turned off (module_disabled), or no such section"
-          },
-          "412": {
-            "description": "The section changed"
-          },
-          "428": {
-            "description": "A section version is required"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
     "/federation": {
       "get": {
         "operationId": "getFederationStatus",
@@ -7161,419 +6842,6 @@
         }
       }
     },
-    "/network/sites": {
-      "get": {
-        "operationId": "listNetworkSites",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "network",
-          "module": "network",
-          "credential": "cookie_session",
-          "scope": "network",
-          "interaction": "business",
-          "effects": [
-            "read"
-          ],
-          "preconditions": [],
-          "replay": "read_again",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "List registered installations in site UUID order",
-        "description": "Requires the installation's designated network operator. Follow next with the same page size.",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "after",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "One page of registered sites",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "items"
-                  ],
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/NetworkSite"
-                      }
-                    },
-                    "next": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      },
-      "post": {
-        "operationId": "registerNetworkSite",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "network",
-          "module": "network",
-          "credential": "cookie_session",
-          "scope": "network",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin"
-          ],
-          "replay": "no_general_guarantee",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Register an existing site's publication and desk origins",
-        "description": "An identical retry returns the existing entry. A conflicting identity or origin returns 409.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NetworkSiteRegistration"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/NetworkSite"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/network/provisions": {
-      "post": {
-        "operationId": "prepareNetworkSite",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "network",
-          "module": "network",
-          "credential": "cookie_session",
-          "scope": "network",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin"
-          ],
-          "replay": "no_general_guarantee",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Reserve a new site's identities and origins",
-        "description": "The network operator reserves a site. The local network provision command supplies the destination database and initial administrator credentials. Repeat an identical reservation with the same key to retrieve its current state.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "key",
-                  "display_name",
-                  "public_origin",
-                  "desk_origin"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "^[a-z][a-z0-9-]{0,47}$"
-                  },
-                  "display_name": {
-                    "type": "string",
-                    "maxLength": 120
-                  },
-                  "public_origin": {
-                    "type": "string",
-                    "format": "uri"
-                  },
-                  "desk_origin": {
-                    "type": "string",
-                    "format": "uri"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/NetworkSite"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/network/sites/{id}/activate": {
-      "post": {
-        "operationId": "activateNetworkSite",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "network",
-          "module": "network",
-          "credential": "cookie_session",
-          "scope": "network",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin",
-            "if_match"
-          ],
-          "replay": "conditional_version",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Confirm deployment after checking public and Desk addresses",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "in": "header",
-            "name": "If-Match",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "host_id"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "host_id": {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/NetworkSite"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/network/sites/{id}": {
-      "put": {
-        "operationId": "updateNetworkSite",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "network",
-          "module": "network",
-          "credential": "cookie_session",
-          "scope": "network",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin",
-            "if_match"
-          ],
-          "replay": "conditional_version",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Update a registered installation's name and origins",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "in": "header",
-            "name": "If-Match",
-            "required": true,
-            "description": "Quoted version from the current entry.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NetworkSiteEdit"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/NetworkSite"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "428": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeNetworkSite",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "network",
-          "module": "network",
-          "credential": "cookie_session",
-          "scope": "network",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin",
-            "if_match"
-          ],
-          "replay": "conditional_version",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Unregister a secondary or cancel an unbound reservation",
-        "description": "Releases both origins and any provision key. The installation and deployed routing configuration remain intact. Remove the site from local backend and upgrade inventories before regenerating them. Pending reservations cannot be cancelled once bound to a destination.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "in": "header",
-            "name": "If-Match",
-            "required": true,
-            "description": "Quoted version from the current entry.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "host_id"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "host_id": {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Directory entry removed."
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "428": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
     "/themes/design": {
       "get": {
         "operationId": "getVisualThemeDesign",
@@ -7616,6 +6884,14 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "garden",
+            "description": "Optional garden key or ID. Defaults to the main garden.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -8130,6 +7406,14 @@
               "type": "string",
               "pattern": "^[1-9][0-9]{0,18}$"
             }
+          },
+          {
+            "in": "query",
+            "name": "garden",
+            "description": "Optional garden key or ID. Defaults to the main garden.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8183,7 +7467,17 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "garden",
+            "description": "Optional garden key or ID. Defaults to the main garden.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       },
       "put": {
         "operationId": "activateTheme",
@@ -8211,6 +7505,14 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ThemeGeneration"
+          },
+          {
+            "in": "query",
+            "name": "garden",
+            "description": "Optional garden key or ID. Defaults to the main garden.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -8269,6 +7571,14 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ThemeGeneration"
+          },
+          {
+            "in": "query",
+            "name": "garden",
+            "description": "Optional garden key or ID. Defaults to the main garden.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -8281,6 +7591,11 @@
                   "restore_default": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "inherit": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "For non-main gardens, clear the garden override and inherit from the parent or main garden."
                   }
                 },
                 "additionalProperties": false
@@ -24313,11 +23628,21 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["limits", "defaults", "bounds"],
+                  "required": [
+                    "limits",
+                    "defaults",
+                    "bounds"
+                  ],
                   "properties": {
-                    "limits": { "type": "object" },
-                    "defaults": { "type": "object" },
-                    "bounds": { "type": "object" }
+                    "limits": {
+                      "type": "object"
+                    },
+                    "defaults": {
+                      "type": "object"
+                    },
+                    "bounds": {
+                      "type": "object"
+                    }
                   }
                 }
               }
@@ -24356,10 +23681,18 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["expected_version", "limits"],
+                "required": [
+                  "expected_version",
+                  "limits"
+                ],
                 "properties": {
-                  "expected_version": { "type": "integer", "minimum": 0 },
-                  "limits": { "type": "object" }
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "limits": {
+                    "type": "object"
+                  }
                 }
               }
             }
@@ -24372,11 +23705,21 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["limits", "defaults", "bounds"],
+                  "required": [
+                    "limits",
+                    "defaults",
+                    "bounds"
+                  ],
                   "properties": {
-                    "limits": { "type": "object" },
-                    "defaults": { "type": "object" },
-                    "bounds": { "type": "object" }
+                    "limits": {
+                      "type": "object"
+                    },
+                    "defaults": {
+                      "type": "object"
+                    },
+                    "bounds": {
+                      "type": "object"
+                    }
                   }
                 }
               }
@@ -24557,11 +23900,15 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["gardens"],
+                  "required": [
+                    "gardens"
+                  ],
                   "properties": {
                     "gardens": {
                       "type": "array",
-                      "items": { "type": "object" }
+                      "items": {
+                        "type": "object"
+                      }
                     }
                   }
                 }
@@ -24605,15 +23952,39 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["key", "name", "address"],
+                "required": [
+                  "key",
+                  "name",
+                  "address"
+                ],
                 "properties": {
-                  "key": { "type": "string" },
-                  "name": { "type": "string" },
-                  "address": { "type": "string" },
-                  "parent_garden_id": { "type": "string", "format": "uuid" },
-                  "segments_before_language": { "type": "integer", "minimum": 0 },
-                  "all_types": { "type": "boolean" },
-                  "type_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } }
+                  "key": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "parent_garden_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "segments_before_language": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "all_types": {
+                    "type": "boolean"
+                  },
+                  "type_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
                 }
               }
             }
@@ -24624,7 +23995,9 @@
             "description": "Created garden",
             "content": {
               "application/json": {
-                "schema": { "type": "object" }
+                "schema": {
+                  "type": "object"
+                }
               }
             }
           },
@@ -38136,6 +37509,12 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "content_title": {
+            "type": "string"
+          },
+          "content_locale": {
+            "type": "string"
           }
         }
       },
@@ -38335,8 +37714,7 @@
         "required": [
           "version",
           "nodes",
-          "outside",
-          "sections"
+          "outside"
         ],
         "properties": {
           "version": {
@@ -38365,241 +37743,6 @@
           },
           "outside_truncated": {
             "type": "boolean"
-          },
-          "sections": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SiteSection"
-            }
-          }
-        }
-      },
-      "SiteSectionKey": {
-        "type": "string",
-        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-        "maxLength": 48
-      },
-      "SiteSection": {
-        "type": "object",
-        "required": [
-          "key",
-          "root_group_id",
-          "type_ids",
-          "version",
-          "updated_by",
-          "updated_at"
-        ],
-        "properties": {
-          "key": {
-            "$ref": "#/components/schemas/SiteSectionKey"
-          },
-          "root_group_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "layout": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "Section layout key the theme declares; empty inherits."
-          },
-          "token_set": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "Token set key the theme declares; empty inherits."
-          },
-          "navigation": {
-            "type": "string",
-            "enum": [
-              "",
-              "tree",
-              "menu",
-              "none"
-            ],
-            "description": "Empty inherits; tree lists the section's pages; menu shows the saved menu menu_key in the page's language."
-          },
-          "menu_key": {
-            "$ref": "#/components/schemas/NavigationMenuKey"
-          },
-          "type_ids": {
-            "type": "array",
-            "maxItems": 32,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Types whose articles belong to the section outside the tree; never pages or reusable sections."
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "updated_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "SiteSectionInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "expected_tree_version"
-        ],
-        "properties": {
-          "expected_tree_version": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Version of the page tree used to preview inheritance. Review refreshed settings on a 409 section-tree-changed response."
-          },
-          "key": {
-            "$ref": "#/components/schemas/SiteSectionKey"
-          },
-          "root_group_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Required on creation; on a change it must stay the same."
-          },
-          "layout": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "Section layout key the theme declares; empty inherits."
-          },
-          "token_set": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "Token set key the theme declares; empty inherits."
-          },
-          "navigation": {
-            "type": "string",
-            "enum": [
-              "",
-              "tree",
-              "menu",
-              "none"
-            ],
-            "description": "Empty inherits; tree lists the section's pages; menu shows the saved menu menu_key in the page's language."
-          },
-          "menu_key": {
-            "$ref": "#/components/schemas/NavigationMenuKey"
-          },
-          "type_ids": {
-            "type": "array",
-            "maxItems": 32,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Types whose articles belong to the section outside the tree; never pages or reusable sections."
-          }
-        }
-      },
-      "SiteSectionList": {
-        "type": "object",
-        "required": [
-          "sections",
-          "theme"
-        ],
-        "properties": {
-          "sections": {
-            "type": "array",
-            "maxItems": 64,
-            "items": {
-              "$ref": "#/components/schemas/SiteSection"
-            }
-          },
-          "theme": {
-            "type": "object",
-            "required": [
-              "section_layouts",
-              "token_sets",
-              "tokens"
-            ],
-            "properties": {
-              "section_layouts": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "required": [
-                    "key",
-                    "label"
-                  ],
-                  "properties": {
-                    "key": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": "string"
-                    },
-                    "token_set": {
-                      "type": "string"
-                    }
-                  }
-                }
-              },
-              "token_sets": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "required": [
-                    "key",
-                    "label",
-                    "values"
-                  ],
-                  "properties": {
-                    "key": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": "string"
-                    },
-                    "values": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              },
-              "tokens": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "required": [
-                    "key",
-                    "type",
-                    "label",
-                    "value"
-                  ],
-                  "properties": {
-                    "key": {
-                      "type": "string"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": "string"
-                    },
-                    "value": {
-                      "type": "string"
-                    },
-                    "options": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       },
@@ -51602,95 +50745,6 @@
           }
         ]
       },
-      "NetworkSiteFields": {
-        "type": "object",
-        "required": [
-          "host_id",
-          "display_name",
-          "public_origin",
-          "desk_origin"
-        ],
-        "properties": {
-          "host_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Immutable publication host ID."
-          },
-          "display_name": {
-            "type": "string"
-          },
-          "public_origin": {
-            "type": "string",
-            "format": "uri"
-          },
-          "desk_origin": {
-            "type": "string",
-            "format": "uri"
-          }
-        }
-      },
-      "NetworkSiteEdit": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/NetworkSiteFields"
-          }
-        ],
-        "unevaluatedProperties": false
-      },
-      "NetworkSiteRegistration": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/NetworkSiteFields"
-          }
-        ],
-        "properties": {
-          "site_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "site_id"
-        ],
-        "unevaluatedProperties": false
-      },
-      "NetworkSite": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/NetworkSiteFields"
-          }
-        ],
-        "properties": {
-          "site_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
-          },
-          "provision_key": {
-            "type": "string",
-            "description": "Immutable key for a site reserved on this network."
-          },
-          "provision_state": {
-            "enum": [
-              "pending",
-              "installed",
-              "ready"
-            ]
-          },
-          "can_cancel": {
-            "type": "boolean",
-            "description": "Only unbound reservations can be cancelled."
-          }
-        },
-        "required": [
-          "site_id",
-          "version"
-        ]
-      },
       "DesignColor": {
         "type": "string",
         "pattern": "^#[a-fA-F0-9]{6}$"
@@ -52190,6 +51244,27 @@
             "type": "string",
             "format": "uuid",
             "description": "Account responsible for the latest change made through the publishing desk. Absent for CLI and earlier changes."
+          },
+          "garden_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inherited": {
+            "type": "boolean"
+          },
+          "inherited_from_garden_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "own_active": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InstalledThemeReference"
+              }
+            ]
           }
         },
         "required": [
@@ -52386,10 +51461,6 @@
           "can_preview": {
             "type": "boolean",
             "description": "Private previews are configured and permitted for this grant."
-          },
-          "can_manage_network": {
-            "type": "boolean",
-            "description": "Current session belongs to the designated network directory operator."
           },
           "can_list_theme_releases": {
             "type": "boolean",
@@ -53549,23 +52620,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/OptionEdition"
-            }
-          }
-        }
-      },
-      "NetworkSite": {
-        "description": "Current registered entry and its version",
-        "headers": {
-          "ETag": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        },
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/NetworkSite"
             }
           }
         }

@@ -25,7 +25,7 @@ export const contentFeature = defineDeskFeature({
     {section: "editorial", screen: articlesScreen, label: deskMessage(workspaceMessages, "All articles"), order: 5},
     {section: "editorial", screen: articlesScreen, label: deskMessage(workspaceMessages, "New article"), path: "articles/new", exact: true, order: 7, visible: (_session, {canCreate}) => canCreate},
     {section: "editorial", screen: "pending-comments", order: 45},
-    {section: "editorial", screen: "packages", order: 50},
     {section: "editorial", screen: "trash", order: 90},
+    {section: "tools", screen: "packages", order: 20},
   ],
 });

@@ -4,6 +4,7 @@ import {defineMessages} from "../../desk-language-packs";
 export const seoMessages = defineMessages("features/seo/seo-messages", [
   "SEO",
   "Dashboard",
+  "Settings",
   "General",
   "Titles & Meta",
   "Social",

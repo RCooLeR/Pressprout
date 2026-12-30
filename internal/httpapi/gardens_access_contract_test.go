@@ -51,7 +51,6 @@ func TestGardensAccessContract(t *testing.T) {
 
 	mods := builtinmodules.Defaults().
 		With(builtinmodules.Forms, true).
-		With(builtinmodules.Sections, true).
 		With(builtinmodules.Analytics, true).
 		With(builtinmodules.Quality, true).
 		With(builtinmodules.AIAssistant, true).

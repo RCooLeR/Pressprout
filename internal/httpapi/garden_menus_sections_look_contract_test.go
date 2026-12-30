@@ -39,9 +39,7 @@ func TestGardenMenusSectionsLookHTTPContract(t *testing.T) {
 	site := installed.SiteID
 	mainHost := installed.HostID
 	pageType := installed.PageTypeID
-	postType := installed.PostTypeID
-	_, err = store.SetModule(ctx, builtinmodules.Sections, true)
-	must(err)
+	_ = pageType
 
 	pubOriginURL, _ := url.Parse("https://public.example")
 	deskOriginURL, _ := url.Parse("https://desk.example")
@@ -178,23 +176,7 @@ func TestGardenMenusSectionsLookHTTPContract(t *testing.T) {
 	treeVer, err = store.PlacePageTreeNode(ctx, site, prodRoot.TranslationGroupID, uuid.Nil, 0, treeVer)
 	must(err)
 
-	deskCall(http.MethodPost, "/api/v1/site-sections", adminSess.Token, "", map[string]any{
-		"expected_tree_version": treeVer,
-		"key":                   "hub",
-		"root_group_id":         mainRoot.TranslationGroupID,
-		"layout":                "handbook",
-		"type_ids":              []uuid.UUID{postType},
-	}, 201)
-	treeVer++
-	deskCall(http.MethodPost, "/api/v1/site-sections?garden=products", opsSess.Token, "", map[string]any{
-		"expected_tree_version": treeVer,
-		"key":                   "hub",
-		"root_group_id":         prodRoot.TranslationGroupID,
-		"layout":                "campaign",
-		"type_ids":              []uuid.UUID{postType},
-	}, 201)
-
-	// 5. Per-garden option editions: inheritance, save override, DELETE reset.
+	// 4. Per-garden option editions: inheritance, save override, DELETE reset.
 	fieldID := uuid.New()
 	optDef, err := store.DefineOptionPage(ctx, site, 0, storage.OptionPageDefinition{
 		OptionPageSummary: storage.OptionPageSummary{Key: "brand", Title: "Brand"},

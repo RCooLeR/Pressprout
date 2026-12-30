@@ -299,6 +299,12 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	var cacheCtrl httpserver.CacheController
 	buildHostPublic := func(targetHostID uuid.UUID) (http.Handler, error) {
+		hostTheme := currentTheme
+		if !developmentMode {
+			hostTheme = func(ctx context.Context) (*rendering.Renderer, error) {
+				return selected.currentForHost(ctx, targetHostID)
+			}
+		}
 		hostBlocks := modules.NewBlockPresenter(registry, store, siteID, targetHostID)
 		opts := pageOptions
 		opts.ModuleBlocks = hostBlocks
@@ -306,10 +312,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			httpserver.NewPasswordArticleRenderer(store, passwordTheme, hostBlocks, protectedImage, printer))
 		var hostPages http.Handler
 		if developmentMode {
-			hostPages, err = httpserver.NewPublicWithThemes(siteID, targetHostID, c.public, store, currentTheme, opts)
+			hostPages, err = httpserver.NewPublicWithThemes(siteID, targetHostID, c.public, store, hostTheme, opts)
 		} else {
 			cache := c.publicCache
-			cache.PublicPageOptions, cache.Epoch, cache.CurrentTheme, cache.SharedCache = opts, c.cacheEpoch, currentTheme, sharedCache
+			cache.PublicPageOptions, cache.Epoch, cache.CurrentTheme, cache.SharedCache = opts, c.cacheEpoch, hostTheme, sharedCache
 			hostPages, err = httpserver.NewCachedPublic(siteID, targetHostID, c.public, store, selected.renderReference, cache)
 		}
 		if err != nil {
@@ -323,11 +329,11 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 				}
 			}
 		}
-		terms, err := httpserver.NewTaxonomyWithThemes(siteID, targetHostID, c.public, store, currentTheme, c.analytics)
+		terms, err := httpserver.NewTaxonomyWithThemes(siteID, targetHostID, c.public, store, hostTheme, c.analytics)
 		if err != nil {
 			return nil, err
 		}
-		discussion, err := httpserver.NewDiscussionWithThemes(siteID, targetHostID, c.public, store, currentTheme, c.publicDiscussionOrigins...)
+		discussion, err := httpserver.NewDiscussionWithThemes(siteID, targetHostID, c.public, store, hostTheme, c.publicDiscussionOrigins...)
 		if err != nil {
 			return nil, err
 		}

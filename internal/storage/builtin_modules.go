@@ -228,7 +228,10 @@ func (s *Store) checkThemesAllowModuleOff(ctx context.Context, tx *sql.Tx, id st
 		return nil
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT a.theme_id,a.theme_version,a.release_digest FROM theme_activations a
-		WHERE a.generation=(SELECT MAX(b.generation) FROM theme_activations b WHERE b.site_id=a.site_id) AND a.theme_id<>''`)
+		WHERE a.generation=(SELECT MAX(b.generation) FROM theme_activations b WHERE b.site_id=a.site_id) AND a.theme_id<>''
+		UNION
+		SELECT g.theme_id,g.theme_version,g.release_digest FROM garden_theme_activations g
+		WHERE g.generation=(SELECT MAX(h.generation) FROM garden_theme_activations h WHERE h.site_id=g.site_id AND h.garden_id=g.garden_id) AND g.mode='override' AND g.theme_id<>''`)
 	if err != nil {
 		return err
 	}
