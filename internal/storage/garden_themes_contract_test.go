@@ -160,4 +160,21 @@ func TestGardenThemesStorageContract(t *testing.T) {
 	if copiedState.Inherited || copiedState.Active == nil || *copiedState.Active != themeDocs {
 		t.Fatalf("copied garden theme = %+v, want override %+v", copiedState, themeDocs)
 	}
+	// Reusing the route's main theme must still invalidate a child's inherited
+	// gate when main changes, even while the parent supplies the active override.
+	_, err = store.SetTheme(ctx, site, 1, &themeAPI)
+	must(err)
+	mainChanged, _, err := store.ReadPublicRender(ctx, site, apiDocs.GardenID, "/ref")
+	must(err)
+	if mainChanged.Theme != themeDocs || mainChanged.ThemeGeneration == gate4.ThemeGeneration {
+		t.Fatalf("main change lost parent override or generation: %+v", mainChanged)
+	}
+	_, err = store.SetThemeForGarden(ctx, site, docs.GardenID, docsState.Generation, nil, true)
+	must(err)
+	parentReset, _, err := store.ReadPublicRender(ctx, site, apiDocs.GardenID, "/ref")
+	must(err)
+	if parentReset.Theme != themeAPI || parentReset.ThemeGeneration == mainChanged.ThemeGeneration {
+		t.Fatalf("parent reset did not inherit the pinned main theme: %+v", parentReset)
+	}
+
 }

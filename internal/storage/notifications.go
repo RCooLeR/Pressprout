@@ -298,12 +298,19 @@ func (s *Store) notifyUserCreatedTx(ctx context.Context, tx *sql.Tx, site, actor
 
 // notifyRoleChangedTx tells the administration address that an account's role changed.
 func (s *Store) notifyRoleChangedTx(ctx context.Context, tx *sql.Tx, site, actor, user uuid.UUID, username, previous, role string, version int64) error {
+	return s.notifyRoleChangedFromTx(ctx, tx, site, actor, user, username, previous, role, version, GrantActorOperator)
+}
+
+func (s *Store) notifyRoleChangedFromTx(ctx context.Context, tx *sql.Tx, site, actor, user uuid.UUID, username, previous, role string, version int64, source string) error {
 	if previous == role {
 		return nil
 	}
 	actorName, err := s.accountName(ctx, tx, site, actor)
 	if err != nil {
 		return err
+	}
+	if source == GrantActorOIDC {
+		actorName = "OIDC identity provider"
 	}
 	from, err := s.roleName(ctx, tx, site, previous)
 	if err != nil {

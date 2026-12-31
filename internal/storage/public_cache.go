@@ -86,7 +86,8 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	) THEN 1+COALESCE((
 		SELECT g.generation FROM dependency_generations g WHERE g.site_id=p.site_id AND g.scope='terms' AND g.scope_key=p.locale
 	),0) ELSE 0 END,
-	COALESCE(cover_text.alt,''),COALESCE(cover_text.caption,'')
+	COALESCE(cover_text.alt,''),COALESCE(cover_text.caption,''),
+ theme_garden.garden_id,COALESCE(theme_garden.main_slot,0),theme_garden.parent_garden_id
 	FROM routes r
 	JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id
 		AND (r.kind='redirect' OR p.host_id=r.host_id)
@@ -99,6 +100,7 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	LEFT JOIN public_featured_media cover ON r.kind='canonical' AND cover.site_id=p.site_id AND cover.version_id=a.featured_image_version_id
 	LEFT JOIN media_texts cover_text ON cover_text.site_id=cover.site_id AND cover_text.version_id=cover.version_id AND cover_text.locale=p.locale
 	LEFT JOIN page_tree pt ON r.kind='canonical' AND pt.site_id=p.site_id AND pt.translation_group_id=i.translation_group_id
+	LEFT JOIN gardens theme_garden ON theme_garden.site_id=p.site_id AND theme_garden.garden_id=p.host_id
 	LEFT JOIN theme_activations theme ON theme.site_id=p.site_id AND theme.generation=(
 		SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
 	)
@@ -186,6 +188,8 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 	gate := PublicRenderGate{Modules: modules}
 	var kind string
 	var featuredImage uuid.NullUUID
+	var themeGarden, themeParent uuid.NullUUID
+	var mainSlot int
 	p := &gate.Item
 	started := time.Now()
 	err := tx.QueryRowContext(ctx, s.bind(publicGateSQL), s.id(siteID), s.id(hostID), path).
@@ -194,7 +198,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
 			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.FeaturedImageMediaType, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
 			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &gate.TermsGeneration,
-			&gate.FeaturedImageAlt, &gate.FeaturedImageCaption)
+			&gate.FeaturedImageAlt, &gate.FeaturedImageCaption, &themeGarden, &mainSlot, &themeParent)
 	diagnostics.SQL(ctx, "public_route_gate", publicGateSQL, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PublicRenderGate{}, ErrNotFound
@@ -211,14 +215,23 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinm
 	if gate.Redirect || postsMetadataOnly && gate.IsPostsPage {
 		return gate, nil
 	}
-	if effGen, effRef, _, tErr := s.effectiveHostTheme(ctx, tx, p.SiteID, p.HostID); tErr != nil {
-		return PublicRenderGate{}, tErr
-	} else {
+	// Main and un-gardened hosts already have their complete theme in this
+	// gate. Resolve only real child gardens, using the same pinned main state.
+	// p.HostID is the publication's host, including remotely routed content.
+	if themeGarden.Valid && mainSlot != 1 {
+		main := ThemeState{Generation: gate.ThemeGeneration}
+		if gate.Theme.ID != "" {
+			theme := gate.Theme
+			main.Active = &theme
+		}
+		effGen, effRef, _, err := s.effectiveGardenTheme(ctx, tx, p.SiteID, p.HostID, themeParent.UUID, main)
+		if err != nil {
+			return PublicRenderGate{}, err
+		}
 		gate.ThemeGeneration = effGen
+		gate.Theme = ThemeReference{}
 		if effRef != nil {
 			gate.Theme = *effRef
-		} else {
-			gate.Theme = ThemeReference{}
 		}
 	}
 	gate.Section.PageTree, gate.Section.GroupID = gate.Section.Ancestry != "", gate.TranslationGroupID

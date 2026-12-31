@@ -402,10 +402,16 @@ func (s *Store) setManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 	return s.setManagedSiteUserGrants(ctx, siteID, actorID, userID, expected, grants, false, run)
 }
 
+const (
+	GrantActorOperator = "operator"
+	GrantActorOIDC     = "oidc"
+)
+
 // ManagedGrantChange records a change made through managed site access.
 type ManagedGrantChange struct {
 	Version                   int64
 	ActorID                   uuid.UUID
+	ActorSource               string
 	ChangedAt                 time.Time
 	Before, After             UserGrant
 	BeforeGrants, AfterGrants []Grant
@@ -417,7 +423,7 @@ func (s *Store) ManagedUserGrantHistory(ctx context.Context, siteID, actorID, us
 		return nil, ErrInvalid
 	}
 	site, user := s.id(siteID), s.id(userID)
-	query := `SELECT version,actor_id,changed_at,before_role,before_locale,after_role,after_locale,before_grants,after_grants
+	query := `SELECT version,actor_id,actor_source,changed_at,before_role,before_locale,after_role,after_locale,before_grants,after_grants
 		FROM site_user_grant_changes WHERE site_id=? AND user_id=?`
 	args := []any{site, user}
 	if before != 0 {
@@ -448,10 +454,14 @@ func (s *Store) ManagedUserGrantHistory(ctx context.Context, siteID, actorID, us
 		changes = make([]ManagedGrantChange, 0, limit)
 		for rows.Next() {
 			var change ManagedGrantChange
+			var actor uuid.NullUUID
 			var beforeRaw, afterRaw sql.NullString
-			if err := rows.Scan(&change.Version, &change.ActorID, &change.ChangedAt, &change.Before.Role, &change.Before.Locale,
+			if err := rows.Scan(&change.Version, &actor, &change.ActorSource, &change.ChangedAt, &change.Before.Role, &change.Before.Locale,
 				&change.After.Role, &change.After.Locale, &beforeRaw, &afterRaw); err != nil {
 				return err
+			}
+			if actor.Valid {
+				change.ActorID = actor.UUID
 			}
 			if change.Before.Role == "none" {
 				change.Before.Role = ""

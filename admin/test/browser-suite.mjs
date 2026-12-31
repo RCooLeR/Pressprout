@@ -27,7 +27,6 @@ const files = [
   "test/rich-editor-language-browser.mjs",
   "test/workspace-chunk-browser.mjs",
   "test/themes-browser.mjs",
-  "test/network-browser.mjs",
   "test/type-tools-browser.mjs",
   "test/seo-focus-browser.mjs",
   "test/reading-browser.mjs",

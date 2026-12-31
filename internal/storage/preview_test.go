@@ -85,7 +85,7 @@ func TestPreviewContract(t *testing.T) {
 		{Locale: "en", SiteProfile: SiteProfile{SiteTitle: "English edition"}},
 		{Locale: "uk", SiteProfile: pinned},
 	}}
-	reading, err = store.SetReadingSettings(ctx, contractSite, contractHost, 0, reading)
+	reading, err = store.SetReadingSettings(ctx, contractSite, first.GardenID, 0, reading)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestPreviewContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	reading.Locales[1].SiteProfile = SiteProfile{}
-	if _, err := store.SetReadingSettings(ctx, contractSite, contractHost, reading.Version, reading); err != nil {
+	if _, err := store.SetReadingSettings(ctx, contractSite, first.GardenID, reading.Version, reading); err != nil {
 		t.Fatal(err)
 	}
 	unconfigured := grant

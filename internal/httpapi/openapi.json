@@ -39365,6 +39365,7 @@
         "required": [
           "version",
           "actor_id",
+          "actor_source",
           "changed_at",
           "before",
           "after"
@@ -39376,8 +39377,13 @@
             "minimum": 1
           },
           "actor_id": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "uuid"
+          },
+          "actor_source": {
+            "type": "string",
+            "enum": ["operator", "oidc"],
+            "description": "Operator changes name a same-site account; OIDC synchronization has a null actor_id."
           },
           "changed_at": {
             "type": "string",

@@ -296,7 +296,8 @@ func TestRedirectIntoGardenContract(t *testing.T) {
 	change(map[string]any{"address": "nord"}, 200)
 	follow("/handbook/", "/nord/guide/", 200)
 	change(map[string]any{"state": "closed"}, 200)
-	follow("/handbook/", "/nord/guide/", 404)
+	// A closed target is unavailable without disclosing its canonical address.
+	follow("/handbook/", "/handbook/", 404)
 
 	// A garden that redirects lead into stays until the redirects are gone.
 	empty := site.garden(admin, "empty")

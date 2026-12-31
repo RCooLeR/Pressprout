@@ -43,11 +43,12 @@ type grantRoleResponse struct {
 }
 
 type grantChangeResponse struct {
-	Version   int64           `json:"version"`
-	ActorID   uuid.UUID       `json:"actor_id"`
-	ChangedAt time.Time       `json:"changed_at"`
-	Before    userGrantFields `json:"before"`
-	After     userGrantFields `json:"after"`
+	Version     int64           `json:"version"`
+	ActorID     *uuid.UUID      `json:"actor_id"`
+	ActorSource string          `json:"actor_source"`
+	ChangedAt   time.Time       `json:"changed_at"`
+	Before      userGrantFields `json:"before"`
+	After       userGrantFields `json:"after"`
 }
 
 type userAdminPage[T any] struct {

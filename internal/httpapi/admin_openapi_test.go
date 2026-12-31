@@ -131,3 +131,25 @@ func TestAdminOpenAPIContract(t *testing.T) {
 		}
 	}
 }
+
+func TestGrantHistoryActorOpenAPI(t *testing.T) {
+	var doc struct {
+		Components struct {
+			Schemas map[string]struct {
+				Required   []string
+				Properties map[string]struct {
+					Type any
+					Enum []any
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(openAPI, &doc); err != nil {
+		t.Fatal(err)
+	}
+	history := doc.Components.Schemas["ManagedGrantChange"]
+	raw, _ := json.Marshal(history.Properties["actor_id"].Type)
+	if string(raw) != `["string","null"]` || !slices.Equal(history.Properties["actor_source"].Enum, []any{"operator", "oidc"}) || !slices.Contains(history.Required, "actor_source") || !slices.Contains(history.Required, "actor_id") {
+		t.Fatal("grant history must explicitly describe nullable OIDC actors and their source")
+	}
+}

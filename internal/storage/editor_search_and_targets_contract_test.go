@@ -72,7 +72,7 @@ func TestEditorSearchTargetsPreviewContract(t *testing.T) {
 	must(err)
 	_, err = store.Publish(ctx, PublishInput{
 		PublicationChange: PublicationChange{SiteID: site, ContentID: pubNews.ContentID, ActorID: adminID, ExpectedVersion: pubNews.Version},
-		HostID: site, Revision: pubNews.Revision, Path: "/news/pub", Visibility: "public",
+		HostID:            installed.HostID, Revision: pubNews.Revision, Path: "/news/pub", Visibility: "public",
 	})
 	must(err)
 
@@ -142,15 +142,15 @@ func TestEditorSearchTargetsPreviewContract(t *testing.T) {
 	// F6 SECURITY CHECK: Publishing the report MUST NOT leak private field text into public search!
 	_, err = store.Publish(ctx, PublishInput{
 		PublicationChange: PublicationChange{SiteID: site, ContentID: report.ContentID, ActorID: adminID, ExpectedVersion: report.Version},
-		HostID: site, Revision: report.Revision, Path: "/reports/annual", Visibility: "public",
+		HostID:            installed.HostID, Revision: report.Revision, Path: "/reports/annual", Visibility: "public",
 	})
 	must(err)
-	pubHits, err := store.SearchPublished(ctx, ArchiveQuery{SiteID: site, HostID: site, Locale: "en", Limit: 10}, "zebra")
+	pubHits, err := store.SearchPublished(ctx, ArchiveQuery{SiteID: site, HostID: installed.HostID, Locale: "en", Limit: 10}, "zebra")
 	must(err)
 	if len(pubHits) != 0 {
 		t.Fatalf("[%s] private draft field leaked into public search: %+v", engine, pubHits)
 	}
-	pubTitleHits, err := store.SearchPublished(ctx, ArchiveQuery{SiteID: site, HostID: site, Locale: "en", Limit: 10}, "Annual")
+	pubTitleHits, err := store.SearchPublished(ctx, ArchiveQuery{SiteID: site, HostID: installed.HostID, Locale: "en", Limit: 10}, "Annual")
 	must(err)
 	if len(pubTitleHits) != 1 || pubTitleHits[0].ContentID != report.ContentID {
 		t.Fatalf("[%s] public title search missed published report: %+v", engine, pubTitleHits)
@@ -166,10 +166,10 @@ func TestEditorSearchTargetsPreviewContract(t *testing.T) {
 	// F17: PreviewPage reports ONLY the unpublished draft link ("Upcoming Draft News") as omitted!
 	token := [32]byte{7, 8, 9}
 	must(store.CreatePreview(ctx, PreviewGrant{
-		ID: uuid.New(), SiteID: site, HostID: site, ContentID: report.ContentID,
+		ID: uuid.New(), SiteID: site, HostID: installed.HostID, ContentID: report.ContentID,
 		SessionDigest: sess, TokenDigest: token, Revision: report.Revision, ExpiresAt: now.Add(10 * time.Minute),
 	}, now))
-	page, err := store.PreviewPage(ctx, site, site, token, now)
+	page, err := store.PreviewPage(ctx, site, installed.HostID, token, now)
 	must(err)
 	if len(page.UnpublishedLinks) != 1 || page.UnpublishedLinks[0].ContentID != draftNews.ContentID || page.UnpublishedLinks[0].Title != "Upcoming Draft News" {
 		t.Fatalf("[%s] PreviewPage UnpublishedLinks = %+v, want [Upcoming Draft News]", engine, page.UnpublishedLinks)

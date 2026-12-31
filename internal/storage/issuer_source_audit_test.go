@@ -21,6 +21,7 @@ func TestStorageWritesUseIssuerHelpers(t *testing.T) {
 	type exception struct {
 		reason          string
 		allowFromServer bool
+		lockingRead     bool
 	}
 	allowed := map[string]exception{
 		// The three transaction helpers that call proveIssuer before commit.
@@ -31,6 +32,10 @@ func TestStorageWritesUseIssuerHelpers(t *testing.T) {
 		// Read-only locking snapshot (FOR SHARE cannot run in ReadOnly: true on Postgres).
 		"ModuleAdminStates":          {reason: "read-only snapshot that locks module grant with FOR SHARE", allowFromServer: true},
 		"ModuleAdminStatesWithGrant": {reason: "read-only snapshot that locks module grant with FOR SHARE", allowFromServer: true},
+
+		// Public preview snapshots share the Agents module row lock.
+		"PreviewPage":              {reason: "read-only preview snapshot with FOR SHARE Agents module lock", allowFromServer: true, lockingRead: true},
+		"PreviewFeaturedRendition": {reason: "read-only preview image snapshot with FOR SHARE Agents module lock", allowFromServer: true, lockingRead: true},
 
 		// Special Case C: sign-out and post-outcome bookkeeping must succeed without re-proving.
 		"RevokeUserSession":    {reason: "Special Case C: sign-out deletes own session", allowFromServer: true},
@@ -98,6 +103,13 @@ func TestStorageWritesUseIssuerHelpers(t *testing.T) {
 				if !ok {
 					return true
 				}
+				// Locking-read exceptions permit BeginTx and query-only work.
+				if allowed[fnName].lockingRead {
+					switch sel.Sel.Name {
+					case "ExecContext", "Exec", "Begin":
+						t.Errorf("locking read storage.%s must not execute writes at %s", fnName, fset.Position(call.Pos()))
+					}
+				}
 				if fnName == "writeOnce" || fnName == "writeDraft" || fnName == "runWriteWithoutCommitRetry" {
 					info := helperCalls[fnName]
 					if sel.Sel.Name == "proveIssuer" && info.provePos == token.NoPos {
@@ -147,6 +159,9 @@ func TestStorageWritesUseIssuerHelpers(t *testing.T) {
 	for fnName, calls := range sDBCalls {
 		for _, c := range calls {
 			if execHelperFuncs[c.callee] {
+				if allowed[fnName].lockingRead {
+					t.Errorf("locking read storage.%s must use query-only helpers at %s (via %s)", fnName, c.loc, c.callee)
+				}
 				foundDirect[fnName] = append(foundDirect[fnName], c.loc+" (via "+c.callee+")")
 			}
 		}

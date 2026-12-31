@@ -93,7 +93,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		var data map[string]json.RawMessage
 		must(json.Unmarshal(res.Body.Bytes(), &data))
 		if len(data) != len(keys) {
-			t.Fatal("account response has fields beyond its public contract")
+			t.Fatalf("account response fields %v, want %v", reflect.ValueOf(data).MapKeys(), keys)
 		}
 		for _, key := range keys {
 			if _, ok := data[key]; !ok {
@@ -207,11 +207,11 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	content := "/api/v1/content/"
 	request("GET", content+english.String(), editorToken, "", nil, 200)
 	changed := request("PUT", grantPath, operatorToken, versionTag(1), target, 200)
-	allowedKeys(changed, "user_id", "username", "role", "locale", "grants", "version")
+	allowedKeys(changed, "user_id", "username", "role", "locale", "grants", "version", "credentials_revoked")
 	var account managedUserResponse
 	must(json.Unmarshal(changed.Body.Bytes(), &account))
 	if account.UserID != editor || account.Role != access.Translator || account.Locale != "uk" ||
-		account.Version != 2 || changed.Header().Get("ETag") != versionTag(2) {
+		account.CredentialsRevoked == nil || !*account.CredentialsRevoked || account.Version != 2 || changed.Header().Get("ETag") != versionTag(2) {
 		t.Fatal("grant change did not return the canonical scoped grant and its version")
 	}
 	request("GET", "/api/v1/session", editorToken, "", nil, 401)
@@ -233,7 +233,12 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	request("GET", users, translatorToken, "", nil, 403)
 
 	changed = request("PUT", grantPath, operatorToken, versionTag(2), userGrantFields{Role: "custom:draft-reader"}, 200)
-	allowedKeys(changed, "user_id", "username", "role", "grants", "version")
+	allowedKeys(changed, "user_id", "username", "role", "grants", "version", "credentials_revoked")
+	var readerAccount managedUserResponse
+	must(json.Unmarshal(changed.Body.Bytes(), &readerAccount))
+	if readerAccount.CredentialsRevoked == nil || !*readerAccount.CredentialsRevoked {
+		t.Fatal("grant change did not revoke credentials")
+	}
 	request("GET", "/api/v1/session", translatorToken, "", nil, 401)
 	readerToken := sessionToken(signIn("grant_editor"))
 	englishView := request("GET", content+english.String(), readerToken, "", nil, 200)
@@ -245,7 +250,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		t.Fatal("audit trail pagination omitted the newest grant change")
 	}
 	last := history.Items[0]
-	if last.Version != 3 || last.ActorID != operator || last.ChangedAt.IsZero() ||
+	if last.Version != 3 || last.ActorID == nil || *last.ActorID != operator || last.ActorSource != storage.GrantActorOperator || last.ChangedAt.IsZero() ||
 		!reflect.DeepEqual(last.Before, account.userGrantFields) || last.After.Role != "custom:draft-reader" {
 		t.Fatal("audit trail does not describe the last grant change")
 	}
@@ -255,4 +260,22 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		history.Items[0].Before.Role != access.Editor || !reflect.DeepEqual(history.Items[0].After, account.userGrantFields) {
 		t.Fatal("audit trail does not describe the first grant change")
 	}
+	t.Run("OIDC history preserves a null automated actor", func(t *testing.T) {
+		input := storage.FederatedProvisionInput{SiteID: site, Issuer: "https://idp.example.test", Subject: "http-member", Email: "http-member@example.test", Roles: []string{"editor"}, AllowCreate: true}
+		id, _, err := store.SyncFederatedAccount(ctx, input)
+		must(err)
+		input.AllowCreate = false
+		input.Roles = []string{"publisher"}
+		_, _, err = store.SyncFederatedAccount(ctx, input)
+		must(err)
+		var page userAdminPage[struct {
+			ActorID     *uuid.UUID `json:"actor_id"`
+			ActorSource string     `json:"actor_source"`
+		}]
+		must(json.Unmarshal(request("GET", users+"/"+id.String()+"/grant-history", operatorToken, "", nil, 200).Body.Bytes(), &page))
+		if len(page.Items) != 1 || page.Items[0].ActorID != nil || page.Items[0].ActorSource != "oidc" {
+			t.Fatalf("automated actor misrepresented: %+v", page)
+		}
+	})
+
 }

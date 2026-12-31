@@ -12,8 +12,8 @@ import (
 	"github.com/go-sql-driver/mysql"
 )
 
-// These CREATE statements have one definition per line. SHOW CREATE
-// moves column checks to the end on MySQL and adds dialect-specific names.
+// SHOW CREATE moves column checks to the end on MySQL and adds
+// dialect-specific names; source checks can span several lines.
 // Compare the full ordered columns and the set of keys and checks.
 func migrationTableApplied(ctx context.Context, db *sql.DB, table, source string) (bool, error) {
 	var name, ddl string
@@ -49,7 +49,7 @@ func mysqlTableShape(ddl string) string {
 	// Only remove the redundant annotation when the table declares it.
 	binaryText := strings.Contains(options, "collate=utf8mb4_bin")
 	var columns, constraints []string
-	for _, line := range strings.Split(body, "\n") {
+	for _, line := range mysqlTableDefinitions(body) {
 		line = strings.TrimSuffix(strings.TrimSpace(line), ",")
 		if line == "" {
 			continue
@@ -90,4 +90,52 @@ func mysqlTableShape(ddl string) string {
 	}
 	slices.Sort(constraints)
 	return strings.Join(append(columns, constraints...), "\n")
+}
+
+// mysqlTableDefinitions separates columns and constraints without splitting
+// multiline checks, decimal types, or commas inside quoted defaults.
+func mysqlTableDefinitions(body string) []string {
+	var out []string
+	start, depth := 0, 0
+	var quote byte
+	for i := 0; i < len(body); i++ {
+		c := body[i]
+		if quote != 0 {
+			if c == '\\' {
+				i++
+				continue
+			}
+			if c == quote {
+				if i+1 < len(body) && body[i+1] == quote {
+					i++
+				} else {
+					quote = 0
+				}
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"', '`':
+			quote = c
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth < 0 {
+				return nil
+			}
+		case ',':
+			if depth == 0 {
+				if strings.TrimSpace(body[start:i]) == "" {
+					return nil
+				}
+				out = append(out, body[start:i])
+				start = i + 1
+			}
+		}
+	}
+	if quote != 0 || depth != 0 || strings.TrimSpace(body[start:]) == "" {
+		return nil
+	}
+	return append(out, body[start:])
 }

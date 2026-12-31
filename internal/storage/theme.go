@@ -57,8 +57,11 @@ func (s *Store) readThemeStatus(ctx context.Context, db interface {
 	if siteID == uuid.Nil {
 		return ThemeState{}, ErrInvalid
 	}
-	rows, err := db.QueryContext(ctx, s.bind(`SELECT generation,theme_id,theme_version,release_digest,actor_id
-		FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 2`), s.id(siteID))
+	const query = `SELECT generation,theme_id,theme_version,release_digest,actor_id
+		FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 2`
+	started := time.Now()
+	rows, err := db.QueryContext(ctx, s.bind(query), s.id(siteID))
+	diagnostics.SQL(ctx, "active_theme", query, started)
 	if err != nil {
 		return ThemeState{}, err
 	}
@@ -321,6 +324,12 @@ func (s *Store) effectiveHostTheme(ctx context.Context, db themeQuerier, siteID,
 		return mainGen, mainState.Active, hostID, nil
 	}
 
+	return s.effectiveGardenTheme(ctx, db, siteID, hostID, parentID, mainState)
+}
+
+// effectiveGardenTheme reuses the main theme and garden hierarchy pinned by
+// the caller's snapshot. Public gates already read these in their route query.
+func (s *Store) effectiveGardenTheme(ctx context.Context, db themeQuerier, siteID, hostID, parentID uuid.UUID, mainState ThemeState) (effectiveGen int64, active *ThemeReference, sourceGardenID uuid.UUID, err error) {
 	ownGen, ownMode, ownRef, err := s.readGardenLatestThemeRow(ctx, db, siteID, hostID)
 	if err != nil {
 		return 0, nil, uuid.Nil, err
@@ -341,7 +350,7 @@ func (s *Store) effectiveHostTheme(ctx context.Context, db themeQuerier, siteID,
 		}
 	}
 
-	effectiveGen = mainGen + parentGen*1_000_003 + ownGen*1_000_000_007
+	effectiveGen = mainState.Generation + parentGen*1_000_003 + ownGen*1_000_000_007
 	if ownMode == ThemeModeOverride {
 		return effectiveGen, ownRef, hostID, nil
 	}

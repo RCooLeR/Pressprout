@@ -404,7 +404,9 @@ func (s *Store) loadPreviewHolderAccess(ctx context.Context, tx *sql.Tx, siteID,
 func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, digest [32]byte, now time.Time) (PreviewPage, error) {
 	// Permission, pinned revision and disclosure policy must describe the
 	// same snapshot while a session, schema or grant is changing.
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	// Agent authorization shares the Agents module row lock. PostgreSQL
+	// requires a writable transaction for that read-only snapshot.
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return PreviewPage{}, err
 	}
@@ -526,7 +528,8 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 // PreviewFeaturedRendition resolves only the image pinned by this grant.
 func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, digest [32]byte, version uuid.UUID, now time.Time) (PreviewFeaturedAsset, error) {
 	result := PreviewFeaturedAsset{User: SiteUser{SiteID: siteID}}
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	// Agent authorization reads the Agents module under a shared lock.
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}

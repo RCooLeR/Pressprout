@@ -66,7 +66,7 @@ export function GrantHistory({user, timeZone, roleLabel, deny}: {
         <button type="button" className="rc-button" onClick={() => void load(next)}>{t("Retry")}</button></p>}
       {!pending && !problem && !changes.length && <p>{t("No grant changes recorded.")}</p>}
       {!!changes.length && <ol>{changes.map(change => <li key={String(change.version)}>
-        <time dateTime={change.changed_at}>{time.format(new Date(change.changed_at))}</time> · {t("Operator")} <code>{change.actor_id}</code>
+        <time dateTime={change.changed_at}>{time.format(new Date(change.changed_at))}</time> · {change.actor_source === "oidc" ? <span lang="en">OIDC</span> : <>{t("Operator")} <code>{change.actor_id}</code></>}
         {(change.before.role || (change.before.grants && change.before.grants.length > 0))
           ? <><div>{t("From {grant}", {grant: scope(change.before)})}</div><div>{t("To {grant}", {grant: scope(change.after)})}</div></>
           : <div>{ti("Account added with {grant}", {grant: scope(change.after)})}</div>}

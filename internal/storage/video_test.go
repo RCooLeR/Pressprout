@@ -332,7 +332,10 @@ func TestPublicVideoContract(t *testing.T) {
 	if err := run(365, source.ReadDown); err == nil || !strings.Contains(err.Error(), "remove video posters and subtitles") {
 		t.Fatalf("companions dropped while in use: %v", err)
 	}
-	must(set(nil))
+	// At schema 365, later garden columns are absent; use the historical SQL
+	// representation rather than the current companion mutation API.
+	_, err = s.db.ExecContext(ctx, s.bind("DELETE FROM video_companions WHERE site_id=?"), s.id(contractSite))
+	must(err)
 	must(run(365, source.ReadDown))
 	if err := run(364, source.ReadDown); err == nil || !strings.Contains(err.Error(), "withdraw public video playback") {
 		t.Fatalf("permissions dropped while in use: %v", err)

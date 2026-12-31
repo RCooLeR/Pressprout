@@ -145,7 +145,7 @@ func TestClassicImageReviewHTTPContract(t *testing.T) {
 	for i := range tooMany {
 		tooMany[i] = mapping{uuid.New(), imageID}
 	}
-	call(http.MethodPost, previewPath, editor, tag, mappings(tooMany...), 400)
+	call(http.MethodPost, previewPath, editor, tag, mappings(tooMany...), 413)
 	preview(editor, mappings(mapping{uuid.New(), imageID}), "invalid_image_mapping")
 	for _, denied := range []uuid.UUID{uuid.New(), privateID, foreignID, documentID} {
 		preview(editor, selectImage(denied), "invalid_image_mapping")

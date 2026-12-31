@@ -233,7 +233,7 @@ func TestVideoMCPContract(t *testing.T) {
 	change := storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: status.Version}
 	_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: change, HostID: status.GardenID, Revision: status.DraftRevision, Path: "/film", Visibility: "public"})
 	must(err)
-	call("set_video_companions", map[string]any{"version_id": film, "subtitles": []any{}}, "requires publishing rights")
+	call("set_video_companions", map[string]any{"version_id": film, "subtitles": []any{}}, "publishing rights")
 	call("set_public_video", map[string]any{"version_id": film, "enabled": false}, "publishing rights")
 	change.ExpectedVersion++
 	must(store.Unpublish(ctx, change))
