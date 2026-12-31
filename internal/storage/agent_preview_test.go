@@ -30,7 +30,10 @@ func TestAgentPreviewContract(t *testing.T) {
 	must(err)
 	typ := uuid.New()
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: typ, Namespace: "agents", Key: "preview", Label: "Agent preview"}))
-	draft, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: typ, OwnerID: admin.ActorID, EditorID: admin.ActorID, Locale: "en", Title: "Previewed article", Body: []byte("[]")})
+	cover := registerEditorialTestMedia(t, ctx, s, contractSite, uuid.Nil, "agent-cover.png", "image/png")
+	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 128, Width: 16, Height: 8, MediaType: "image/jpeg"}
+	must(s.SetFeaturedRendition(ctx, contractSite, cover.ID, &rendition))
+	draft, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: typ, FeaturedImageVersionID: &cover.ID, CanSelectPrivateMedia: true, OwnerID: admin.ActorID, EditorID: admin.ActorID, Locale: "en", Title: "Previewed article", Body: []byte("[]")})
 	must(err)
 	f := agentFixture{config: config, client: "preview-agent"}
 	connect := func(scopes ...string) RemoteMCPAuthority {
@@ -59,6 +62,10 @@ func TestAgentPreviewContract(t *testing.T) {
 	page, err := s.PreviewPage(ctx, contractSite, contractHost, first.TokenDigest, now)
 	if err != nil || page.Title != "Previewed article" || page.User.UserID != admin.ActorID || page.Revision != draft.Revision {
 		t.Fatalf("agent preview page = %+v, %v", page, err)
+	}
+	asset, err := s.PreviewFeaturedRendition(ctx, contractSite, first.TokenDigest, cover.ID, now)
+	if err != nil || asset.ContentID != draft.ContentID || asset.User.UserID != admin.ActorID || asset.Rendition != rendition {
+		t.Fatalf("agent preview featured image = %+v, %v", asset, err)
 	}
 	if pinned, err := s.PinnedThemeVerificationPage(ctx, contractSite, now, ThemeReference{}); err != nil || len(pinned) != 1 || pinned[0] != *first.Theme {
 		t.Fatalf("pinned themes = %v, %v", pinned, err)
@@ -138,6 +145,9 @@ func TestAgentPreviewContract(t *testing.T) {
 	must(s.RevokeAgentConnection(ctx, admin, session.ConnectionID))
 	if _, err := s.PreviewPage(ctx, contractSite, contractHost, again.TokenDigest, now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("a revoked connection's link still reads: %v", err)
+	}
+	if _, err := s.PreviewFeaturedRendition(ctx, contractSite, again.TokenDigest, cover.ID, now); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a revoked connection's featured image still reads: %v", err)
 	}
 	if _, err := s.CreateAgentPreview(ctx, writer, grant(), now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("a revoked connection got a preview: %v", err)
