@@ -250,7 +250,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		t.Fatal("audit trail pagination omitted the newest grant change")
 	}
 	last := history.Items[0]
-	if last.Version != 3 || last.ActorID != operator || last.ChangedAt.IsZero() ||
+	if last.Version != 3 || last.ActorID == nil || *last.ActorID != operator || last.ActorSource != storage.GrantActorOperator || last.ChangedAt.IsZero() ||
 		!reflect.DeepEqual(last.Before, account.userGrantFields) || last.After.Role != "custom:draft-reader" {
 		t.Fatal("audit trail does not describe the last grant change")
 	}
@@ -260,4 +260,22 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		history.Items[0].Before.Role != access.Editor || !reflect.DeepEqual(history.Items[0].After, account.userGrantFields) {
 		t.Fatal("audit trail does not describe the first grant change")
 	}
+	t.Run("OIDC history preserves a null automated actor", func(t *testing.T) {
+		input := storage.FederatedProvisionInput{SiteID: site, Issuer: "https://idp.example.test", Subject: "http-member", Email: "http-member@example.test", Roles: []string{"editor"}, AllowCreate: true}
+		id, _, err := store.SyncFederatedAccount(ctx, input)
+		must(err)
+		input.AllowCreate = false
+		input.Roles = []string{"publisher"}
+		_, _, err = store.SyncFederatedAccount(ctx, input)
+		must(err)
+		var page userAdminPage[struct {
+			ActorID     *uuid.UUID `json:"actor_id"`
+			ActorSource string     `json:"actor_source"`
+		}]
+		must(json.Unmarshal(request("GET", users+"/"+id.String()+"/grant-history", operatorToken, "", nil, 200).Body.Bytes(), &page))
+		if len(page.Items) != 1 || page.Items[0].ActorID != nil || page.Items[0].ActorSource != "oidc" {
+			t.Fatalf("automated actor misrepresented: %+v", page)
+		}
+	})
+
 }

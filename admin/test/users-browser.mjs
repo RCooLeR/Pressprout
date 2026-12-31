@@ -111,7 +111,7 @@ function siteAPI(page, state) {
       const saved = state.users.get(userID);
       if (request.headers()["if-match"] !== `"${saved.version}"`) return route.fulfill({status: 412, json: {title: "Grant changed."}});
       const updated = {user_id: userID, username: saved.username, version: saved.version + 1, ...access(body)};
-      state.changes.set(userID, [{version: updated.version, actor_id: id(1), changed_at: changedAt,
+      state.changes.set(userID, [{version: updated.version, actor_id: id(1), actor_source: "operator", changed_at: changedAt,
         before: {role: saved.role, locale: saved.locale}, after: body}, ...(state.changes.get(userID) ?? [])]);
       state.users.set(userID, {...updated, authenticator: saved.authenticator, linked_sign_in: saved.linked_sign_in});
       return route.fulfill({json: updated});
@@ -124,13 +124,13 @@ function fixture() {
   const admin = {user_id: id(1), username: "admin", role: "admin", version: 1, authenticator: true, linked_sign_in: false};
   const editor = {user_id: id(2), username: "edit_name", role: "editor", version: 2, authenticator: false, linked_sign_in: true};
   const translator = {user_id: id(3), username: "olena", role: "translator", locale: "uk", version: 4, authenticator: false, linked_sign_in: false};
-  const oldChange = {version: 1, actor_id: id(1), changed_at: changedAt, before: {role: "translator", locale: "uk"}, after: {role: "editor"}};
+  const oldChange = {version: 1, actor_id: id(1), actor_source: "operator", changed_at: changedAt, before: {role: "translator", locale: "uk"}, after: {role: "editor"}};
   return {
     admin, editor, translator, signedIn: true,
     session: {site_id: id(50), user_id: admin.user_id, username: admin.username, role: "admin", capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"], public_origin: "",
       site_languages: {default: "en", locales: ["en", "uk"], trailing_slash: true}},
     users: new Map([admin, editor, translator].map(user => [user.user_id, user])),
-    changes: new Map([[editor.user_id, [{...oldChange, version: 2}, oldChange]]]),
+    changes: new Map([[editor.user_id, [{...oldChange, version: 2, actor_id: null, actor_source: "oidc"}, oldChange]]]),
   };
 }
 
@@ -326,6 +326,7 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   await role.selectOption("custom:desk");
 
   await page.getByText("Grant history", {exact: true}).click();
+  await page.getByText("OIDC", {exact: true}).waitFor();
   await button("Load more grant history").click();
   await page.getByText("From Translator · uk", {exact: true}).last().waitFor();
   await auditExpandedLayout(page, "Edit user with grant history");

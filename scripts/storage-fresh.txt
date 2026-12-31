@@ -66,3 +66,4 @@ TestLimitsSettingsContract
 TestSmartGrantRevocationAndBlastRadiusCounts
 TestGardenAdminReadingSettingsScope
 TestGardenThemesStorageContract
+TestOIDCGrantActorContract

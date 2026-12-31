@@ -1,0 +1,1 @@
+ALTER TABLE site_user_grant_changes ALTER COLUMN actor_id DROP NOT NULL, ADD CONSTRAINT site_user_grant_changes_actor_source CHECK ((actor_source = 'operator' AND OCTET_LENGTH(actor_source) = 8 AND actor_id IS NOT NULL) OR (actor_source = 'oidc' AND OCTET_LENGTH(actor_source) = 4 AND actor_id IS NULL));

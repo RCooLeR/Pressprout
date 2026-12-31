@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 501
+const coreSchemaVersion = 503
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -510,6 +510,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationAlterApplied(ctx, db, migration.sql)
 	case 493, 494, 495, 496, 497, 498, 499, 500:
 		return false, nil
+	case 502, 503:
+		return migrationAlterApplied(ctx, db, migration.sql)
 	case 501:
 		return migrationTableApplied(ctx, db, "garden_theme_activations", migration.sql)
 	default:
@@ -603,10 +605,11 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
-	"-- require_main_garden_downloads":     {"download_packages WRITE, gardens READ, content_items READ", "download_packages JOIN gardens ON gardens.site_id = download_packages.site_id AND gardens.garden_id = download_packages.garden_id WHERE gardens.main_slot IS NULL AND NOT EXISTS (SELECT 1 FROM content_items WHERE content_items.site_id = download_packages.site_id AND content_items.content_id = download_packages.content_id AND content_items.garden_id = download_packages.garden_id)", "revoke and recreate non-main garden downloads in the main garden before downgrading"},
-	"-- require_legacy_reading_limits":     {"reading_settings WRITE", "reading_settings WHERE JSON_LENGTH(locales) > 32 OR posts_per_page > 100 OR feed_items > 100", "reduce reading_settings locales to 32 and posts_per_page/feed_items to 100 before downgrading"},
-	"-- require_legacy_agent_lifetime_cap": {"agent_settings WRITE", "agent_settings WHERE connection_lifetime_hours > 720", "reduce agent connection lifetime to 720 hours or less before downgrading"},
-	"-- require_short_page_tree_ancestry":  {"page_tree WRITE", "page_tree WHERE OCTET_LENGTH(ancestry) > 400", "reduce page tree depth to fit within 400-byte ancestry before downgrading"},
+	"-- require_no_oidc_grant_history":      {"site_user_grant_changes WRITE", "site_user_grant_changes WHERE actor_source<>'operator' OR actor_id IS NULL", "OIDC grant history requires a verified pre-update backup before downgrading"},
+	"-- require_main_garden_downloads":      {"download_packages WRITE, gardens READ, content_items READ", "download_packages JOIN gardens ON gardens.site_id = download_packages.site_id AND gardens.garden_id = download_packages.garden_id WHERE gardens.main_slot IS NULL AND NOT EXISTS (SELECT 1 FROM content_items WHERE content_items.site_id = download_packages.site_id AND content_items.content_id = download_packages.content_id AND content_items.garden_id = download_packages.garden_id)", "revoke and recreate non-main garden downloads in the main garden before downgrading"},
+	"-- require_legacy_reading_limits":      {"reading_settings WRITE", "reading_settings WHERE JSON_LENGTH(locales) > 32 OR posts_per_page > 100 OR feed_items > 100", "reduce reading_settings locales to 32 and posts_per_page/feed_items to 100 before downgrading"},
+	"-- require_legacy_agent_lifetime_cap":  {"agent_settings WRITE", "agent_settings WHERE connection_lifetime_hours > 720", "reduce agent connection lifetime to 720 hours or less before downgrading"},
+	"-- require_short_page_tree_ancestry":   {"page_tree WRITE", "page_tree WHERE OCTET_LENGTH(ancestry) > 400", "reduce page tree depth to fit within 400-byte ancestry before downgrading"},
 	"-- require_no_garden_redirects":        {"external_redirects WRITE", "external_redirects WHERE target_garden_id IS NOT NULL", "replace redirect rules into other gardens before downgrading"},
 	"-- require_no_garden_redirect_history": {"external_redirect_audit WRITE", "external_redirect_audit WHERE target_garden_id IS NOT NULL", "the history of redirect rules into other gardens requires a verified pre-update backup"},
 	"-- require_no_announcement_days":       {"analytics_announcement_days WRITE", "analytics_announcement_days", "remove announcements with daily statistics before downgrading"},
@@ -638,20 +641,20 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 		"agent_connections WHERE revoked_at IS NULL AND expires_at > UTC_TIMESTAMP(6) AND expires_at > DATE_ADD(approved_at, INTERVAL 8 HOUR)",
 		"set the agent connection lifetime to eight hours before downgrading"},
 	// Older binaries serve every rendition as a JPEG.
-	"-- require_no_svg_featured_renditions":  {"public_featured_media WRITE", "public_featured_media WHERE media_type<>'image/jpeg'", "withdraw SVG cover renditions before downgrading"},
-	"-- require_no_svg_inline_renditions":    {"public_inline_media WRITE", "public_inline_media WHERE media_type<>'image/jpeg'", "withdraw SVG inline renditions before downgrading"},
-	"-- require_no_webp_featured_renditions": {"public_featured_media WRITE", "public_featured_media WHERE media_type='image/webp'", "withdraw WebP cover renditions before downgrading"},
-	"-- require_no_webp_inline_renditions":   {"public_inline_media WRITE", "public_inline_media WHERE media_type='image/webp'", "withdraw WebP inline renditions before downgrading"},
-	"-- require_no_public_videos":                  {"public_video_media WRITE", "public_video_media", "withdraw public video playback before downgrading"},
-	"-- require_no_video_companions":               {"video_companions WRITE", "video_companions", "remove video posters and subtitles before downgrading"},
-	"-- require_no_trailing_slash_or_address_codes": {"site_permalink_settings WRITE, reading_settings READ", "(SELECT 1 FROM site_permalink_settings WHERE trailing_slash UNION ALL SELECT 1 FROM reading_settings WHERE CAST(locales AS CHAR) LIKE '%\"address_code\"%') AS t", "turn trailing slashes off and remove language address codes before downgrading"},
-	"-- require_no_nonmain_gardens":                 {"gardens WRITE", "gardens WHERE main_slot IS NULL OR address <> '' OR state <> 'open'", "remove additional gardens before downgrading"},
-	"-- require_no_garden_former_addresses":         {"garden_former_addresses WRITE", "garden_former_addresses", "remove garden former addresses before downgrading"},
-	"-- require_no_garden_types":                    {"garden_types WRITE", "garden_types", "remove per-garden type limits before downgrading"},
-	"-- require_single_garden_groups":               {"translation_groups WRITE, gardens READ", "translation_groups JOIN gardens ON gardens.site_id = translation_groups.site_id AND gardens.garden_id = translation_groups.garden_id WHERE gardens.main_slot IS NULL", "move or remove non-main garden articles before downgrading"},
-	"-- require_no_subgarden_type_archives":         {"content_type_archives WRITE", "content_type_archives WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive settings before downgrading"},
-	"-- require_no_subgarden_archive_redirects":     {"content_type_archive_redirects WRITE", "content_type_archive_redirects WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive redirects before downgrading"},
-	"-- require_no_subgarden_feed_changes":          {"feed_changes WRITE", "feed_changes WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden feed checkpoints before downgrading"},
+	"-- require_no_svg_featured_renditions":          {"public_featured_media WRITE", "public_featured_media WHERE media_type<>'image/jpeg'", "withdraw SVG cover renditions before downgrading"},
+	"-- require_no_svg_inline_renditions":            {"public_inline_media WRITE", "public_inline_media WHERE media_type<>'image/jpeg'", "withdraw SVG inline renditions before downgrading"},
+	"-- require_no_webp_featured_renditions":         {"public_featured_media WRITE", "public_featured_media WHERE media_type='image/webp'", "withdraw WebP cover renditions before downgrading"},
+	"-- require_no_webp_inline_renditions":           {"public_inline_media WRITE", "public_inline_media WHERE media_type='image/webp'", "withdraw WebP inline renditions before downgrading"},
+	"-- require_no_public_videos":                    {"public_video_media WRITE", "public_video_media", "withdraw public video playback before downgrading"},
+	"-- require_no_video_companions":                 {"video_companions WRITE", "video_companions", "remove video posters and subtitles before downgrading"},
+	"-- require_no_trailing_slash_or_address_codes":  {"site_permalink_settings WRITE, reading_settings READ", "(SELECT 1 FROM site_permalink_settings WHERE trailing_slash UNION ALL SELECT 1 FROM reading_settings WHERE CAST(locales AS CHAR) LIKE '%\"address_code\"%') AS t", "turn trailing slashes off and remove language address codes before downgrading"},
+	"-- require_no_nonmain_gardens":                  {"gardens WRITE", "gardens WHERE main_slot IS NULL OR address <> '' OR state <> 'open'", "remove additional gardens before downgrading"},
+	"-- require_no_garden_former_addresses":          {"garden_former_addresses WRITE", "garden_former_addresses", "remove garden former addresses before downgrading"},
+	"-- require_no_garden_types":                     {"garden_types WRITE", "garden_types", "remove per-garden type limits before downgrading"},
+	"-- require_single_garden_groups":                {"translation_groups WRITE, gardens READ", "translation_groups JOIN gardens ON gardens.site_id = translation_groups.site_id AND gardens.garden_id = translation_groups.garden_id WHERE gardens.main_slot IS NULL", "move or remove non-main garden articles before downgrading"},
+	"-- require_no_subgarden_type_archives":          {"content_type_archives WRITE", "content_type_archives WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive settings before downgrading"},
+	"-- require_no_subgarden_archive_redirects":      {"content_type_archive_redirects WRITE", "content_type_archive_redirects WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive redirects before downgrading"},
+	"-- require_no_subgarden_feed_changes":           {"feed_changes WRITE", "feed_changes WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden feed checkpoints before downgrading"},
 	"-- require_no_subgarden_taxonomy_terms":         {"taxonomy_terms WRITE", "taxonomy_terms WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy terms before downgrading"},
 	"-- require_no_subgarden_taxonomy_localizations": {"taxonomy_localizations WRITE", "taxonomy_localizations WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy localizations before downgrading"},
 	"-- require_no_subgarden_taxonomy_slug_claims":   {"taxonomy_slug_claims WRITE", "taxonomy_slug_claims WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy slug claims before downgrading"},

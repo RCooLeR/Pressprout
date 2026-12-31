@@ -366,13 +366,13 @@ func (s *Store) SyncFederatedAccount(ctx context.Context, in FederatedProvisionI
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_grant_changes
-				(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,after_role,after_locale,before_grants,after_grants)
-				VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
-				site, s.id(linked), version+1, s.id(uuid.Nil), now.Truncate(time.Microsecond),
+				(site_id,user_id,version,actor_id,actor_source,changed_at,before_role,before_locale,after_role,after_locale,before_grants,after_grants)
+				VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`),
+				site, s.id(linked), version+1, nil, GrantActorOIDC, now.Truncate(time.Microsecond),
 				prevRole, prevLocale, nextRole, nextLocale, beforeJSON, afterJSON); err != nil {
 				return err
 			}
-			return s.notifyRoleChangedTx(ctx, tx, in.SiteID, uuid.Nil, linked, username.String, prevRole, nextRole, version+1)
+			return s.notifyRoleChangedFromTx(ctx, tx, in.SiteID, uuid.Nil, linked, username.String, prevRole, nextRole, version+1, GrantActorOIDC)
 		}
 		if !in.AllowCreate || len(initialClean) == 0 {
 			return ErrNotFound

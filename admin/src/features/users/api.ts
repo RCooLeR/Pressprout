@@ -19,7 +19,7 @@ export interface CustomRole {id: string; label: string; capabilities: string[]; 
 export interface BuiltInRole {id: string; label: string; capabilities: string[]; scope: "site-wide" | "locale" | "garden" | "any";}
 export interface CapabilityMatrix {capabilities: string[]; roles: BuiltInRole[];}
 export interface RoleCounts {total: number; roles: {role: string; count: number}[];}
-export interface GrantChange {version: number; actor_id: string; changed_at: string; before: Grant; after: Grant;}
+export interface GrantChange {version: number; actor_id: string | null; actor_source: "operator" | "oidc"; changed_at: string; before: Grant; after: Grant;}
 export interface AccountSession {id: string; signed_in_at: string; expires_at: string; current: boolean;}
 export interface AccountFederation {enabled: boolean; linked: boolean; direct_provider?: string; social_providers?: string[]; callback_url?: string;}
 export interface AuthenticatorStatus {available: boolean; enabled: boolean; recovery_codes_remaining?: number;}

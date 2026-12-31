@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 // At most 100 audit details of 4 KiB each can expand sixfold under JSON
@@ -44,11 +44,12 @@ type HistoryGrant struct {
 	Grants []storage.Grant `json:"grants,omitempty"`
 }
 type HistoryEntry struct {
-	Version   int64        `json:"version"`
-	ActorID   uuid.UUID    `json:"actor_id"`
-	ChangedAt time.Time    `json:"changed_at"`
-	Before    HistoryGrant `json:"before"`
-	After     HistoryGrant `json:"after"`
+	Version     int64        `json:"version"`
+	ActorID     *uuid.UUID   `json:"actor_id"`
+	ActorSource string       `json:"actor_source"`
+	ChangedAt   time.Time    `json:"changed_at"`
+	Before      HistoryGrant `json:"before"`
+	After       HistoryGrant `json:"after"`
 }
 type HistoryPage struct {
 	Items []HistoryEntry `json:"items"`
@@ -156,7 +157,11 @@ func ReadAudit(ctx context.Context, store *storage.Store, a storage.OperationAut
 			changes = changes[:q.Limit]
 		}
 		for _, c := range changes {
-			page.Items = append(page.Items, HistoryEntry{Version: c.Version, ActorID: c.ActorID, ChangedAt: c.ChangedAt, Before: historyGrant(c.Before), After: historyGrant(c.After)})
+			var actor *uuid.UUID
+			if c.ActorID != uuid.Nil {
+				actor = new(c.ActorID)
+			}
+			page.Items = append(page.Items, HistoryEntry{Version: c.Version, ActorID: actor, ActorSource: c.ActorSource, ChangedAt: c.ChangedAt, Before: historyGrant(c.Before), After: historyGrant(c.After)})
 		}
 		result.Data = page
 		result.targets = []uuid.UUID{userID}
