@@ -162,14 +162,17 @@ func TestDelegatedReadingContract(t *testing.T) {
 		t.Fatalf("an author's agent: publish %v, createDraft %v", tools["publish"], tools["createDraft"])
 	}
 
-	// Whoever may read the draft may comment on its review, and decides nothing.
+	// Read-only viewers cannot comment on reviews unless granted the comment capability.
+	site.role("commenter", "view", "comment", "agents")
+	commenter := site.person("commenter", grantIn("custom:commenter", nil))
 	reviewed, err := site.store.SubmitEditorialReview(site.ctx, storage.EditorialReviewRequest{SiteID: site.installed.SiteID, ContentID: english.ContentID, Revision: 1, ActorID: admin.id, ExpectedVersion: 1})
 	site.must(err)
 	comments := fmt.Sprintf("/api/v1/content/%s/reviews/%d/comments", english.ContentID, reviewed.Revision)
 	comment := func() map[string]any {
 		return map[string]any{"request_id": uuid.New(), "body": "The second figure is from last year."}
 	}
-	site.desk(http.MethodPost, comments, reader.token, "", comment(), 201)
+	site.desk(http.MethodPost, comments, reader.token, "", comment(), 403)
+	site.desk(http.MethodPost, comments, commenter.token, "", comment(), 201)
 	site.desk(http.MethodPost, comments, author.token, "", comment(), 404)
 	other := site.person("reader-ja", grantIn("custom:reader", nil, "ja"))
 	site.desk(http.MethodPost, comments, other.token, "", comment(), 404)
@@ -177,5 +180,13 @@ func TestDelegatedReadingContract(t *testing.T) {
 	if readers.tools("")["decideEditorialReview"] {
 		t.Error("a reader's agent may decide a review")
 	}
-	readers.call("appendEditorialReviewComment", map[string]any{"content_id": english.ContentID, "revision": 1, "request_id": uuid.New(), "body": "Checked."}, nil)
+	if readers.tools("")["appendEditorialReviewComment"] {
+		t.Error("a read-only reader's agent may comment on a review")
+	}
+	readers.refused("appendEditorialReviewComment", map[string]any{"content_id": english.ContentID, "revision": 1, "request_id": uuid.New(), "body": "Blocked."}, "")
+	commenters := commenter.connect("content")
+	if commenters.tools("")["decideEditorialReview"] {
+		t.Error("a commenter's agent may decide a review")
+	}
+	commenters.call("appendEditorialReviewComment", map[string]any{"content_id": english.ContentID, "revision": 1, "request_id": uuid.New(), "body": "Checked."}, nil)
 }

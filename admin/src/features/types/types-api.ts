@@ -2,7 +2,7 @@
 // other locations (options pages, taxonomy terms, user profiles).
 import {api} from "../../api";
 import {catalogPages} from "../../desk/catalog-pages";
-import type {ContentType, Definition, Field, SchemaFieldGroup, TypeSchema, TypeSettings} from "../../api";
+import type {ContentType, Definition, Field, SchemaFieldGroup, SchemaWarning, TypeSchema, TypeSettings} from "../../api";
 
 export type {TypeSettings};
 
@@ -32,6 +32,7 @@ export interface LoadedGroup extends GroupRef {
   update?: TypeSchema["update"];
   /** A content type's edit screen boxes (its schema's field groups); empty means one box. */
   groups?: SchemaFieldGroup[];
+  warnings?: SchemaWarning[];
 }
 
 interface FieldGroupDocument {location: GroupLocation; key: string; title: string; version: number; fields: Field[]}
@@ -56,7 +57,8 @@ export function readTypeSchema(typeID: string, signal?: AbortSignal) {
 
 export function groupFromSchema(schema: TypeSchema): LoadedGroup {
   return {location: "type", key: schema.definition.type_id, title: schema.definition.label, version: schema.version,
-    fields: schema.definition.fields ?? [], update: schema.update, definition: schema.definition, groups: schema.definition.groups ?? []};
+    fields: schema.definition.fields ?? [], update: schema.update, definition: schema.definition, groups: schema.definition.groups ?? [],
+    warnings: schema.warnings};
 }
 
 export async function readGroup(ref: GroupRef, signal?: AbortSignal): Promise<LoadedGroup> {

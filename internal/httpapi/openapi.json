@@ -21661,6 +21661,155 @@
         }
       }
     },
+    "/security/totp-policy": {
+      "get": {
+        "operationId": "getTOTPPolicy",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "security",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read the site's mandatory TOTP policy",
+        "responses": {
+          "200": {
+            "description": "Current mandatory TOTP policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "required_roles",
+                    "version",
+                    "authenticator_configured"
+                  ],
+                  "properties": {
+                    "required_roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "authenticator_configured": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveTOTPPolicy",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "security",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "body_version"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Save the site's mandatory TOTP policy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "expected_version",
+                  "required_roles"
+                ],
+                "properties": {
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "required_roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved mandatory TOTP policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "required_roles",
+                    "version",
+                    "authenticator_configured"
+                  ],
+                  "properties": {
+                    "required_roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "authenticator_configured": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/security/ip-rules": {
       "get": {
         "operationId": "listIPRules",
@@ -32636,6 +32785,70 @@
           },
           "403": {
             "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/content/replace/preview": {
+      "post": {
+        "operationId": "previewBulkReplace",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Preview literal find-and-replace matches across authorized articles",
+        "responses": {
+          "200": {
+            "description": "Matching articles and replacement snippets"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/content/replace": {
+      "post": {
+        "operationId": "applyBulkReplace",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Apply literal find-and-replace to selected articles as new draft revisions",
+        "responses": {
+          "200": {
+            "description": "Per-article replacement outcomes"
           },
           "default": {
             "$ref": "#/components/responses/Problem"

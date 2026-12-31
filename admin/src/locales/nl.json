@@ -579,7 +579,11 @@
     "Outside page tree": "Buiten paginastructuur",
     "Top-level page": "Pagina op hoogste niveau",
     "Parent page updated.": "Bovenliggende pagina bijgewerkt.",
-    "Original publication": "Oorspronkelijke publicatie"
+    "Original publication": "Oorspronkelijke publicatie",
+    "Read-only access. You can view this article, but you cannot save changes.": "Alleen-lezentoegang. U kunt dit artikel bekijken, maar geen wijzigingen opslaan.",
+    "This revision is waiting for editorial review by {reviewer}.": "Deze revisie wacht op redactionele beoordeling door {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Deze revisie wacht op redactionele beoordeling vóór publicatie.",
+    "Open editorial review": "Redactionele beoordeling openen"
   },
   "article-module-actions": {
     "Module actions": "Module acties",
@@ -2241,7 +2245,17 @@
     "Open copy": "Kopie openen",
     "Add category to drafts": "Categorie toevoegen aan concepten",
     "Remove category from drafts": "Categorie verwijderen uit concepten",
-    "Select articles in one language to edit categories.": "Selecteer artikelen in één taal om categorieën te bewerken."
+    "Select articles in one language to edit categories.": "Selecteer artikelen in één taal om categorieën te bewerken.",
+    "Find & replace": "Zoeken en vervangen",
+    "Find": "Zoeken",
+    "Replace with": "Vervangen door",
+    "Case sensitive": "Hoofdlettergevoelig",
+    "Preview matches": "Overeenkomsten bekijken",
+    "Replace in {count} selected": "Vervangen in {count} geselecteerde",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Bijgewerkt: {updated}, ongewijzigd: {unchanged}, mislukt: {failed}.",
+    "No matching articles found.": "Geen overeenkomende artikelen gevonden.",
+    "Matching articles": "Overeenkomende artikelen",
+    "{count} matches": "{count} overeenkomsten"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Definitief verwijderen",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Eenmalige aanmelding is uitgeschakeld.",
     "Settings › Modules": "Instellingen › Modules",
     "Checking sign-in providers…": "Aanmeldproviders controleren…",
-    "Could not check sign-in providers.": "Kan de aanmeldproviders niet controleren."
+    "Could not check sign-in providers.": "Kan de aanmeldproviders niet controleren.",
+    "Two-factor requirement": "Tweefactorvereiste",
+    "Require accounts with these roles to enroll an authenticator app.": "Vereis dat accounts met deze rollen een authenticator-app instellen.",
+    "Could not load the two-factor policy.": "Kan het tweefactorbeleid niet laden.",
+    "Loading two-factor policy…": "Tweefactorbeleid laden…",
+    "Two-factor policy saved.": "Tweefactorbeleid opgeslagen.",
+    "Could not save the two-factor policy.": "Kan het tweefactorbeleid niet opslaan.",
+    "Save two-factor policy": "Tweefactorbeleid opslaan"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Gereedheid voor crawlers",
@@ -4989,7 +5010,10 @@
     "Preview": "Voorbeeld",
     "Remove": "Weghalen",
     "Publish": "Publiceren",
-    "Cancel": "Annuleren"
+    "Cancel": "Annuleren",
+    "Inline in page": "Ingebed op de pagina",
+    "Show countdown": "Afteller tonen",
+    "Countries (ISO codes)": "Landen (ISO-codes)"
   },
   "features/settings/gardens": {
     "Gardens": "Tuinen",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Bewaring van beveiligingsgebeurtenissen",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Aantal dagen om geblokkeerde IP’s, frequentielimieten en vergrendelingen te bewaren.",
     "Completed background job retention": "Bewaring van voltooide achtergrondtaken",
-    "Days to retain settled background job records before purging.": "Aantal dagen om voltooide achtergrondtaken te bewaren voordat ze worden verwijderd."
+    "Days to retain settled background job records before purging.": "Aantal dagen om voltooide achtergrondtaken te bewaren voordat ze worden verwijderd.",
+    "Revisions to keep per article": "Te bewaren revisies per artikel",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Maximaal aantal recente revisies per artikel (0 bewaart alle revisies).",
+    "Keep revisions for (days)": "Revisies bewaren gedurende (dagen)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Aantal dagen dat oudere artikelrevisies worden bewaard vóór opschoning (0 bewaart ze onbeperkt)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Aankondigingen",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Verwijdert dit veld uit thema's, filters, zoeken en toekomstige artikelrevisies. Eerdere revisies behouden hun waarden.",
     "Save your other schema changes before deleting this field.": "Sla eerst je andere schemawijzigingen op voordat je dit veld verwijdert.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Beperk keuzes tot deze inhoudstypen. Laat alles uitgevinkt om elk type toe te staan.",
-    "Edit option values": "Optiewaarden bewerken"
+    "Edit option values": "Optiewaarden bewerken",
+    "Schema warnings": "Schemawaarschuwingen"
   },
   "features/users/identity-messages": {
     "Add role": "Voeg rol toe",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Er zijn geen tuinen toegewezen voor gebruikersbeheer.",
     "Load more users": "Meer gebruikers laden",
     "Other gardens": "Andere tuinen",
-    "Actions": "Acties"
+    "Actions": "Acties",
+    "Comment on drafts": "Opmerkingen plaatsen bij concepten"
   },
   "field-default": {
     "Enter valid text without null characters.": "Voer een geldige tekst in zonder nultekens.",
@@ -7396,7 +7426,8 @@
     "Removed": "Verwijderd",
     "Added": "Toegevoegd",
     "Custom field changes from the selected revision": "Wijzigingen in aangepaste velden sinds de geselecteerde revisie",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revisie {revision} kan niet worden hersteld omdat een herbruikbaar blok definitief is verwijderd."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revisie {revision} kan niet worden hersteld omdat een herbruikbaar blok definitief is verwijderd.",
+    "Unchanged details": "Ongewijzigde details"
   },
   "image-picker-messages": {
     "Preview image": "Preview beeld",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Meer dan één inhoudstype gebruikt “{key}”. Kies welk type je wilt aanmaken."
+    "More than one content type uses “{key}”. Choose which type to create.": "Meer dan één inhoudstype gebruikt “{key}”. Kies welk type je wilt aanmaken.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Tweefactorauthenticatie is vereist voor uw rol. Stel een authenticator-app in bij Accountbeveiliging.",
+    "Open Account Security": "Accountbeveiliging openen"
   },
   "writing-guide-messages": {
     "Writing guides": "Schrijven van gidsen",

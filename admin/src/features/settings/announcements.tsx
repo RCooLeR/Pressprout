@@ -26,8 +26,11 @@ const messages = defineMessages("features/settings/announcements", [
   "Top bar",
   "Corner card",
   "Dialog",
+  "Inline in page",
   "Delay (seconds)",
   "Include subpages",
+  "Show countdown",
+  "Countries (ISO codes)",
   "Leave the path empty for all pages. Use / for the homepage.",
   "Title", "Message", "Link text", "Link URL", "Language", "All languages", "Path", "From", "To", "Display",
   "Draft", "Scheduled", "Active", "Expired", "Preview", "Remove", "Publish", "Cancel",
@@ -36,9 +39,20 @@ const messages = defineMessages("features/settings/announcements", [
 type Announcement = {
   id?: string;
   title: string; message: string; link_label: string; link_url: string;
-  enabled: boolean; placement: "bar" | "card" | "dialog"; delay_seconds: number;
+  enabled: boolean; placement: "bar" | "card" | "dialog" | "inline"; delay_seconds: number;
   locale: string; path: string; descendants: boolean; starts_at?: string; ends_at?: string;
+  show_countdown?: boolean;
+  countries?: string[];
 };
+
+function parseCountryCodes(raw: string): string[] | undefined {
+  const codes = [...new Set(
+    raw.split(/[\s,;]+/)
+      .map(part => part.trim().toUpperCase())
+      .filter(part => /^[A-Z]{2}$/.test(part)),
+  )];
+  return codes.length ? codes : undefined;
+}
 type Counts = Record<"views" | "clicks" | "dismissals" | "viewers" | "clickers" | "dismissers", JSONInteger>;
 type Receipt = {items: Announcement[]; version: JSONInteger; tracking: boolean; statistics?: Record<string, Counts>};
 type Row = {key: number; item: Announcement};
@@ -117,6 +131,11 @@ function AnnouncementBox({row, index, languages, pending, now, change, remove, u
   const labels = useAdminPatternLabels();
   const [collapsed, setCollapsed] = useState(index > 0);
   const item = row.item;
+  const serializedCountries = (item.countries ?? []).join(", ");
+  const [countriesText, setCountriesText] = useState(serializedCountries);
+  useEffect(() => {
+    setCountriesText(current => (parseCountryCodes(current) ?? []).join(", ") === serializedCountries ? current : serializedCountries);
+  }, [serializedCountries]);
   const state = status(item, now);
   const title = item.title || item.message.slice(0, 70) || t("Add announcement");
   return <PostBox title={(index + 1) + ". " + title} labels={labels.postBox} collapsed={collapsed}
@@ -143,6 +162,7 @@ function AnnouncementBox({row, index, languages, pending, now, change, remove, u
             <option value="bar">{t("Top bar")}</option>
             <option value="card">{t("Corner card")}</option>
             <option value="dialog">{t("Dialog")}</option>
+            <option value="inline">{t("Inline in page")}</option>
           </select>
         </label>
         <label>{t("Delay (seconds)")}
@@ -170,6 +190,15 @@ function AnnouncementBox({row, index, languages, pending, now, change, remove, u
           <input dir="ltr" placeholder="/news" maxLength={2048} value={item.path} pattern="/(?!/)[^?#]*"
             onChange={e => change({path: e.target.value, descendants: !!e.target.value && item.descendants})}/>
         </label>
+        <label>{t("Countries (ISO codes)")}
+          <input dir="ltr" placeholder="US, DE" maxLength={256} value={countriesText}
+            onChange={e => {
+              const raw = e.target.value;
+              setCountriesText(raw);
+              change({countries: parseCountryCodes(raw)});
+            }}
+            onBlur={() => setCountriesText((parseCountryCodes(countriesText) ?? []).join(", "))}/>
+        </label>
       </div>
       <p className="ps-settings-note">{t("Leave the path empty for all pages. Use / for the homepage.")}</p>
       <Switch label={t("Include subpages")} checked={item.descendants} disabled={!item.path || pending}
@@ -183,7 +212,7 @@ function AnnouncementBox({row, index, languages, pending, now, change, remove, u
               onChange={e => {
                 const text = e.target.value;
                 if (!text) {
-                  change({[key]: undefined});
+                  change(key === "ends_at" ? {ends_at: undefined, show_countdown: undefined} : {[key]: undefined});
                   return;
                 }
                 const instants = zonedScheduleInstants(text, zone);
@@ -192,6 +221,8 @@ function AnnouncementBox({row, index, languages, pending, now, change, remove, u
           </label>);
         })()}
       </div>
+      <Switch label={t("Show countdown")} checked={Boolean(item.show_countdown && item.ends_at)} disabled={!item.ends_at || pending}
+        onChange={show_countdown => change({show_countdown: show_countdown || undefined})}/>
       <div className="ps-actions">
         <Switch label={t("Publish")} checked={item.enabled} onChange={enabled => change({enabled})}/>
         <button type="button" className="rc-button" onClick={remove}>{t("Remove")}</button>

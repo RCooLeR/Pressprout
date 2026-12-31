@@ -64,6 +64,10 @@ func TestNativeSEORevision(t *testing.T) {
 	if m := ReadSEO([]byte(`{"seo":{"noindex":true}}`)); m != (SEO{}) {
 		t.Fatalf("interpreted an opaque legacy document: %+v", m)
 	}
+	if _, _, err := ParseBlocks([]byte(`{"seo":{"description":"hi"}}`)); err == nil ||
+		!strings.Contains(err.Error(), "format") || !strings.Contains(err.Error(), "version") || !strings.Contains(err.Error(), "blocks") {
+		t.Fatalf("bare seo document write error = %v, want error naming format/version/blocks", err)
+	}
 }
 
 func TestReadSEOHistoricalEnvelope(t *testing.T) {

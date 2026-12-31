@@ -18,7 +18,7 @@ async function load() {
   return import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
 }
 
-test("limits model covers all 56 fields across 6 tabs and validates bounds and cross-field rules", async () => {
+test("limits model covers all 58 fields across 6 tabs and validates bounds and cross-field rules", async () => {
   const {
     limitFields,
     limitsTab,
@@ -30,7 +30,7 @@ test("limits model covers all 56 fields across 6 tabs and validates bounds and c
   } = await load();
 
   assert.equal(limitsTabs.length, 6);
-  assert.equal(limitFields.length, 56);
+  assert.equal(limitFields.length, 58);
   assert.equal(limitsTab("agents"), "agents");
   assert.equal(limitsTab("unknown"), "media");
   assert.equal(limitsTab(null), "media");

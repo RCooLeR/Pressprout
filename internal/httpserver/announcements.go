@@ -60,20 +60,25 @@ type announcementReader interface {
 
 // The public response has no drafts, other candidates, or targeting rules.
 type publicAnnouncement struct {
-	ID           uuid.UUID `json:"id"`
-	Statistics   bool      `json:"statistics,omitempty"`
-	Key          string    `json:"key"`
-	Title        string    `json:"title"`
-	Message      string    `json:"message"`
-	LinkLabel    string    `json:"link_label"`
-	LinkURL      string    `json:"link_url"`
-	Placement    string    `json:"placement"`
-	DelaySeconds int       `json:"delay_seconds"`
-	ExpiresInMS  int64     `json:"expires_in_ms,omitempty"`
-	CloseLabel   string    `json:"close_label"`
+	ID            uuid.UUID `json:"id"`
+	Statistics    bool      `json:"statistics,omitempty"`
+	Key           string    `json:"key"`
+	Title         string    `json:"title"`
+	Message       string    `json:"message"`
+	LinkLabel     string    `json:"link_label"`
+	LinkURL       string    `json:"link_url"`
+	Placement     string    `json:"placement"`
+	DelaySeconds  int       `json:"delay_seconds"`
+	ExpiresInMS   int64     `json:"expires_in_ms,omitempty"`
+	ShowCountdown bool      `json:"show_countdown,omitempty"`
+	CloseLabel    string    `json:"close_label"`
 }
 
 func AnnouncementHandler(site uuid.UUID, store announcementReader) http.Handler {
+	return AnnouncementHandlerWithCountry(site, store, nil)
+}
+
+func AnnouncementHandlerWithCountry(site uuid.UUID, store announcementReader, countryLookup func(*http.Request) string) http.Handler {
 	mux := http.NewServeMux()
 	asset := func(mediaType string, data []byte) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
@@ -102,8 +107,12 @@ func AnnouncementHandler(site uuid.UUID, store announcementReader) http.Handler 
 			publicError(w, r, http.StatusServiceUnavailable)
 			return
 		}
+		var country string
+		if countryLookup != nil {
+			country = countryLookup(r)
+		}
 		now := time.Now()
-		item, ok := list.Match(locale, query.Get("path"), now)
+		item, ok := list.MatchFor(locale, query.Get("path"), country, now)
 		if !ok {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -115,7 +124,7 @@ func AnnouncementHandler(site uuid.UUID, store announcementReader) http.Handler 
 			ID: item.ID, Key: item.Key(), Title: item.Title, Message: item.Message,
 			Statistics: modules.On(builtinmodules.Analytics) && modules.On(builtinmodules.Consent),
 			LinkLabel:  item.LinkLabel, LinkURL: item.LinkURL, Placement: item.Placement,
-			DelaySeconds: item.DelaySeconds, CloseLabel: publicText(locale, "Close"),
+			DelaySeconds: item.DelaySeconds, ShowCountdown: item.ShowCountdown, CloseLabel: publicText(locale, "Close"),
 		}
 		if !item.EndsAt.IsZero() {
 			out.ExpiresInMS = max(1, item.EndsAt.Sub(now).Milliseconds())

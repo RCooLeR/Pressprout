@@ -579,7 +579,11 @@
     "Outside page tree": "Εκτός δέντρου σελίδων",
     "Top-level page": "Σελίδα ανώτατου επιπέδου",
     "Parent page updated.": "Η γονική σελίδα ενημερώθηκε.",
-    "Original publication": "Αρχική δημοσίευση"
+    "Original publication": "Αρχική δημοσίευση",
+    "Read-only access. You can view this article, but you cannot save changes.": "Πρόσβαση μόνο για ανάγνωση. Μπορείτε να προβάλετε αυτό το άρθρο, αλλά δεν μπορείτε να αποθηκεύσετε αλλαγές.",
+    "This revision is waiting for editorial review by {reviewer}.": "Αυτή η αναθεώρηση αναμένει συντακτικό έλεγχο από {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Αυτή η αναθεώρηση αναμένει συντακτικό έλεγχο πριν από τη δημοσίευση.",
+    "Open editorial review": "Άνοιγμα συντακτικού ελέγχου"
   },
   "article-module-actions": {
     "Module actions": "Ενεργειακές ενότητες",
@@ -2241,7 +2245,17 @@
     "Open copy": "Άνοιγμα αντιγράφου",
     "Add category to drafts": "Προσθήκη κατηγορίας στα πρόχειρα",
     "Remove category from drafts": "Αφαίρεση κατηγορίας από τα πρόχειρα",
-    "Select articles in one language to edit categories.": "Επιλέξτε άρθρα σε μία γλώσσα για επεξεργασία κατηγοριών."
+    "Select articles in one language to edit categories.": "Επιλέξτε άρθρα σε μία γλώσσα για επεξεργασία κατηγοριών.",
+    "Find & replace": "Εύρεση και αντικατάσταση",
+    "Find": "Εύρεση",
+    "Replace with": "Αντικατάσταση με",
+    "Case sensitive": "Διάκριση πεζών-κεφαλαίων",
+    "Preview matches": "Προεπισκόπηση αντιστοιχιών",
+    "Replace in {count} selected": "Αντικατάσταση σε {count} επιλεγμένα",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Ενημερώθηκαν: {updated}, αμετάβλητα: {unchanged}, απέτυχαν: {failed}.",
+    "No matching articles found.": "Δεν βρέθηκαν αντίστοιχα άρθρα.",
+    "Matching articles": "Αντίστοιχα άρθρα",
+    "{count} matches": "{count} αντιστοιχίες"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Η ενιαία σύνδεση είναι απενεργοποιημένη.",
     "Settings › Modules": "Ρυθμίσεις › Μονάδες",
     "Checking sign-in providers…": "Έλεγχος παρόχων σύνδεσης…",
-    "Could not check sign-in providers.": "Δεν ήταν δυνατός ο έλεγχος των παρόχων σύνδεσης."
+    "Could not check sign-in providers.": "Δεν ήταν δυνατός ο έλεγχος των παρόχων σύνδεσης.",
+    "Two-factor requirement": "Απαίτηση δύο παραγόντων",
+    "Require accounts with these roles to enroll an authenticator app.": "Απαίτηση από λογαριασμούς με αυτούς τους ρόλους να ρυθμίσουν εφαρμογή ελέγχου ταυτότητας.",
+    "Could not load the two-factor policy.": "Δεν ήταν δυνατή η φόρτωση της πολιτικής δύο παραγόντων.",
+    "Loading two-factor policy…": "Φόρτωση πολιτικής δύο παραγόντων…",
+    "Two-factor policy saved.": "Η πολιτική δύο παραγόντων αποθηκεύτηκε.",
+    "Could not save the two-factor policy.": "Δεν ήταν δυνατή η αποθήκευση της πολιτικής δύο παραγόντων.",
+    "Save two-factor policy": "Αποθήκευση πολιτικής δύο παραγόντων"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Ετοιμότητα για ανιχνευτές",
@@ -4989,7 +5010,10 @@
     "Preview": "Προεπισκόπηση",
     "Remove": "Αφαίρεση",
     "Publish": "Δημοσίευση",
-    "Cancel": "Ακύρωση"
+    "Cancel": "Ακύρωση",
+    "Inline in page": "Ενσωματωμένο στη σελίδα",
+    "Show countdown": "Εμφάνιση αντίστροφης μέτρησης",
+    "Countries (ISO codes)": "Χώρες (κωδικοί ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "Κήποι",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Διατήρηση συμβάντων ασφαλείας",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Ημέρες διατήρησης συμβάντων αποκλεισμένων IP, ορίων ρυθμού και κλειδωμάτων.",
     "Completed background job retention": "Διατήρηση ολοκληρωμένων εργασιών παρασκηνίου",
-    "Days to retain settled background job records before purging.": "Ημέρες διατήρησης ολοκληρωμένων εγγραφών εργασιών παρασκηνίου πριν από εκκαθάριση."
+    "Days to retain settled background job records before purging.": "Ημέρες διατήρησης ολοκληρωμένων εγγραφών εργασιών παρασκηνίου πριν από εκκαθάριση.",
+    "Revisions to keep per article": "Αναθεωρήσεις που διατηρούνται ανά άρθρο",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Μέγιστος αριθμός πρόσφατων αναθεωρήσεων ανά άρθρο (0 διατηρεί όλες τις αναθεωρήσεις).",
+    "Keep revisions for (days)": "Διατήρηση αναθεωρήσεων για (ημέρες)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Ημέρες διατήρησης παλαιότερων αναθεωρήσεων άρθρων πριν την εκκαθάριση (0 διατηρεί επ’ αόριστον)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Ανακοινώσεις",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Αφαιρεί αυτό το πεδίο από θέματα, φίλτρα, αναζήτηση και μελλοντικές αναθεωρήσεις άρθρων. Οι παλαιότερες αναθεωρήσεις διατηρούν τις τιμές του.",
     "Save your other schema changes before deleting this field.": "Αποθηκεύστε τις υπόλοιπες αλλαγές σχήματος πριν διαγράψετε αυτό το πεδίο.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Περιορίστε τις επιλογές σε αυτούς τους τύπους περιεχομένου. Αφήστε όλα αποεπιλεγμένα για να επιτρέπεται κάθε τύπος.",
-    "Edit option values": "Επεξεργασία τιμών επιλογών"
+    "Edit option values": "Επεξεργασία τιμών επιλογών",
+    "Schema warnings": "Προειδοποιήσεις σχήματος"
   },
   "features/users/identity-messages": {
     "Add role": "Προσθέστε ρόλο",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Δεν έχουν ανατεθεί κήποι για διαχείριση χρηστών.",
     "Load more users": "Φόρτωση περισσότερων χρηστών",
     "Other gardens": "Άλλοι κήποι",
-    "Actions": "Ενέργειες"
+    "Actions": "Ενέργειες",
+    "Comment on drafts": "Σχολιασμός πρόχειρων"
   },
   "field-default": {
     "Enter valid text without null characters.": "Εισάγετε έγκυρο κείμενο χωρίς μηδενικούς χαρακτήρες.",
@@ -7396,7 +7426,8 @@
     "Removed": "Αφαιρέθηκε",
     "Added": "Προστέθηκε",
     "Custom field changes from the selected revision": "Αλλαγές προσαρμοσμένων πεδίων από την επιλεγμένη αναθεώρηση",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Η αναθεώρηση {revision} δεν μπορεί να επαναφερθεί επειδή ένα επαναχρησιμοποιήσιμο μπλοκ διαγράφηκε οριστικά."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Η αναθεώρηση {revision} δεν μπορεί να επαναφερθεί επειδή ένα επαναχρησιμοποιήσιμο μπλοκ διαγράφηκε οριστικά.",
+    "Unchanged details": "Αμετάβλητες λεπτομέρειες"
   },
   "image-picker-messages": {
     "Preview image": "Προηγούμενο Εικόνα",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε ποιον τύπο θα δημιουργήσετε."
+    "More than one content type uses “{key}”. Choose which type to create.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε ποιον τύπο θα δημιουργήσετε.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Απαιτείται έλεγχος ταυτότητας δύο παραγόντων για τον ρόλο σας. Ρυθμίστε μια εφαρμογή ελέγχου ταυτότητας στην Ασφάλεια λογαριασμού.",
+    "Open Account Security": "Άνοιγμα Ασφάλειας λογαριασμού"
   },
   "writing-guide-messages": {
     "Writing guides": "Γράφοντας οδηγούς",

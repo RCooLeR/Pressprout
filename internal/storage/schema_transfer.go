@@ -68,6 +68,16 @@ func (e SchemaEnvelope) Destination(siteID, targetTypeID uuid.UUID) (TypeDefinit
 	return def, nil
 }
 
+// SchemaWarning reports a non-blocking compatibility or rollback notice.
+type SchemaWarning struct {
+	Code                   string     `json:"code"`
+	FieldID                *uuid.UUID `json:"field_id,omitempty"`
+	OldKey                 string     `json:"old_key,omitempty"`
+	NewKey                 string     `json:"new_key,omitempty"`
+	AffectedPublishedCount int64      `json:"affected_published_count,omitempty"`
+	Message                string     `json:"message"`
+}
+
 // SchemaImportPlan describes the destination before the operation. Schema is
 // present only when apply completed successfully.
 type SchemaImportPlan struct {
@@ -75,7 +85,179 @@ type SchemaImportPlan struct {
 	TypeID         uuid.UUID         `json:"type_id"`
 	CurrentVersion int64             `json:"current_version,omitempty"`
 	Conflicts      []SchemaConflict  `json:"conflicts,omitempty"`
+	Warnings       []SchemaWarning   `json:"warnings,omitempty"`
 	Schema         *TypeSchemaStatus `json:"schema,omitempty"`
+}
+
+// RenamedSchemaFields reports every field (scalar, group, repeater, or flexible
+// layout container) whose stable ID matches between base and target while its
+// API/template key changed.
+func RenamedSchemaFields(base, target []FieldDefinition) []SchemaWarning {
+	prior := make(map[uuid.UUID]FieldDefinition, len(base))
+	for _, field := range base {
+		prior[field.ID] = field
+	}
+	var warnings []SchemaWarning
+	for _, field := range target {
+		old, exists := prior[field.ID]
+		if !exists || old.Key == field.Key {
+			continue
+		}
+		id := field.ID
+		warnings = append(warnings, SchemaWarning{
+			Code:    "field_key_renamed",
+			FieldID: &id,
+			OldKey:  old.Key,
+			NewKey:  field.Key,
+			Message: formatRenameWarningMessage(old.Key, field.Key, 0),
+		})
+	}
+	return warnings
+}
+
+func formatRenameWarningMessage(oldKey, newKey string, affected int64) string {
+	if affected > 0 {
+		return fmt.Sprintf("field key renamed from %q to %q; %d published item(s) still use an older schema version and retain the old key until republished (run `pressprout content republish-schema`)", oldKey, newKey, affected)
+	}
+	return fmt.Sprintf("field key renamed from %q to %q; live pages published on older schema versions retain the old key until republished (run `pressprout content republish-schema`)", oldKey, newKey)
+}
+
+// SchemaRenameWarnings detects renamed field keys between base and target and
+// annotates each warning with the count of live published items on schema
+// versions at or below maxSchemaVersion (pass current.Version before activation
+// or newVersion-1 after activation; <=0 counts all live published items of the type).
+func (s *Store) SchemaRenameWarnings(ctx context.Context, siteID, typeID uuid.UUID, base, target []FieldDefinition, maxSchemaVersion int64) ([]SchemaWarning, error) {
+	warnings := RenamedSchemaFields(base, target)
+	if len(warnings) == 0 {
+		return nil, nil
+	}
+	var count int64
+	var err error
+	if maxSchemaVersion > 0 {
+		err = s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM published_items p
+			JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision
+			WHERE p.site_id=? AND p.type_id=? AND a.schema_version<=?`),
+			s.id(siteID), s.id(typeID), maxSchemaVersion).Scan(&count)
+	} else {
+		err = s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM published_items
+			WHERE site_id=? AND type_id=?`),
+			s.id(siteID), s.id(typeID)).Scan(&count)
+	}
+	if err != nil {
+		return nil, err
+	}
+	for i := range warnings {
+		warnings[i].AffectedPublishedCount = count
+		warnings[i].Message = formatRenameWarningMessage(warnings[i].OldKey, warnings[i].NewKey, count)
+	}
+	return warnings, nil
+}
+
+// MergeExtraFields carries forward non-required, retired, or required-to-publish
+// fields present in current but absent from desired (along with any parent chain
+// and referenced field groups) so operators can roll back a schema change without
+// triggering a field_removed conflict. Fields listed in desired.DeletedFieldIDs
+// are not carried forward.
+func MergeExtraFields(current, desired TypeDefinition) (TypeDefinition, []SchemaWarning) {
+	merged := desired
+	merged.Fields = append([]FieldDefinition(nil), desired.Fields...)
+	if len(desired.Groups) > 0 {
+		merged.Groups = append([]FieldGroup(nil), desired.Groups...)
+	}
+
+	desiredIDs := make(map[uuid.UUID]bool, len(desired.Fields))
+	for _, f := range desired.Fields {
+		desiredIDs[f.ID] = true
+	}
+	deletedIDs := make(map[uuid.UUID]bool, len(desired.DeletedFieldIDs))
+	for _, id := range desired.DeletedFieldIDs {
+		deletedIDs[id] = true
+	}
+	currentByID := make(map[uuid.UUID]FieldDefinition, len(current.Fields))
+	for _, f := range current.Fields {
+		currentByID[f.ID] = f
+	}
+
+	isDirectlyPreservable := func(f FieldDefinition) bool {
+		return (!f.Required && f.MinRows == 0 && f.LayoutMinRows == 0) || f.Retired || f.RequiredToPublish
+	}
+	hasPreservableMissingAncestor := func(f FieldDefinition) bool {
+		seen := make(map[uuid.UUID]bool)
+		for parentID := f.ParentID; parentID != uuid.Nil && !seen[parentID]; {
+			seen[parentID] = true
+			if desiredIDs[parentID] || deletedIDs[parentID] {
+				return false
+			}
+			parent, ok := currentByID[parentID]
+			if !ok {
+				return false
+			}
+			if (!parent.Required && parent.MinRows == 0 && parent.LayoutMinRows == 0) || parent.Retired {
+				return true
+			}
+			parentID = parent.ParentID
+		}
+		return false
+	}
+
+	carry := make(map[uuid.UUID]bool)
+	for _, f := range current.Fields {
+		if desiredIDs[f.ID] || deletedIDs[f.ID] {
+			continue
+		}
+		if !isDirectlyPreservable(f) && !hasPreservableMissingAncestor(f) {
+			continue
+		}
+		carry[f.ID] = true
+		seen := make(map[uuid.UUID]bool)
+		for parentID := f.ParentID; parentID != uuid.Nil && !seen[parentID]; {
+			seen[parentID] = true
+			if desiredIDs[parentID] || deletedIDs[parentID] {
+				break
+			}
+			parent, ok := currentByID[parentID]
+			if !ok {
+				break
+			}
+			carry[parent.ID] = true
+			parentID = parent.ParentID
+		}
+	}
+
+	if len(carry) == 0 {
+		return merged, nil
+	}
+
+	groupExists := make(map[string]bool, len(merged.Groups))
+	for _, g := range merged.Groups {
+		groupExists[g.Key] = true
+	}
+	currentGroupByKey := make(map[string]FieldGroup, len(current.Groups))
+	for _, g := range current.Groups {
+		currentGroupByKey[g.Key] = g
+	}
+
+	var preserved []SchemaWarning
+	for _, f := range current.Fields {
+		if !carry[f.ID] {
+			continue
+		}
+		merged.Fields = append(merged.Fields, f)
+		if f.ParentID == uuid.Nil && f.Group != "" && !groupExists[f.Group] {
+			if g, ok := currentGroupByKey[f.Group]; ok {
+				merged.Groups = append(merged.Groups, g)
+				groupExists[g.Key] = true
+			}
+		}
+		id := f.ID
+		preserved = append(preserved, SchemaWarning{
+			Code:    "extra_field_preserved",
+			FieldID: &id,
+			OldKey:  f.Key,
+			Message: fmt.Sprintf("preserved extra field %q (%s) from active schema to allow rollback without field_removed conflict", f.Key, f.ID),
+		})
+	}
+	return merged, preserved
 }
 
 func schemaImportDefinition(def TypeDefinition) ([]byte, error) {
@@ -108,7 +290,15 @@ func (s *Store) planSchemaImport(ctx context.Context, def TypeDefinition) (Schem
 	// identity mismatch, as apply will do under its row lock.
 	current, err := s.TypeSchemaStatus(ctx, def.SiteID, def.TypeID)
 	if err == nil {
-		return compareSchemaImport(current, def), nil
+		plan = compareSchemaImport(current, def)
+		if plan.Action == "update" {
+			warnings, warnErr := s.SchemaRenameWarnings(ctx, def.SiteID, def.TypeID, current.Definition.Fields, def.Fields, current.Version)
+			if warnErr != nil {
+				return plan, warnErr
+			}
+			plan.Warnings = warnings
+		}
+		return plan, nil
 	}
 	if !errors.Is(err, ErrNotFound) {
 		return plan, err
@@ -169,6 +359,7 @@ func (s *Store) ApplySchemaImport(ctx context.Context, def TypeDefinition, expec
 	// Keep the entry precondition and the first update batch in one transaction.
 	// Later batches reuse the encoded fields and follow the same journal base.
 	base := expected
+	var baseFields []FieldDefinition
 	for first := true; ; first = false {
 		var version int64
 		var point string
@@ -178,6 +369,7 @@ func (s *Store) ApplySchemaImport(ctx context.Context, def TypeDefinition, expec
 				if err != nil {
 					return err
 				}
+				baseFields = current.Definition.Fields
 				plan = compareSchemaImport(current, def)
 				if current.Version != expected {
 					return ErrSchemaVersionMismatch
@@ -213,6 +405,13 @@ func (s *Store) ApplySchemaImport(ctx context.Context, def TypeDefinition, expec
 			}
 		}
 		if version != 0 {
+			if plan.Action == "update" && len(baseFields) > 0 {
+				warnings, warnErr := s.SchemaRenameWarnings(ctx, def.SiteID, def.TypeID, baseFields, def.Fields, version-1)
+				if warnErr != nil {
+					return plan, warnErr
+				}
+				plan.Warnings = warnings
+			}
 			plan.Schema = &TypeSchemaStatus{Version: version, Definition: def}
 			return plan, nil
 		}
@@ -377,7 +576,7 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 		field.Label = old.Label
 		// Help text and the edit-screen box are presentation only.
 		field.Instructions, field.Group = old.Instructions, old.Group
-		field.EditorTab = old.EditorTab   // Tabs affect presentation only.
+		field.EditorTab = old.EditorTab // Tabs affect presentation only.
 		// Publication checks a revision against its own version of the type, so
 		// live pages and saved drafts do not change.
 		field.RequiredToPublish = old.RequiredToPublish

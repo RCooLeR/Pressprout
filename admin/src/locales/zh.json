@@ -579,7 +579,11 @@
     "Outside page tree": "页面树之外",
     "Top-level page": "顶级页面",
     "Parent page updated.": "已更新父页面。",
-    "Original publication": "原始发布时间"
+    "Original publication": "原始发布时间",
+    "Read-only access. You can view this article, but you cannot save changes.": "只读权限。您可以查看此文章，但无法保存更改。",
+    "This revision is waiting for editorial review by {reviewer}.": "此修订版正在等待 {reviewer} 进行编辑审核。",
+    "This revision is waiting for editorial review before publication.": "此修订版在发布前正在等待编辑审核。",
+    "Open editorial review": "打开编辑审核"
   },
   "article-module-actions": {
     "Module actions": "模块行动",
@@ -2236,7 +2240,17 @@
     "Open copy": "打开副本",
     "Add category to drafts": "向草稿添加分类",
     "Remove category from drafts": "从草稿移除分类",
-    "Select articles in one language to edit categories.": "请选择同一语言的文章以编辑分类。"
+    "Select articles in one language to edit categories.": "请选择同一语言的文章以编辑分类。",
+    "Find & replace": "查找并替换",
+    "Find": "查找",
+    "Replace with": "替换为",
+    "Case sensitive": "区分大小写",
+    "Preview matches": "预览匹配项",
+    "Replace in {count} selected": "在已选的 {count} 篇中替换",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "已更新：{updated}，未更改：{unchanged}，失败：{failed}。",
+    "No matching articles found.": "未找到匹配的文章。",
+    "Matching articles": "匹配的文章",
+    "{count} matches": "{count} 处匹配"
   },
   "features/content/trash-messages": {
     "Delete permanently": "永久删除",
@@ -4697,7 +4711,14 @@
     "Single sign-on is off.": "单点登录已关闭。",
     "Settings › Modules": "设置 › 模块",
     "Checking sign-in providers…": "正在检查登录服务商…",
-    "Could not check sign-in providers.": "无法检查登录服务商。"
+    "Could not check sign-in providers.": "无法检查登录服务商。",
+    "Two-factor requirement": "双因素认证要求",
+    "Require accounts with these roles to enroll an authenticator app.": "要求拥有这些角色的账户注册身份验证器应用。",
+    "Could not load the two-factor policy.": "无法加载双因素认证策略。",
+    "Loading two-factor policy…": "正在加载双因素认证策略…",
+    "Two-factor policy saved.": "双因素认证策略已保存。",
+    "Could not save the two-factor policy.": "无法保存双因素认证策略。",
+    "Save two-factor policy": "保存双因素认证策略"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "爬虫就绪情况",
@@ -4979,7 +5000,10 @@
     "Preview": "预览",
     "Remove": "移除",
     "Publish": "发布",
-    "Cancel": "取消"
+    "Cancel": "取消",
+    "Inline in page": "页面内嵌",
+    "Show countdown": "显示倒计时",
+    "Countries (ISO codes)": "国家/地区（ISO 代码）"
   },
   "features/settings/gardens": {
     "Gardens": "花园",
@@ -5240,7 +5264,11 @@
     "Security event retention": "安全事件保留天数",
     "Days to retain blocked IP, rate-limit, and lockout events.": "已阻止 IP、速率限制和锁定事件的保留天数。",
     "Completed background job retention": "已完成后台任务保留天数",
-    "Days to retain settled background job records before purging.": "已完成后台任务记录清理前的保留天数。"
+    "Days to retain settled background job records before purging.": "已完成后台任务记录清理前的保留天数。",
+    "Revisions to keep per article": "每篇文章保留的修订版数",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "每篇文章保留的最近修订版上限（0 表示保留全部修订版）。",
+    "Keep revisions for (days)": "修订版保留天数",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "清理前保留较旧文章修订版的天数（0 表示永久保留）。"
   },
   "features/settings/modules-messages": {
     "Announcements": "公告",
@@ -6726,7 +6754,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "从主题、筛选器、搜索及未来的文章修订版本中移除此字段。较早的修订版本仍会保留其值。",
     "Save your other schema changes before deleting this field.": "删除此字段前，请先保存其他架构更改。",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "将可选项限制为这些内容类型。全部取消勾选则允许任意类型。",
-    "Edit option values": "编辑选项值"
+    "Edit option values": "编辑选项值",
+    "Schema warnings": "架构警告"
   },
   "features/users/identity-messages": {
     "Add role": "添加角色",
@@ -7200,7 +7229,8 @@
     "No gardens are assigned for user management.": "未分配可用于用户管理的花园。",
     "Load more users": "加载更多用户",
     "Other gardens": "其他花园",
-    "Actions": "操作"
+    "Actions": "操作",
+    "Comment on drafts": "评论草稿"
   },
   "field-default": {
     "Enter valid text without null characters.": "输入无 null 字符的有效文本。",
@@ -7381,7 +7411,8 @@
     "Removed": "已移除",
     "Added": "已添加",
     "Custom field changes from the selected revision": "相对于所选修订的自定义字段更改",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "无法恢复修订版本 {revision}，因为某个可复用区块已被永久删除。"
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "无法恢复修订版本 {revision}，因为某个可复用区块已被永久删除。",
+    "Unchanged details": "未更改的详情"
   },
   "image-picker-messages": {
     "Preview image": "预览图像",
@@ -8413,7 +8444,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "有多个内容类型使用“{key}”。请选择要创建的类型。"
+    "More than one content type uses “{key}”. Choose which type to create.": "有多个内容类型使用“{key}”。请选择要创建的类型。",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "您的角色需要启用双因素认证。请在账户安全中设置身份验证器应用。",
+    "Open Account Security": "打开账户安全"
   },
   "writing-guide-messages": {
     "Writing guides": "写作指南",

@@ -579,7 +579,11 @@
     "Outside page tree": "페이지 트리 외부",
     "Top-level page": "최상위 페이지",
     "Parent page updated.": "상위 페이지가 업데이트되었습니다.",
-    "Original publication": "원본 게시일"
+    "Original publication": "원본 게시일",
+    "Read-only access. You can view this article, but you cannot save changes.": "읽기 전용 권한입니다. 이 글을 볼 수는 있지만 변경 사항을 저장할 수 없습니다.",
+    "This revision is waiting for editorial review by {reviewer}.": "이 리비전은 {reviewer}의 편집 검토를 기다리고 있습니다.",
+    "This revision is waiting for editorial review before publication.": "이 리비전은 게시 전에 편집 검토를 기다리고 있습니다.",
+    "Open editorial review": "편집 검토 열기"
   },
   "article-module-actions": {
     "Module actions": "모듈 활동",
@@ -2236,7 +2240,17 @@
     "Open copy": "복사본 열기",
     "Add category to drafts": "초안에 카테고리 추가",
     "Remove category from drafts": "초안에서 카테고리 제거",
-    "Select articles in one language to edit categories.": "카테고리를 편집하려면 같은 언어의 글을 선택하세요."
+    "Select articles in one language to edit categories.": "카테고리를 편집하려면 같은 언어의 글을 선택하세요.",
+    "Find & replace": "찾기 및 바꾸기",
+    "Find": "찾기",
+    "Replace with": "바꿀 내용",
+    "Case sensitive": "대소문자 구분",
+    "Preview matches": "일치 항목 미리보기",
+    "Replace in {count} selected": "선택한 {count}개에서 바꾸기",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "업데이트됨: {updated}, 변경 없음: {unchanged}, 실패: {failed}.",
+    "No matching articles found.": "일치하는 글을 찾을 수 없습니다.",
+    "Matching articles": "일치하는 글",
+    "{count} matches": "{count}개 일치"
   },
   "features/content/trash-messages": {
     "Delete permanently": "영구 삭제",
@@ -4697,7 +4711,14 @@
     "Single sign-on is off.": "통합 로그인이 꺼져 있습니다.",
     "Settings › Modules": "설정 › 모듈",
     "Checking sign-in providers…": "로그인 제공업체 확인 중…",
-    "Could not check sign-in providers.": "로그인 제공업체를 확인할 수 없습니다."
+    "Could not check sign-in providers.": "로그인 제공업체를 확인할 수 없습니다.",
+    "Two-factor requirement": "2단계 인증 필수 설정",
+    "Require accounts with these roles to enroll an authenticator app.": "이 역할을 가진 계정에 인증 앱 등록을 필수로 요구합니다.",
+    "Could not load the two-factor policy.": "2단계 인증 정책을 불러올 수 없습니다.",
+    "Loading two-factor policy…": "2단계 인증 정책 불러오는 중…",
+    "Two-factor policy saved.": "2단계 인증 정책이 저장되었습니다.",
+    "Could not save the two-factor policy.": "2단계 인증 정책을 저장할 수 없습니다.",
+    "Save two-factor policy": "2단계 인증 정책 저장"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "크롤러 대응 상태",
@@ -4979,7 +5000,10 @@
     "Preview": "미리보기",
     "Remove": "제거",
     "Publish": "발행",
-    "Cancel": "취소"
+    "Cancel": "취소",
+    "Inline in page": "페이지 내 인라인",
+    "Show countdown": "카운트다운 표시",
+    "Countries (ISO codes)": "국가(ISO 코드)"
   },
   "features/settings/gardens": {
     "Gardens": "가든",
@@ -5240,7 +5264,11 @@
     "Security event retention": "보안 이벤트 보관 기간",
     "Days to retain blocked IP, rate-limit, and lockout events.": "차단된 IP, 속도 제한 및 잠금 이벤트를 보관하는 일수입니다.",
     "Completed background job retention": "완료된 백그라운드 작업 보관 기간",
-    "Days to retain settled background job records before purging.": "정리되기 전까지 완료된 백그라운드 작업 기록을 보관하는 일수입니다."
+    "Days to retain settled background job records before purging.": "정리되기 전까지 완료된 백그라운드 작업 기록을 보관하는 일수입니다.",
+    "Revisions to keep per article": "글당 보관할 리비전 수",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "글당 보관할 최근 리비전의 최대 수(0은 모든 리비전 보관).",
+    "Keep revisions for (days)": "리비전 보관 기간(일)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "정리 전 이전 글 리비전을 보관할 일수(0은 무기한 보관)."
   },
   "features/settings/modules-messages": {
     "Announcements": "공지사항",
@@ -6726,7 +6754,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "테마, 필터, 검색 및 향후 글 리비전에서 이 필드를 제거합니다. 이전 리비전의 값은 유지됩니다.",
     "Save your other schema changes before deleting this field.": "이 필드를 삭제하기 전에 다른 스키마 변경 사항을 저장하세요.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "선택할 수 있는 콘텐츠 유형을 제한합니다. 모두 선택 해제하면 모든 유형을 허용합니다.",
-    "Edit option values": "옵션 값 편집"
+    "Edit option values": "옵션 값 편집",
+    "Schema warnings": "스키마 경고"
   },
   "features/users/identity-messages": {
     "Add role": "역할을 추가",
@@ -7200,7 +7229,8 @@
     "No gardens are assigned for user management.": "사용자 관리에 할당된 가든이 없습니다.",
     "Load more users": "사용자 더 불러오기",
     "Other gardens": "다른 가든",
-    "Actions": "작업"
+    "Actions": "작업",
+    "Comment on drafts": "초안에 댓글 달기"
   },
   "field-default": {
     "Enter valid text without null characters.": "null 문자 없이 유효한 텍스트를 입력합니다.",
@@ -7381,7 +7411,8 @@
     "Removed": "삭제됨",
     "Added": "추가됨",
     "Custom field changes from the selected revision": "선택한 리비전 대비 사용자 정의 필드 변경 사항",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "재사용 가능한 블록이 영구 삭제되어 리비전 {revision}을(를) 복원할 수 없습니다."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "재사용 가능한 블록이 영구 삭제되어 리비전 {revision}을(를) 복원할 수 없습니다.",
+    "Unchanged details": "변경되지 않은 세부 정보"
   },
   "image-picker-messages": {
     "Preview image": "Preview 이미지",
@@ -8413,7 +8444,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "둘 이상의 콘텐츠 유형이 “{key}”을(를) 사용합니다. 만들 유형을 선택하세요."
+    "More than one content type uses “{key}”. Choose which type to create.": "둘 이상의 콘텐츠 유형이 “{key}”을(를) 사용합니다. 만들 유형을 선택하세요.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "현재 역할에는 2단계 인증이 필요합니다. 계정 보안에서 인증 앱을 설정하세요.",
+    "Open Account Security": "계정 보안 열기"
   },
   "writing-guide-messages": {
     "Writing guides": "글쓰기 가이드",

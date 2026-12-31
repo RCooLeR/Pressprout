@@ -166,11 +166,16 @@ func parseBlocksWithMax(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, j
 		Format string `json:"format"`
 	}
 	if err := json.Unmarshal(trimmed, &marker); err != nil || marker.Format != documentFormat {
+		if validateWrite {
+			if err := rejectIncompleteNativeDocument(trimmed); err != nil {
+				return nil, true, err
+			}
+		}
 		return nil, false, nil
 	}
 	var doc document
 	if err := decodeObject(trimmed, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil {
-		return nil, true, fmt.Errorf("expected a version 1 block document with at most %d blocks", limit)
+		return nil, true, fmt.Errorf(`expected native block document with "format": %q, "version": 1, and "blocks": [] (at most %d blocks)`, documentFormat, limit)
 	}
 	if len(doc.Blocks) > limit {
 		if limit == MaxBlocks {
@@ -381,6 +386,19 @@ func prepareRichHeading(envelope blockEnvelope, remaining *int) (Block, error) {
 		return Block{}, fmt.Errorf("attrs.document: expected exactly one paragraph")
 	}
 	return Block{ID: envelope.ID.String(), Type: "heading", Level: attrs.Level, Paragraphs: paragraphs, Text: text}, nil
+}
+
+func rejectIncompleteNativeDocument(trimmed []byte) error {
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &top); err != nil {
+		return nil
+	}
+	for _, key := range []string{"format", "seo", "excerpt", "blocks", "sticky", "list_blocks", "field_row_blocks", "design"} {
+		if _, ok := top[key]; ok {
+			return fmt.Errorf(`expected native block document with "format": %q, "version": 1, and "blocks": []`, documentFormat)
+		}
+	}
+	return nil
 }
 
 func decodeObject(raw json.RawMessage, target any) error {

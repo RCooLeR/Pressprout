@@ -1,10 +1,12 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -83,8 +85,10 @@ func ParseAgentScopes(names []string) (RoleCapabilities, error) {
 	return bits, nil
 }
 
-// agentGrantsOf filters a user's grants to only those carrying the agents
-// capability (or unrestricted admin). Grants without CapAgents are never
+// agentGrantsOf filters a user's grants to those carrying the agents
+// capability (or unrestricted admin), plus any strictly read-only view grants
+// narrowed to the gardens covered by those agent-bearing grants. Non-agent
+// grants with write/management rights or in unrelated gardens are never
 // delegated to an OAuth agent connection.
 func agentGrantsOf(grant UserGrant) UserGrant {
 	if grant.Grants == nil {
@@ -94,16 +98,59 @@ func agentGrantsOf(grant UserGrant) UserGrant {
 		return grant
 	}
 	var filtered []Grant
+	agentAllGardens := false
+	agentGardens := map[uuid.UUID]bool{}
 	for _, g := range grant.Grants {
 		if !g.nonEmpty() {
 			continue
 		}
 		if g.isUnrestrictedAdmin() || effectiveCapabilities(g.Held())&capAgents != 0 {
 			filtered = append(filtered, g)
+			if g.AllGardens {
+				agentAllGardens = true
+			} else {
+				for _, id := range g.EffectiveGardens() {
+					agentGardens[id] = true
+				}
+			}
 		}
 	}
 	if len(filtered) == 0 {
 		return UserGrant{UserID: grant.UserID, Grants: []Grant{}}
+	}
+	for _, g := range grant.Grants {
+		if !g.nonEmpty() || g.isUnrestrictedAdmin() || effectiveCapabilities(g.Held())&capAgents != 0 {
+			continue
+		}
+		held := g.Held()
+		if held&capView == 0 || held&^(capView|capAdminBar) != 0 {
+			continue
+		}
+		if agentAllGardens {
+			filtered = append(filtered, g)
+			continue
+		}
+		var common []uuid.UUID
+		if g.AllGardens {
+			for id := range agentGardens {
+				common = append(common, id)
+			}
+		} else {
+			for _, id := range g.EffectiveGardens() {
+				if agentGardens[id] {
+					common = append(common, id)
+				}
+			}
+		}
+		if len(common) == 0 {
+			continue
+		}
+		slices.SortFunc(common, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+		narrowed := g
+		narrowed.AllGardens = false
+		narrowed.Gardens = common
+		narrowed.effectiveGardens = common
+		filtered = append(filtered, narrowed)
 	}
 	return buildUserGrant(grant.UserID, filtered, grant.NextExpiry)
 }

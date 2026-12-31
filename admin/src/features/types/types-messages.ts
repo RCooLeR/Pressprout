@@ -486,6 +486,7 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Save your other schema changes before deleting this field.",
   "Restrict picks to these content types. Leave all unchecked to allow any type.",
   "Edit option values",
+  "Schema warnings",
 ]);
 
 export type TypesMessage = keyof typeof typesMessages;

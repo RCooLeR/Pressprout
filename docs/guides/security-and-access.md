@@ -4,14 +4,14 @@ Pressprout ships with defense-in-depth built directly into the core executable: 
 
 ---
 
-## 1. Roles, 20 Capabilities & Multi-Grant Scoped Access
+## 1. Roles, 21 Capabilities & Multi-Grant Scoped Access
 
-Open **Users › Roles** (`/admin/users/roles`) to inspect the **8 built-in roles** or create **Custom Roles** (`custom:<slug>`) combining any subset of the **20 role capabilities**.
+Open **Users › Roles** (`/admin/users/roles`) to inspect the **8 built-in roles** or create **Custom Roles** (`custom:<slug>`) combining any subset of the **21 role capabilities**.
 
 ![Users Roles and Capabilities Matrix](../assets/screenshots/desk-roles-capabilities.png)
 
 ### Built-in Roles
-- **Administrator (`admin`)**: Holds all 20 capabilities (`content`, `seo`, `publish`, `media`, `menus`, `taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users`, `settings`, `agents`, `admin_bar`, `debug_bar`, `view`, `own_content`, `review`, `trash`) across the whole site.
+- **Administrator (`admin`)**: Holds all 21 capabilities (`content`, `seo`, `publish`, `media`, `menus`, `taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users`, `settings`, `agents`, `admin_bar`, `debug_bar`, `view`, `own_content`, `review`, `trash`, `comment`) across the whole site.
 - **Garden Admin (`garden_admin`)**: Scoped to selected gardens (and their child gardens), holding the 11 garden-scoped area capabilities (`content`, `seo`, `publish`, `media`, `menus`, `taxonomy`, `discussion`, `forms`, `downloads`, `users`, `settings`) plus `admin_bar`, `view`, `own_content`, `review`, and `trash` within those gardens. Whole-site capabilities (`themes`, `analytics`) stay site-wide.
 - **Editor (`editor`)**: `content`, `seo`, `media`, `taxonomy`, `discussion`, `forms`, `admin_bar`.
 - **Publisher (`publisher`)**: `publish`, `admin_bar` (implies draft read/preview, review, and trash).
@@ -25,7 +25,7 @@ Beyond a user's role, site administrators can scope an account to **specific gar
 
 - **Media library**: Media files belong to a garden (or are shared across all gardens) and have no language. Image uploads from the Desk automatically share with editors and prepare public renditions (`featured` and `inline`) unless **Keep private** is selected. A grant holding `media` narrowed to specific languages or content types may browse, preview, choose, upload into its gardens, write alt/caption texts in its own languages, enable public renditions on its own unused uploads, and change, replace, or delete only its own uploads while unused outside its limits. Managing media rights, public videos, sharing across all gardens, garden moves, and changing or deleting files uploaded by others require an unrestricted `media` grant covering all languages and content types of that garden; withdrawing a public rendition or public video shown on a live page, removing or replacing the poster of a video that a live page plays, and deleting a picture that only the SEO settings of a live page name additionally require `publish` covering every live page using it.
 - **Categories and tags**: Each garden has its own. An unrestricted `taxonomy` grant for a garden, covering all its languages and content types, may create, rename, translate, merge and delete them there. A term that a menu of another garden links can be deleted only by a site-wide `taxonomy` grant. Custom fields of terms are configured for the whole site.
-- **Review comments**: Whoever may read a draft may comment on its review. Deciding a review needs `review` or `publish`.
+- **Review comments**: Commenting on an editorial review requires draft read access plus the `comment` capability (implied by `content`, `own_content`, `publish`, and `review`, and assignable explicitly on custom roles; read-only `viewer` accounts cannot comment unless granted `comment`). Deciding a review needs `review` or `publish`.
 - **Downloads**: A download package belongs to one garden, together with its grants, statistics and log. An unrestricted `downloads` grant for a garden manages the downloads there and sees no others. A package holds files of its garden or files shared with all gardens. Packages from before this rule belong to the garden of their article, or to the main garden; their addresses did not change.
 - **Permanent deletion (purge)**: Permanently deleting a trashed article requires `publish` and `settings` covering that article's garden (e.g. `garden_admin` inside its own gardens, or a site-wide `admin`).
 - **Site-wide resources**: **Analytics overview**, **SEO settings**, **Discussion settings**, **Themes**, and site-wide **Settings** belong to the whole site and require an unrestricted site-wide grant. Garden-scoped **Users**, **Reading settings**, **Languages**, **Site options**, and **Redirects** are available to `garden_admin` for their assigned gardens. Form submissions are isolated to each form's owning garden (and submissions of `all_gardens` forms require an all-gardens `forms` grant).
@@ -41,14 +41,14 @@ See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-a
 ## 2. Authentication, TOTP 2FA, OIDC SSO & Account Recovery
 
 ### Passwords & Sessions
-- Local passwords require at least 15 characters and are hashed with **PBKDF2-SHA256** with 600,000 iterations.
+- Local passwords require at least 15 characters and are hashed with **PBKDF2-SHA256** with 600,000 iterations. Pass `--breached-passwords-file` (`PRESSPROUT_BREACHED_PASSWORDS_FILE`) with a newline-delimited SHA-1 hash list (standard HIBP `HASH` or `HASH:COUNT` format) to reject known breached passwords offline during account creation, password change, and password reset.
 - Over HTTPS, Pressprout issues a hardened `__Host-pressprout` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) and enforces strict `Origin` header checks on every state-changing Desk API request.
 - Brute-force sign-in throttling is enforced per `(account, client IP)` pair and per client IP (`sign_in_limits`), preventing single-IP lockout attacks against legitimate sessions while still blocking password spraying and preserving admin visibility and clearing in **Security › Lockouts**.
 - Users can inspect remembered devices, sign out everywhere, and click **Export my account** to download `pressprout-account.json`.
 - Every state-changing Desk API request proves its issuing session, current grant, and restore epoch inside the database transaction before commit. Revoking a session, changing a user's grant, or narrowing a custom role invalidates in-flight writes before they commit.
 
 ### Two-Factor Authentication (TOTP)
-Configure `--authenticator-key-file` (base64 AES-256 key) on `pressprout serve` to enable authenticator-app 2FA and single-use recovery codes for every staff account.
+Configure `--authenticator-key-file` (base64 AES-256 key) on `pressprout serve` to enable authenticator-app 2FA and single-use recovery codes for every staff account. Administrators can require TOTP enrollment per role (or for all staff via `*`) in **Security › Login security** (`GET/PUT /api/v1/security/totp-policy`); unenrolled users matching the policy are restricted to authenticator enrollment endpoints until setup completes.
 
 ### OpenID Connect Single Sign-On (`sso` module)
 Enable the `sso` module and supply `--oidc-config-file` (private JSON outside the repo). By default, Pressprout enforces a strict **explicit linking** security model:

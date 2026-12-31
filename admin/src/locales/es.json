@@ -579,7 +579,11 @@
     "Outside page tree": "Fuera del árbol de páginas",
     "Top-level page": "Página de nivel superior",
     "Parent page updated.": "Página superior actualizada.",
-    "Original publication": "Publicación original"
+    "Original publication": "Publicación original",
+    "Read-only access. You can view this article, but you cannot save changes.": "Acceso de solo lectura. Puedes ver este artículo, pero no puedes guardar cambios.",
+    "This revision is waiting for editorial review by {reviewer}.": "Esta revisión está esperando la revisión editorial de {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Esta revisión está esperando la revisión editorial antes de su publicación.",
+    "Open editorial review": "Abrir revisión editorial"
   },
   "article-module-actions": {
     "Module actions": "Modulado de Acciones",
@@ -2246,7 +2250,17 @@
     "Open copy": "Abrir copia",
     "Add category to drafts": "Añadir categoría a borradores",
     "Remove category from drafts": "Quitar categoría de borradores",
-    "Select articles in one language to edit categories.": "Selecciona artículos en un solo idioma para editar categorías."
+    "Select articles in one language to edit categories.": "Selecciona artículos en un solo idioma para editar categorías.",
+    "Find & replace": "Buscar y reemplazar",
+    "Find": "Buscar",
+    "Replace with": "Reemplazar con",
+    "Case sensitive": "Distinguir mayúsculas y minúsculas",
+    "Preview matches": "Previsualizar coincidencias",
+    "Replace in {count} selected": "Reemplazar en {count} seleccionados",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Actualizados: {updated}, sin cambios: {unchanged}, fallidos: {failed}.",
+    "No matching articles found.": "No se encontraron artículos coincidentes.",
+    "Matching articles": "Artículos coincidentes",
+    "{count} matches": "{count} coincidencias"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Eliminar permanentemente",
@@ -4717,7 +4731,14 @@
     "Single sign-on is off.": "El inicio de sesión único está desactivado.",
     "Settings › Modules": "Ajustes › Módulos",
     "Checking sign-in providers…": "Comprobando proveedores de inicio de sesión…",
-    "Could not check sign-in providers.": "No se pudieron comprobar los proveedores de inicio de sesión."
+    "Could not check sign-in providers.": "No se pudieron comprobar los proveedores de inicio de sesión.",
+    "Two-factor requirement": "Requisito de dos factores",
+    "Require accounts with these roles to enroll an authenticator app.": "Exigir a las cuentas con estos roles que configuren una aplicación de autenticación.",
+    "Could not load the two-factor policy.": "No se pudo cargar la política de dos factores.",
+    "Loading two-factor policy…": "Cargando política de dos factores…",
+    "Two-factor policy saved.": "Política de dos factores guardada.",
+    "Could not save the two-factor policy.": "No se pudo guardar la política de dos factores.",
+    "Save two-factor policy": "Guardar política de dos factores"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Preparación para rastreadores",
@@ -4999,7 +5020,10 @@
     "Preview": "Vista previa",
     "Remove": "Quitar",
     "Publish": "Publicar",
-    "Cancel": "Cancelar"
+    "Cancel": "Cancelar",
+    "Inline in page": "Integrado en la página",
+    "Show countdown": "Mostrar cuenta regresiva",
+    "Countries (ISO codes)": "Países (códigos ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "Jardines",
@@ -5260,7 +5284,11 @@
     "Security event retention": "Retención de eventos de seguridad",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Días que se conservan los eventos de IP bloqueadas, límites de frecuencia y bloqueos.",
     "Completed background job retention": "Retención de tareas en segundo plano completadas",
-    "Days to retain settled background job records before purging.": "Días que se conservan los registros de tareas en segundo plano finalizadas antes de purgarlos."
+    "Days to retain settled background job records before purging.": "Días que se conservan los registros de tareas en segundo plano finalizadas antes de purgarlos.",
+    "Revisions to keep per article": "Revisiones a conservar por artículo",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Número máximo de revisiones recientes conservadas por artículo (0 conserva todas las revisiones).",
+    "Keep revisions for (days)": "Conservar revisiones durante (días)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Días para conservar revisiones anteriores de artículos antes de depurarlas (0 las conserva indefinidamente)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Anuncios",
@@ -6746,7 +6774,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Elimina este campo de los temas, filtros, búsquedas y futuras revisiones de artículos. Las revisiones anteriores conservan sus valores.",
     "Save your other schema changes before deleting this field.": "Guarda los demás cambios del esquema antes de eliminar este campo.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Restringe las selecciones a estos tipos de contenido. Deja todos sin marcar para permitir cualquier tipo.",
-    "Edit option values": "Editar valores de opciones"
+    "Edit option values": "Editar valores de opciones",
+    "Schema warnings": "Advertencias del esquema"
   },
   "features/users/identity-messages": {
     "Add role": "Añade el rol",
@@ -7230,7 +7259,8 @@
     "No gardens are assigned for user management.": "No hay jardines asignados para la gestión de usuarios.",
     "Load more users": "Cargar más usuarios",
     "Other gardens": "Otros jardines",
-    "Actions": "Acciones"
+    "Actions": "Acciones",
+    "Comment on drafts": "Comentar borradores"
   },
   "field-default": {
     "Enter valid text without null characters.": "Introduce texto válido sin caracteres nulos.",
@@ -7411,7 +7441,8 @@
     "Removed": "Eliminado",
     "Added": "Añadido",
     "Custom field changes from the selected revision": "Cambios de campos personalizados desde la revisión seleccionada",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "No se puede restaurar la revisión {revision} porque un bloque reutilizable se eliminó permanentemente."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "No se puede restaurar la revisión {revision} porque un bloque reutilizable se eliminó permanentemente.",
+    "Unchanged details": "Detalles sin cambios"
   },
   "image-picker-messages": {
     "Preview image": "Preview Imagen",
@@ -8445,7 +8476,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Más de un tipo de contenido usa “{key}”. Elige qué tipo crear."
+    "More than one content type uses “{key}”. Choose which type to create.": "Más de un tipo de contenido usa “{key}”. Elige qué tipo crear.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Tu rol requiere autenticación en dos pasos. Configura una aplicación de autenticación en Seguridad de la cuenta.",
+    "Open Account Security": "Abrir Seguridad de la cuenta"
   },
   "writing-guide-messages": {
     "Writing guides": "Escritura de guías",

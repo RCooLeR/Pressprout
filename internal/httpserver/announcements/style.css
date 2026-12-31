@@ -59,6 +59,18 @@ button:hover { background: #80808026; }
 .bar div { max-width: 68ch; min-width: 0; }
 .bar strong { display: inline; margin-inline-end: 10px; font-size: 1em; color: var(--mint); }
 .bar a { flex: none; max-width: 30%; background: var(--mint); color: var(--ink); }
+.countdown {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.9em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #00685b14;
+  color: var(--accent);
+}
+.bar .countdown { flex: none; background: #ffffff1f; color: var(--mint); }
 button { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; }
 .bar button { inset-block-start: 50%; transform: translateY(-50%); }
 .card, dialog {
@@ -68,6 +80,7 @@ button { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; }
   box-shadow: 0 12px 48px #0b272733, 0 2px 8px #0b27271a;
 }
 .card div, dialog div { padding-inline-end: 26px; }
+.card .countdown, dialog .countdown, .inline .countdown { margin-top: 12px; }
 .card a, dialog a { margin-top: 18px; }
 .card {
   position: fixed;
@@ -76,6 +89,18 @@ button { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; }
   bottom: max(16px, env(safe-area-inset-bottom));
   width: min(380px, 100vw - 32px);
 }
+.inline {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin-block: 16px;
+  border-radius: 12px;
+  padding: 20px 56px 20px 20px;
+  border: 1px solid #162f3024;
+  border-inline-start: 4px solid var(--accent);
+  box-shadow: 0 2px 8px #0b272714;
+}
+.inline a { margin-top: 14px; }
 dialog { width: min(500px, 100vw - 32px); padding: 32px; }
 dialog::backdrop { background: #081e25a6; }
 dialog strong { font-size: 1.45em; margin-block-end: 12px; }
@@ -86,4 +111,5 @@ dialog strong { font-size: 1.45em; margin-block-end: 12px; }
   .bar strong { display: block; }
   .bar a { max-width: 100%; }
   .card, dialog { padding: 20px; }
+  .inline { padding: 16px; padding-inline-end: 54px; }
 }

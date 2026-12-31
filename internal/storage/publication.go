@@ -272,7 +272,18 @@ func (s *Store) checkReservedPath(ctx context.Context, tx *sql.Tx, site, host, c
 	return ErrReservedPath
 }
 
+type preloadedRevision struct {
+	revision int64
+	snap     Snapshot
+	retained []FieldDefinition
+	active   []FieldDefinition
+}
+
 func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, path string, t transition, result *PublishedItem, eventID *uuid.UUID) error {
+	return s.publishLockedWithPreload(ctx, tx, in, path, t, nil, result, eventID)
+}
+
+func (s *Store) publishLockedWithPreload(ctx context.Context, tx *sql.Tx, in PublishInput, path string, t transition, preloaded *preloadedRevision, result *PublishedItem, eventID *uuid.UUID) error {
 	if t.typeID == SectionTypeID(in.SiteID) {
 		return fmt.Errorf("%w: approve this reusable section revision for inclusion in articles", ErrInvalid)
 	}
@@ -309,15 +320,21 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	var selected map[uuid.UUID]bool
 	var err error
 	validateContent := !t.reviewedCopy && !t.wordpressImport
+	usePreloaded := preloaded != nil && preloaded.revision == in.Revision
 	if in.Visibility == "public" || validateContent {
-		fields, err = s.retainedSchema(ctx, tx, t.typeID, t.schemaVersion)
-		if err != nil {
-			return err
+		if usePreloaded {
+			activeFields = preloaded.active
+			fields = preloaded.active
+		} else {
+			fields, err = s.retainedSchema(ctx, tx, t.typeID, t.schemaVersion)
+			if err != nil {
+				return err
+			}
+			activeFields = fields
 		}
-		activeFields = fields
 	}
 	if in.Visibility == "public" {
-		policy, err := s.schemaProjectionFields(ctx, tx, t.typeID, fields)
+		policy, err := s.schemaProjectionFields(ctx, tx, t.typeID, activeFields)
 		if err != nil {
 			return err
 		}
@@ -330,16 +347,28 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	var body, rawValues []byte
 	var sourcePublished sql.NullTime
 	var nativeItem, wordpressFeedMember bool
-	columns := `a.title,a.schema_version,a.body,w.source_published_at,
+	var reviewBlocked bool
+	var columns string
+	var destinations []any
+	if usePreloaded {
+		item.Title = preloaded.snap.Title
+		snapshot.SchemaVersion = preloaded.snap.SchemaVersion
+		body = preloaded.snap.Body
+		columns = `w.source_published_at,
 		(NOT ? AND NOT EXISTS (SELECT 1 FROM wordpress_import_items m WHERE m.content_id=a.content_id)),
 		EXISTS (SELECT 1 FROM wordpress_feed_identities i WHERE i.content_id=a.content_id AND i.site_id=? AND i.host_id=?)`
-	destinations := []any{&item.Title, &snapshot.SchemaVersion, &body, &sourcePublished, &nativeItem, &wordpressFeedMember}
-	if loadFields {
-		columns += ",a.fields"
-		destinations = append(destinations, &rawValues)
+		destinations = []any{&sourcePublished, &nativeItem, &wordpressFeedMember, &reviewBlocked}
+	} else {
+		columns = `a.title,a.schema_version,a.body,w.source_published_at,
+		(NOT ? AND NOT EXISTS (SELECT 1 FROM wordpress_import_items m WHERE m.content_id=a.content_id)),
+		EXISTS (SELECT 1 FROM wordpress_feed_identities i WHERE i.content_id=a.content_id AND i.site_id=? AND i.host_id=?)`
+		destinations = []any{&item.Title, &snapshot.SchemaVersion, &body, &sourcePublished, &nativeItem, &wordpressFeedMember}
+		if loadFields {
+			columns += ",a.fields"
+			destinations = append(destinations, &rawValues)
+		}
+		destinations = append(destinations, &reviewBlocked)
 	}
-	var reviewBlocked bool
-	destinations = append(destinations, &reviewBlocked)
 	err = tx.QueryRowContext(ctx, s.bind("SELECT "+columns+","+editorialReviewBlocked+` FROM article_revisions a
 		LEFT JOIN wordpress_revision_attribution w ON w.content_id=a.content_id AND w.revision=a.revision
 		WHERE a.content_id=? AND a.revision=? AND a.type_id=?`), t.wordpressImport, s.id(in.SiteID), s.id(in.HostID),
@@ -386,16 +415,22 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		}
 	}
 	var values []FieldValue
+	if usePreloaded {
+		fields = preloaded.retained
+		snapshot.Values = preloaded.snap.Values
+	}
 	if loadFields {
-		if snapshot.SchemaVersion != t.schemaVersion {
-			fields, err = s.retainedSchema(ctx, tx, t.typeID, snapshot.SchemaVersion)
+		if !usePreloaded {
+			if snapshot.SchemaVersion != t.schemaVersion {
+				fields, err = s.retainedSchema(ctx, tx, t.typeID, snapshot.SchemaVersion)
+				if err != nil {
+					return err
+				}
+			}
+			snapshot.Values, err = decodeFieldValues(rawValues)
 			if err != nil {
 				return err
 			}
-		}
-		snapshot.Values, err = decodeFieldValues(rawValues)
-		if err != nil {
-			return err
 		}
 		if checkValues {
 			if err = validatePublicationValues(fields, snapshot.Values); err != nil {
@@ -445,7 +480,7 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	if in.Visibility == "public" {
 		var placed placedFieldSearch
 		if fieldSearchEnabled(activeFields) {
-			placed, err = s.projectPublicationFieldSearch(ctx, tx, item, t.schemaVersion, snapshot, body, fields, activeFields, loadFields)
+			placed, err = s.projectPublicationFieldSearch(ctx, tx, item, t.schemaVersion, snapshot, body, fields, activeFields, loadFields || usePreloaded)
 			if err != nil {
 				return err
 			}
@@ -613,6 +648,9 @@ func (s *Store) restoreRetainedRoutes(ctx context.Context, tx *sql.Tx, item Publ
 	}
 	if err := rows.Close(); err != nil {
 		return err
+	}
+	if len(retained) == 0 {
+		return nil
 	}
 	hostRoot, err := s.hostIsRootTx(ctx, tx, item.SiteID, item.HostID)
 	if err != nil {

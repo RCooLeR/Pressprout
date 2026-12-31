@@ -32,6 +32,7 @@ const (
 	CapOwnContent Capability = "own_content"
 	CapReview     Capability = "review"
 	CapTrash      Capability = "trash"
+	CapComment    Capability = "comment"
 
 	// CapReadDraft and CapPreview come with CapContent, CapSEO, CapPublish,
 	// CapView, CapReview or CapTrash (and CapOwnContent on own drafts).
@@ -167,19 +168,20 @@ func (a Access) grantHeld(g Grant) RoleCapabilities {
 }
 
 // scopeMask expands a 13-area OAuth/key scope to the sub-capabilities those
-// areas carry: content carries own_content; publish carries review and trash;
-// and every area that reads drafts carries view. The result only narrows a
-// grant, so a connection never holds more than its account does.
+// areas carry: content carries own_content and comment; publish carries
+// review, trash and comment; and every area that reads drafts carries view.
+// The result only narrows a grant, so a connection never holds more than its
+// account does.
 func scopeMask(scope RoleCapabilities) RoleCapabilities {
 	mask := scope
 	if mask&(capContent|capSEO|capPublish) != 0 {
 		mask |= capView
 	}
 	if mask&capContent != 0 {
-		mask |= capOwnContent
+		mask |= capOwnContent | capComment
 	}
 	if mask&capPublish != 0 {
-		mask |= capReview | capTrash
+		mask |= capReview | capTrash | capComment
 	}
 	return mask
 }
@@ -201,7 +203,7 @@ func (a Access) grantEffectiveHeld(g Grant) RoleCapabilities {
 // may only review or trash does so through publish.
 func delegableAreas(held RoleCapabilities) RoleCapabilities {
 	areas := held & areaCapabilities
-	if held&(capOwnContent|capView) != 0 {
+	if held&(capOwnContent|capView|capComment) != 0 {
 		areas |= capContent
 	}
 	if held&(capReview|capTrash) != 0 {

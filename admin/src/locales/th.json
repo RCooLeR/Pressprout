@@ -579,7 +579,11 @@
     "Outside page tree": "นอกโครงสร้างหน้า",
     "Top-level page": "หน้าระดับบนสุด",
     "Parent page updated.": "อัปเดตหน้าหลักแล้ว",
-    "Original publication": "วันที่เผยแพร่ดั้งเดิม"
+    "Original publication": "วันที่เผยแพร่ดั้งเดิม",
+    "Read-only access. You can view this article, but you cannot save changes.": "สิทธิ์อ่านอย่างเดียว คุณสามารถดูบทความนี้ได้ แต่ไม่สามารถบันทึกการเปลี่ยนแปลงได้",
+    "This revision is waiting for editorial review by {reviewer}.": "ฉบับแก้ไขนี้กำลังรอการตรวจสอบจากบรรณาธิการโดย {reviewer}",
+    "This revision is waiting for editorial review before publication.": "ฉบับแก้ไขนี้กำลังรอการตรวจสอบจากบรรณาธิการก่อนเผยแพร่",
+    "Open editorial review": "เปิดการตรวจสอบจากบรรณาธิการ"
   },
   "article-module-actions": {
     "Module actions": "โมดูลการกระทํา",
@@ -2236,7 +2240,17 @@
     "Open copy": "เปิดสำเนา",
     "Add category to drafts": "เพิ่มหมวดหมู่ในฉบับร่าง",
     "Remove category from drafts": "ลบหมวดหมู่ออกจากฉบับร่าง",
-    "Select articles in one language to edit categories.": "เลือกบทความในภาษาเดียวกันเพื่อแก้ไขหมวดหมู่"
+    "Select articles in one language to edit categories.": "เลือกบทความในภาษาเดียวกันเพื่อแก้ไขหมวดหมู่",
+    "Find & replace": "ค้นหาและแทนที่",
+    "Find": "ค้นหา",
+    "Replace with": "แทนที่ด้วย",
+    "Case sensitive": "ตรงตามตัวพิมพ์ใหญ่-เล็ก",
+    "Preview matches": "ดูตัวอย่างรายการที่ตรงกัน",
+    "Replace in {count} selected": "แทนที่ใน {count} รายการที่เลือก",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "อัปเดตแล้ว: {updated}, ไม่เปลี่ยนแปลง: {unchanged}, ล้มเหลว: {failed}",
+    "No matching articles found.": "ไม่พบบทความที่ตรงกัน",
+    "Matching articles": "บทความที่ตรงกัน",
+    "{count} matches": "{count} รายการที่ตรงกัน"
   },
   "features/content/trash-messages": {
     "Delete permanently": "ลบอย่างถาวร",
@@ -4697,7 +4711,14 @@
     "Single sign-on is off.": "ปิดการลงชื่อเข้าใช้ครั้งเดียวอยู่",
     "Settings › Modules": "การตั้งค่า › โมดูล",
     "Checking sign-in providers…": "กำลังตรวจสอบผู้ให้บริการเข้าสู่ระบบ…",
-    "Could not check sign-in providers.": "ตรวจสอบผู้ให้บริการเข้าสู่ระบบไม่ได้"
+    "Could not check sign-in providers.": "ตรวจสอบผู้ให้บริการเข้าสู่ระบบไม่ได้",
+    "Two-factor requirement": "ข้อกำหนดการยืนยันตัวตนสองขั้นตอน",
+    "Require accounts with these roles to enroll an authenticator app.": "กำหนดให้บัญชีที่มีบทบาทเหล่านี้ต้องลงทะเบียนแอปยืนยันตัวตน",
+    "Could not load the two-factor policy.": "ไม่สามารถโหลดนโยบายการยืนยันตัวตนสองขั้นตอนได้",
+    "Loading two-factor policy…": "กำลังโหลดนโยบายการยืนยันตัวตนสองขั้นตอน…",
+    "Two-factor policy saved.": "บันทึกนโยบายการยืนยันตัวตนสองขั้นตอนแล้ว",
+    "Could not save the two-factor policy.": "ไม่สามารถบันทึกนโยบายการยืนยันตัวตนสองขั้นตอนได้",
+    "Save two-factor policy": "บันทึกนโยบายการยืนยันตัวตนสองขั้นตอน"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "ความพร้อมสำหรับโปรแกรมรวบรวมข้อมูล",
@@ -4979,7 +5000,10 @@
     "Preview": "ดูตัวอย่าง",
     "Remove": "นำออก",
     "Publish": "เผยแพร่",
-    "Cancel": "ยกเลิก"
+    "Cancel": "ยกเลิก",
+    "Inline in page": "แทรกในหน้า",
+    "Show countdown": "แสดงการนับถอยหลัง",
+    "Countries (ISO codes)": "ประเทศ (รหัส ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "สวน",
@@ -5240,7 +5264,11 @@
     "Security event retention": "การเก็บรักษาเหตุการณ์ความปลอดภัย",
     "Days to retain blocked IP, rate-limit, and lockout events.": "จำนวนวันที่เก็บเหตุการณ์ IP ที่ถูกบล็อก ขีดจำกัดอัตรา และการล็อก",
     "Completed background job retention": "การเก็บรักษางานเบื้องหลังที่เสร็จสิ้น",
-    "Days to retain settled background job records before purging.": "จำนวนวันที่เก็บบันทึกงานเบื้องหลังที่เสร็จสิ้นก่อนลบทิ้ง"
+    "Days to retain settled background job records before purging.": "จำนวนวันที่เก็บบันทึกงานเบื้องหลังที่เสร็จสิ้นก่อนลบทิ้ง",
+    "Revisions to keep per article": "จำนวนฉบับแก้ไขที่เก็บไว้ต่อบทความ",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "จำนวนฉบับแก้ไขล่าสุดสูงสุดที่เก็บไว้ต่อบทความ (0 คือเก็บทั้งหมด)",
+    "Keep revisions for (days)": "เก็บฉบับแก้ไขไว้เป็นเวลา (วัน)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "จำนวนวันที่เก็บฉบับแก้ไขบทความเก่าก่อนลบอัตโนมัติ (0 คือเก็บไว้อย่างไม่มีกำหนด)"
   },
   "features/settings/modules-messages": {
     "Announcements": "ประกาศ",
@@ -6726,7 +6754,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "ลบฟิลด์นี้ออกจากธีม ตัวกรอง การค้นหา และรุ่นบทความในอนาคต รุ่นก่อนหน้ายังคงเก็บค่าเดิมไว้",
     "Save your other schema changes before deleting this field.": "บันทึกการเปลี่ยนแปลงสคีมาอื่น ๆ ก่อนลบฟิลด์นี้",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "จำกัดการเลือกเฉพาะประเภทเนื้อหาเหล่านี้ เว้นว่างทั้งหมดเพื่ออนุญาตทุกประเภท",
-    "Edit option values": "แก้ไขค่าตัวเลือก"
+    "Edit option values": "แก้ไขค่าตัวเลือก",
+    "Schema warnings": "คำเตือนสคีมา"
   },
   "features/users/identity-messages": {
     "Add role": "เพิ่มบทบาท",
@@ -7200,7 +7229,8 @@
     "No gardens are assigned for user management.": "ยังไม่มีสวนที่ได้รับมอบหมายสำหรับการจัดการผู้ใช้",
     "Load more users": "โหลดผู้ใช้เพิ่มเติม",
     "Other gardens": "สวนอื่น ๆ",
-    "Actions": "การดำเนินการ"
+    "Actions": "การดำเนินการ",
+    "Comment on drafts": "แสดงความคิดเห็นในฉบับร่าง"
   },
   "field-default": {
     "Enter valid text without null characters.": "ใส่ข้อความที่ถูกต้องโดยไม่มีตัวอักษร null",
@@ -7381,7 +7411,8 @@
     "Removed": "นำออกแล้ว",
     "Added": "เพิ่มแล้ว",
     "Custom field changes from the selected revision": "การเปลี่ยนแปลงฟิลด์กำหนดเองจากรุ่นที่เลือก",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "ไม่สามารถกู้คืนฉบับแก้ไข {revision} ได้เนื่องจากบล็อกที่ใช้ซ้ำได้ถูกลบอย่างถาวร"
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "ไม่สามารถกู้คืนฉบับแก้ไข {revision} ได้เนื่องจากบล็อกที่ใช้ซ้ำได้ถูกลบอย่างถาวร",
+    "Unchanged details": "รายละเอียดที่ไม่มีการเปลี่ยนแปลง"
   },
   "image-picker-messages": {
     "Preview image": "ภาพถ่ายภาพ",
@@ -8413,7 +8444,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "มีประเภทเนื้อหามากกว่าหนึ่งรายการที่ใช้ “{key}” โปรดเลือกประเภทที่ต้องการสร้าง"
+    "More than one content type uses “{key}”. Choose which type to create.": "มีประเภทเนื้อหามากกว่าหนึ่งรายการที่ใช้ “{key}” โปรดเลือกประเภทที่ต้องการสร้าง",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "บทบาทของคุณต้องใช้การยืนยันตัวตนแบบสองขั้นตอน โปรดตั้งค่าแอปยืนยันตัวตนในความปลอดภัยของบัญชี",
+    "Open Account Security": "เปิดความปลอดภัยของบัญชี"
   },
   "writing-guide-messages": {
     "Writing guides": "เขียนคู่มือ",

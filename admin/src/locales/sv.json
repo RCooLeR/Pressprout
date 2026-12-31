@@ -579,7 +579,11 @@
     "Outside page tree": "Utanför sidträdet",
     "Top-level page": "Sida på toppnivå",
     "Parent page updated.": "Överordnad sida uppdaterad.",
-    "Original publication": "Ursprunglig publicering"
+    "Original publication": "Ursprunglig publicering",
+    "Read-only access. You can view this article, but you cannot save changes.": "Skrivskyddad åtkomst. Du kan se den här artikeln, men du kan inte spara ändringar.",
+    "This revision is waiting for editorial review by {reviewer}.": "Den här versionen väntar på redaktionell granskning av {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Den här versionen väntar på redaktionell granskning före publicering.",
+    "Open editorial review": "Öppna redaktionell granskning"
   },
   "article-module-actions": {
     "Module actions": "Modulåtgärder",
@@ -2241,7 +2245,17 @@
     "Open copy": "Öppna kopia",
     "Add category to drafts": "Lägg till kategori i utkast",
     "Remove category from drafts": "Ta bort kategori från utkast",
-    "Select articles in one language to edit categories.": "Välj artiklar på ett språk för att redigera kategorier."
+    "Select articles in one language to edit categories.": "Välj artiklar på ett språk för att redigera kategorier.",
+    "Find & replace": "Sök och ersätt",
+    "Find": "Sök",
+    "Replace with": "Ersätt med",
+    "Case sensitive": "Matcha gemener/VERSALER",
+    "Preview matches": "Förhandsgranska träffar",
+    "Replace in {count} selected": "Ersätt i {count} valda",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Uppdaterade: {updated}, oförändrade: {unchanged}, misslyckades: {failed}.",
+    "No matching articles found.": "Inga matchande artiklar hittades.",
+    "Matching articles": "Matchande artiklar",
+    "{count} matches": "{count} träffar"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Radera permanent",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Enkel inloggning är avstängd.",
     "Settings › Modules": "Inställningar › Moduler",
     "Checking sign-in providers…": "Kontrollerar inloggningsleverantörer…",
-    "Could not check sign-in providers.": "Det gick inte att kontrollera inloggningsleverantörerna."
+    "Could not check sign-in providers.": "Det gick inte att kontrollera inloggningsleverantörerna.",
+    "Two-factor requirement": "Krav på tvåfaktorsautentisering",
+    "Require accounts with these roles to enroll an authenticator app.": "Kräv att konton med dessa roller registrerar en autentiseringsapp.",
+    "Could not load the two-factor policy.": "Kunde inte läsa in tvåfaktorspolicyn.",
+    "Loading two-factor policy…": "Läser in tvåfaktorspolicy…",
+    "Two-factor policy saved.": "Tvåfaktorspolicy sparad.",
+    "Could not save the two-factor policy.": "Kunde inte spara tvåfaktorspolicyn.",
+    "Save two-factor policy": "Spara tvåfaktorspolicy"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Beredskap för sökrobotar",
@@ -4989,7 +5010,10 @@
     "Preview": "Förhandsvisa",
     "Remove": "Ta bort",
     "Publish": "Publicera",
-    "Cancel": "Avbryt"
+    "Cancel": "Avbryt",
+    "Inline in page": "Inbäddat på sidan",
+    "Show countdown": "Visa nedräkning",
+    "Countries (ISO codes)": "Länder (ISO-koder)"
   },
   "features/settings/gardens": {
     "Gardens": "Trädgårdar",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Lagringstid för säkerhetshändelser",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Dagar att behålla händelser om blockerade IP-adresser, hastighetsgränser och utelåsningar.",
     "Completed background job retention": "Lagringstid för slutförda bakgrundsjobb",
-    "Days to retain settled background job records before purging.": "Dagar att behålla poster för slutförda bakgrundsjobb före rensning."
+    "Days to retain settled background job records before purging.": "Dagar att behålla poster för slutförda bakgrundsjobb före rensning.",
+    "Revisions to keep per article": "Versioner att behålla per artikel",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Högsta antal senaste versioner som sparas per artikel (0 behåller alla versioner).",
+    "Keep revisions for (days)": "Behåll versioner i (dagar)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Antal dagar som äldre artikelversioner behålls före rensning (0 behåller dem obegränsat)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Meddelanden",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Tar bort detta fält från teman, filter, sökning och framtida artikelrevisioner. Tidigare revisioner behåller sina värden.",
     "Save your other schema changes before deleting this field.": "Spara dina andra schemaändringar innan du tar bort det här fältet.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Begränsa val till dessa innehållstyper. Lämna alla omarkerade för att tillåta valfri typ.",
-    "Edit option values": "Redigera alternativvärden"
+    "Edit option values": "Redigera alternativvärden",
+    "Schema warnings": "Schemavarningar"
   },
   "features/users/identity-messages": {
     "Add role": "Lägg till roll",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Inga trädgårdar har tilldelats för användarhantering.",
     "Load more users": "Läs in fler användare",
     "Other gardens": "Andra trädgårdar",
-    "Actions": "Åtgärder"
+    "Actions": "Åtgärder",
+    "Comment on drafts": "Kommentera utkast"
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv in giltig text utan nulltecken.",
@@ -7396,7 +7426,8 @@
     "Removed": "Borttaget",
     "Added": "Tillagt",
     "Custom field changes from the selected revision": "Ändringar av anpassade fält sedan vald revision",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revision {revision} kan inte återställas eftersom ett återanvändbart block har raderats permanent."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revision {revision} kan inte återställas eftersom ett återanvändbart block har raderats permanent.",
+    "Unchanged details": "Oförändrade detaljer"
   },
   "image-picker-messages": {
     "Preview image": "Förhandsvisning av bild",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Fler än en innehållstyp använder “{key}”. Välj vilken typ som ska skapas."
+    "More than one content type uses “{key}”. Choose which type to create.": "Fler än en innehållstyp använder “{key}”. Välj vilken typ som ska skapas.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Tvåfaktorsautentisering krävs för din roll. Ställ in en autentiseringsapp under Kontosäkerhet.",
+    "Open Account Security": "Öppna Kontosäkerhet"
   },
   "writing-guide-messages": {
     "Writing guides": "Skriva guider",

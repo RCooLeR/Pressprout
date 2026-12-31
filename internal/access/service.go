@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
@@ -82,6 +83,8 @@ const (
 	Review Capability = storage.CapReview
 	// Trash lets a user move unpublished drafts to Trash and restore from Trash.
 	Trash Capability = storage.CapTrash
+	// Comment lets a user post comments on editorial reviews.
+	Comment Capability = storage.CapComment
 
 	// ReadDraft and Preview come with Content, SEO, Publish, View, Review or
 	// Trash (and with OwnContent on the user's own drafts).
@@ -128,6 +131,7 @@ type Service struct {
 	now           func() time.Time
 	hashSlots     chan struct{}
 	authenticator *AuthenticatorKey
+	breached      *BreachedPasswords
 	limits        LimitObserver
 }
 
@@ -156,6 +160,33 @@ type Option func(*Service)
 // WithClock supplies the instant used for sessions, sign-in limits and authenticator checks.
 func WithClock(now func() time.Time) Option {
 	return func(s *Service) { s.now = now }
+}
+
+// WithBreachedPasswords configures an offline breached-password list for this service.
+func WithBreachedPasswords(list *BreachedPasswords) Option {
+	return func(s *Service) { s.breached = list }
+}
+
+// TOTPConfigured reports whether this server has an authenticator key configured.
+func (s *Service) TOTPConfigured() bool {
+	return s != nil && s.authenticator != nil
+}
+
+func (s *Service) breachedList() *BreachedPasswords {
+	if s != nil && s.breached != nil {
+		return s.breached
+	}
+	return configuredBreachedPasswords.Load()
+}
+
+func (s *Service) checkAccountPassword(secret string) error {
+	if len(secret) > maxPasswordBytes || !utf8.ValidString(secret) || utf8.RuneCountInString(secret) < 15 {
+		return ErrPassword
+	}
+	if s.breachedList().Contains(secret) {
+		return ErrPasswordBreached
+	}
+	return nil
 }
 
 // New constructs the identity service for a schema-ready store.
@@ -359,6 +390,9 @@ func (s *Service) CreateUser(ctx context.Context, siteID uuid.UUID, username, pa
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if err := s.checkAccountPassword(password); err != nil {
+		return uuid.Nil, err
+	}
 	verifier, err := NewPasswordVerifier(password)
 	if err != nil {
 		return uuid.Nil, err
@@ -379,6 +413,9 @@ func (s *Service) ChangeGrant(ctx context.Context, siteID uuid.UUID, username st
 func (s *Service) RecoverUser(ctx context.Context, siteID uuid.UUID, username, password string) error {
 	if siteID == uuid.Nil || !ValidUsername(username) {
 		return storage.ErrInvalid
+	}
+	if err := s.checkAccountPassword(password); err != nil {
+		return err
 	}
 	verifier, err := NewPasswordVerifier(password)
 	if err != nil {

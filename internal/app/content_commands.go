@@ -54,6 +54,8 @@ func contentCommand(output io.Writer) *cli.Command {
 				func(ctx context.Context, store *storage.Store, in storage.PruneRevisionsInput) (storage.RevisionPrune, error) {
 					return store.PruneRevisions(ctx, in)
 				}, nil),
+			contentPruneRevisionsSiteCommand(output),
+			contentRepublishSchemaCommand(output),
 			contentEnableSectionsCommand(output),
 			contentSubcommand("create", "Create the first draft revision", output,
 				func(ctx context.Context, store *storage.Store, in createDraftContentInput) (contentReceipt, error) {

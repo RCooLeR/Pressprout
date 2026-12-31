@@ -579,7 +579,11 @@
     "Outside page tree": "خارج شجرة الصفحات",
     "Top-level page": "صفحة بالمستوى الأعلى",
     "Parent page updated.": "تم تحديث الصفحة الأصل.",
-    "Original publication": "تاريخ النشر الأصلي"
+    "Original publication": "تاريخ النشر الأصلي",
+    "Read-only access. You can view this article, but you cannot save changes.": "صلاحية قراءة فقط. يمكنك عرض هذا المقال، ولكن لا يمكنك حفظ التغييرات.",
+    "This revision is waiting for editorial review by {reviewer}.": "تنتظر هذه المراجعة التدقيق التحريري من قِبل {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "تنتظر هذه المراجعة التدقيق التحريري قبل النشر.",
+    "Open editorial review": "فتح المراجعة التحريرية"
   },
   "article-module-actions": {
     "Module actions": "- مايكروسوفت",
@@ -2261,7 +2265,17 @@
     "Open copy": "فتح النسخة",
     "Add category to drafts": "إضافة فئة إلى المسودات",
     "Remove category from drafts": "إزالة فئة من المسودات",
-    "Select articles in one language to edit categories.": "اختر مقالات بلغة واحدة لتعديل الفئات."
+    "Select articles in one language to edit categories.": "اختر مقالات بلغة واحدة لتعديل الفئات.",
+    "Find & replace": "بحث واستبدال",
+    "Find": "بحث عن",
+    "Replace with": "استبدال بـ",
+    "Case sensitive": "مطابقة حالة الأحرف",
+    "Preview matches": "معاينة التطابقات",
+    "Replace in {count} selected": "استبدال في {count} محدد",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "تم التحديث: {updated}، دون تغيير: {unchanged}، فشل: {failed}.",
+    "No matching articles found.": "لم يتم العثور على مقالات مطابقة.",
+    "Matching articles": "المقالات المطابقة",
+    "{count} matches": "{count} تطابقات"
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",
@@ -4747,7 +4761,14 @@
     "Single sign-on is off.": "تسجيل الدخول الموحّد معطّل.",
     "Settings › Modules": "الإعدادات › الوحدات",
     "Checking sign-in providers…": "جارٍ التحقق من مزوّدي تسجيل الدخول…",
-    "Could not check sign-in providers.": "تعذّر التحقق من مزوّدي تسجيل الدخول."
+    "Could not check sign-in providers.": "تعذّر التحقق من مزوّدي تسجيل الدخول.",
+    "Two-factor requirement": "متطلب المصادقة الثنائية",
+    "Require accounts with these roles to enroll an authenticator app.": "إلزام الحسابات ذات هذه الأدوار بتسجيل تطبيق مصادقة.",
+    "Could not load the two-factor policy.": "تعذر تحميل سياسة المصادقة الثنائية.",
+    "Loading two-factor policy…": "جارٍ تحميل سياسة المصادقة الثنائية…",
+    "Two-factor policy saved.": "تم حفظ سياسة المصادقة الثنائية.",
+    "Could not save the two-factor policy.": "تعذر حفظ سياسة المصادقة الثنائية.",
+    "Save two-factor policy": "حفظ سياسة المصادقة الثنائية"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "الجاهزية لبرامج الزحف",
@@ -5029,7 +5050,10 @@
     "Preview": "معاينة",
     "Remove": "إزالة",
     "Publish": "نشر",
-    "Cancel": "إلغاء"
+    "Cancel": "إلغاء",
+    "Inline in page": "مضمّن في الصفحة",
+    "Show countdown": "إظهار العدّ التنازلي",
+    "Countries (ISO codes)": "الدول (رموز ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "الحدائق",
@@ -5290,7 +5314,11 @@
     "Security event retention": "الاحتفاظ بأحداث الأمان",
     "Days to retain blocked IP, rate-limit, and lockout events.": "عدد الأيام للاحتفاظ بأحداث حظر IP وحدود المعدل وأقفال الدخول.",
     "Completed background job retention": "الاحتفاظ بالمهام الخلفية المكتملة",
-    "Days to retain settled background job records before purging.": "عدد الأيام للاحتفاظ بسجلات المهام الخلفية المكتملة قبل تنظيفها."
+    "Days to retain settled background job records before purging.": "عدد الأيام للاحتفاظ بسجلات المهام الخلفية المكتملة قبل تنظيفها.",
+    "Revisions to keep per article": "المراجعات المحفوظة لكل مقال",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "الحد الأقصى للمراجعات الحديثة المحفوظة لكل مقال (0 للاحتفاظ بجميع المراجعات).",
+    "Keep revisions for (days)": "الاحتفاظ بالمراجعات لمدة (أيام)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "عدد الأيام للاحتفاظ بمراجعات المقالات الأقدم قبل حذفها (0 للاحتفاظ بها إلى أجل غير مسمى)."
   },
   "features/settings/modules-messages": {
     "Announcements": "الإعلانات",
@@ -6776,7 +6804,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "يزيل هذا الحقل من القوالب والفلاتر والبحث ومراجعات المقالات المستقبلية. تحتفظ المراجعات السابقة بقيمه.",
     "Save your other schema changes before deleting this field.": "احفظ تغييرات المخطط الأخرى قبل حذف هذا الحقل.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "قيّد الاختيارات بأنواع المحتوى هذه. اترك الجميع غير محدد للسماح بأي نوع.",
-    "Edit option values": "تعديل قيم الخيارات"
+    "Edit option values": "تعديل قيم الخيارات",
+    "Schema warnings": "تحذيرات المخطط"
   },
   "features/users/identity-messages": {
     "Add role": "ارفع دورك",
@@ -7275,7 +7304,8 @@
     "No gardens are assigned for user management.": "لم يتم تعيين أي حدائق لإدارة المستخدمين.",
     "Load more users": "تحميل المزيد من المستخدمين",
     "Other gardens": "حدائق أخرى",
-    "Actions": "الإجراءات"
+    "Actions": "الإجراءات",
+    "Comment on drafts": "التعليق على المسودات"
   },
   "field-default": {
     "Enter valid text without null characters.": "أدخل النص السائد دون علامات صفر.",
@@ -7456,7 +7486,8 @@
     "Removed": "تمت الإزالة",
     "Added": "تمت الإضافة",
     "Custom field changes from the selected revision": "تغييرات الحقول المخصصة عن المراجعة المحددة",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "لا يمكن استعادة النسخة {revision} لأنه تم حذف كتلة قابلة لإعادة الاستخدام نهائياً."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "لا يمكن استعادة النسخة {revision} لأنه تم حذف كتلة قابلة لإعادة الاستخدام نهائياً.",
+    "Unchanged details": "تفاصيل لم تتغير"
   },
   "image-picker-messages": {
     "Preview image": "مشاهدة Preview",
@@ -8493,7 +8524,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر النوع الذي تريد إنشاءه."
+    "More than one content type uses “{key}”. Choose which type to create.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر النوع الذي تريد إنشاءه.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "المصادقة الثنائية مطلوبة لدورك. قم بإعداد تطبيق المصادقة في أمان الحساب.",
+    "Open Account Security": "فتح أمان الحساب"
   },
   "writing-guide-messages": {
     "Writing guides": "كتابة الإرشادات",

@@ -48,11 +48,14 @@ const (
 	// capTrash lets a user move unpublished drafts to Trash and restore from
 	// Trash. Trashing a published article still requires capPublish (schema 468).
 	capTrash
+	// capComment lets a user post comments on editorial reviews without holding
+	// edit or review decision rights (schema 504).
+	capComment
 
 	// areaCapabilities are the thirteen areas, which are also the OAuth
 	// scopes an agent connection can be granted.
 	areaCapabilities = capSettings<<1 - 1
-	allCapabilities  = capTrash<<1 - 1
+	allCapabilities  = capComment<<1 - 1
 	// Reading and previewing any draft in scope come with content, SEO,
 	// publishing, view, review or trash. capOwnContent covers own drafts only.
 	draftReaders = capContent | capSEO | capPublish | capView | capReview | capTrash
@@ -66,7 +69,7 @@ var roleCapabilities = []struct {
 	{"taxonomy", capTaxonomy}, {"discussion", capDiscussion}, {"forms", capForms}, {"themes", capThemes},
 	{"analytics", capAnalytics}, {"downloads", capDownloads}, {"users", capUsers}, {"settings", capSettings},
 	{"agents", capAgents}, {"admin_bar", capAdminBar}, {"debug_bar", capDebugBar},
-	{"view", capView}, {"own_content", capOwnContent}, {"review", capReview}, {"trash", capTrash},
+	{"view", capView}, {"own_content", capOwnContent}, {"review", capReview}, {"trash", capTrash}, {"comment", capComment},
 }
 
 // builtInRoles are the fixed capability sets of the built-in roles.
@@ -78,7 +81,7 @@ var builtInRoles = map[string]RoleCapabilities{
 	"viewer":       capView | capAdminBar,
 	"author":       capOwnContent | capMedia | capAdminBar,
 	"reviewer":     capView | capReview | capAdminBar,
-	"garden_admin": (areaCapabilities &^ capAnalytics) | capAdminBar | capView | capOwnContent | capReview | capTrash,
+	"garden_admin": (areaCapabilities &^ capAnalytics) | capAdminBar | capView | capOwnContent | capReview | capTrash | capComment,
 }
 
 // builtInRoleOrder lists every built-in role in a stable deterministic order.
@@ -87,17 +90,25 @@ var builtInRoleOrder = []string{
 }
 
 // effectiveCapabilities expands implied capabilities so existing roles and
-// 13-area scopes keep working cleanly: content implies own_content and view;
-// publish implies review, trash and view; SEO, review and trash imply view.
+// 13-area scopes keep working cleanly: content implies own_content, view and
+// comment; own_content implies comment; publish implies review, trash, view
+// and comment; review implies view and comment; SEO and trash imply view.
+// view alone does NOT imply comment.
 func effectiveCapabilities(bits RoleCapabilities) RoleCapabilities {
 	eff := bits
 	if eff&capContent != 0 {
-		eff |= capOwnContent | capView
+		eff |= capOwnContent | capView | capComment
+	}
+	if eff&capOwnContent != 0 {
+		eff |= capComment
 	}
 	if eff&capPublish != 0 {
-		eff |= capReview | capTrash | capView
+		eff |= capReview | capTrash | capView | capComment
 	}
-	if eff&(capSEO|capReview|capTrash) != 0 {
+	if eff&capReview != 0 {
+		eff |= capView | capComment
+	}
+	if eff&(capSEO|capTrash) != 0 {
 		eff |= capView
 	}
 	return eff
@@ -164,7 +175,7 @@ func (bits RoleCapabilities) holds(capability string) bool {
 
 // languageCapabilities work inside a grant's or key's language; the others
 // cover the whole site and need no language.
-const languageCapabilities = capContent | capSEO | capPublish | capDiscussion | capForms | capView | capOwnContent | capReview | capTrash
+const languageCapabilities = capContent | capSEO | capPublish | capDiscussion | capForms | capView | capOwnContent | capReview | capTrash | capComment
 
 func capabilityNames(bits RoleCapabilities) []string {
 	names := make([]string, 0, len(roleCapabilities))

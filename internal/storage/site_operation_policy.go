@@ -15,6 +15,9 @@ var trashOperations = map[string]bool{"trashArticle": true, "restoreTrashedArtic
 // reviewDecisionOperations require review (which publish implies).
 var reviewDecisionOperations = map[string]bool{"decideEditorialReview": true}
 
+// reviewCommentOperations require comment alongside draft read access.
+var reviewCommentOperations = map[string]bool{"appendEditorialReviewComment": true}
+
 // holdsOperation reports whether capability bits cover an operation's
 // capability. Language and target checks are separate.
 func holdsOperation(bits RoleCapabilities, definition machineops.Definition) bool {
@@ -26,6 +29,8 @@ func holdsOperation(bits RoleCapabilities, definition machineops.Definition) boo
 		return eff&capTrash != 0
 	case reviewDecisionOperations[definition.ID]:
 		return eff&capReview != 0
+	case reviewCommentOperations[definition.ID]:
+		return eff&capComment != 0 && eff&(draftReaders|capOwnContent) != 0
 	case definition.Capability == "content" || definition.Capability == "content.read_draft" || definition.Capability == "content.preview":
 		return eff.holds(definition.Capability) || eff&capOwnContent != 0
 	default:
@@ -48,6 +53,9 @@ func allowsOperationAccess(acc Access, id string) bool {
 	}
 	if mediaSelectionOperations[id] {
 		return acc.AnyMedia() || acc.Anywhere(CapReadDraft)
+	}
+	if reviewCommentOperations[id] {
+		return acc.Anywhere(CapReadDraft) && acc.Anywhere(CapComment)
 	}
 	need := Capability(definition.Capability)
 	if trashOperations[id] {

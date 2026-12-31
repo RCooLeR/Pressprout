@@ -579,7 +579,11 @@
     "Outside page tree": "Utenfor sidetreet",
     "Top-level page": "Side på toppnivå",
     "Parent page updated.": "Overordnet side oppdatert.",
-    "Original publication": "Opprinnelig publisering"
+    "Original publication": "Opprinnelig publisering",
+    "Read-only access. You can view this article, but you cannot save changes.": "Skrivebeskyttet tilgang. Du kan se denne artikkelen, men du kan ikke lagre endringer.",
+    "This revision is waiting for editorial review by {reviewer}.": "Denne revisjonen venter på redaksjonell gjennomgang av {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Denne revisjonen venter på redaksjonell gjennomgang før publisering.",
+    "Open editorial review": "Åpne redaksjonell gjennomgang"
   },
   "article-module-actions": {
     "Module actions": "Modulaktiviteter",
@@ -2241,7 +2245,17 @@
     "Open copy": "Åpne kopi",
     "Add category to drafts": "Legg til kategori i utkast",
     "Remove category from drafts": "Fjern kategori fra utkast",
-    "Select articles in one language to edit categories.": "Velg artikler på ett språk for å redigere kategorier."
+    "Select articles in one language to edit categories.": "Velg artikler på ett språk for å redigere kategorier.",
+    "Find & replace": "Finn og erstatt",
+    "Find": "Finn",
+    "Replace with": "Erstatt med",
+    "Case sensitive": "Skill mellom store og små bokstaver",
+    "Preview matches": "Forhåndsvis treff",
+    "Replace in {count} selected": "Erstatt i {count} valgte",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Oppdatert: {updated}, uendret: {unchanged}, mislyktes: {failed}.",
+    "No matching articles found.": "Fant ingen samsvarende artikler.",
+    "Matching articles": "Samsvarende artikler",
+    "{count} matches": "{count} treff"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slett permanent",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Engangspålogging er slått av.",
     "Settings › Modules": "Innstillinger › Moduler",
     "Checking sign-in providers…": "Sjekker innloggingsleverandører…",
-    "Could not check sign-in providers.": "Kunne ikke sjekke innloggingsleverandører."
+    "Could not check sign-in providers.": "Kunne ikke sjekke innloggingsleverandører.",
+    "Two-factor requirement": "Krav om tofaktorautentisering",
+    "Require accounts with these roles to enroll an authenticator app.": "Krev at kontoer med disse rollene registrerer en autentiseringsapp.",
+    "Could not load the two-factor policy.": "Kunne ikke laste inn tofaktorpolicyen.",
+    "Loading two-factor policy…": "Laster inn tofaktorpolicy…",
+    "Two-factor policy saved.": "Tofaktorpolicy lagret.",
+    "Could not save the two-factor policy.": "Kunne ikke lagre tofaktorpolicyen.",
+    "Save two-factor policy": "Lagre tofaktorpolicy"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Klarhet for søkeroboter",
@@ -4989,7 +5010,10 @@
     "Preview": "Forhåndsvisning",
     "Remove": "Fjern",
     "Publish": "Publiser",
-    "Cancel": "Avbryt"
+    "Cancel": "Avbryt",
+    "Inline in page": "Innebygd på siden",
+    "Show countdown": "Vis nedtelling",
+    "Countries (ISO codes)": "Land (ISO-koder)"
   },
   "features/settings/gardens": {
     "Gardens": "Hager",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Lagringstid for sikkerhetshendelser",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Dager å beholde hendelser om blokkerte IP-er, hastighetsgrenser og utestengelser.",
     "Completed background job retention": "Lagringstid for fullførte bakgrunnsjobber",
-    "Days to retain settled background job records before purging.": "Dager å beholde fullførte bakgrunnsjobboppføringer før sletting."
+    "Days to retain settled background job records before purging.": "Dager å beholde fullførte bakgrunnsjobboppføringer før sletting.",
+    "Revisions to keep per article": "Revisjoner som beholdes per artikkel",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Maksimalt antall nylige revisjoner som beholdes per artikkel (0 beholder alle revisjoner).",
+    "Keep revisions for (days)": "Behold revisjoner i (dager)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Dager eldre artikkelrevisjoner beholdes før opprydding (0 beholder revisjoner på ubestemt tid)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Kunngjøringer",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Fjerner dette feltet fra temaer, filtre, søk og fremtidige artikkelrevisjoner. Tidligere revisjoner beholder verdiene.",
     "Save your other schema changes before deleting this field.": "Lagre de andre skjemaendringene før du sletter dette feltet.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Begrens valg til disse innholdstypene. La alle være uavkrysset for å tillate alle typer.",
-    "Edit option values": "Rediger innstillingsverdier"
+    "Edit option values": "Rediger innstillingsverdier",
+    "Schema warnings": "Skjemaadvarsler"
   },
   "features/users/identity-messages": {
     "Add role": "Legg til rolle",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Ingen hager er tildelt for brukeradministrasjon.",
     "Load more users": "Last inn flere brukere",
     "Other gardens": "Andre hager",
-    "Actions": "Handlinger"
+    "Actions": "Handlinger",
+    "Comment on drafts": "Kommentere utkast"
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv inn gyldig tekst uten nulltegn.",
@@ -7396,7 +7426,8 @@
     "Removed": "Fjernet",
     "Added": "Lagt til",
     "Custom field changes from the selected revision": "Endringer i egendefinerte felt fra valgt revisjon",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revisjon {revision} kan ikke gjenopprettes fordi en gjenbrukbar blokk ble slettet permanent."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revisjon {revision} kan ikke gjenopprettes fordi en gjenbrukbar blokk ble slettet permanent.",
+    "Unchanged details": "Uendrede detaljer"
   },
   "image-picker-messages": {
     "Preview image": "Forhåndsvisning av bilde",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Mer enn én innholdstype bruker «{key}». Velg hvilken type du vil opprette."
+    "More than one content type uses “{key}”. Choose which type to create.": "Mer enn én innholdstype bruker «{key}». Velg hvilken type du vil opprette.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Tofaktorautentisering kreves for rollen din. Sett opp en autentiseringsapp under Kontosikkerhet.",
+    "Open Account Security": "Åpne Kontosikkerhet"
   },
   "writing-guide-messages": {
     "Writing guides": "Skrive guider",

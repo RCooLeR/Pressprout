@@ -3,6 +3,7 @@ package storage
 import (
 	"errors"
 	"io"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -190,7 +191,7 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 	set(builtinmodules.Announcements, true)
 	saved, err := store.ReadAnnouncements(ctx, contractSite)
 	must(err)
-	if saved.Version != 1 || !slices.Equal(saved.Items, created.Items) {
+	if saved.Version != 1 || !reflect.DeepEqual(saved.Items, created.Items) {
 		t.Fatalf("retained announcements: %+v", saved)
 	}
 	version := checkAnnouncementStatistics(t, ctx, store, admin, saved)

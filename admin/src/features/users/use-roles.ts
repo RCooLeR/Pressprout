@@ -77,6 +77,7 @@ export function useCapabilityLabel() {
       case "own_content": return t("Edit own content");
       case "review": return t("Review drafts");
       case "trash": return t("Manage Trash");
+      case "comment": return t("Comment on drafts");
       default: return capability;
     }
   }, [t]);

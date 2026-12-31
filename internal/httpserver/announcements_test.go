@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -87,4 +88,71 @@ func TestAnnouncementsStayOutOfCachedHTML(t *testing.T) {
 	}
 	store.Items = nil
 	get(query, 204)
+}
+
+func TestAnnouncementHandlerWithCountryAndCountdown(t *testing.T) {
+	store := &announcementFixture{}
+	ends := time.Now().Add(90 * time.Minute)
+	store.Items = []storage.Announcement{
+		{
+			ID:            uuid.New(),
+			Enabled:       true,
+			Message:       "EU Flash Sale",
+			Placement:     "inline",
+			ShowCountdown: true,
+			Countries:     []string{"DE", "UA"},
+			EndsAt:        ends,
+		},
+		{
+			ID:        uuid.New(),
+			Enabled:   true,
+			Message:   "Global Notice",
+			Placement: "bar",
+		},
+	}
+
+	country := ""
+	handler := AnnouncementHandlerWithCountry(uuid.New(), store, func(*http.Request) string { return country })
+	fetch := func() (publicAnnouncement, string) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, AnnouncementsPrefix+"current?path=/&locale=en", nil))
+		if w.Code != http.StatusOK {
+			t.Fatalf("status %d: %s", w.Code, w.Body.String())
+		}
+		var out publicAnnouncement
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out, w.Body.String()
+	}
+
+	country = "ua"
+	got, raw := fetch()
+	if got.Message != "EU Flash Sale" || got.Placement != "inline" || !got.ShowCountdown || got.ExpiresInMS <= 0 {
+		t.Fatalf("country-matched response: %+v", got)
+	}
+	if strings.Contains(raw, `"countries"`) {
+		t.Fatalf("public response leaked targeting countries: %s", raw)
+	}
+
+	country = "US"
+	got, _ = fetch()
+	if got.Message != "Global Notice" || got.ShowCountdown {
+		t.Fatalf("non-matching country should receive fallback: %+v", got)
+	}
+
+	country = ""
+	got, _ = fetch()
+	if got.Message != "Global Notice" {
+		t.Fatalf("unknown country should receive fallback: %+v", got)
+	}
+
+	if !strings.Contains(string(announcementScript), "data-pressprout-announcement-slot") ||
+		!strings.Contains(string(announcementScript), "clearInterval(countdownInterval)") {
+		t.Fatal("runtime.js missing inline slot or countdown cleanup")
+	}
+	if !strings.Contains(string(announcementStyle), ".inline") || !strings.Contains(string(announcementStyle), ".countdown") {
+		t.Fatal("style.css missing inline or countdown styles")
+	}
 }

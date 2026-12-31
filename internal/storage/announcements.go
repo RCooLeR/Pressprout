@@ -29,19 +29,21 @@ type Announcements struct {
 }
 
 type Announcement struct {
-	ID           uuid.UUID `json:"id,omitzero"`
-	Enabled      bool      `json:"enabled"`
-	Title        string    `json:"title"`
-	Message      string    `json:"message"`
-	LinkLabel    string    `json:"link_label"`
-	LinkURL      string    `json:"link_url"`
-	Placement    string    `json:"placement"`
-	DelaySeconds int       `json:"delay_seconds"`
-	Locale       string    `json:"locale"`
-	Path         string    `json:"path"`
-	Descendants  bool      `json:"descendants"`
-	StartsAt     time.Time `json:"starts_at,omitzero"`
-	EndsAt       time.Time `json:"ends_at,omitzero"`
+	ID            uuid.UUID `json:"id,omitzero"`
+	Enabled       bool      `json:"enabled"`
+	Title         string    `json:"title"`
+	Message       string    `json:"message"`
+	LinkLabel     string    `json:"link_label"`
+	LinkURL       string    `json:"link_url"`
+	Placement     string    `json:"placement"`
+	DelaySeconds  int       `json:"delay_seconds"`
+	Locale        string    `json:"locale"`
+	Path          string    `json:"path"`
+	Descendants   bool      `json:"descendants"`
+	StartsAt      time.Time `json:"starts_at,omitzero"`
+	EndsAt        time.Time `json:"ends_at,omitzero"`
+	ShowCountdown bool      `json:"show_countdown,omitempty"`
+	Countries     []string  `json:"countries,omitempty"`
 }
 
 // Key changes with the displayed revision. The stable ID owns the counters.
@@ -58,8 +60,16 @@ func (a Announcement) active(now time.Time) bool {
 }
 
 func (list Announcements) Match(locale, pagePath string, now time.Time) (Announcement, bool) {
+	return list.MatchFor(locale, pagePath, "", now)
+}
+
+func (list Announcements) MatchFor(locale, pagePath, country string, now time.Time) (Announcement, bool) {
+	country = strings.ToUpper(strings.TrimSpace(country))
 	for _, item := range list.Items {
 		if !item.active(now) || item.Locale != "" && item.Locale != locale {
+			continue
+		}
+		if len(item.Countries) > 0 && (country == "" || !slices.Contains(item.Countries, country)) {
 			continue
 		}
 		if item.Path == "" || pagePath == item.Path ||
@@ -114,9 +124,9 @@ func (a *Announcement) normalize() error {
 		return errors.New("provide both a link label and an HTTPS or site-relative URL")
 	}
 	switch a.Placement {
-	case "bar", "card", "dialog":
+	case "bar", "card", "dialog", "inline":
 	default:
-		return errors.New("choose a bar, card or dialog")
+		return errors.New("choose a bar, card, dialog or inline")
 	}
 	if a.DelaySeconds < 0 || a.DelaySeconds > 60 {
 		return errors.New("delay must be between 0 and 60 seconds")
@@ -134,6 +144,26 @@ func (a *Announcement) normalize() error {
 	a.StartsAt, a.EndsAt = a.StartsAt.UTC(), a.EndsAt.UTC()
 	if !a.EndsAt.IsZero() && !a.EndsAt.After(a.StartsAt) {
 		return errors.New("end must be after start")
+	}
+	if len(a.Countries) > 64 {
+		return errors.New("supply at most 64 country codes")
+	}
+	if len(a.Countries) > 0 {
+		clean := make([]string, 0, len(a.Countries))
+		seen := make(map[string]bool, len(a.Countries))
+		for _, raw := range a.Countries {
+			code := strings.ToUpper(strings.TrimSpace(raw))
+			if len(code) != 2 || code[0] < 'A' || code[0] > 'Z' || code[1] < 'A' || code[1] > 'Z' {
+				return errors.New("use 2-letter ISO country codes")
+			}
+			if !seen[code] {
+				seen[code] = true
+				clean = append(clean, code)
+			}
+		}
+		a.Countries = clean
+	} else {
+		a.Countries = nil
 	}
 	return nil
 }

@@ -97,6 +97,8 @@ export const limitFields: readonly LimitFieldSpec[] = [
   {key: "not_found_retention_days", tab: "performance", label: "404 report retention", description: "Days to retain logged 404 missing-path hits.", unit: "days"},
   {key: "security_event_retention_days", tab: "performance", label: "Security event retention", description: "Days to retain blocked IP, rate-limit, and lockout events.", unit: "days"},
   {key: "job_retention_days", tab: "performance", label: "Completed background job retention", description: "Days to retain settled background job records before purging.", unit: "days"},
+  {key: "revision_keep_latest", tab: "performance", label: "Revisions to keep per article", description: "Maximum recent revisions retained per article (0 keeps all revisions)."},
+  {key: "revision_keep_days", tab: "performance", label: "Keep revisions for (days)", description: "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).", unit: "days"},
 ];
 
 export const limitFieldTab = Object.fromEntries(limitFields.map(field => [field.key, field.tab])) as Record<LimitFieldKey, LimitsTab>;
@@ -104,7 +106,7 @@ export const limitFieldTab = Object.fromEntries(limitFields.map(field => [field.
 export function toLimitsDraft(settings: LimitsSettings): LimitsDraft {
   const out = {} as LimitsDraft;
   for (const field of limitFields) {
-    out[field.key] = String(settings[field.key]);
+    out[field.key] = String(settings[field.key] ?? 0);
   }
   return out;
 }

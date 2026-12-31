@@ -31,6 +31,7 @@ import {changeLibraryQuery, emptyLibraryQuery, filtersRequest, lastLibraryPage, 
 import type {LibraryQuery, LibraryStatus} from "./library-query";
 import {TransferOwner} from "./transfer-owner";
 import {BulkEdit} from "./bulk-edit";
+import {FindReplacePanel} from "./find-replace";
 import {QuickEdit} from "./quick-edit";
 import {PurgeDialog} from "../purge-dialog";
 import {trashMessages} from "../trash-messages";
@@ -124,6 +125,7 @@ export function ContentList(props: ContentListProps) {
   const [draft, setDraft] = useState<FilterDraft>(() => filterDraft(query));
   const [editing, setEditing] = useState<string>();
   const [bulkEditing, setBulkEditing] = useState<false | "transfer" | "edit" | "add-tag" | "remove-tag" | "add-category" | "remove-category">(false);
+  const [findReplacing, setFindReplacing] = useState(false);
   const [purging, setPurging] = useState<LibraryItem[]>();
   const [movingItems, setMovingItems] = useState<LibraryItem[]>();
   const [moveNotice, setMoveNotice] = useState<string>("");
@@ -433,6 +435,8 @@ export function ContentList(props: ContentListProps) {
     <ScreenHeader title={screenTitle}
       action={!trash && props.onNew && !ambiguousType ? {label: activeType ? typeLabels(activeType).addNew : t("New article"), onSelect: () => props.onNew?.(activeType?.type_id)} : undefined}
       actions={<>
+        {!trash && can(session, "content") && !ambiguousType && <button type="button" className="rc-button" disabled={busy}
+          onClick={() => { setEditing(undefined); setBulkEditing(false); setFindReplacing(open => !open); }}>{t("Find & replace")}</button>}
         {props.onReturn && <button type="button" className="rc-button" onClick={props.onReturn}>{t("Return to editor")}</button>}
         {query.s && <span className="ps-list-subtitle">{t("Search results for “{query}”", {query: query.s})}{" "}
           <a href={href({s: ""})}>{t("Clear search")}</a></span>}
@@ -516,7 +520,10 @@ export function ContentList(props: ContentListProps) {
             {action: "quick", title, done: [item], failed: [], missingPictures: missesPictures ? [{...item, title}] : []});
           setReload(value => value + 1);
         }}/>} : undefined}
-      panel={bulkEditing === "transfer" && selectedItems.length > 0 ? <TransferOwner count={selectedItems.length} busy={busy}
+      panel={findReplacing && !trash ? <FindReplacePanel garden={query.garden || undefined} typeID={resolvedTypeID} locale={query.lang || undefined}
+        onApplied={() => { setReload(value => value + 1); props.onChanged(); }}
+        onCancel={() => setFindReplacing(false)}/> :
+        bulkEditing === "transfer" && selectedItems.length > 0 ? <TransferOwner count={selectedItems.length} busy={busy}
         cancel={() => setBulkEditing(false)} transfer={owner => void run("transfer", () => transferOwnership(selectedItems, owner))}/> :
         bulkEditing && bulkEditing !== "transfer" && selectedItems.length > 0 ? <BulkEdit key={bulkEditing + selectedItems[0].locale} action={bulkEditing}
         onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag" || bulkEditing === "add-category", session.max_terms_per_revision))} items={selectedItems} types={types} busy={busy}

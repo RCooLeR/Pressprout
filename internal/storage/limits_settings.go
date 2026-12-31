@@ -88,6 +88,8 @@ type LimitsSettings struct {
 	NotFoundRetentionDays        int `json:"not_found_retention_days"`
 	SecurityEventRetentionDays   int `json:"security_event_retention_days"`
 	JobRetentionDays             int `json:"job_retention_days"`
+	RevisionKeepLatest           int `json:"revision_keep_latest"`
+	RevisionKeepDays             int `json:"revision_keep_days"`
 
 	Version   int64     `json:"version"`
 	UpdatedAt time.Time `json:"updated_at,omitzero"`
@@ -163,6 +165,8 @@ func DefaultLimitsSettings() LimitsSettings {
 		NotFoundRetentionDays:        30,
 		SecurityEventRetentionDays:   14,
 		JobRetentionDays:             7,
+		RevisionKeepLatest:           0,
+		RevisionKeepDays:             0,
 	}
 }
 
@@ -238,6 +242,8 @@ func LimitsBounds() map[string]LimitRange {
 		"not_found_retention_days":        {Min: 7, Max: 180, Default: d.NotFoundRetentionDays},
 		"security_event_retention_days":   {Min: 1, Max: 365, Default: d.SecurityEventRetentionDays},
 		"job_retention_days":              {Min: 1, Max: 90, Default: d.JobRetentionDays},
+		"revision_keep_latest":            {Min: 0, Max: 1000, Default: d.RevisionKeepLatest},
+		"revision_keep_days":              {Min: 0, Max: 3650, Default: d.RevisionKeepDays},
 	}
 }
 
@@ -312,6 +318,8 @@ func ValidateLimitsSettings(in LimitsSettings) (LimitsSettings, error) {
 		{"not_found_retention_days", in.NotFoundRetentionDays},
 		{"security_event_retention_days", in.SecurityEventRetentionDays},
 		{"job_retention_days", in.JobRetentionDays},
+		{"revision_keep_latest", in.RevisionKeepLatest},
+		{"revision_keep_days", in.RevisionKeepDays},
 	}
 	for _, c := range checks {
 		if err := check(c.name, c.value); err != nil {
@@ -334,9 +342,9 @@ func ValidateLimitsSettings(in LimitsSettings) (LimitsSettings, error) {
 }
 
 // Derived unit helpers.
-func (l LimitsSettings) MaxUploadBytes() int64           { return int64(l.MaxUploadMiB) << 20 }
-func (l LimitsSettings) MaxImagePixels() int             { return l.MaxImageMegapixels * 1_000_000 }
-func (l LimitsSettings) MaxSVGBytes() int                { return l.MaxSVGKiB << 10 }
+func (l LimitsSettings) MaxUploadBytes() int64 { return int64(l.MaxUploadMiB) << 20 }
+func (l LimitsSettings) MaxImagePixels() int   { return l.MaxImageMegapixels * 1_000_000 }
+func (l LimitsSettings) MaxSVGBytes() int      { return l.MaxSVGKiB << 10 }
 func (l LimitsSettings) SignedDownloadLinkTTL() time.Duration {
 	return time.Duration(l.SignedDownloadLinkTTLMinutes) * time.Minute
 }
@@ -368,9 +376,9 @@ func (l LimitsSettings) InvitationLifetime() time.Duration {
 func (l LimitsSettings) PasswordResetLifetime() time.Duration {
 	return time.Duration(l.PasswordResetTTLMinutes) * time.Minute
 }
-func (l LimitsSettings) HTMLCacheMaxBytes() int        { return l.HTMLCacheMaxMiB << 20 }
-func (l LimitsSettings) HTMLCacheMaxEntryBytes() int   { return l.HTMLCacheMaxEntryKiB << 10 }
-func (l LimitsSettings) ImageVariantCacheBytes() int   { return l.ImageVariantCacheMiB << 20 }
+func (l LimitsSettings) HTMLCacheMaxBytes() int      { return l.HTMLCacheMaxMiB << 20 }
+func (l LimitsSettings) HTMLCacheMaxEntryBytes() int { return l.HTMLCacheMaxEntryKiB << 10 }
+func (l LimitsSettings) ImageVariantCacheBytes() int { return l.ImageVariantCacheMiB << 20 }
 func (l LimitsSettings) SecurityEventRetention() time.Duration {
 	return time.Duration(l.SecurityEventRetentionDays) * 24 * time.Hour
 }

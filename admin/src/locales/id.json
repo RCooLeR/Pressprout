@@ -579,7 +579,11 @@
     "Outside page tree": "Di luar pohon halaman",
     "Top-level page": "Halaman tingkat atas",
     "Parent page updated.": "Halaman induk diperbarui.",
-    "Original publication": "Publikasi asli"
+    "Original publication": "Publikasi asli",
+    "Read-only access. You can view this article, but you cannot save changes.": "Akses hanya baca. Anda dapat melihat artikel ini, tetapi tidak dapat menyimpan perubahan.",
+    "This revision is waiting for editorial review by {reviewer}.": "Revisi ini sedang menunggu tinjauan editorial oleh {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Revisi ini sedang menunggu tinjauan editorial sebelum dipublikasikan.",
+    "Open editorial review": "Buka tinjauan editorial"
   },
   "article-module-actions": {
     "Module actions": "Modul kegiatan",
@@ -2236,7 +2240,17 @@
     "Open copy": "Buka salinan",
     "Add category to drafts": "Tambahkan kategori ke draf",
     "Remove category from drafts": "Hapus kategori dari draf",
-    "Select articles in one language to edit categories.": "Pilih artikel dalam satu bahasa untuk mengedit kategori."
+    "Select articles in one language to edit categories.": "Pilih artikel dalam satu bahasa untuk mengedit kategori.",
+    "Find & replace": "Cari & ganti",
+    "Find": "Cari",
+    "Replace with": "Ganti dengan",
+    "Case sensitive": "Peka huruf besar/kecil",
+    "Preview matches": "Pratinjau kecocokan",
+    "Replace in {count} selected": "Ganti di {count} yang dipilih",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Diperbarui: {updated}, tidak berubah: {unchanged}, gagal: {failed}.",
+    "No matching articles found.": "Tidak ada artikel yang cocok ditemukan.",
+    "Matching articles": "Artikel yang cocok",
+    "{count} matches": "{count} kecocokan"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Hapus permanen",
@@ -4697,7 +4711,14 @@
     "Single sign-on is off.": "Masuk tunggal nonaktif.",
     "Settings › Modules": "Pengaturan › Modul",
     "Checking sign-in providers…": "Memeriksa penyedia layanan masuk…",
-    "Could not check sign-in providers.": "Tidak dapat memeriksa penyedia layanan masuk."
+    "Could not check sign-in providers.": "Tidak dapat memeriksa penyedia layanan masuk.",
+    "Two-factor requirement": "Persyaratan dua faktor",
+    "Require accounts with these roles to enroll an authenticator app.": "Wajibkan akun dengan peran ini untuk mendaftarkan aplikasi autentikator.",
+    "Could not load the two-factor policy.": "Tidak dapat memuat kebijakan dua faktor.",
+    "Loading two-factor policy…": "Memuat kebijakan dua faktor…",
+    "Two-factor policy saved.": "Kebijakan dua faktor disimpan.",
+    "Could not save the two-factor policy.": "Tidak dapat menyimpan kebijakan dua faktor.",
+    "Save two-factor policy": "Simpan kebijakan dua faktor"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Kesiapan perayap",
@@ -4979,7 +5000,10 @@
     "Preview": "Pratinjau",
     "Remove": "Hapus",
     "Publish": "Terbitkan",
-    "Cancel": "Batal"
+    "Cancel": "Batal",
+    "Inline in page": "Sebaris di halaman",
+    "Show countdown": "Tampilkan hitung mundur",
+    "Countries (ISO codes)": "Negara (kode ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "Taman",
@@ -5240,7 +5264,11 @@
     "Security event retention": "Retensi peristiwa keamanan",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Jumlah hari penyimpanan peristiwa IP diblokir, batas laju, dan penguncian.",
     "Completed background job retention": "Retensi tugas latar belakang selesai",
-    "Days to retain settled background job records before purging.": "Jumlah hari penyimpanan catatan tugas latar belakang yang selesai sebelum dibersihkan."
+    "Days to retain settled background job records before purging.": "Jumlah hari penyimpanan catatan tugas latar belakang yang selesai sebelum dibersihkan.",
+    "Revisions to keep per article": "Revisi yang disimpan per artikel",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Jumlah maksimum revisi terbaru yang disimpan per artikel (0 menyimpan semua revisi).",
+    "Keep revisions for (days)": "Simpan revisi selama (hari)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Jumlah hari menyimpan revisi artikel lama sebelum dibersihkan (0 menyimpan tanpa batas waktu)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Pengumuman",
@@ -6726,7 +6754,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Menghapus bidang ini dari tema, filter, pencarian, dan revisi artikel mendatang. Revisi sebelumnya tetap menyimpan nilainya.",
     "Save your other schema changes before deleting this field.": "Simpan perubahan skema lainnya sebelum menghapus bidang ini.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Batasi pilihan pada tipe konten ini. Biarkan semua tidak dicentang untuk mengizinkan tipe apa pun.",
-    "Edit option values": "Edit nilai opsi"
+    "Edit option values": "Edit nilai opsi",
+    "Schema warnings": "Peringatan skema"
   },
   "features/users/identity-messages": {
     "Add role": "Tambahkan peran",
@@ -7200,7 +7229,8 @@
     "No gardens are assigned for user management.": "Tidak ada taman yang ditetapkan untuk manajemen pengguna.",
     "Load more users": "Muat lebih banyak pengguna",
     "Other gardens": "Taman lainnya",
-    "Actions": "Tindakan"
+    "Actions": "Tindakan",
+    "Comment on drafts": "Komentari draf"
   },
   "field-default": {
     "Enter valid text without null characters.": "Masukkan teks yang valid tanpa karakter null.",
@@ -7381,7 +7411,8 @@
     "Removed": "Dihapus",
     "Added": "Ditambahkan",
     "Custom field changes from the selected revision": "Perubahan bidang khusus dari revisi terpilih",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revisi {revision} tidak dapat dipulihkan karena blok pakai ulang telah dihapus permanen."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revisi {revision} tidak dapat dipulihkan karena blok pakai ulang telah dihapus permanen.",
+    "Unchanged details": "Detail yang tidak berubah"
   },
   "image-picker-messages": {
     "Preview image": "Preview gambar",
@@ -8413,7 +8444,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Lebih dari satu jenis konten menggunakan “{key}”. Pilih jenis yang ingin dibuat."
+    "More than one content type uses “{key}”. Choose which type to create.": "Lebih dari satu jenis konten menggunakan “{key}”. Pilih jenis yang ingin dibuat.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Autentikasi dua faktor diperlukan untuk peran Anda. Siapkan aplikasi autentikator di Keamanan Akun.",
+    "Open Account Security": "Buka Keamanan Akun"
   },
   "writing-guide-messages": {
     "Writing guides": "Menulis panduan",

@@ -74,14 +74,14 @@ func TestFormReviewCapabilityScope(t *testing.T) {
 
 func TestBuiltInRoleCapabilities(t *testing.T) {
 	for role, want := range map[string]string{
-		"admin":        "content seo publish media menus taxonomy discussion forms themes analytics downloads users settings agents admin_bar debug_bar view own_content review trash",
+		"admin":        "content seo publish media menus taxonomy discussion forms themes analytics downloads users settings agents admin_bar debug_bar view own_content review trash comment",
 		"editor":       "content seo media taxonomy discussion forms admin_bar",
 		"publisher":    "publish admin_bar",
 		"translator":   "content seo admin_bar",
 		"viewer":       "admin_bar view",
 		"author":       "media admin_bar own_content",
 		"reviewer":     "admin_bar view review",
-		"garden_admin": "content seo publish media menus taxonomy discussion forms themes downloads users settings admin_bar view own_content review trash",
+		"garden_admin": "content seo publish media menus taxonomy discussion forms themes downloads users settings admin_bar view own_content review trash comment",
 	} {
 		if got := strings.Join(BuiltInRoleCapabilities(role), " "); got != want {
 			t.Errorf("%s capabilities = %q, want %q", role, got, want)
@@ -212,5 +212,107 @@ func TestCustomRolesContract(t *testing.T) {
 	}
 	if _, err := second.PreviewTarget(ctx, contractSite, newSession, contractContent, 1, now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("role without preview capability could load target: %v", err)
+	}
+}
+
+func TestCommentCapabilityAndEditorialReviewCanComment(t *testing.T) {
+	gardenID := uuid.New()
+	typeID := uuid.New()
+	ownerID := uuid.New()
+	otherUserID := uuid.New()
+	review := EditorialReview{
+		Locale:   "en",
+		gardenID: gardenID,
+		typeID:   typeID,
+		ownerID:  ownerID,
+	}
+
+	viewCommentBits, err := parseRoleCapabilities([]string{"view", "comment"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	commentOnlyBits, err := parseRoleCapabilities([]string{"comment"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cases := []struct {
+		name string
+		acc  Access
+		want bool
+	}{
+		{
+			name: "viewer cannot comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "viewer"}.Access(),
+			want: false,
+		},
+		{
+			name: "custom view+comment can comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "custom:commenter", Capabilities: viewCommentBits}.Access(),
+			want: true,
+		},
+		{
+			name: "custom comment without view cannot comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "custom:blind-commenter", Capabilities: commentOnlyBits}.Access(),
+			want: false,
+		},
+		{
+			name: "custom seo only cannot comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "custom:seo-only", Capabilities: capSEO}.Access(),
+			want: false,
+		},
+		{
+			name: "admin can comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "admin"}.Access(),
+			want: true,
+		},
+		{
+			name: "garden_admin can comment in garden",
+			acc:  AccessFromGrants([]Grant{{Role: "garden_admin", Gardens: []uuid.UUID{gardenID}, effectiveGardens: []uuid.UUID{gardenID}, AllLocales: true, AllTypes: true}}).WithUser(otherUserID),
+			want: true,
+		},
+		{
+			name: "editor can comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "editor"}.Access(),
+			want: true,
+		},
+		{
+			name: "publisher can comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "publisher"}.Access(),
+			want: true,
+		},
+		{
+			name: "translator can comment in own locale",
+			acc:  UserGrant{UserID: otherUserID, Role: "translator", Locale: "en"}.Access(),
+			want: true,
+		},
+		{
+			name: "reviewer can comment",
+			acc:  UserGrant{UserID: otherUserID, Role: "reviewer"}.Access(),
+			want: true,
+		},
+		{
+			name: "author can comment on own article",
+			acc:  UserGrant{UserID: ownerID, Role: "author"}.Access(),
+			want: true,
+		},
+		{
+			name: "author cannot comment on foreign article",
+			acc:  UserGrant{UserID: otherUserID, Role: "author"}.Access(),
+			want: false,
+		},
+	}
+
+	for _, tc := range cases {
+		if got := review.canComment(tc.acc); got != tc.want {
+			t.Errorf("%s: canComment = %t, want %t", tc.name, got, tc.want)
+		}
+	}
+
+	if allowsOperationAccess(UserGrant{UserID: otherUserID, Role: "viewer"}.Access(), "appendEditorialReviewComment") {
+		t.Fatal("viewer must not be allowed appendEditorialReviewComment operation")
+	}
+	if !allowsOperationAccess(UserGrant{UserID: otherUserID, Role: "custom:commenter", Capabilities: viewCommentBits}.Access(), "appendEditorialReviewComment") {
+		t.Fatal("custom view+comment role should be allowed appendEditorialReviewComment operation")
 	}
 }

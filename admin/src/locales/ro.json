@@ -579,7 +579,11 @@
     "Outside page tree": "În afara arborelui de pagini",
     "Top-level page": "Pagină de nivel superior",
     "Parent page updated.": "Pagina părinte a fost actualizată.",
-    "Original publication": "Publicare inițială"
+    "Original publication": "Publicare inițială",
+    "Read-only access. You can view this article, but you cannot save changes.": "Acces doar pentru citire. Puteți vizualiza acest articol, dar nu puteți salva modificările.",
+    "This revision is waiting for editorial review by {reviewer}.": "Această revizie așteaptă recenzia editorială din partea {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Această revizie așteaptă recenzia editorială înainte de publicare.",
+    "Open editorial review": "Deschide recenzia editorială"
   },
   "article-module-actions": {
     "Module actions": "Modulul de acțiune",
@@ -2246,7 +2250,17 @@
     "Open copy": "Deschide copia",
     "Add category to drafts": "Adaugă categorie la schițe",
     "Remove category from drafts": "Elimină categorie din schițe",
-    "Select articles in one language to edit categories.": "Selectați articole într-o singură limbă pentru a edita categoriile."
+    "Select articles in one language to edit categories.": "Selectați articole într-o singură limbă pentru a edita categoriile.",
+    "Find & replace": "Caută și înlocuiește",
+    "Find": "Caută",
+    "Replace with": "Înlocuiește cu",
+    "Case sensitive": "Distinge majusculele de minuscule",
+    "Preview matches": "Previzualizează potrivirile",
+    "Replace in {count} selected": "Înlocuiește în {count} selectate",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Actualizate: {updated}, neschimbate: {unchanged}, eșuate: {failed}.",
+    "No matching articles found.": "Nu s-au găsit articole potrivite.",
+    "Matching articles": "Articole potrivite",
+    "{count} matches": "{count} potriviri"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Șterge definitiv",
@@ -4717,7 +4731,14 @@
     "Single sign-on is off.": "Autentificarea unică este dezactivată.",
     "Settings › Modules": "Setări › Module",
     "Checking sign-in providers…": "Se verifică furnizorii de autentificare…",
-    "Could not check sign-in providers.": "Nu s-au putut verifica furnizorii de autentificare."
+    "Could not check sign-in providers.": "Nu s-au putut verifica furnizorii de autentificare.",
+    "Two-factor requirement": "Cerință autentificare cu doi factori",
+    "Require accounts with these roles to enroll an authenticator app.": "Solicită conturilor cu aceste roluri să configureze o aplicație de autentificare.",
+    "Could not load the two-factor policy.": "Nu s-a putut încărca politica de autentificare cu doi factori.",
+    "Loading two-factor policy…": "Se încarcă politica de autentificare cu doi factori…",
+    "Two-factor policy saved.": "Politica de autentificare cu doi factori a fost salvată.",
+    "Could not save the two-factor policy.": "Nu s-a putut salva politica de autentificare cu doi factori.",
+    "Save two-factor policy": "Salvează politica de autentificare cu doi factori"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Pregătire pentru crawlere",
@@ -4999,7 +5020,10 @@
     "Preview": "Previzualizare",
     "Remove": "Elimină",
     "Publish": "Publică",
-    "Cancel": "Anulează"
+    "Cancel": "Anulează",
+    "Inline in page": "Încorporat în pagină",
+    "Show countdown": "Afișează numărătoarea inversă",
+    "Countries (ISO codes)": "Țări (coduri ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "Grădini",
@@ -5260,7 +5284,11 @@
     "Security event retention": "Retenție evenimente de securitate",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Zile de păstrare a evenimentelor cu IP blocate, limite de rată și blocări.",
     "Completed background job retention": "Retenție sarcini de fundal finalizate",
-    "Days to retain settled background job records before purging.": "Zile de păstrare a înregistrărilor sarcinilor de fundal finalizate înainte de ștergere."
+    "Days to retain settled background job records before purging.": "Zile de păstrare a înregistrărilor sarcinilor de fundal finalizate înainte de ștergere.",
+    "Revisions to keep per article": "Revizii păstrate per articol",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Numărul maxim de revizii recente păstrate per articol (0 păstrează toate reviziile).",
+    "Keep revisions for (days)": "Păstrează reviziile timp de (zile)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Numărul de zile pentru păstrarea reviziilor mai vechi înainte de curățare (0 le păstrează nelimitat)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Anunțuri",
@@ -6746,7 +6774,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Elimină acest câmp din teme, filtre, căutare și reviziile viitoare ale articolelor. Reviziile anterioare își păstrează valorile.",
     "Save your other schema changes before deleting this field.": "Salvează celelalte modificări ale schemei înainte de a șterge acest câmp.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Restrânge selecția la aceste tipuri de conținut. Lasă toate debifate pentru a permite orice tip.",
-    "Edit option values": "Editează valorile opțiunilor"
+    "Edit option values": "Editează valorile opțiunilor",
+    "Schema warnings": "Avertismente schemă"
   },
   "features/users/identity-messages": {
     "Add role": "Adaugă rol",
@@ -7230,7 +7259,8 @@
     "No gardens are assigned for user management.": "Nu sunt atribuite grădini pentru gestionarea utilizatorilor.",
     "Load more users": "Încarcă mai mulți utilizatori",
     "Other gardens": "Alte grădini",
-    "Actions": "Acțiuni"
+    "Actions": "Acțiuni",
+    "Comment on drafts": "Comentează schițele"
   },
   "field-default": {
     "Enter valid text without null characters.": "Introduceți text valabil fără caractere null.",
@@ -7411,7 +7441,8 @@
     "Removed": "Eliminat",
     "Added": "Adăugat",
     "Custom field changes from the selected revision": "Modificări ale câmpurilor personalizate față de revizia selectată",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revizia {revision} nu poate fi restaurată deoarece un bloc reutilizabil a fost șters definitiv."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revizia {revision} nu poate fi restaurată deoarece un bloc reutilizabil a fost șters definitiv.",
+    "Unchanged details": "Detalii neschimbate"
   },
   "image-picker-messages": {
     "Preview image": "Preview imagine",
@@ -8445,7 +8476,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Mai multe tipuri de conținut folosesc „{key}”. Alegeți ce tip să creați."
+    "More than one content type uses “{key}”. Choose which type to create.": "Mai multe tipuri de conținut folosesc „{key}”. Alegeți ce tip să creați.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Autentificarea cu doi factori este obligatorie pentru rolul dvs. Configurați o aplicație de autentificare în Securitatea contului.",
+    "Open Account Security": "Deschide Securitatea contului"
   },
   "writing-guide-messages": {
     "Writing guides": "Scrierea ghidurilor",

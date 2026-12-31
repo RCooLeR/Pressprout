@@ -579,7 +579,11 @@
     "Outside page tree": "Izvan stabla stranica",
     "Top-level page": "Stranica najviše razine",
     "Parent page updated.": "Nadređena stranica je ažurirana.",
-    "Original publication": "Izvorna objava"
+    "Original publication": "Izvorna objava",
+    "Read-only access. You can view this article, but you cannot save changes.": "Pristup samo za čitanje. Možete pregledati ovaj članak, ali ne možete spremiti promjene.",
+    "This revision is waiting for editorial review by {reviewer}.": "Ova revizija čeka urednički pregled korisnika {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Ova revizija čeka urednički pregled prije objave.",
+    "Open editorial review": "Otvori urednički pregled"
   },
   "article-module-actions": {
     "Module actions": "Modularne akcije",
@@ -2246,7 +2250,17 @@
     "Open copy": "Otvori kopiju",
     "Add category to drafts": "Dodaj kategoriju skicama",
     "Remove category from drafts": "Ukloni kategoriju iz skica",
-    "Select articles in one language to edit categories.": "Odaberite članke na jednom jeziku za uređivanje kategorija."
+    "Select articles in one language to edit categories.": "Odaberite članke na jednom jeziku za uređivanje kategorija.",
+    "Find & replace": "Pronađi i zamijeni",
+    "Find": "Pronađi",
+    "Replace with": "Zamijeni s",
+    "Case sensitive": "Razlikuj velika i mala slova",
+    "Preview matches": "Pregled podudaranja",
+    "Replace in {count} selected": "Zamijeni u {count} odabranih",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Ažurirano: {updated}, nepromijenjeno: {unchanged}, neuspješno: {failed}.",
+    "No matching articles found.": "Nisu pronađeni odgovarajući članci.",
+    "Matching articles": "Odgovarajući članci",
+    "{count} matches": "{count} podudaranja"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trajno izbriši",
@@ -4717,7 +4731,14 @@
     "Single sign-on is off.": "Jedinstvena prijava je isključena.",
     "Settings › Modules": "Postavke › Moduli",
     "Checking sign-in providers…": "Provjera pružatelja usluga prijave…",
-    "Could not check sign-in providers.": "Provjera pružatelja usluga prijave nije uspjela."
+    "Could not check sign-in providers.": "Provjera pružatelja usluga prijave nije uspjela.",
+    "Two-factor requirement": "Zahtjev za dvofaktorskom autentifikacijom",
+    "Require accounts with these roles to enroll an authenticator app.": "Zahtijevaj od računa s ovim ulogama da postave aplikaciju za provjeru autentičnosti.",
+    "Could not load the two-factor policy.": "Nije moguće učitati pravila dvofaktorske autentifikacije.",
+    "Loading two-factor policy…": "Učitavanje pravila dvofaktorske autentifikacije…",
+    "Two-factor policy saved.": "Pravila dvofaktorske autentifikacije su spremljena.",
+    "Could not save the two-factor policy.": "Nije moguće spremiti pravila dvofaktorske autentifikacije.",
+    "Save two-factor policy": "Spremi pravila dvofaktorske autentifikacije"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Spremnost za pretraživače",
@@ -4999,7 +5020,10 @@
     "Preview": "Pretpregled",
     "Remove": "Ukloni",
     "Publish": "Objavi",
-    "Cancel": "Odustani"
+    "Cancel": "Odustani",
+    "Inline in page": "Ugrađeno na stranici",
+    "Show countdown": "Prikaži odbrojavanje",
+    "Countries (ISO codes)": "Države (ISO kodovi)"
   },
   "features/settings/gardens": {
     "Gardens": "Vrtovi",
@@ -5260,7 +5284,11 @@
     "Security event retention": "Zadržavanje sigurnosnih događaja",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Dani čuvanja događaja blokiranih IP adresa, ograničenja stope i zaključavanja.",
     "Completed background job retention": "Zadržavanje dovršenih pozadinskih zadataka",
-    "Days to retain settled background job records before purging.": "Dani čuvanja zapisa dovršenih pozadinskih zadataka prije brisanja."
+    "Days to retain settled background job records before purging.": "Dani čuvanja zapisa dovršenih pozadinskih zadataka prije brisanja.",
+    "Revisions to keep per article": "Revizije koje se čuvaju po članku",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Najveći broj nedavnih revizija koje se čuvaju po članku (0 čuva sve revizije).",
+    "Keep revisions for (days)": "Čuvaj revizije (dana)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Broj dana čuvanja starijih revizija članaka prije čišćenja (0 čuva revizije neograničeno)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Obavijesti",
@@ -6746,7 +6774,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Uklanja ovo polje iz tema, filtara, pretrage i budućih revizija članaka. Ranije revizije zadržavaju njegove vrijednosti.",
     "Save your other schema changes before deleting this field.": "Spremite ostale izmjene sheme prije brisanja ovog polja.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Ograničite odabir na ove tipove sadržaja. Ostavite sve neoznačeno da biste dopustili bilo koji tip.",
-    "Edit option values": "Uredi vrijednosti opcija"
+    "Edit option values": "Uredi vrijednosti opcija",
+    "Schema warnings": "Upozorenja sheme"
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj ulogu",
@@ -7230,7 +7259,8 @@
     "No gardens are assigned for user management.": "Nijedan vrt nije dodijeljen za upravljanje korisnicima.",
     "Load more users": "Učitaj više korisnika",
     "Other gardens": "Drugi vrtovi",
-    "Actions": "Radnje"
+    "Actions": "Radnje",
+    "Comment on drafts": "Komentiranje skica"
   },
   "field-default": {
     "Enter valid text without null characters.": "Upišite valjan tekst bez null znakova.",
@@ -7411,7 +7441,8 @@
     "Removed": "Uklonjeno",
     "Added": "Dodano",
     "Custom field changes from the selected revision": "Promjene prilagođenih polja u odnosu na odabranu reviziju",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Reviziju {revision} nije moguće vratiti jer je višekratni blok trajno izbrisan."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Reviziju {revision} nije moguće vratiti jer je višekratni blok trajno izbrisan.",
+    "Unchanged details": "Nepromijenjeni detalji"
   },
   "image-picker-messages": {
     "Preview image": "Preview slika",
@@ -8445,7 +8476,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Više vrsta sadržaja koristi „{key}“. Odaberite koju vrstu želite stvoriti."
+    "More than one content type uses “{key}”. Choose which type to create.": "Više vrsta sadržaja koristi „{key}“. Odaberite koju vrstu želite stvoriti.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Dvofaktorska provjera autentičnosti obavezna je za vašu ulogu. Postavite aplikaciju za provjeru autentičnosti u Sigurnosti računa.",
+    "Open Account Security": "Otvori Sigurnost računa"
   },
   "writing-guide-messages": {
     "Writing guides": "Pisana vodiča",

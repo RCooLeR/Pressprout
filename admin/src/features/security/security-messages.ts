@@ -321,4 +321,11 @@ export const securityMessages = defineMessages("features/security/security-messa
   "Restore firewall policy from revision v{version}?",
   "Restore revision",
   "Current",
+  "Two-factor requirement",
+  "Require accounts with these roles to enroll an authenticator app.",
+  "Could not load the two-factor policy.",
+  "Loading two-factor policy…",
+  "Two-factor policy saved.",
+  "Could not save the two-factor policy.",
+  "Save two-factor policy",
 ]);

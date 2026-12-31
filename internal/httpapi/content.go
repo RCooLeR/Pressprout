@@ -138,6 +138,11 @@ func (a *API) moduleFields(w http.ResponseWriter, r *http.Request, p access.Prin
 	writeJSON(w, http.StatusOK, map[string]any{"items": fields})
 }
 
+type schemaStatusResponse struct {
+	storage.TypeSchemaStatus
+	Warnings []storage.SchemaWarning `json:"warnings,omitempty"`
+}
+
 func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	id, ok := a.scopedTypeID(w, r, p)
 	if !ok {
@@ -148,6 +153,7 @@ func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal)
 		failure(w, err)
 		return
 	}
+	var warnings []storage.SchemaWarning
 	if r.Method == http.MethodPut {
 		if !condition(w, r, state.Version) {
 			return
@@ -160,6 +166,8 @@ func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal)
 			failure(w, storage.ErrInvalid)
 			return
 		}
+		priorFields := state.Definition.Fields
+		priorVersion := state.Version
 		version, err := a.store.UpdateTypeSchema(r.Context(), def, state.Version)
 		if err != nil {
 			if errors.Is(err, storage.ErrConflict) {
@@ -176,9 +184,16 @@ func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal)
 			failure(w, err)
 			return
 		}
+		if version > priorVersion {
+			warnings, err = a.store.SchemaRenameWarnings(r.Context(), a.siteID, id, priorFields, def.Fields, version-1)
+			if err != nil {
+				failure(w, err)
+				return
+			}
+		}
 		def.DeletedFieldIDs = nil
 		state = storage.TypeSchemaStatus{Version: version, Definition: def}
 	}
 	w.Header().Set("ETag", versionTag(state.Version))
-	writeJSON(w, 200, state)
+	writeJSON(w, 200, schemaStatusResponse{TypeSchemaStatus: state, Warnings: warnings})
 }

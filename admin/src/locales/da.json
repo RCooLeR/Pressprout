@@ -579,7 +579,11 @@
     "Outside page tree": "Uden for sidetræet",
     "Top-level page": "Side på øverste niveau",
     "Parent page updated.": "Overordnet side opdateret.",
-    "Original publication": "Oprindelig udgivelse"
+    "Original publication": "Oprindelig udgivelse",
+    "Read-only access. You can view this article, but you cannot save changes.": "Skrivebeskyttet adgang. Du kan se denne artikel, men du kan ikke gemme ændringer.",
+    "This revision is waiting for editorial review by {reviewer}.": "Denne revision afventer redaktionel gennemgang af {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Denne revision afventer redaktionel gennemgang før udgivelse.",
+    "Open editorial review": "Åbn redaktionel gennemgang"
   },
   "article-module-actions": {
     "Module actions": "Modulindsatser",
@@ -2241,7 +2245,17 @@
     "Open copy": "Åbn kopi",
     "Add category to drafts": "Tilføj kategori til kladder",
     "Remove category from drafts": "Fjern kategori fra kladder",
-    "Select articles in one language to edit categories.": "Vælg artikler på ét sprog for at redigere kategorier."
+    "Select articles in one language to edit categories.": "Vælg artikler på ét sprog for at redigere kategorier.",
+    "Find & replace": "Find og erstat",
+    "Find": "Find",
+    "Replace with": "Erstat med",
+    "Case sensitive": "Skeln mellem store og små bogstaver",
+    "Preview matches": "Forhåndsvis træf",
+    "Replace in {count} selected": "Erstat i {count} valgte",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Opdateret: {updated}, uændret: {unchanged}, mislykket: {failed}.",
+    "No matching articles found.": "Ingen matchende artikler fundet.",
+    "Matching articles": "Matchende artikler",
+    "{count} matches": "{count} træf"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slet permanent",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Enkeltlogin er slået fra.",
     "Settings › Modules": "Indstillinger › Moduler",
     "Checking sign-in providers…": "Tjekker loginudbydere…",
-    "Could not check sign-in providers.": "Kunne ikke tjekke loginudbydere."
+    "Could not check sign-in providers.": "Kunne ikke tjekke loginudbydere.",
+    "Two-factor requirement": "Krav om tofaktorgodkendelse",
+    "Require accounts with these roles to enroll an authenticator app.": "Kræv, at konti med disse roller tilmelder en godkendelsesapp.",
+    "Could not load the two-factor policy.": "Kunne ikke indlæse tofaktorpolitikken.",
+    "Loading two-factor policy…": "Indlæser tofaktorpolitik…",
+    "Two-factor policy saved.": "Tofaktorpolitikken er gemt.",
+    "Could not save the two-factor policy.": "Kunne ikke gemme tofaktorpolitikken.",
+    "Save two-factor policy": "Gem tofaktorpolitik"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Klarhed til crawlere",
@@ -4989,7 +5010,10 @@
     "Preview": "Forhåndsvisning",
     "Remove": "Fjern",
     "Publish": "Udgiv",
-    "Cancel": "Annuller"
+    "Cancel": "Annuller",
+    "Inline in page": "Indlejret på siden",
+    "Show countdown": "Vis nedtælling",
+    "Countries (ISO codes)": "Lande (ISO-koder)"
   },
   "features/settings/gardens": {
     "Gardens": "Haver",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Opbevaring af sikkerhedshændelser",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Dage til opbevaring af hændelser om blokerede IP’er, hastighedsgrænser og spærringer.",
     "Completed background job retention": "Opbevaring af afsluttede baggrundsjob",
-    "Days to retain settled background job records before purging.": "Dage til opbevaring af afsluttede baggrundsjobposter før oprydning."
+    "Days to retain settled background job records before purging.": "Dage til opbevaring af afsluttede baggrundsjobposter før oprydning.",
+    "Revisions to keep per article": "Revisioner at beholde pr. artikel",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Maksimalt antal seneste revisioner, der gemmes pr. artikel (0 beholder alle revisioner).",
+    "Keep revisions for (days)": "Behold revisioner i (dage)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Dage til at beholde ældre artikelrevisioner før oprydning (0 beholder revisioner ubegrænset)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Meddelelser",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Fjerner dette felt fra temaer, filtre, søgning og fremtidige artikelrevisioner. Tidligere revisioner beholder dets værdier.",
     "Save your other schema changes before deleting this field.": "Gem dine andre skemaændringer, før du sletter dette felt.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Begræns valg til disse indholdstyper. Lad alle være umarkerede for at tillade enhver type.",
-    "Edit option values": "Rediger indstillingsværdier"
+    "Edit option values": "Rediger indstillingsværdier",
+    "Schema warnings": "Skemaadvarsler"
   },
   "features/users/identity-messages": {
     "Add role": "Tilføj en rolle",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Ingen haver er tildelt til brugeradministration.",
     "Load more users": "Indlæs flere brugere",
     "Other gardens": "Andre haver",
-    "Actions": "Handlinger"
+    "Actions": "Handlinger",
+    "Comment on drafts": "Kommentere kladder"
   },
   "field-default": {
     "Enter valid text without null characters.": "Indtast gyldig tekst uden nultegn.",
@@ -7396,7 +7426,8 @@
     "Removed": "Fjernet",
     "Added": "Tilføjet",
     "Custom field changes from the selected revision": "Ændringer i brugerdefinerede felter fra den valgte revision",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revision {revision} kan ikke gendannes, fordi en genbrugelig blok blev slettet permanent."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revision {revision} kan ikke gendannes, fordi en genbrugelig blok blev slettet permanent.",
+    "Unchanged details": "Uændrede detaljer"
   },
   "image-picker-messages": {
     "Preview image": "Forhåndsvisning af billedet",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Mere end én indholdstype bruger “{key}”. Vælg, hvilken type der skal oprettes."
+    "More than one content type uses “{key}”. Choose which type to create.": "Mere end én indholdstype bruger “{key}”. Vælg, hvilken type der skal oprettes.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Tofaktorgodkendelse kræves for din rolle. Opsæt en godkendelsesapp under Kontosikkerhed.",
+    "Open Account Security": "Åbn Kontosikkerhed"
   },
   "writing-guide-messages": {
     "Writing guides": "Skrive guider",

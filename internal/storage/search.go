@@ -258,6 +258,25 @@ func publicSearchTerms(q ArchiveQuery, text string) ([]string, error) {
 	return words, nil
 }
 
+var likePatternEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
+
+func escapeLikePattern(s string) string {
+	return likePatternEscaper.Replace(s)
+}
+
+// titleMatchRankSQL returns a portable CASE expression and its 3 bound
+// arguments ranking exact title match (0), prefix match (1), substring match
+// (2), and other matches (3). column must be a fixed SQL identifier.
+func titleMatchRankSQL(column, rawQuery string) (string, []any) {
+	needle := strings.ToLower(strings.TrimSpace(rawQuery))
+	escaped := escapeLikePattern(needle)
+	expr := "CASE WHEN LOWER(" + column + ")=? THEN 0" +
+		" WHEN LOWER(" + column + ") LIKE ? ESCAPE '!' THEN 1" +
+		" WHEN LOWER(" + column + ") LIKE ? ESCAPE '!' THEN 2" +
+		" ELSE 3 END"
+	return expr, []any{needle, escaped + "%", "%" + escaped + "%"}
+}
+
 // SearchEditorial resolves matches against the current draft within precisely
 // the same grant restrictions and keyset order as the ordinary article list.
 func (s *Store) SearchEditorial(ctx context.Context, scope EditorialScope, after uuid.UUID, limit int, text string) ([]EditorialItem, error) {
@@ -265,11 +284,48 @@ func (s *Store) SearchEditorial(ctx context.Context, scope EditorialScope, after
 	if err != nil || len(words) == 0 || scope.SiteID == uuid.Nil || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
-	query, args := s.editorialSearchSQL(scope, after, limit, words)
+	query, args := s.editorialSearchSQL(scope, after, limit, words, text)
 	return s.readEditorialItems(ctx, scope.SiteID, query, args, limit)
 }
 
-func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit int, words []string) (string, []any) {
+func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit int, words []string, rawQuery string) (string, []any) {
+	if after == uuid.Nil {
+		rankExpr, rankArgs := titleMatchRankSQL("rev.title", rawQuery)
+		page := `SELECT seed.content_id,` + rankExpr + ` AS title_rank FROM content_search_terms seed
+			JOIN content_items active ON active.content_id=seed.content_id AND active.site_id=? AND active.trashed=FALSE
+			JOIN content_search_documents d ON d.content_id=active.content_id AND d.scope='draft'
+				AND d.revision=active.draft_revision AND d.publication_generation=0
+			JOIN content_types kind ON kind.type_id=active.type_id AND kind.site_id=active.site_id AND kind.provisioning_state='active'
+			JOIN article_revisions rev ON rev.content_id=active.content_id AND rev.revision=active.draft_revision
+			WHERE seed.scope='draft' AND seed.term=?`
+		args := append(rankArgs, s.id(scope.SiteID), []byte(words[0]))
+		if scope.ContentID != uuid.Nil {
+			page += " AND seed.content_id=?"
+			args = append(args, s.id(scope.ContentID))
+		}
+		predicates, terms := searchWordPredicates("seed.content_id", searchDraftScope, words[1:])
+		page += predicates
+		args = append(args, terms...)
+		if scope.TypeID != uuid.Nil {
+			page += " AND active.type_id=?"
+			args = append(args, s.id(scope.TypeID))
+		}
+		if scope.TypeKey != "" {
+			page += " AND kind.api_key=?"
+			args = append(args, scope.TypeKey)
+		}
+		if clause, tkArgs := typeKeysClause("kind", scope.TypeKeys); clause != "" {
+			page += " AND " + clause
+			args = append(args, tkArgs...)
+		}
+		if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "active"); clause != "" {
+			page += " AND " + clause
+			args = append(args, reachArgs...)
+		}
+		page += " ORDER BY title_rank,seed.content_id LIMIT ?"
+		query := editorialSummarySQL + " JOIN (" + page + ") found ON found.content_id=i.content_id ORDER BY found.title_rank,found.content_id"
+		return query, append(args, limit)
+	}
 	// Within one term, postings are already in the desk's content-ID order.
 	// Apply every access and revision check before taking the page, then load
 	// summaries only for the winners in the same SQL statement and snapshot.
@@ -279,10 +335,8 @@ func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit 
 		page += " AND seed.content_id=?"
 		args = append(args, s.id(scope.ContentID))
 	}
-	if after != uuid.Nil {
-		page += " AND seed.content_id>?"
-		args = append(args, s.id(after))
-	}
+	page += " AND seed.content_id>?"
+	args = append(args, s.id(after))
 	predicates, terms := searchWordPredicates("seed.content_id", searchDraftScope, words[1:])
 	page += predicates
 	args = append(args, terms...)

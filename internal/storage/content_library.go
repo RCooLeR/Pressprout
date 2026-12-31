@@ -298,20 +298,24 @@ func (s *Store) libraryWhere(q ContentLibraryQuery, words []string, location *ti
 	return where, args, nil
 }
 
-func libraryOrder(orderBy string, descending bool) (string, error) {
+func libraryOrder(orderBy string, descending bool, search string) (string, []any, error) {
 	direction := " ASC"
 	if descending {
 		direction = " DESC"
 	}
 	switch orderBy {
 	case LibraryByDate, "":
-		return " ORDER BY " + libraryDateSQL + direction + ",i.content_id" + direction, nil
+		if search != "" {
+			rank, rankArgs := titleMatchRankSQL("a.title", search)
+			return " ORDER BY " + rank + "," + libraryDateSQL + direction + ",i.content_id" + direction, rankArgs, nil
+		}
+		return " ORDER BY " + libraryDateSQL + direction + ",i.content_id" + direction, nil, nil
 	case LibraryByTitle:
-		return " ORDER BY LOWER(a.title)" + direction + ",a.title" + direction + ",i.content_id" + direction, nil
+		return " ORDER BY LOWER(a.title)" + direction + ",a.title" + direction + ",i.content_id" + direction, nil, nil
 	case LibraryByAuthor:
-		return " ORDER BY COALESCE(u.username,'')" + direction + "," + libraryDateSQL + " DESC,i.content_id DESC", nil
+		return " ORDER BY COALESCE(u.username,'')" + direction + "," + libraryDateSQL + " DESC,i.content_id DESC", nil, nil
 	}
-	return "", ErrInvalid
+	return "", nil, ErrInvalid
 }
 
 // ContentLibrary returns one numbered page of active or trashed items with
@@ -327,7 +331,11 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 	if err != nil || (len(words) > 0 && q.Status == LibraryTrash) {
 		return page, ErrInvalid
 	}
-	order, err := libraryOrder(q.OrderBy, q.Descending)
+	searchForRank := ""
+	if len(words) > 0 {
+		searchForRank = q.Search
+	}
+	order, orderArgs, err := libraryOrder(q.OrderBy, q.Descending, searchForRank)
 	if err != nil {
 		return page, err
 	}
@@ -356,7 +364,11 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 		p.published_at,sc.due_at,sc.action,COALESCE(sc.generation,0),i.translation_group_id` + libraryFromSQL +
 		` LEFT JOIN retained_article_routes rr ON p.content_id IS NULL AND rr.content_id=i.content_id AND rr.site_id=i.site_id AND rr.kind='canonical'` +
 		` LEFT JOIN site_users u ON u.site_id=i.site_id AND u.user_id=i.owner_id` + where + order + " LIMIT ? OFFSET ?"
-	rows, err := s.db.QueryContext(ctx, s.bind(query), append(args, q.Limit, q.Offset)...)
+	queryArgs := make([]any, 0, len(args)+len(orderArgs)+2)
+	queryArgs = append(queryArgs, args...)
+	queryArgs = append(queryArgs, orderArgs...)
+	queryArgs = append(queryArgs, q.Limit, q.Offset)
+	rows, err := s.db.QueryContext(ctx, s.bind(query), queryArgs...)
 	if err != nil {
 		return page, err
 	}

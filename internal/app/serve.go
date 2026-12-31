@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
+	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
@@ -116,6 +117,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "oidc-config-file", Usage: "Private JSON settings for the desk's optional OpenID Connect provider", Sources: cli.EnvVars("PRESSPROUT_OIDC_CONFIG_FILE")},
 			accountRecoveryKeyFlag(),
 			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
+			breachedPasswordsFlag(),
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
 			&cli.StringFlag{Name: "mail-from", Usage: "Sender mailbox for test messages from the desk (defaults to account-recovery-from)", Sources: cli.EnvVars("PRESSPROUT_MAIL_FROM")},
 			mailSecretsDirFlag(),
@@ -123,6 +125,11 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "public-content-security-policy", Usage: "Optional Content-Security-Policy header for ordinary public pages", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_SECURITY_POLICY")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
+			if c.IsSet("breached-passwords-file") || (c.String("breached-passwords-file") != "" && access.BreachedPasswordsList() == nil) {
+				if err := configureBreachedPasswords(c.String("breached-passwords-file")); err != nil {
+					return err
+				}
+			}
 			cache := publicCacheOptions(c)
 			if err := cache.Validate(); err != nil {
 				return err

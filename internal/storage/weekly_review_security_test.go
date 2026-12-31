@@ -122,3 +122,104 @@ func TestAgentGrantsOfIsolatesNonAgentGrants(t *testing.T) {
 		t.Fatal("agent-bearing sandbox grant should remain usable in sandbox")
 	}
 }
+
+func TestAgentGrantsOfIncludesSameGardenViewerOnly(t *testing.T) {
+	gardenG := uuid.New()
+	prod := uuid.New()
+	typeID := uuid.New()
+	ownerID := uuid.New()
+	userID := uuid.New()
+
+	// 1. Same-garden (ja Editor+Agents) + (en Viewer) -> agent reads en, cannot edit en, edits ja.
+	sameGardenGrants := []Grant{
+		{
+			Role:             "custom:ja-editor-ai",
+			Capabilities:     capAgents | capContent,
+			Gardens:          []uuid.UUID{gardenG},
+			effectiveGardens: []uuid.UUID{gardenG},
+			Locales:          []string{"ja"},
+			AllTypes:         true,
+		},
+		{
+			Role:             "viewer",
+			Gardens:          []uuid.UUID{gardenG},
+			effectiveGardens: []uuid.UUID{gardenG},
+			Locales:          []string{"en"},
+			AllTypes:         true,
+		},
+	}
+	sameUG := buildUserGrant(userID, sameGardenGrants, nil)
+	narrowed := agentGrantsOf(sameUG).Access().narrowCapabilities(capContent)
+	enTarget := TargetFor(gardenG, "en", typeID, ownerID)
+	jaTarget := TargetFor(gardenG, "ja", typeID, ownerID)
+	if !narrowed.Item(CapReadDraft, enTarget) {
+		t.Fatal("same-garden en Viewer grant should allow agent to read en drafts in Garden G")
+	}
+	if narrowed.Item(CapContent, enTarget) {
+		t.Fatal("same-garden en Viewer grant must not allow agent to edit en drafts")
+	}
+	if narrowed.Item(CapComment, enTarget) {
+		t.Fatal("same-garden en Viewer grant must not allow agent to comment on en drafts")
+	}
+	if !narrowed.Item(CapContent, jaTarget) {
+		t.Fatal("agent-bearing ja grant should still allow editing ja drafts in Garden G")
+	}
+
+	// 2. Different-garden (sandbox Editor+Agents) + (prod Viewer) -> agent CANNOT read prod.
+	diffGardenGrants := []Grant{
+		{
+			Role:             "custom:sandbox-ai",
+			Capabilities:     capAgents | capContent,
+			Gardens:          []uuid.UUID{gardenG},
+			effectiveGardens: []uuid.UUID{gardenG},
+			AllLocales:       true,
+			AllTypes:         true,
+		},
+		{
+			Role:             "viewer",
+			Gardens:          []uuid.UUID{prod},
+			effectiveGardens: []uuid.UUID{prod},
+			AllLocales:       true,
+			AllTypes:         true,
+		},
+	}
+	diffUG := buildUserGrant(userID, diffGardenGrants, nil)
+	diffAcc := agentGrantsOf(diffUG).Access().narrowCapabilities(capContent)
+	if diffAcc.Item(CapReadDraft, TargetFor(prod, "en", typeID, ownerID)) {
+		t.Fatal("different-garden prod Viewer grant leaked into sandbox agent Access")
+	}
+	if !diffAcc.Item(CapContent, TargetFor(gardenG, "en", typeID, ownerID)) {
+		t.Fatal("sandbox agent-bearing grant should still work in sandbox")
+	}
+
+	// 3. Single-garden (sandbox Editor+Agents) + AllGardens (en Viewer) -> narrowed to sandbox only.
+	allGardensViewer := []Grant{
+		{
+			Role:             "custom:sandbox-ai",
+			Capabilities:     capAgents | capContent,
+			Gardens:          []uuid.UUID{gardenG},
+			effectiveGardens: []uuid.UUID{gardenG},
+			Locales:          []string{"ja"},
+			AllTypes:         true,
+		},
+		{
+			Role:       "viewer",
+			AllGardens: true,
+			Locales:    []string{"en"},
+			AllTypes:   true,
+		},
+	}
+	narrowedViewerAcc := agentGrantsOf(buildUserGrant(userID, allGardensViewer, nil)).Access().narrowCapabilities(capContent)
+	if !narrowedViewerAcc.Item(CapReadDraft, TargetFor(gardenG, "en", typeID, ownerID)) {
+		t.Fatal("AllGardens en Viewer should remain readable in sandbox")
+	}
+	if narrowedViewerAcc.Item(CapReadDraft, TargetFor(prod, "en", typeID, ownerID)) {
+		t.Fatal("AllGardens en Viewer must be narrowed to agent gardens and not expose prod")
+	}
+
+	// 4. Viewer-only user with no agent-bearing grants gets nothing.
+	viewerOnly := buildUserGrant(userID, []Grant{{Role: "viewer", AllGardens: true, AllLocales: true, AllTypes: true}}, nil)
+	if len(agentGrantsOf(viewerOnly).Grants) != 0 {
+		t.Fatal("viewer without any agent-bearing grant must not receive agent grants")
+	}
+}

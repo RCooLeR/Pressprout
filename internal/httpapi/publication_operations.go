@@ -21,9 +21,11 @@ func (a *API) authorityPublication(w http.ResponseWriter, r *http.Request, autho
 		editorialAuthorityFailure(w, err)
 		return
 	}
-	if err = a.store.FencePublicationRelease(r.Context(), current); err != nil {
-		editorialAuthorityFailure(w, err)
-		return
+	if authority.Kind == storage.EditorialPersonalKey {
+		if err = a.store.FencePublicationRelease(r.Context(), current); err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
 	}
 	if !condition(w, r, current.Status.Version) {
 		return

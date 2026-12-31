@@ -313,8 +313,9 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			moreConsent, consentErr := store.PruneConsent(work, siteID)
 			moreSecurity, securityErr := store.PruneSecurityEvents(work, siteID)
 			moreKeys, keyErr := store.PrunePersonalKeyHistory(work, siteID)
+			moreRevisions, _, revisionErr := store.PruneSiteRevisions(work, siteID, false)
 			cancel()
-			pruneErr := errors.Join(reportErr, grantErr, remoteErr, agentErr, requestErr, limitErr, statisticsErr, mailErr, postmarkErr, deviceErr, securityErr, keyErr, consentErr)
+			pruneErr := errors.Join(reportErr, grantErr, remoteErr, agentErr, requestErr, limitErr, statisticsErr, mailErr, postmarkErr, deviceErr, securityErr, keyErr, consentErr, revisionErr)
 			switch {
 			case ctx.Err() != nil:
 				return nil
@@ -324,7 +325,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 				}
 				slog.WarnContext(ctx, "could not expire site data", "error", pruneErr)
 				nextPrune = time.Now().Add(time.Minute)
-			case more || expired == grantBatch || expiredRemote >= grantBatch/2 || expiredAgents == grantBatch || moreLimits || moreStatistics || moreMail || morePostmark || moreDevices || moreSecurity || moreKeys || moreConsent:
+			case more || expired == grantBatch || expiredRemote >= grantBatch/2 || expiredAgents == grantBatch || moreLimits || moreStatistics || moreMail || morePostmark || moreDevices || moreSecurity || moreKeys || moreConsent || moreRevisions:
 				progress = true
 			default:
 				nextPrune = time.Now().Add(10 * time.Minute)

@@ -145,6 +145,32 @@
     message.textContent = item.message;
     copy.append(message);
     panel.append(copy);
+    let countdown, countdownInterval;
+    function formatCountdown(ms) {
+      const total = Math.max(0, Math.ceil(ms / 1000));
+      const days = Math.floor(total / 86400);
+      const hours = Math.floor((total % 86400) / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      const seconds = total % 60;
+      if (days > 0) return `${days}d ${hours}h ${minutes}m ${seconds}s`;
+      if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
+      return `${minutes}m ${seconds}s`;
+    }
+    function updateCountdown() {
+      const remaining = expires - Date.now();
+      if (remaining <= 0) {
+        remove();
+        return;
+      }
+      countdown.textContent = formatCountdown(remaining);
+    }
+    if (item.show_countdown && item.expires_in_ms && Number.isFinite(expires)) {
+      countdown = document.createElement("time");
+      countdown.className = "countdown";
+      countdown.setAttribute("aria-live", "off");
+      countdown.textContent = formatCountdown(expires - Date.now());
+      panel.append(countdown);
+    }
     if (item.link_label && item.link_url) {
       const link = document.createElement("a");
       link.href = new URL(item.link_url, location.origin).href;
@@ -163,6 +189,7 @@
     function remove() {
       tracking?.stop();
       clearTimeout(timer);
+      clearInterval(countdownInterval);
       consentObserver?.disconnect();
       if (modal && panel.open) panel.close();
       host.remove();
@@ -201,12 +228,23 @@
         }
       }
       checkExpiry();
+      if (countdown) {
+        updateCountdown();
+        countdownInterval = setInterval(updateCountdown, 1000);
+      }
       tracking = track(panel, item, expires);
     };
     style.onerror = remove;
     root.append(style);
-    if (item.placement === "bar") document.body.prepend(host);
-    else document.body.append(host);
+    if (item.placement === "inline") {
+      const slot = document.querySelector("[data-pressprout-announcement-slot]");
+      if (slot) slot.append(host);
+      else (document.querySelector("main") || document.body).prepend(host);
+    } else if (item.placement === "bar") {
+      document.body.prepend(host);
+    } else {
+      document.body.append(host);
+    }
   }
 
   async function load() {

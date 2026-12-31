@@ -68,6 +68,7 @@ func schemaCommand(output io.Writer) *cli.Command {
 			Flags: []cli.Flag{
 				&cli.StringFlag{Name: "type-file", Required: true, Usage: "Complete target type definition in JSON"},
 				&cli.Int64Flag{Name: "expected-version", Required: true, Usage: "Active schema version before this change"},
+				&cli.BoolFlag{Name: "preserve-extra-fields", Usage: "Carry forward extra optional, retired, or required-to-publish fields from the active schema instead of rejecting them as removed"},
 			},
 			Action: func(ctx context.Context, c *cli.Command) error {
 				expected := c.Int64("expected-version")
@@ -83,12 +84,36 @@ func schemaCommand(output io.Writer) *cli.Command {
 					return err
 				}
 				defer store.Close()
+				current, currentErr := store.TypeSchemaStatus(ctx, definition.SiteID, definition.TypeID)
+				var warnings []storage.SchemaWarning
+				if c.Bool("preserve-extra-fields") {
+					if currentErr != nil {
+						return currentErr
+					}
+					var preserved []storage.SchemaWarning
+					definition, preserved = storage.MergeExtraFields(current.Definition, definition)
+					warnings = append(warnings, preserved...)
+				}
 				version, err := store.UpdateTypeSchema(ctx, definition, expected)
 				if err != nil {
 					return err
 				}
-				_, err = fmt.Fprintf(output, "Active type schema version %d.\n", version)
-				return err
+				if currentErr == nil && version > current.Version {
+					renameWarnings, warnErr := store.SchemaRenameWarnings(ctx, definition.SiteID, definition.TypeID, current.Definition.Fields, definition.Fields, version-1)
+					if warnErr != nil {
+						return warnErr
+					}
+					warnings = append(warnings, renameWarnings...)
+				}
+				if _, err := fmt.Fprintf(output, "Active type schema version %d.\n", version); err != nil {
+					return err
+				}
+				for _, warning := range warnings {
+					if _, err := fmt.Fprintf(output, "Warning [%s]: %s\n", warning.Code, warning.Message); err != nil {
+						return err
+					}
+				}
+				return nil
 			},
 		}},
 	}

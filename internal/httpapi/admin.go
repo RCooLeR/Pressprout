@@ -412,6 +412,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/content", api.auth(api.list))
 	api.mux.HandleFunc("GET /api/v1/content/summaries", api.auth(api.articleSummaries))
 	api.mux.HandleFunc("GET /api/v1/content/filters", api.auth(api.contentLibraryFilters))
+	api.registerBulkReplaceRoutes()
 	api.mux.HandleFunc("GET /api/v1/seo/drafts", api.auth(api.editorialSEODrafts))
 	api.mux.HandleFunc("GET /api/v1/seo/overview", api.auth(api.seoOverview))
 	api.mux.HandleFunc("GET /api/v1/site/crawler-readiness", api.auth(api.crawlerReadiness))
@@ -792,6 +793,8 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, http.StatusLocked, "editing-locked", "Another editor is editing this article exclusively. Save again after they leave or take over in the desk.")
 	case errors.Is(err, storage.ErrConflict):
 		refusal(w, 409, "conflict", "The requested change conflicts with the current state.", err)
+	case errors.Is(err, access.ErrPasswordBreached):
+		problem(w, http.StatusUnprocessableEntity, "password-breached", "Choose a password that does not appear in known data breaches.")
 	case errors.Is(err, access.ErrAuthenticatorRequired):
 		problem(w, 401, "authenticator-required", "Enter your authenticator code.")
 	case errors.Is(err, access.ErrAuthenticatorUnavailable):
@@ -908,12 +911,60 @@ func isMutatingMethod(method string) bool {
 	return false
 }
 
+func isTOTPEnrollmentAllowedPath(method, path string) bool {
+	if path == "/api/v1/session" && (method == http.MethodGet || method == http.MethodDelete) {
+		return true
+	}
+	if path == "/api/v1/auth/sign-out" {
+		return true
+	}
+	if path == "/api/v1/session/authenticator" || strings.HasPrefix(path, "/api/v1/session/authenticator/") {
+		return true
+	}
+	if path == "/api/v1/account/totp" || strings.HasPrefix(path, "/api/v1/account/totp/") {
+		return true
+	}
+	return false
+}
+
+func (a *API) totpEnrollmentRequired(ctx context.Context, p access.Principal) (bool, error) {
+	if a.identity == nil || !a.identity.TOTPConfigured() || a.store == nil {
+		return false, nil
+	}
+	policy, err := a.store.ReadTOTPPolicy(ctx, a.siteID)
+	if err != nil {
+		return false, err
+	}
+	if !storage.TOTPRequiredForAccess(policy, p.Access) {
+		return false, nil
+	}
+	_, err = a.store.UserTOTP(ctx, p.SiteID, p.UserID)
+	if errors.Is(err, storage.ErrNotFound) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return false, nil
+}
+
 func (a *API) auth(next authenticated) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, err := a.requestPrincipal(r)
 		if err != nil {
 			failure(w, err)
 			return
+		}
+		if !isTOTPEnrollmentAllowedPath(r.Method, r.URL.Path) {
+			required, err := a.totpEnrollmentRequired(r.Context(), p)
+			if err != nil {
+				failure(w, err)
+				return
+			}
+			if required {
+				problem(w, http.StatusForbidden, "totp_enrollment_required", "Enrolling an authenticator is required for your role before using the desk.")
+				return
+			}
 		}
 		if a.store != nil && isMutatingMethod(r.Method) {
 			authority, ok := a.draftAuthority(w, r, p)
@@ -1041,6 +1092,12 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	if a.imageGeneration != nil && modules.On(builtinmodules.ImageGeneration) && p.Access.Place(access.Media, storage.WholeSite) {
 		info["ai_image_generation"] = true
 	}
+	if required, err := a.totpEnrollmentRequired(r.Context(), p); err != nil {
+		failure(w, err)
+		return
+	} else if required {
+		info["totp_enrollment_required"] = true
+	}
 	writeJSON(w, 200, info)
 }
 
@@ -1050,7 +1107,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 func sessionCapabilities(p access.Principal) []string {
 	editorial := map[access.Capability]bool{
 		access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true,
-		access.View: true, access.OwnContent: true, access.Review: true, access.Trash: true,
+		access.View: true, access.OwnContent: true, access.Review: true, access.Trash: true, access.Comment: true,
 	}
 	gardenPlace := map[access.Capability]bool{access.Menus: true, access.Taxonomy: true, access.Downloads: true}
 	usable := []string{}

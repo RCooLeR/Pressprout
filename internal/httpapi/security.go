@@ -26,6 +26,8 @@ func (a *API) registerSecurity() {
 	a.mux.HandleFunc("GET /api/v1/security/lockouts", a.auth(a.signInLockouts))
 	a.mux.HandleFunc("DELETE /api/v1/security/lockouts/{id}", a.auth(a.clearSignInLockout))
 	a.mux.HandleFunc("GET /api/v1/security/authenticators", a.auth(a.authenticatorAdoption))
+	a.mux.HandleFunc("GET /api/v1/security/totp-policy", a.auth(a.readTOTPPolicy))
+	a.mux.HandleFunc("PUT /api/v1/security/totp-policy", a.auth(a.saveTOTPPolicy))
 	a.mux.HandleFunc("GET /api/v1/security/ip-rules", a.auth(a.ipRules))
 	a.mux.HandleFunc("POST /api/v1/security/ip-rules", a.auth(a.addIPRule))
 	a.mux.HandleFunc("DELETE /api/v1/security/ip-rules/{id}", a.auth(a.deleteIPRule))
@@ -141,6 +143,78 @@ func (a *API) authenticatorAdoption(w http.ResponseWriter, r *http.Request, p ac
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"enrollment_available": available, "roles": roles,
 		"operators_without": operators, "operators_without_total": report.OperatorsWithoutTotal})
+}
+
+type totpPolicyResponse struct {
+	RequiredRoles           []string   `json:"required_roles"`
+	Version                 int64      `json:"version"`
+	UpdatedAt               *time.Time `json:"updated_at,omitempty"`
+	AuthenticatorConfigured bool       `json:"authenticator_configured"`
+}
+
+func (a *API) totpPolicyView(policy storage.TOTPPolicy) totpPolicyResponse {
+	roles := policy.RequiredRoles
+	if roles == nil {
+		roles = []string{}
+	}
+	view := totpPolicyResponse{
+		RequiredRoles:           roles,
+		Version:                 policy.Version,
+		AuthenticatorConfigured: a.identity != nil && a.identity.TOTPConfigured(),
+	}
+	if !policy.UpdatedAt.IsZero() {
+		ts := policy.UpdatedAt
+		view.UpdatedAt = &ts
+	}
+	return view
+}
+
+func (a *API) readTOTPPolicy(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Mandatory TOTP policy requires a site-wide settings grant.")
+		return
+	}
+	policy, err := a.store.ReadTOTPPolicy(r.Context(), a.siteID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, a.totpPolicyView(policy))
+}
+
+func (a *API) saveTOTPPolicy(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Mandatory TOTP policy requires a site-wide settings grant.")
+		return
+	}
+	var in struct {
+		ExpectedVersion *int64   `json:"expected_version"`
+		RequiredRoles   []string `json:"required_roles"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	if in.ExpectedVersion == nil || *in.ExpectedVersion < 0 {
+		problem(w, http.StatusUnprocessableEntity, "expected-version", "Provide the current TOTP policy version (0 before the first save).")
+		return
+	}
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
+		return
+	}
+	saved, err := a.store.SaveTOTPPolicy(r.Context(), authority, *in.ExpectedVersion, in.RequiredRoles)
+	switch {
+	case errors.Is(err, storage.ErrInvalid):
+		problem(w, http.StatusUnprocessableEntity, "invalid-totp-policy", err.Error())
+		return
+	case errors.Is(err, storage.ErrConflict):
+		problem(w, http.StatusConflict, "stale", "TOTP policy changed elsewhere. Reload and try again.")
+		return
+	case err != nil:
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, a.totpPolicyView(saved))
 }
 
 type ipRuleView struct {

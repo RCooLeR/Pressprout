@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react";
-import {AdminLayout} from "@rcooler/react-admin";
+import {AdminLayout, Notice} from "@rcooler/react-admin";
 import type {AdminMenuSection} from "@rcooler/react-admin";
 import {api, APIError, errorText, can, readsTypes} from "./api";
 import type {ContentType, Session} from "./api";
@@ -292,6 +292,10 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
           try { localStorage.setItem(foldKey, String(value)); } catch { /* The choice holds for this page. */ }
         }}}>
       {problem && <p className="ps-notice ps-global-notice" role="alert">{t(problem.action === "types" ? "Could not load content types." : "Could not sign out.")} <span lang="en">{problem.detail}</span></p>}
+      {session.totp_enrollment_required && <Notice tone="warning" className="ps-global-notice">
+        <p>{t("Two-factor authentication is required for your role. Set up an authenticator app in Account Security.")}{" "}
+          <a href={`${deskHref("profile")}#profile-security`}>{t("Open Account Security")}</a></p>
+      </Notice>}
       <SiteLocalesProvider locales={session.site_languages?.locales}>
         <ArticleDeskContext.Provider value={articles}>
           <div className="ps-screen" data-screen={screen?.id ?? "unavailable"} lang={screen?.untranslated ? "en" : undefined}>

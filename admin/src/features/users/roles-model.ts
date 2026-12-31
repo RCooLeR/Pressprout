@@ -238,7 +238,7 @@ export function utcEndsAtToDateInput(endsAtISO: string | undefined, timeZone?: s
 export const customCapabilities = ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes",
   "analytics", "downloads", "users", "settings"] as const satisfies readonly Capability[];
 /** The capabilities used inside the grant's language; the others need a grant without one. */
-export const languageCapabilities: readonly string[] = ["content", "seo", "publish", "discussion", "forms", "admin_bar", "view", "own_content", "review", "trash"];
+export const languageCapabilities: readonly string[] = ["content", "seo", "publish", "discussion", "forms", "admin_bar", "view", "own_content", "review", "trash", "comment"];
 
 /** Change only the selected matrix row, preserving even capabilities hidden by disabled modules. */
 export function toggleCapability(selected: readonly string[], capability: string, on: boolean): string[] {

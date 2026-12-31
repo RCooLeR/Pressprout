@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/RCooLeR/Pressprout/admin"
+	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -71,7 +72,14 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 			&cli.IntFlag{Name: "db-max-idle-conns", Value: storage.DefaultDBMaxIdleConns, Usage: "Maximum idle database connections in the pool", Sources: cli.EnvVars("PRESSPROUT_DB_MAX_IDLE_CONNS")},
 			mailSearchKeyFlag(),
 			postmarkEventKeyFlag(),
+			breachedPasswordsFlag(),
 			&cli.StringFlag{Name: "webhook-secret-key-file", Usage: "Private 64-hex encryption key for outbound webhook signing secrets", Sources: cli.EnvVars("PRESSPROUT_WEBHOOK_SECRET_KEY_FILE")},
+		},
+		Before: func(ctx context.Context, c *cli.Command) (context.Context, error) {
+			if err := configureBreachedPasswords(c.String("breached-passwords-file")); err != nil {
+				return ctx, err
+			}
+			return ctx, nil
 		},
 		Commands: []*cli.Command{
 			versionCommand(output),
@@ -218,4 +226,24 @@ func databaseConfig(c *cli.Command) (storage.Engine, string, error) {
 	// Remove the file's final line ending without changing a password's spaces.
 	dsn := strings.TrimRight(string(b), "\r\n")
 	return storage.Engine(c.String("engine")), dsn, nil
+}
+
+func breachedPasswordsFlag() *cli.StringFlag {
+	return &cli.StringFlag{
+		Name:    "breached-passwords-file",
+		Usage:   "Optional offline SHA-1 hash list (HIBP format) of breached passwords to reject for account passwords",
+		Sources: cli.EnvVars("PRESSPROUT_BREACHED_PASSWORDS_FILE"),
+	}
+}
+
+func configureBreachedPasswords(path string) error {
+	if path == "" {
+		return nil
+	}
+	list, err := access.LoadBreachedPasswords(path)
+	if err != nil {
+		return fmt.Errorf("breached-passwords-file: %w", err)
+	}
+	access.SetBreachedPasswords(list)
+	return nil
 }

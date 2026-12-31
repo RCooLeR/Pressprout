@@ -56,6 +56,9 @@ func (s *Service) ResetPassword(ctx context.Context, site uuid.UUID, token, pass
 	if !valid {
 		return ErrResetLink
 	}
+	if err := s.checkAccountPassword(password); err != nil {
+		return err
+	}
 	select {
 	case s.hashSlots <- struct{}{}:
 	case <-ctx.Done():

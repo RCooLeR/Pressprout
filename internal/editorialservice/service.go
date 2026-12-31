@@ -87,6 +87,9 @@ type Article struct {
 	HiddenRichTextFields   []HiddenRichField            `json:"hidden_rich_text_fields,omitempty"`
 	// UnpreparedPictures answers a publication with the pictures that its visitors do not see.
 	UnpreparedPictures []storage.UnpreparedPicture `json:"unprepared_pictures,omitempty"`
+	CanEdit            *bool                       `json:"can_edit,omitempty"`
+	CanPublish         *bool                       `json:"can_publish,omitempty"`
+	CanEditSEO         *bool                       `json:"can_edit_seo,omitempty"`
 }
 type DraftFields struct {
 	Title           string                     `json:"title"`
@@ -213,9 +216,24 @@ type PatchReceipt struct {
 // EncodeAndFence prepares the native JSON representation before the final
 // authority check, so a revoked or changed credential releases no private data.
 func (s Service) EncodeAndFence(ctx context.Context, result storage.EditorialDraftResult) ([]byte, error) {
+	return s.EncodeAndFenceWithAccess(ctx, result, nil)
+}
+
+// EncodeAndFenceWithAccess populates per-article capability flags when access
+// is available, then encodes and fences the draft response.
+func (s Service) EncodeAndFenceWithAccess(ctx context.Context, result storage.EditorialDraftResult, acc *storage.Access) ([]byte, error) {
 	article := View(result.Status, result.Snapshot)
 	article.PublicURL = s.PublicURL(ctx, result.Status)
 	article.HiddenRichTextFields = HiddenRichTextFields(result.RetainedFields, result.ActiveFields, result.Snapshot.Values)
+	canEdit := result.CanEdit
+	article.CanEdit = &canEdit
+	if acc != nil {
+		target := result.Status.Target()
+		canPublish := acc.Item(storage.CapPublish, target)
+		canEditSEO := result.CanEdit && acc.Item(storage.CapSEO, target)
+		article.CanPublish = &canPublish
+		article.CanEditSEO = &canEditSEO
+	}
 	return s.EncodePayloadAndFence(ctx, result.Release, article)
 }
 

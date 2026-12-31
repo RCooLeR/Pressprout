@@ -579,7 +579,11 @@
     "Outside page tree": "Поза деревом сторінок",
     "Top-level page": "Сторінка верхнього рівня",
     "Parent page updated.": "Батьківську сторінку оновлено.",
-    "Original publication": "Первинна публікація"
+    "Original publication": "Первинна публікація",
+    "Read-only access. You can view this article, but you cannot save changes.": "Доступ лише для читання. Ви можете переглядати цю статтю, але не можете зберігати зміни.",
+    "This revision is waiting for editorial review by {reviewer}.": "Ця редакція очікує на редакційну перевірку від {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Ця редакція очікує на редакційну перевірку перед публікацією.",
+    "Open editorial review": "Відкрити редакційну перевірку"
   },
   "article-module-actions": {
     "Module actions": "Дії модулів",
@@ -2251,7 +2255,17 @@
     "Open copy": "Відкрити копію",
     "Add category to drafts": "Додати категорію до чернеток",
     "Remove category from drafts": "Прибрати категорію з чернеток",
-    "Select articles in one language to edit categories.": "Виберіть статті однією мовою, щоб редагувати категорії."
+    "Select articles in one language to edit categories.": "Виберіть статті однією мовою, щоб редагувати категорії.",
+    "Find & replace": "Знайти та замінити",
+    "Find": "Знайти",
+    "Replace with": "Замінити на",
+    "Case sensitive": "З урахуванням регістру",
+    "Preview matches": "Попередній перегляд збігів",
+    "Replace in {count} selected": "Замінити у вибраних ({count})",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Оновлено: {updated}, без змін: {unchanged}, помилок: {failed}.",
+    "No matching articles found.": "Відповідних статей не знайдено.",
+    "Matching articles": "Відповідні статті",
+    "{count} matches": "Збігів: {count}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
@@ -4727,7 +4741,14 @@
     "Single sign-on is off.": "Єдиний вхід вимкнено.",
     "Settings › Modules": "Налаштування › Модулі",
     "Checking sign-in providers…": "Перевірка постачальників послуг входу…",
-    "Could not check sign-in providers.": "Не вдалося перевірити постачальників послуг входу."
+    "Could not check sign-in providers.": "Не вдалося перевірити постачальників послуг входу.",
+    "Two-factor requirement": "Вимога двофакторної автентифікації",
+    "Require accounts with these roles to enroll an authenticator app.": "Вимагати від облікових записів із цими ролями підключення застосунку автентифікації.",
+    "Could not load the two-factor policy.": "Не вдалося завантажити політику двофакторної автентифікації.",
+    "Loading two-factor policy…": "Завантаження політики двофакторної автентифікації…",
+    "Two-factor policy saved.": "Політику двофакторної автентифікації збережено.",
+    "Could not save the two-factor policy.": "Не вдалося зберегти політику двофакторної автентифікації.",
+    "Save two-factor policy": "Зберегти політику двофакторної автентифікації"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Готовність для пошукових роботів",
@@ -5009,7 +5030,10 @@
     "Preview": "Попередній перегляд",
     "Remove": "Видалити",
     "Publish": "Опублікувати",
-    "Cancel": "Скасувати"
+    "Cancel": "Скасувати",
+    "Inline in page": "Вбудовано на сторінці",
+    "Show countdown": "Показувати зворотний відлік",
+    "Countries (ISO codes)": "Країни (коди ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "Сади",
@@ -5270,7 +5294,11 @@
     "Security event retention": "Зберігання подій безпеки",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Кількість днів зберігання подій блокування IP, обмежень частоти та блокувань входу.",
     "Completed background job retention": "Зберігання завершених фонових завдань",
-    "Days to retain settled background job records before purging.": "Кількість днів зберігання завершених фонових завдань перед очищенням."
+    "Days to retain settled background job records before purging.": "Кількість днів зберігання завершених фонових завдань перед очищенням.",
+    "Revisions to keep per article": "Кількість редакцій для збереження на статтю",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Максимальна кількість останніх редакцій, що зберігаються для статті (0 зберігає всі редакції).",
+    "Keep revisions for (days)": "Зберігати редакції протягом (днів)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Кількість днів зберігання старіших редакцій статей перед очищенням (0 зберігає безстроково)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Оголошення",
@@ -6756,7 +6784,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Прибирає це поле з тем, фільтрів, пошуку та майбутніх ревізій статей. Попередні ревізії зберігають його значення.",
     "Save your other schema changes before deleting this field.": "Збережіть інші зміни схеми перед видаленням цього поля.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Обмежте вибір цими типами контенту. Залиште всі позначки знятими, щоб дозволити будь-який тип.",
-    "Edit option values": "Редагувати значення опцій"
+    "Edit option values": "Редагувати значення опцій",
+    "Schema warnings": "Попередження схеми"
   },
   "features/users/identity-messages": {
     "Add role": "Додати роль",
@@ -7245,7 +7274,8 @@
     "No gardens are assigned for user management.": "Немає призначених садів для керування користувачами.",
     "Load more users": "Завантажити більше користувачів",
     "Other gardens": "Інші сади",
-    "Actions": "Дії"
+    "Actions": "Дії",
+    "Comment on drafts": "Коментувати чернетки"
   },
   "field-default": {
     "Enter valid text without null characters.": "Введіть дійсний текст без нульових символів.",
@@ -7426,7 +7456,8 @@
     "Removed": "Видалено",
     "Added": "Додано",
     "Custom field changes from the selected revision": "Зміни користувацьких полів відносно вибраної ревізії",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Ревізію {revision} неможливо відновити, оскільки багаторазовий блок було видалено назавжди."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Ревізію {revision} неможливо відновити, оскільки багаторазовий блок було видалено назавжди.",
+    "Unchanged details": "Незмінені деталі"
   },
   "image-picker-messages": {
     "Preview image": "Переглянути зображення",
@@ -8461,7 +8492,9 @@
     "Webhooks": "Вебхуки",
     "Audit log": "Журнал аудиту",
     "Form builder": "Конструктор форм",
-    "More than one content type uses “{key}”. Choose which type to create.": "Кілька типів вмісту використовують «{key}». Оберіть, який тип створити."
+    "More than one content type uses “{key}”. Choose which type to create.": "Кілька типів вмісту використовують «{key}». Оберіть, який тип створити.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Для вашої ролі обов’язкова двофакторна автентифікація. Налаштуйте застосунок автентифікації в Безпеці облікового запису.",
+    "Open Account Security": "Відкрити Безпеку облікового запису"
   },
   "writing-guide-messages": {
     "Writing guides": "Редакційні настанови",

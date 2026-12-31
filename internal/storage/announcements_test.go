@@ -79,3 +79,75 @@ func TestAnnouncementValidation(t *testing.T) {
 		t.Fatal("accepted more than 32 messages")
 	}
 }
+
+func TestAnnouncementInlineCountdownAndCountries(t *testing.T) {
+	start := time.Date(2026, 10, 3, 11, 0, 0, 0, time.UTC)
+	end := start.Add(2 * time.Hour)
+	inline := Announcement{
+		Enabled:       true,
+		Placement:     "inline",
+		Message:       "Launch offer",
+		ShowCountdown: true,
+		Countries:     []string{" ua ", "DE", "ua", "pl"},
+		StartsAt:      start,
+		EndsAt:        end,
+	}
+	clean, err := normalizeAnnouncements([]Announcement{inline})
+	if err != nil {
+		t.Fatalf("inline announcement rejected: %v", err)
+	}
+	if clean[0].Placement != "inline" || !clean[0].ShowCountdown {
+		t.Fatalf("unexpected normalized fields: %+v", clean[0])
+	}
+	if len(clean[0].Countries) != 3 || clean[0].Countries[0] != "UA" || clean[0].Countries[1] != "DE" || clean[0].Countries[2] != "PL" {
+		t.Fatalf("unexpected normalized countries: %+v", clean[0].Countries)
+	}
+
+	emptyCountries := Announcement{Placement: "inline", Message: "All", Countries: []string{}}
+	cleanEmpty, err := normalizeAnnouncements([]Announcement{emptyCountries})
+	if err != nil || cleanEmpty[0].Countries != nil {
+		t.Fatalf("empty countries should normalize to nil: %+v, %v", cleanEmpty, err)
+	}
+
+	tooMany := make([]string, 65)
+	for i := range tooMany {
+		tooMany[i] = string([]byte{'A' + byte(i/26), 'A' + byte(i%26)})
+	}
+	for _, bad := range [][]string{
+		{"U"},
+		{"USA"},
+		{"12"},
+		{"U1"},
+		{"УА"},
+		{""},
+		tooMany,
+	} {
+		item := Announcement{Placement: "inline", Message: "Test", Countries: bad}
+		if _, err := normalizeAnnouncements([]Announcement{item}); !errors.Is(err, ErrInvalid) {
+			t.Errorf("accepted invalid countries %q", bad)
+		}
+	}
+
+	list := Announcements{Items: []Announcement{
+		clean[0],
+		{Enabled: true, Placement: "bar", Message: "Global fallback"},
+	}}
+	for _, tc := range []struct {
+		country string
+		want    string
+	}{
+		{"UA", "Launch offer"},
+		{"de", "Launch offer"},
+		{" pl ", "Launch offer"},
+		{"US", "Global fallback"},
+		{"", "Global fallback"},
+	} {
+		got, ok := list.MatchFor("en", "/", tc.country, start)
+		if !ok || got.Message != tc.want {
+			t.Errorf("MatchFor(country=%q): got %q, %v; want %q", tc.country, got.Message, ok, tc.want)
+		}
+	}
+	if got, ok := list.Match("en", "/", start); !ok || got.Message != "Global fallback" {
+		t.Fatalf("Match without country should skip country-targeted item: got %q, %v", got.Message, ok)
+	}
+}

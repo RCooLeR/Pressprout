@@ -70,8 +70,8 @@ func TestAccessAnswerTable(t *testing.T) {
 	}
 	// The smaller rights that each of these scopes carries.
 	carried := map[RoleCapabilities]RoleCapabilities{
-		capContent | capSEO: capView | capOwnContent,
-		capPublish:          capView | capReview | capTrash,
+		capContent | capSEO: capView | capOwnContent | capComment,
+		capPublish:          capView | capReview | capTrash | capComment,
 	}
 	capabilities := append(CapabilityNames(), string(CapReadDraft), string(CapPreview), "unknown")
 

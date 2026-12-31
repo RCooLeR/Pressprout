@@ -291,7 +291,13 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		return nil, err
 	}
 	measurementPublic := measurementHandler(siteID, hostID, publicOrigin, store)
-	announcements := httpserver.AnnouncementHandler(siteID, store)
+	var announcementCountry func(*http.Request) string
+	if c.geoIP != nil {
+		announcementCountry = func(r *http.Request) string {
+			return c.geoIP.Lookup(httpserver.ClientIP(r), "en").CountryCode
+		}
+	}
+	announcements := httpserver.AnnouncementHandlerWithCountry(siteID, store, announcementCountry)
 	events := announcementEvents(siteID, publicOrigin.Scheme+"://"+publicOrigin.Host, store, resolveRegion)
 	postmarkHooks := http.NewServeMux()
 	if c.postmarkEvents != nil {

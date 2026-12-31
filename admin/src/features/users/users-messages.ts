@@ -136,6 +136,7 @@ export const usersMessages = defineMessages("features/users/users-messages", [
   "Edit own content",
   "Review drafts",
   "Manage Trash",
+  "Comment on drafts",
   "Edit content",
   "Edit SEO",
   "Publish",

@@ -57,12 +57,38 @@ func TestValidateLimitsSettings(t *testing.T) {
 		t.Fatalf("expected ErrInvalid when search retention exceeds analytics retention, got %v", err)
 	}
 
+	// Revision retention settings: 0 disables automatic pruning; 1..1000 / 1..3650 valid.
+	okRev := defaults
+	okRev.RevisionKeepLatest = 1000
+	okRev.RevisionKeepDays = 3650
+	if _, err := ValidateLimitsSettings(okRev); err != nil {
+		t.Fatalf("valid revision retention bounds rejected: %v", err)
+	}
+	for _, tc := range []struct {
+		name       string
+		keepLatest int
+		keepDays   int
+	}{
+		{"negative_latest", -1, 0},
+		{"too_many_latest", 1001, 0},
+		{"negative_days", 0, -1},
+		{"too_many_days", 0, 3651},
+	} {
+		bad = defaults
+		bad.RevisionKeepLatest = tc.keepLatest
+		bad.RevisionKeepDays = tc.keepDays
+		if _, err := ValidateLimitsSettings(bad); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("%s: expected ErrInvalid, got %v", tc.name, err)
+		}
+	}
+
 	// Partial JSON overlay inherits defaults for omitted keys.
 	overlaid, err := decodeLimitsOverlay([]byte(`{"max_upload_mib":256,"max_menu_items":600}`))
 	if err != nil {
 		t.Fatalf("decodeLimitsOverlay failed: %v", err)
 	}
-	if overlaid.MaxUploadMiB != 256 || overlaid.MaxMenuItems != 600 || overlaid.MaxPageTreeNodes != defaults.MaxPageTreeNodes {
+	if overlaid.MaxUploadMiB != 256 || overlaid.MaxMenuItems != 600 || overlaid.MaxPageTreeNodes != defaults.MaxPageTreeNodes ||
+		overlaid.RevisionKeepLatest != 0 || overlaid.RevisionKeepDays != 0 {
 		t.Fatalf("unexpected overlay result: %+v", overlaid)
 	}
 

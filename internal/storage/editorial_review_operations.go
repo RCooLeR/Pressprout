@@ -46,7 +46,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if !allowsOperationAccess(grant, op) {
+	if !grant.Anywhere(CapReadDraft) || (len(candidates) > 0 && !allowsOperationAccess(grant, op)) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	actor := a.ActorID
@@ -66,7 +66,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if status.Trashed || !grant.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
-	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Item(CapContent, status.Target()) || op == "decideEditorialReview" && !grant.Item(CapReview, status.Target()) {
+	if !allowsOperationAccess(grant, op) || (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Item(CapContent, status.Target()) || op == "decideEditorialReview" && !grant.Item(CapReview, status.Target()) || op == "appendEditorialReviewComment" && !grant.Item(CapComment, status.Target()) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {

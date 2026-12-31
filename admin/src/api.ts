@@ -83,7 +83,7 @@ export function errorText(error: unknown) { return error instanceof Error ? erro
 /** An area capability, each holding its whole area, or agents: connecting an AI agent. */
 export type Capability = "content" | "seo" | "publish" | "media" | "menus" | "taxonomy" | "discussion" | "forms" | "themes" |
   "analytics" | "downloads" | "users" | "settings" | "agents" | "admin_bar" | "debug_bar" |
-  "view" | "own_content" | "review" | "trash";
+  "view" | "own_content" | "review" | "trash" | "comment";
 
 /** Whether the session can use a capability. */
 export function can(session: {capabilities?: readonly string[]} | null | undefined, capability: Capability): boolean {
@@ -181,6 +181,7 @@ export interface Session {
   site_id?: string; user_id?: string;
   environment?: string;
   aegrail_gate?: boolean;
+  totp_enrollment_required?: boolean;
   /** The site's General settings for dates (time zone, formats, first weekday), for the calendar and list filters. */
   site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};
   /** Active configurable site limits from Settings › Limits. */
@@ -256,6 +257,8 @@ export interface LimitsSettings {
   not_found_retention_days: number;
   security_event_retention_days: number;
   job_retention_days: number;
+  revision_keep_latest: number;
+  revision_keep_days: number;
   version: number;
   updated_at?: string;
 }
@@ -320,7 +323,7 @@ export interface WordPressAttribution {author_id?: string; published_at?: string
 /** A picture of a revision without a released public copy, so visitors do not see it. */
 export interface UnpreparedPicture {version_id: string; placement: "cover" | "content"; can_prepare: boolean; name?: string;}
 export interface HiddenRichField {value_id: string; field_id: string; field_key: string; label?: string;}
-export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string; hidden_rich_text_fields?: HiddenRichField[]; unprepared_pictures?: UnpreparedPicture[];}
+export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string; hidden_rich_text_fields?: HiddenRichField[]; unprepared_pictures?: UnpreparedPicture[]; can_edit?: boolean; can_publish?: boolean; can_edit_seo?: boolean;}
 export interface ArticleLayout {key: string; label: string;}
 export interface ThemeRelease {id: string; version: string; digest: string;}
 export interface ThemeSelection {
@@ -362,4 +365,5 @@ export interface SchemaFieldGroup {
   order?: number; collapsed?: boolean; style?: "boxed" | "seamless"; label_placement?: "top" | "left";
 }
 export interface Definition {site_id: string; type_id: string; namespace: string; key: string; label: string; fields: Field[]; groups?: SchemaFieldGroup[];}
-export interface TypeSchema {version: number; definition: Definition; update?: {phase: string; target_version: number; definition: Definition};}
+export interface SchemaWarning {code: string; old_key?: string; new_key?: string; affected_published_count?: number; message: string;}
+export interface TypeSchema {version: number; definition: Definition; update?: {phase: string; target_version: number; definition: Definition}; warnings?: SchemaWarning[];}

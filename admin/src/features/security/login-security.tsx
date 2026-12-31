@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react";
+import type {FormEvent} from "react";
 import {FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
 import type {Session} from "../../api";
@@ -10,8 +11,9 @@ import {GateNotices, GateUnavailable, gatePanelHref, LoadProblem, SecurityScreen
 import type {SecurityMessage} from "./common";
 import {useGate} from "./gate";
 import type {Gate} from "./gate";
-import {authenticatorAdoption, clearLockout, lockouts} from "./security-api";
+import {authenticatorAdoption, clearLockout, lockouts, readTOTPPolicy, saveTOTPPolicy} from "./security-api";
 import type {AccountRef, GateBlock, GateProtection, LockedAccount, RoleAdoption} from "./security-api";
+import {builtInRoles} from "../users/roles-model";
 import {securityMessages} from "./security-messages";
 import {addressLockouts, adoptionTotals, gateLoginFields, lines, percent, whole, withProtection} from "./security-model";
 import {ConfirmButton, RelativeTime, StatTiles, StatusPill, useNow, useResource} from "./ui/parts";
@@ -142,6 +144,9 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
         <p className="ps-security-note">{t("Each person sets up an authenticator from their own profile. Linked provider sign-in may use the provider's own second factor.")}</p>
       </div>
       <aside className="ps-security-aside">
+        <PostBox title={t("Two-factor requirement")}>
+          <TOTPPolicyCard roles={adoption.data?.roles.map(role => role.role) ?? []} roleLabel={roleLabel}/>
+        </PostBox>
         <PostBox title={t("Google & OpenID Connect sign-in")}>
           {moduleOn(session, "sso") ? <SignInProvidersCard/> : <p>
             {t("Single sign-on is off.")} <a href={deskHref("settings/modules")}>{t("Settings › Modules")}</a>
@@ -269,4 +274,59 @@ function SignInProvidersCard() {
       }, null, 2)}</pre>
     </details>}
   </div>;
+}
+
+function TOTPPolicyCard({roles, roleLabel}: {roles: readonly string[]; roleLabel: (id: string) => string}) {
+  const t = useMessages(securityMessages);
+  const labels = useAdminPatternLabels();
+  const policy = useResource(readTOTPPolicy);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  useEffect(() => {
+    if (policy.data) setSelected(policy.data.required_roles ?? []);
+  }, [policy.data]);
+  if (policy.loading && !policy.data) return <p role="status">{t("Loading two-factor policy…")}</p>;
+  if (policy.error !== undefined && !policy.data) return <LoadProblem message={t("Could not load the two-factor policy.")} error={policy.error} retry={policy.reload}/>;
+  if (!policy.data) return null;
+  const knownRoles = [...new Set([...builtInRoles, ...roles, ...(policy.data.required_roles ?? [])])];
+  const savedSet = new Set(policy.data.required_roles ?? []);
+  const selectedSet = new Set(selected);
+  const dirty = savedSet.size !== selectedSet.size || [...savedSet].some(role => !selectedSet.has(role));
+  const toggle = (role: string, checked: boolean) => {
+    setSavedNotice(false);
+    setSaveError("");
+    setSelected(previous => checked ? [...new Set([...previous, role])] : previous.filter(item => item !== role));
+  };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!policy.data || saving || !dirty) return;
+    setSaving(true);
+    setSavedNotice(false);
+    setSaveError("");
+    try {
+      await saveTOTPPolicy({expected_version: policy.data.version, required_roles: selected});
+      setSavedNotice(true);
+      policy.reload();
+    } catch (error) {
+      setSaveError(errorText(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return <form onSubmit={event => void submit(event)}>
+    <p className="ps-security-note">{t("Require accounts with these roles to enroll an authenticator app.")}</p>
+    {savedNotice && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setSavedNotice(false)}>{t("Two-factor policy saved.")}</Notice>}
+    {saveError && <Notice tone="error">{t("Could not save the two-factor policy.")} <span lang="en">{saveError}</span></Notice>}
+    <div className="ps-types-checks">
+      {knownRoles.map(role => <label key={role} className="ps-security-choice">
+        <input type="checkbox" checked={selectedSet.has(role)} disabled={saving}
+          onChange={event => toggle(role, event.target.checked)}/> {roleLabel(role)}
+      </label>)}
+    </div>
+    <FormActions>
+      <button type="submit" className="ps-primary btn btn-primary" disabled={saving || !dirty}>{t("Save two-factor policy")}</button>
+    </FormActions>
+  </form>;
 }

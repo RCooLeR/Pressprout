@@ -145,6 +145,16 @@ export const libraryMessages = defineMessages("features/content/library/library-
   "Add category to drafts",
   "Remove category from drafts",
   "Select articles in one language to edit categories.",
+  "Find & replace",
+  "Find",
+  "Replace with",
+  "Case sensitive",
+  "Preview matches",
+  "Replace in {count} selected",
+  "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.",
+  "No matching articles found.",
+  "Matching articles",
+  "{count} matches",
 ]);
 
 export type LibraryMessage = Extract<keyof typeof libraryMessages, string>;

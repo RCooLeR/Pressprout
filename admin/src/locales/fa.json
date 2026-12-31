@@ -579,7 +579,11 @@
     "Outside page tree": "خارج از درخت برگه‌ها",
     "Top-level page": "برگه سطح بالا",
     "Parent page updated.": "برگه والد به‌روزرسانی شد.",
-    "Original publication": "انتشار اصلی"
+    "Original publication": "انتشار اصلی",
+    "Read-only access. You can view this article, but you cannot save changes.": "دسترسی فقط خواندنی. می‌توانید این مقاله را ببینید، اما نمی‌توانید تغییرات را ذخیره کنید.",
+    "This revision is waiting for editorial review by {reviewer}.": "این ویرایش در انتظار بازبینی تحریریه توسط {reviewer} است.",
+    "This revision is waiting for editorial review before publication.": "این ویرایش پیش از انتشار در انتظار بازبینی تحریریه است.",
+    "Open editorial review": "باز کردن بازبینی تحریریه"
   },
   "article-module-actions": {
     "Module actions": "مدل های فعالیت",
@@ -2241,7 +2245,17 @@
     "Open copy": "باز کردن کپی",
     "Add category to drafts": "افزودن دسته به پیش‌نویس‌ها",
     "Remove category from drafts": "حذف دسته از پیش‌نویس‌ها",
-    "Select articles in one language to edit categories.": "برای ویرایش دسته‌ها، نوشته‌هایی با یک زبان انتخاب کنید."
+    "Select articles in one language to edit categories.": "برای ویرایش دسته‌ها، نوشته‌هایی با یک زبان انتخاب کنید.",
+    "Find & replace": "جستجو و جایگزینی",
+    "Find": "جستجو",
+    "Replace with": "جایگزینی با",
+    "Case sensitive": "حساس به بزرگی و کوچکی حروف",
+    "Preview matches": "پیش‌نمایش موارد منطبق",
+    "Replace in {count} selected": "جایگزینی در {count} مورد انتخاب‌شده",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "به‌روزرسانی‌شده: {updated}، بدون تغییر: {unchanged}، ناموفق: {failed}.",
+    "No matching articles found.": "هیچ مقاله منطبقی یافت نشد.",
+    "Matching articles": "مقالات منطبق",
+    "{count} matches": "{count} مورد منطبق"
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "ورود یکپارچه غیرفعال است.",
     "Settings › Modules": "تنظیمات › ماژول‌ها",
     "Checking sign-in providers…": "در حال بررسی ارائه‌دهندگان ورود…",
-    "Could not check sign-in providers.": "بررسی ارائه‌دهندگان ورود ممکن نشد."
+    "Could not check sign-in providers.": "بررسی ارائه‌دهندگان ورود ممکن نشد.",
+    "Two-factor requirement": "الزام احراز هویت دو مرحله‌ای",
+    "Require accounts with these roles to enroll an authenticator app.": "الزام حساب‌های دارای این نقش‌ها به ثبت برنامه احراز هویت.",
+    "Could not load the two-factor policy.": "بارگذاری سیاست احراز هویت دو مرحله‌ای ناموفق بود.",
+    "Loading two-factor policy…": "در حال بارگذاری سیاست احراز هویت دو مرحله‌ای…",
+    "Two-factor policy saved.": "سیاست احراز هویت دو مرحله‌ای ذخیره شد.",
+    "Could not save the two-factor policy.": "ذخیره سیاست احراز هویت دو مرحله‌ای ناموفق بود.",
+    "Save two-factor policy": "ذخیره سیاست احراز هویت دو مرحله‌ای"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "آمادگی برای خزنده‌ها",
@@ -4989,7 +5010,10 @@
     "Preview": "پیش‌نمایش",
     "Remove": "حذف",
     "Publish": "انتشار",
-    "Cancel": "لغو"
+    "Cancel": "لغو",
+    "Inline in page": "درون صفحه",
+    "Show countdown": "نمایش شمارش معکوس",
+    "Countries (ISO codes)": "کشورها (کدهای ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "باغ‌ها",
@@ -5250,7 +5274,11 @@
     "Security event retention": "نگهداری رویدادهای امنیتی",
     "Days to retain blocked IP, rate-limit, and lockout events.": "تعداد روزهای نگهداری رویدادهای IP مسدود، محدودیت نرخ و قفل ورود.",
     "Completed background job retention": "نگهداری کارهای پس‌زمینهٔ تکمیل‌شده",
-    "Days to retain settled background job records before purging.": "تعداد روزهای نگهداری رکوردهای کارهای پس‌زمینهٔ پایان‌پذیرفته پیش از پاک‌سازی."
+    "Days to retain settled background job records before purging.": "تعداد روزهای نگهداری رکوردهای کارهای پس‌زمینهٔ پایان‌پذیرفته پیش از پاک‌سازی.",
+    "Revisions to keep per article": "تعداد ویرایش‌های نگهداری‌شده برای هر مقاله",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "حداکثر تعداد ویرایش‌های اخیر نگهداری‌شده برای هر مقاله (0 همه ویرایش‌ها را نگه می‌دارد).",
+    "Keep revisions for (days)": "نگهداری ویرایش‌ها به مدت (روز)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "تعداد روزهای نگهداری ویرایش‌های قدیمی‌تر مقالات پیش از پاک‌سازی (0 برای همیشه نگه می‌دارد)."
   },
   "features/settings/modules-messages": {
     "Announcements": "اطلاعیه‌ها",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "این فیلد را از پوسته‌ها، فیلترها، جستجو و نسخه‌های آینده مقالات حذف می‌کند. نسخه‌های قبلی مقادیر خود را حفظ می‌کنند.",
     "Save your other schema changes before deleting this field.": "پیش از حذف این فیلد، سایر تغییرات طرحواره را ذخیره کنید.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "انتخاب‌ها را به این نوع محتواها محدود کنید. برای مجاز بودن همه انواع، همه را بدون تیک بگذارید.",
-    "Edit option values": "ویرایش مقادیر گزینه‌ها"
+    "Edit option values": "ویرایش مقادیر گزینه‌ها",
+    "Schema warnings": "هشدارهای طرحواره"
   },
   "features/users/identity-messages": {
     "Add role": "نقش اضافه کنید",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "هیچ باغچه‌ای برای مدیریت کاربران اختصاص داده نشده است.",
     "Load more users": "بارگذاری کاربران بیشتر",
     "Other gardens": "باغچه‌های دیگر",
-    "Actions": "عملیات"
+    "Actions": "عملیات",
+    "Comment on drafts": "نظر دادن روی پیش‌نویس‌ها"
   },
   "field-default": {
     "Enter valid text without null characters.": "در این مقاله متن بدون حروف null وارد کنید.",
@@ -7396,7 +7426,8 @@
     "Removed": "حذف شد",
     "Added": "افزوده شد",
     "Custom field changes from the selected revision": "تغییرات فیلدهای سفارشی نسبت به بازنگری انتخاب‌شده",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "نسخه {revision} قابل بازیابی نیست زیرا یک بلوک قابل استفاده مجدد برای همیشه حذف شده است."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "نسخه {revision} قابل بازیابی نیست زیرا یک بلوک قابل استفاده مجدد برای همیشه حذف شده است.",
+    "Unchanged details": "جزئیات بدون تغییر"
   },
   "image-picker-messages": {
     "Preview image": "تصویر پیش بینی",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. انتخاب کنید کدام نوع ایجاد شود."
+    "More than one content type uses “{key}”. Choose which type to create.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. انتخاب کنید کدام نوع ایجاد شود.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "احراز هویت دو مرحله‌ای برای نقش شما الزامی است. یک برنامه احراز هویت در امنیت حساب تنظیم کنید.",
+    "Open Account Security": "باز کردن امنیت حساب"
   },
   "writing-guide-messages": {
     "Writing guides": "نوشته های راهنما",

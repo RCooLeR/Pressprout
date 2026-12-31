@@ -579,7 +579,11 @@
     "Outside page tree": "Sayfa ağacının dışında",
     "Top-level page": "Üst düzey sayfa",
     "Parent page updated.": "Üst sayfa güncellendi.",
-    "Original publication": "Özgün yayın"
+    "Original publication": "Özgün yayın",
+    "Read-only access. You can view this article, but you cannot save changes.": "Salt okunur erişim. Bu makaleyi görüntüleyebilirsiniz ancak değişiklikleri kaydedemezsiniz.",
+    "This revision is waiting for editorial review by {reviewer}.": "Bu sürüm {reviewer} tarafından editöryal inceleme bekliyor.",
+    "This revision is waiting for editorial review before publication.": "Bu sürüm yayınlanmadan önce editöryal inceleme bekliyor.",
+    "Open editorial review": "Editöryal incelemeyi aç"
   },
   "article-module-actions": {
     "Module actions": "Modül Etkinlikleri",
@@ -2241,7 +2245,17 @@
     "Open copy": "Kopyayı aç",
     "Add category to drafts": "Taslaklara kategori ekle",
     "Remove category from drafts": "Taslaklardan kategori kaldır",
-    "Select articles in one language to edit categories.": "Kategorileri düzenlemek için aynı dildeki yazıları seçin."
+    "Select articles in one language to edit categories.": "Kategorileri düzenlemek için aynı dildeki yazıları seçin.",
+    "Find & replace": "Bul ve değiştir",
+    "Find": "Bul",
+    "Replace with": "Bununla değiştir",
+    "Case sensitive": "Büyük/küçük harfe duyarlı",
+    "Preview matches": "Eşleşmeleri önizle",
+    "Replace in {count} selected": "Seçili {count} öğede değiştir",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Güncellenen: {updated}, değişmeyen: {unchanged}, başarısız: {failed}.",
+    "No matching articles found.": "Eşleşen makale bulunamadı.",
+    "Matching articles": "Eşleşen makaleler",
+    "{count} matches": "{count} eşleşme"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Kalıcı olarak sil",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Çoklu oturum açma kapalı.",
     "Settings › Modules": "Ayarlar › Modüller",
     "Checking sign-in providers…": "Oturum açma sağlayıcıları kontrol ediliyor…",
-    "Could not check sign-in providers.": "Oturum açma sağlayıcıları kontrol edilemedi."
+    "Could not check sign-in providers.": "Oturum açma sağlayıcıları kontrol edilemedi.",
+    "Two-factor requirement": "İki faktör gereksinimi",
+    "Require accounts with these roles to enroll an authenticator app.": "Bu rollere sahip hesapların bir kimlik doğrulayıcı uygulama kaydetmesini zorunlu tutun.",
+    "Could not load the two-factor policy.": "İki faktörlü kimlik doğrulama politikası yüklenemedi.",
+    "Loading two-factor policy…": "İki faktör politikası yükleniyor…",
+    "Two-factor policy saved.": "İki faktör politikası kaydedildi.",
+    "Could not save the two-factor policy.": "İki faktör politikası kaydedilemedi.",
+    "Save two-factor policy": "İki faktör politikasını kaydet"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Tarayıcı hazırlığı",
@@ -4989,7 +5010,10 @@
     "Preview": "Önizleme",
     "Remove": "Kaldır",
     "Publish": "Yayımla",
-    "Cancel": "İptal"
+    "Cancel": "İptal",
+    "Inline in page": "Sayfa içi",
+    "Show countdown": "Geri sayımı göster",
+    "Countries (ISO codes)": "Ülkeler (ISO kodları)"
   },
   "features/settings/gardens": {
     "Gardens": "Bahçeler",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Güvenlik olayı saklama süresi",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Engellenen IP, hız sınırı ve kilitleme olaylarının saklanacağı gün sayısı.",
     "Completed background job retention": "Tamamlanan arka plan görevi saklama süresi",
-    "Days to retain settled background job records before purging.": "Tamamlanan arka plan görev kayıtlarının temizlenmeden önce saklanacağı gün sayısı."
+    "Days to retain settled background job records before purging.": "Tamamlanan arka plan görev kayıtlarının temizlenmeden önce saklanacağı gün sayısı.",
+    "Revisions to keep per article": "Makale başına saklanacak sürüm sayısı",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Makale başına saklanan en son sürüm üst sınırı (0 tüm sürümleri saklar).",
+    "Keep revisions for (days)": "Sürümleri saklama süresi (gün)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Eski makale sürümlerinin temizlenmeden önce saklanacağı gün sayısı (0 süresiz saklar)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Duyurular",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Bu alanı temalardan, filtrelerden, aramadan ve gelecek makale revizyonlarından kaldırır. Önceki revizyonlar değerlerini korur.",
     "Save your other schema changes before deleting this field.": "Bu alanı silmeden önce diğer şema değişikliklerinizi kaydedin.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Seçimleri bu içerik türleriyle sınırlandırın. Herhangi bir türe izin vermek için tümünü işaretsiz bırakın.",
-    "Edit option values": "Seçenek değerlerini düzenle"
+    "Edit option values": "Seçenek değerlerini düzenle",
+    "Schema warnings": "Şema uyarıları"
   },
   "features/users/identity-messages": {
     "Add role": "Rolü ekle",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Kullanıcı yönetimi için atanmış bahçe yok.",
     "Load more users": "Daha fazla kullanıcı yükle",
     "Other gardens": "Diğer bahçeler",
-    "Actions": "İşlemler"
+    "Actions": "İşlemler",
+    "Comment on drafts": "Taslaklara yorum yapma"
   },
   "field-default": {
     "Enter valid text without null characters.": "Null karakterleri olmadan geçerli metin girin.",
@@ -7396,7 +7426,8 @@
     "Removed": "Kaldırıldı",
     "Added": "Eklendi",
     "Custom field changes from the selected revision": "Seçilen revizyona göre özel alan değişiklikleri",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Yeniden kullanılabilir bir blok kalıcı olarak silindiği için {revision} sürümü geri yüklenemiyor."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Yeniden kullanılabilir bir blok kalıcı olarak silindiği için {revision} sürümü geri yüklenemiyor.",
+    "Unchanged details": "Değişmeyen ayrıntılar"
   },
   "image-picker-messages": {
     "Preview image": "Önceki İçerikPreview Image",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Hangi türü oluşturacağınızı seçin."
+    "More than one content type uses “{key}”. Choose which type to create.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Hangi türü oluşturacağınızı seçin.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Rolünüz için iki faktörlü kimlik doğrulama gereklidir. Hesap Güvenliği bölümünden bir kimlik doğrulayıcı uygulama kurun.",
+    "Open Account Security": "Hesap Güvenliğini aç"
   },
   "writing-guide-messages": {
     "Writing guides": "yazan rehberler",

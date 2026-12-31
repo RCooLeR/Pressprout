@@ -76,6 +76,7 @@ func schemaImportCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "target-type-id", Usage: "Destination type UUID (default: exported type UUID)"},
 			&cli.BoolFlag{Name: "preview", Usage: "Report the planned action and conflicts without writing"},
 			&cli.Int64Flag{Name: "expected-version", Usage: "Destination version to apply against (0 to create)"},
+			&cli.BoolFlag{Name: "preserve-extra-fields", Usage: "Carry forward extra optional, retired, or required-to-publish fields from the destination active schema instead of rejecting them as removed"},
 		},
 		Action: func(ctx context.Context, c *cli.Command) error {
 			preview := c.Bool("preview")
@@ -115,11 +116,23 @@ func schemaImportCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			defer store.Close()
+			var preserved []storage.SchemaWarning
+			if c.Bool("preserve-extra-fields") {
+				current, statusErr := store.TypeSchemaStatus(ctx, def.SiteID, def.TypeID)
+				if statusErr == nil {
+					def, preserved = storage.MergeExtraFields(current.Definition, def)
+				} else if !errors.Is(statusErr, storage.ErrNotFound) {
+					return statusErr
+				}
+			}
 			var plan storage.SchemaImportPlan
 			if preview {
 				plan, err = store.PlanSchemaImport(ctx, def)
 			} else {
 				plan, err = store.ApplySchemaImport(ctx, def, expected)
+			}
+			if len(preserved) > 0 {
+				plan.Warnings = append(preserved, plan.Warnings...)
 			}
 			return writeSchemaImportReceipt(output, plan, err)
 		},
@@ -155,11 +168,12 @@ type schemaImportReceipt struct {
 	CurrentVersion int64                    `json:"current_version"`
 	ActiveVersion  int64                    `json:"active_version,omitempty"`
 	Conflicts      []storage.SchemaConflict `json:"conflicts,omitempty"`
+	Warnings       []storage.SchemaWarning  `json:"warnings,omitempty"`
 }
 
 func writeSchemaImportReceipt(output io.Writer, plan storage.SchemaImportPlan, err error) error {
 	receipt := schemaImportReceipt{
-		Action: plan.Action, TypeID: plan.TypeID, CurrentVersion: plan.CurrentVersion, Conflicts: plan.Conflicts,
+		Action: plan.Action, TypeID: plan.TypeID, CurrentVersion: plan.CurrentVersion, Conflicts: plan.Conflicts, Warnings: plan.Warnings,
 	}
 	switch {
 	case errors.Is(err, storage.ErrSchemaVersionMismatch):

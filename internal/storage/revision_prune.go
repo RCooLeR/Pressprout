@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type PruneRevisionsInput struct {
@@ -49,25 +51,8 @@ func (s *Store) PruneRevisions(ctx context.Context, in PruneRevisionsInput) (Rev
 		if !slices.Equal(in.Confirm, result.Eligible) {
 			return fmt.Errorf("%w: preview revision cleanup again", ErrConflict)
 		}
-		for _, revision := range result.Eligible {
-			// Image claims and the outgoing reference index cascade with the revision.
-			if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM term_assignments WHERE content_id=? AND revision=?"), s.id(in.ContentID), revision); err != nil {
-				return err
-			}
-			deleted, err := tx.ExecContext(ctx, s.bind("DELETE FROM article_revisions WHERE content_id=? AND revision=?"), s.id(in.ContentID), revision)
-			if err != nil {
-				return err
-			}
-			n, err := deleted.RowsAffected()
-			if err != nil {
-				return err
-			}
-			if n != 1 {
-				return ErrConflict
-			}
-			result.Removed++
-		}
-		return nil
+		result.Removed, err = s.deletePrunedRevisions(ctx, tx, in.ContentID, result.Eligible)
+		return err
 	})
 	if err != nil {
 		return RevisionPrune{}, err
@@ -75,8 +60,34 @@ func (s *Store) PruneRevisions(ctx context.Context, in PruneRevisionsInput) (Rev
 	return result, nil
 }
 
-// Keep all campaign and import history where a serialized receipt or intent
-// may refer to a revision. Protect every section, including indirect pins.
+func (s *Store) deletePrunedRevisions(ctx context.Context, tx *sql.Tx, contentID uuid.UUID, revisions []int64) (int, error) {
+	removed := 0
+	for _, revision := range revisions {
+		// Image claims and the outgoing reference index cascade with the revision.
+		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM term_assignments WHERE content_id=? AND revision=?"), s.id(contentID), revision); err != nil {
+			return removed, err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM revision_shared_editions WHERE content_id=? AND revision=?"), s.id(contentID), revision); err != nil {
+			return removed, err
+		}
+		deleted, err := tx.ExecContext(ctx, s.bind("DELETE FROM article_revisions WHERE content_id=? AND revision=?"), s.id(contentID), revision)
+		if err != nil {
+			return removed, err
+		}
+		n, err := deleted.RowsAffected()
+		if err != nil {
+			return removed, err
+		}
+		if n != 1 {
+			return removed, ErrConflict
+		}
+		removed++
+	}
+	return removed, nil
+}
+
+// Keep pending campaign/agent references and exact revision-level foreign keys
+// or attributions. Protect every section, including indirect pins.
 const revisionPruneQuery = `SELECT a.revision,a.created_at,CASE
  WHEN EXISTS (SELECT 1 FROM published_items WHERE content_id=a.content_id AND revision=a.revision) THEN 'published'
  WHEN EXISTS (SELECT 1 FROM audit_entries WHERE content_id=a.content_id AND revision=a.revision) THEN 'audited'
@@ -84,14 +95,14 @@ const revisionPruneQuery = `SELECT a.revision,a.created_at,CASE
  WHEN EXISTS (SELECT 1 FROM publication_schedules WHERE content_id=a.content_id AND (revision=a.revision OR expected_public_revision=a.revision)) THEN 'scheduled'
  WHEN EXISTS (SELECT 1 FROM preview_grants WHERE content_id=a.content_id AND revision=a.revision) THEN 'preview'
  WHEN EXISTS (SELECT 1 FROM editorial_reviews WHERE content_id=a.content_id AND revision=a.revision) THEN 'review'
- WHEN EXISTS (SELECT 1 FROM editorial_campaign_members WHERE content_id=a.content_id) THEN 'campaign'
- WHEN EXISTS (SELECT 1 FROM agent_requests WHERE content_id=a.content_id) THEN 'agent_request'
+ WHEN EXISTS (SELECT 1 FROM editorial_campaign_members m JOIN editorial_campaigns c ON c.site_id=m.site_id AND c.campaign_id=m.campaign_id WHERE m.content_id=a.content_id AND c.authorized_at IS NULL) THEN 'campaign'
+ WHEN EXISTS (SELECT 1 FROM agent_requests WHERE content_id=a.content_id AND status='pending') THEN 'agent_request'
  WHEN EXISTS (SELECT 1 FROM editorial_mcp_connections WHERE content_id=a.content_id AND draft_revision=a.revision)
  OR EXISTS (SELECT 1 FROM remote_mcp_grants WHERE content_id=a.content_id AND draft_revision=a.revision) THEN 'grant'
  WHEN EXISTS (SELECT 1 FROM editing_presence WHERE content_id=a.content_id AND saved_revision=a.revision AND expires_at>?) THEN 'editing'
- WHEN EXISTS (SELECT 1 FROM revision_shared_editions WHERE content_id=a.content_id AND revision=a.revision) THEN 'shared'
+ WHEN EXISTS (SELECT 1 FROM revision_shared_editions rse JOIN revision_shared_editions other ON other.edition_id=rse.edition_id AND other.content_id<>a.content_id JOIN content_items oi ON oi.content_id=other.content_id WHERE rse.content_id=a.content_id AND rse.revision=a.revision AND (other.revision=oi.draft_revision OR EXISTS (SELECT 1 FROM published_items op WHERE op.content_id=other.content_id AND op.revision=other.revision))) THEN 'shared'
  WHEN EXISTS (SELECT 1 FROM revision_reference_uses WHERE target_kind='article' AND target_id=a.content_id AND target_revision=a.revision) THEN 'pinned'
- WHEN EXISTS (SELECT 1 FROM wordpress_import_items WHERE content_id=a.content_id)
+ WHEN EXISTS (SELECT 1 FROM wordpress_import_items WHERE content_id=a.content_id AND (draft_revision=a.revision OR list_revision=a.revision))
  OR EXISTS (SELECT 1 FROM wordpress_revision_attribution WHERE content_id=a.content_id AND revision=a.revision)
  OR EXISTS (SELECT 1 FROM documentation_import_editions WHERE content_id=a.content_id)
  OR EXISTS (SELECT 1 FROM content_promotion_links WHERE target_content_id=a.content_id OR source_content_id=a.content_id)

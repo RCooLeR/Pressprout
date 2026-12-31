@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
@@ -40,8 +39,8 @@ func (s *Service) verifyHolder(ctx context.Context, p Principal, password, clien
 // ChangePassword replaces the holder's password after checking the current one.
 func (s *Service) ChangePassword(ctx context.Context, p Principal, current, next, client string) error {
 	// Reject an unusable new password before spending a sign-in attempt.
-	if len(next) > maxPasswordBytes || !utf8.ValidString(next) || utf8.RuneCountInString(next) < 15 {
-		return ErrPassword
+	if err := s.checkAccountPassword(next); err != nil {
+		return err
 	}
 	account, err := s.verifyHolder(ctx, p, current, client)
 	if err != nil {
@@ -105,8 +104,8 @@ func (s *Service) CreateManagedUser(ctx context.Context, a storage.EditorialAuth
 	if err != nil {
 		return storage.ManagedSiteUser{}, err
 	}
-	if len(password) > maxPasswordBytes || !utf8.ValidString(password) || utf8.RuneCountInString(password) < 15 {
-		return storage.ManagedSiteUser{}, ErrPassword
+	if err := s.checkAccountPassword(password); err != nil {
+		return storage.ManagedSiteUser{}, err
 	}
 	verifier, err := s.newVerifier(ctx, password)
 	if err != nil {
@@ -121,8 +120,8 @@ func (s *Service) CreateManagedUserWithGrants(ctx context.Context, a storage.Edi
 	if a.ActorID == uuid.Nil || a.SiteID == uuid.Nil || !ValidUsername(username) {
 		return storage.ManagedSiteUser{}, storage.ErrInvalid
 	}
-	if len(password) > maxPasswordBytes || !utf8.ValidString(password) || utf8.RuneCountInString(password) < 15 {
-		return storage.ManagedSiteUser{}, ErrPassword
+	if err := s.checkAccountPassword(password); err != nil {
+		return storage.ManagedSiteUser{}, err
 	}
 	verifier, err := s.newVerifier(ctx, password)
 	if err != nil {

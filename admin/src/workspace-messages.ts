@@ -69,6 +69,8 @@ export const workspaceMessages = defineMessages("workspace-messages", [
   "Loading article…",
   "More than one content type uses “{key}”. Choose which type to create.",
   "Leave without saving your changes?",
+  "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.",
+  "Open Account Security",
 ]);
 
 export type ArticleRemovalNotice = "Article moved to Trash." | "This article is no longer available in Articles.";

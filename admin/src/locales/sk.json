@@ -579,7 +579,11 @@
     "Outside page tree": "Mimo stromu stránok",
     "Top-level page": "Stránka najvyššej úrovne",
     "Parent page updated.": "Nadradená stránka bola aktualizovaná.",
-    "Original publication": "Pôvodná publikácia"
+    "Original publication": "Pôvodná publikácia",
+    "Read-only access. You can view this article, but you cannot save changes.": "Prístup len na čítanie. Tento článok si môžete prezerať, ale nemôžete ukladať zmeny.",
+    "This revision is waiting for editorial review by {reviewer}.": "Táto revízia čaká na redakčnú kontrolu od {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Táto revízia čaká pred publikovaním na redakčnú kontrolu.",
+    "Open editorial review": "Otvoriť redakčnú kontrolu"
   },
   "article-module-actions": {
     "Module actions": "Modulové akcie",
@@ -2251,7 +2255,17 @@
     "Open copy": "Otvoriť kópiu",
     "Add category to drafts": "Pridať kategóriu ku konceptom",
     "Remove category from drafts": "Odstrániť kategóriu z konceptov",
-    "Select articles in one language to edit categories.": "Ak chcete upravovať kategórie, vyberte články v jednom jazyku."
+    "Select articles in one language to edit categories.": "Ak chcete upravovať kategórie, vyberte články v jednom jazyku.",
+    "Find & replace": "Nájsť a nahradiť",
+    "Find": "Nájsť",
+    "Replace with": "Nahradiť čím",
+    "Case sensitive": "Rozlišovať veľkosť písmen",
+    "Preview matches": "Náhľad zhôd",
+    "Replace in {count} selected": "Nahradiť v {count} vybraných",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Aktualizované: {updated}, bez zmeny: {unchanged}, zlyhalo: {failed}.",
+    "No matching articles found.": "Nenašli sa žiadne zodpovedajúce články.",
+    "Matching articles": "Zodpovedajúce články",
+    "{count} matches": "{count} zhôd"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Natrvalo odstrániť",
@@ -4727,7 +4741,14 @@
     "Single sign-on is off.": "Jednotné prihlasovanie je vypnuté.",
     "Settings › Modules": "Nastavenia › Moduly",
     "Checking sign-in providers…": "Kontrola poskytovateľov prihlásenia…",
-    "Could not check sign-in providers.": "Poskytovateľov prihlásenia sa nepodarilo skontrolovať."
+    "Could not check sign-in providers.": "Poskytovateľov prihlásenia sa nepodarilo skontrolovať.",
+    "Two-factor requirement": "Požiadavka na dvojfaktorové overovanie",
+    "Require accounts with these roles to enroll an authenticator app.": "Vyžadovať od účtov s týmito rolami registráciu overovacej aplikácie.",
+    "Could not load the two-factor policy.": "Nepodarilo sa načítať politiku dvojfaktorového overovania.",
+    "Loading two-factor policy…": "Načítava sa politika dvojfaktorového overovania…",
+    "Two-factor policy saved.": "Politika dvojfaktorového overovania bola uložená.",
+    "Could not save the two-factor policy.": "Nepodarilo sa uložiť politiku dvojfaktorového overovania.",
+    "Save two-factor policy": "Uložiť politiku dvojfaktorového overovania"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Pripravenosť pre roboty",
@@ -5009,7 +5030,10 @@
     "Preview": "Náhľad",
     "Remove": "Odstrániť",
     "Publish": "Publikovať",
-    "Cancel": "Zrušiť"
+    "Cancel": "Zrušiť",
+    "Inline in page": "Priamo na stránke",
+    "Show countdown": "Zobraziť odpočítavanie",
+    "Countries (ISO codes)": "Krajiny (kódy ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "Záhrady",
@@ -5270,7 +5294,11 @@
     "Security event retention": "Uchovávanie bezpečnostných udalostí",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Dni uchovávania udalostí blokovaných IP, limitov rýchlosti a uzamknutí.",
     "Completed background job retention": "Uchovávanie dokončených úloh na pozadí",
-    "Days to retain settled background job records before purging.": "Dni uchovávania záznamov dokončených úloh na pozadí pred vymazaním."
+    "Days to retain settled background job records before purging.": "Dni uchovávania záznamov dokončených úloh na pozadí pred vymazaním.",
+    "Revisions to keep per article": "Počet uchovaných revízií na článok",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Maximálny počet posledných revízií uchovaných pre každý článok (0 uchováva všetky revízie).",
+    "Keep revisions for (days)": "Uchovávať revízie po dobu (dni)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Počet dní, počas ktorých sa uchovávajú staršie revízie článkov pred prečistením (0 uchováva neobmedzene)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Oznamy",
@@ -6756,7 +6784,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Odstráni toto pole z motívov, filtrov, vyhľadávania a budúcich revízií článkov. Staršie revízie si jeho hodnoty ponechajú.",
     "Save your other schema changes before deleting this field.": "Pred odstránením tohto poľa uložte ostatné zmeny schémy.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Obmedzte výber na tieto typy obsahu. Nechajte všetko nezaškrtnuté, ak chcete povoliť akýkoľvek typ.",
-    "Edit option values": "Upraviť hodnoty možností"
+    "Edit option values": "Upraviť hodnoty možností",
+    "Schema warnings": "Upozornenia schémy"
   },
   "features/users/identity-messages": {
     "Add role": "Pridať úlohu",
@@ -7245,7 +7274,8 @@
     "No gardens are assigned for user management.": "Na správu používateľov nie sú priradené žiadne záhrady.",
     "Load more users": "Načítať ďalších používateľov",
     "Other gardens": "Iné záhrady",
-    "Actions": "Akcie"
+    "Actions": "Akcie",
+    "Comment on drafts": "Komentovať koncepty"
   },
   "field-default": {
     "Enter valid text without null characters.": "Zadajte platný text bez nulových znakov.",
@@ -7426,7 +7456,8 @@
     "Removed": "Odstránené",
     "Added": "Pridané",
     "Custom field changes from the selected revision": "Zmeny vlastných polí oproti vybranej revízii",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revíziu {revision} nie je možné obnoviť, pretože opakovane použiteľný blok bol natrvalo odstránený."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Revíziu {revision} nie je možné obnoviť, pretože opakovane použiteľný blok bol natrvalo odstránený.",
+    "Unchanged details": "Nezmenené podrobnosti"
   },
   "image-picker-messages": {
     "Preview image": "Predbežný obrázok",
@@ -8461,7 +8492,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Viac typov obsahu používa „{key}“. Vyberte, ktorý typ chcete vytvoriť."
+    "More than one content type uses “{key}”. Choose which type to create.": "Viac typov obsahu používa „{key}“. Vyberte, ktorý typ chcete vytvoriť.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Pre vašu rolu je vyžadované dvojfaktorové overovanie. Nastavte si overovaciu aplikáciu v Zabezpečení účtu.",
+    "Open Account Security": "Otvoriť Zabezpečenie účtu"
   },
   "writing-guide-messages": {
     "Writing guides": "Písanie sprievodcov",

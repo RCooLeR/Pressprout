@@ -12,6 +12,7 @@ export interface LockoutReport {checked_at: string; accounts: LockedAccount[]; s
 export interface RoleAdoption {role: string; users: number; authenticator: number; linked_sign_in: number;}
 export interface AccountRef {user_id: string; username: string;}
 export interface AuthenticatorAdoption {enrollment_available: boolean; roles: RoleAdoption[]; operators_without: AccountRef[]; operators_without_total: number;}
+export interface TOTPPolicy {required_roles: string[]; version: number; updated_at?: string; authenticator_configured?: boolean;}
 
 export type IPAction = "allow" | "block";
 export interface IPRule {
@@ -82,6 +83,9 @@ export const signInLimits = (signal?: AbortSignal) => api<SignInLimits>("/securi
 export const lockouts = (signal?: AbortSignal) => api<LockoutReport>("/security/lockouts", "GET", undefined, undefined, signal);
 export const clearLockout = (userID: string) => api<null>(`/security/lockouts/${encodeURIComponent(userID)}`, "DELETE");
 export const authenticatorAdoption = (signal?: AbortSignal) => api<AuthenticatorAdoption>("/security/authenticators", "GET", undefined, undefined, signal);
+export const readTOTPPolicy = (signal?: AbortSignal) => api<TOTPPolicy>("/security/totp-policy", "GET", undefined, undefined, signal);
+export const saveTOTPPolicy = (payload: {expected_version: number; required_roles: string[]}) =>
+  api<TOTPPolicy>("/security/totp-policy", "PUT", payload);
 export const ipLists = (signal?: AbortSignal) => api<IPLists>("/security/ip-rules", "GET", undefined, undefined, signal);
 export const addIPRule = (rule: {network: string; action: IPAction; note: string; confirm_own_network?: boolean; duration?: BlockDuration}) =>
   api<IPRule>("/security/ip-rules", "POST", rule);

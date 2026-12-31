@@ -163,6 +163,119 @@ func TestSchemaImportContract(t *testing.T) {
 	}
 }
 
+func TestRenamedSchemaFields(t *testing.T) {
+	scalarID := uuid.New()
+	groupID := uuid.New()
+	repeaterID := uuid.New()
+	flexID := uuid.New()
+	unchangedID := uuid.New()
+	addedID := uuid.New()
+
+	base := []FieldDefinition{
+		{ID: scalarID, Key: "summary", Kind: "text"},
+		{ID: groupID, Key: "meta_box", Kind: "group"},
+		{ID: repeaterID, Key: "slides", Kind: "repeater"},
+		{ID: flexID, Key: "sections", Kind: "flexible", OneLayout: true},
+		{ID: unchangedID, Key: "subtitle", Kind: "text"},
+	}
+	target := []FieldDefinition{
+		{ID: scalarID, Key: "brief", Kind: "text"},
+		{ID: groupID, Key: "details_box", Kind: "group"},
+		{ID: repeaterID, Key: "carousel_slides", Kind: "repeater"},
+		{ID: flexID, Key: "page_blocks", Kind: "flexible", OneLayout: true},
+		{ID: unchangedID, Key: "subtitle", Kind: "text"},
+		{ID: addedID, Key: "footnote", Kind: "text"},
+	}
+
+	warnings := RenamedSchemaFields(base, target)
+	if len(warnings) != 4 {
+		t.Fatalf("expected 4 rename warnings, got %d: %+v", len(warnings), warnings)
+	}
+	want := []struct {
+		id             uuid.UUID
+		oldKey, newKey string
+	}{
+		{scalarID, "summary", "brief"},
+		{groupID, "meta_box", "details_box"},
+		{repeaterID, "slides", "carousel_slides"},
+		{flexID, "sections", "page_blocks"},
+	}
+	for i, w := range warnings {
+		if w.Code != "field_key_renamed" || w.FieldID == nil || *w.FieldID != want[i].id || w.OldKey != want[i].oldKey || w.NewKey != want[i].newKey {
+			t.Fatalf("warning[%d] = %+v, want %+v", i, w, want[i])
+		}
+		if !strings.Contains(w.Message, "pressprout content republish-schema") {
+			t.Fatalf("warning[%d] message missing republish-schema hint: %q", i, w.Message)
+		}
+	}
+	if got := RenamedSchemaFields(base, base); len(got) != 0 {
+		t.Fatalf("unchanged schema produced warnings: %+v", got)
+	}
+}
+
+func TestMergeExtraFields(t *testing.T) {
+	siteID, typeID := uuid.New(), uuid.New()
+	keepID := uuid.New()
+	optID := uuid.New()
+	retiredID := uuid.New()
+	pubReqID := uuid.New()
+	containerID := uuid.New()
+	childReqID := uuid.New()
+	deletedID := uuid.New()
+	reqTopID := uuid.New()
+
+	current := TypeDefinition{
+		SiteID: siteID, TypeID: typeID, Namespace: "blog", Key: "post", Label: "Post",
+		Groups: []FieldGroup{
+			{Key: "main", Title: "Main"},
+			{Key: "extra_box", Title: "Extra Box"},
+		},
+		Fields: []FieldDefinition{
+			{ID: keepID, Key: "summary", Kind: "text", Group: "main"},
+			{ID: optID, Key: "kicker", Kind: "text", Group: "extra_box"},
+			{ID: retiredID, Key: "legacy_code", Kind: "text", Required: true, Retired: true},
+			{ID: pubReqID, Key: "byline", Kind: "text", RequiredToPublish: true},
+			{ID: containerID, Key: "cta_list", Kind: "repeater"},
+			{ID: childReqID, ParentID: containerID, Key: "cta_label", Kind: "text", Required: true},
+			{ID: deletedID, Key: "dropped_note", Kind: "text"},
+		},
+	}
+	desired := TypeDefinition{
+		SiteID: siteID, TypeID: typeID, Namespace: "blog", Key: "post", Label: "Post",
+		Groups:          []FieldGroup{{Key: "main", Title: "Main"}},
+		Fields:          []FieldDefinition{{ID: keepID, Key: "summary", Kind: "text", Group: "main"}},
+		DeletedFieldIDs: []uuid.UUID{deletedID},
+	}
+
+	merged, preserved := MergeExtraFields(current, desired)
+	if len(preserved) != 5 {
+		t.Fatalf("expected 5 preserved fields, got %d: %+v", len(preserved), preserved)
+	}
+	for _, w := range preserved {
+		if w.Code != "extra_field_preserved" || w.FieldID == nil || w.OldKey == "" {
+			t.Fatalf("unexpected preserved warning: %+v", w)
+		}
+	}
+	if len(merged.Groups) != 2 || merged.Groups[1].Key != "extra_box" {
+		t.Fatalf("expected referenced group extra_box to be preserved, got %+v", merged.Groups)
+	}
+	if err := ValidateFieldGroups(merged.Groups, merged.Fields); err != nil {
+		t.Fatalf("merged groups invalid: %v", err)
+	}
+	if conflicts := withoutDeleted(CompareTypeDefinitions(current, merged), current.Fields, merged.DeletedFieldIDs); len(conflicts) != 0 {
+		t.Fatalf("rollback merge still has conflicts: %+v", conflicts)
+	}
+
+	// A top-level required (non-retired, non-RequiredToPublish) field is NOT silently preserved.
+	withReq := current
+	withReq.Fields = append(slices.Clone(current.Fields), FieldDefinition{ID: reqTopID, Key: "mandatory", Kind: "text", Required: true})
+	mergedReq, _ := MergeExtraFields(withReq, desired)
+	conflicts := withoutDeleted(CompareTypeDefinitions(withReq, mergedReq), withReq.Fields, mergedReq.DeletedFieldIDs)
+	if len(conflicts) != 1 || conflicts[0].Code != "field_removed" || conflicts[0].FieldID == nil || *conflicts[0].FieldID != reqTopID {
+		t.Fatalf("expected field_removed for required field %s, got %+v", reqTopID, conflicts)
+	}
+}
+
 func TestDecodeExpandedRetainedSchema(t *testing.T) {
 	fields := nearLimitSchemaFields(t)
 	raw, err := json.Marshal(fields)

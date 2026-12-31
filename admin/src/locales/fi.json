@@ -579,7 +579,11 @@
     "Outside page tree": "Sivupuun ulkopuolella",
     "Top-level page": "Ylimmän tason sivu",
     "Parent page updated.": "Ylätason sivu päivitetty.",
-    "Original publication": "Alkuperäinen julkaisu"
+    "Original publication": "Alkuperäinen julkaisu",
+    "Read-only access. You can view this article, but you cannot save changes.": "Vain lukuoikeus. Voit tarkastella tätä artikkelia, mutta et voi tallentaa muutoksia.",
+    "This revision is waiting for editorial review by {reviewer}.": "Tämä versio odottaa toimituksellista tarkistusta käyttäjältä {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Tämä versio odottaa toimituksellista tarkistusta ennen julkaisua.",
+    "Open editorial review": "Avaa toimituksellinen tarkistus"
   },
   "article-module-actions": {
     "Module actions": "Moduuli toiminnot",
@@ -2241,7 +2245,17 @@
     "Open copy": "Avaa kopio",
     "Add category to drafts": "Lisää kategoria luonnoksiin",
     "Remove category from drafts": "Poista kategoria luonnoksista",
-    "Select articles in one language to edit categories.": "Valitse yhden kielen artikkelit kategorioiden muokkaamiseen."
+    "Select articles in one language to edit categories.": "Valitse yhden kielen artikkelit kategorioiden muokkaamiseen.",
+    "Find & replace": "Etsi ja korvaa",
+    "Find": "Etsi",
+    "Replace with": "Korvaa tekstillä",
+    "Case sensitive": "Erota isot ja pienet kirjaimet",
+    "Preview matches": "Esikatsele osumat",
+    "Replace in {count} selected": "Korvaa {count} valitussa",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Päivitetty: {updated}, muuttumaton: {unchanged}, epäonnistui: {failed}.",
+    "No matching articles found.": "Vastaavia artikkeleita ei löytynyt.",
+    "Matching articles": "Vastaavat artikkelit",
+    "{count} matches": "{count} osumaa"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Poista pysyvästi",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Kertakirjautuminen ei ole käytössä.",
     "Settings › Modules": "Asetukset › Moduulit",
     "Checking sign-in providers…": "Tarkistetaan kirjautumispalveluja…",
-    "Could not check sign-in providers.": "Kirjautumispalveluja ei voitu tarkistaa."
+    "Could not check sign-in providers.": "Kirjautumispalveluja ei voitu tarkistaa.",
+    "Two-factor requirement": "Kaksivaiheisen tunnistautumisen vaatimus",
+    "Require accounts with these roles to enroll an authenticator app.": "Vaadi näiden roolien tileiltä todennussovelluksen käyttöönottoa.",
+    "Could not load the two-factor policy.": "Kaksivaiheisen tunnistautumisen käytäntöä ei voitu ladata.",
+    "Loading two-factor policy…": "Ladataan kaksivaiheisen tunnistautumisen käytäntöä…",
+    "Two-factor policy saved.": "Kaksivaiheisen tunnistautumisen käytäntö tallennettu.",
+    "Could not save the two-factor policy.": "Kaksivaiheisen tunnistautumisen käytäntöä ei voitu tallentaa.",
+    "Save two-factor policy": "Tallenna kaksivaiheisen tunnistautumisen käytäntö"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Valmius indeksointiroboteille",
@@ -4989,7 +5010,10 @@
     "Preview": "Esikatselu",
     "Remove": "Poista kohde",
     "Publish": "Julkaise",
-    "Cancel": "Peruuta"
+    "Cancel": "Peruuta",
+    "Inline in page": "Upotettuna sivulle",
+    "Show countdown": "Näytä lähtölaskenta",
+    "Countries (ISO codes)": "Maat (ISO-koodit)"
   },
   "features/settings/gardens": {
     "Gardens": "Puutarhat",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Tietoturvatapahtumien säilytys",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Päivät, joiden ajan estettyjen IP-osoitteiden, nopeusrajojen ja lukitusten tapahtumat säilytetään.",
     "Completed background job retention": "Valmiiden taustatehtävien säilytys",
-    "Days to retain settled background job records before purging.": "Päivät, joiden ajan valmistuneet taustatehtävätietueet säilytetään ennen poistoa."
+    "Days to retain settled background job records before purging.": "Päivät, joiden ajan valmistuneet taustatehtävätietueet säilytetään ennen poistoa.",
+    "Revisions to keep per article": "Säilytettävät versiot artikkelia kohden",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Enimmäismäärä viimeisimpiä versioita artikkelia kohden (0 säilyttää kaikki versiot).",
+    "Keep revisions for (days)": "Säilytä versiot (päivää)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Päivät, joiden ajan vanhempia artikkeliversioita säilytetään ennen siivousta (0 säilyttää toistaiseksi)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Ilmoitukset",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Poistaa tämän kentän teemoista, suodattimista, hausta ja tulevista artikkeliversioista. Aiemmat versiot säilyttävät sen arvot.",
     "Save your other schema changes before deleting this field.": "Tallenna muut skeemamuutokset ennen tämän kentän poistamista.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Rajoita valinnat näihin sisältötyyppeihin. Jätä kaikki valitsematta salliaksesi minkä tahansa tyypin.",
-    "Edit option values": "Muokkaa asetusarvoja"
+    "Edit option values": "Muokkaa asetusarvoja",
+    "Schema warnings": "Skeeman varoitukset"
   },
   "features/users/identity-messages": {
     "Add role": "Lisää rooli",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Käyttäjähallintaan ei ole määritetty puutarhoja.",
     "Load more users": "Lataa lisää käyttäjiä",
     "Other gardens": "Muut puutarhat",
-    "Actions": "Toiminnot"
+    "Actions": "Toiminnot",
+    "Comment on drafts": "Kommentoi luonnoksia"
   },
   "field-default": {
     "Enter valid text without null characters.": "Kirjoita voimassa oleva teksti ilman null-merkkejä.",
@@ -7396,7 +7426,8 @@
     "Removed": "Poistettu",
     "Added": "Lisätty",
     "Custom field changes from the selected revision": "Mukautettujen kenttien muutokset valitusta versiosta",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Versiota {revision} ei voi palauttaa, koska uudelleenkäytettävä lohko poistettiin pysyvästi."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Versiota {revision} ei voi palauttaa, koska uudelleenkäytettävä lohko poistettiin pysyvästi.",
+    "Unchanged details": "Muuttumattomat tiedot"
   },
   "image-picker-messages": {
     "Preview image": "Preview kuvaa",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse, minkä tyypin haluat luoda."
+    "More than one content type uses “{key}”. Choose which type to create.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse, minkä tyypin haluat luoda.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Roolisi edellyttää kaksivaiheista tunnistautumista. Ota todennussovellus käyttöön tilin suojauksessa.",
+    "Open Account Security": "Avaa tilin suojaus"
   },
   "writing-guide-messages": {
     "Writing guides": "Kirjoittaminen oppaita",

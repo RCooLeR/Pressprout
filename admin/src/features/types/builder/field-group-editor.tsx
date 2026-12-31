@@ -5,11 +5,13 @@
 // when someone saved a newer version, paging and search for long groups.
 import {useEffect, useMemo, useState} from "react";
 import type {FormEvent, ReactNode} from "react";
+import {Notice} from "@rcooler/react-admin";
 import {APIError, canonicalJSON, errorText, writeJSON} from "../../../api";
-import type {ContentType, Definition, Field, SchemaFieldGroup} from "../../../api";
+import type {ContentType, Definition, Field, SchemaFieldGroup, SchemaWarning} from "../../../api";
 import {newID} from "../../../blocks";
 import {translateConditionalDefaultProblem} from "../../../conditional-field-defaults";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
+import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref} from "../../../desk/router";
 import {translateEditorDefaultProblem} from "../../../field-default";
 import {schemaMessages} from "../../../schema-messages";
@@ -36,7 +38,7 @@ const lookupText = (value: string) => value.normalize("NFC").toLowerCase();
 const clearLookup = {value: "", matches: null};
 
 type Problem = {kind: "validation"; detail: string; field?: string} | {kind: "request" | "refresh"; detail: string; status?: number};
-type Notice = "Schema updated." | "Field group saved." | "Field deleted.";
+type SaveNotice = "Schema updated." | "Field group saved." | "Field deleted.";
 
 /** Groups compare by their saved form, whatever order their properties came in. */
 const sameGroups = (local: readonly SchemaFieldGroup[], saved?: readonly SchemaFieldGroup[]) =>
@@ -69,6 +71,7 @@ export interface FieldGroupEditorProps {
 
 export function FieldGroupEditor({group: ref, types = [], sources, registration, onSaved, onDirty, onBusy, aside, titleControl}: FieldGroupEditorProps) {
   const {locale} = useDeskLanguage();
+  const labels = useAdminPatternLabels();
   const t = useMessages(schemaMessages);
   const tt = useMessages(typesMessages);
   const privateFields = ref.location !== "type";
@@ -79,7 +82,8 @@ export function FieldGroupEditor({group: ref, types = [], sources, registration,
   const [title, setTitle] = useState("");
   const [conflict, setConflict] = useState<LoadedGroup | null>(null);
   const [problem, setProblem] = useState<Problem>();
-  const [notice, setNotice] = useState<Notice>();
+  const [notice, setNotice] = useState<SaveNotice>();
+  const [warnings, setWarnings] = useState<SchemaWarning[]>([]);
   const [busy, setBusy] = useState(false);
   const [deletingField, setDeletingField] = useState<Field>();
   const [deletingBusy, setDeletingBusy] = useState(false);
@@ -98,7 +102,7 @@ export function FieldGroupEditor({group: ref, types = [], sources, registration,
 
   useEffect(() => {
     const request = new AbortController();
-    setCurrent(null); setDraft(null); setConflict(null); setProblem(undefined);
+    setCurrent(null); setDraft(null); setConflict(null); setProblem(undefined); setWarnings([]);
     setRequestedPage(0); setLookup(clearLookup); setFocusField(undefined); setToggled(new Set()); setPendingTypes(new Map());
     if (registering) {
       setCurrent({...ref, title: "", version: 0, fields: []});
@@ -268,7 +272,7 @@ export function FieldGroupEditor({group: ref, types = [], sources, registration,
       document.getElementById("schema-groups-heading")?.scrollIntoView({block: "start"});
       return;
     }
-    setBusy(true); setProblem(undefined); setNotice(undefined);
+    setBusy(true); setProblem(undefined); setNotice(undefined); setWarnings([]);
     try {
       if (registration) {
         await registration.create(draft, cleanSchemaGroups(groups));
@@ -276,6 +280,7 @@ export function FieldGroupEditor({group: ref, types = [], sources, registration,
       }
       const result = await saveGroup(current, title.trim(), draft, privateFields ? undefined : cleanSchemaGroups(groups));
       setCurrent(result); setDraft(result.fields); setTitle(result.title); setGroups(result.groups ?? []); setPendingTypes(new Map());
+      setWarnings(result.warnings ?? []);
       onSaved?.(result); setNotice(privateFields ? "Field group saved." : "Schema updated.");
     } catch (error) {
       const status = error instanceof APIError ? error.status : undefined;
@@ -415,6 +420,12 @@ export function FieldGroupEditor({group: ref, types = [], sources, registration,
     </ConfirmDialog>}
     {problem && <p className="ps-notice" role="alert">{problemText()}</p>}
     {notice && <p className="ps-notice ps-success" role="status">{knownMessage(notice) ?? notice}</p>}
+    {warnings.length > 0 && <Notice tone="warning" dismissLabel={labels.dismiss} onDismiss={() => setWarnings([])}>
+      <p><strong>{tt("Schema warnings")}</strong></p>
+      <ul>{warnings.map((warning, index) => <li key={`${warning.code}-${warning.old_key ?? ""}-${warning.new_key ?? ""}-${index}`}>
+        <span lang="en">{warning.message}</span>
+      </li>)}</ul>
+    </Notice>}
     {current?.update && !conflict && <div className="ps-notice">
       <p>{tt("Schema update to version {version} is pending ({phase}).", {version: String(current.update.target_version), phase: current.update.phase})}</p>
       <button type="button" disabled={busy} onClick={() => void resume()}>{tt("Resume")}</button>

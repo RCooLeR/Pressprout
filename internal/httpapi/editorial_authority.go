@@ -86,10 +86,14 @@ func (a *API) editorialService() editorialservice.Service {
 }
 
 func (a *API) releaseDraft(w http.ResponseWriter, r *http.Request, result storage.EditorialDraftResult) {
+	a.releaseDraftWithAccess(w, r, result, nil)
+}
+
+func (a *API) releaseDraftWithAccess(w http.ResponseWriter, r *http.Request, result storage.EditorialDraftResult, acc *storage.Access) {
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}
 	}
-	body, err := a.editorialService().EncodeAndFence(r.Context(), result)
+	body, err := a.editorialService().EncodeAndFenceWithAccess(r.Context(), result, acc)
 	if err != nil {
 		editorialAuthorityFailure(w, err)
 		return
@@ -152,10 +156,14 @@ func (a *API) sessionDraft(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !ok {
 		return
 	}
-	a.authorityDraft(w, r, authority, id)
+	a.authorityDraftWithAccess(w, r, authority, id, &p.Access)
 }
 
 func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority storage.EditorialAuthority, id uuid.UUID) {
+	a.authorityDraftWithAccess(w, r, authority, id, nil)
+}
+
+func (a *API) authorityDraftWithAccess(w http.ResponseWriter, r *http.Request, authority storage.EditorialAuthority, id uuid.UUID, acc *storage.Access) {
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}
 	}
@@ -167,7 +175,7 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 		return
 	}
 	if r.Method != http.MethodPut {
-		a.releaseDraft(w, r, current)
+		a.releaseDraftWithAccess(w, r, current, acc)
 		return
 	}
 	if !current.CanEdit {
@@ -306,5 +314,5 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 		a.releasePatchReceipt(w, r, saved, patchResult.Summary)
 		return
 	}
-	a.releaseDraft(w, r, saved)
+	a.releaseDraftWithAccess(w, r, saved, acc)
 }

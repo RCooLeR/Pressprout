@@ -1,6 +1,7 @@
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
-import {useEffect, useMemo, useRef, useState} from "react";
+import {Fragment, useEffect, useMemo, useRef, useState} from "react";
+import type {ReactElement} from "react";
 import {api, errorText, writeJSON} from "./api";
 import type {Article, Field, WordPressAttribution} from "./api";
 import {referenceID, useReferenceSummaries} from "./reference-picker";
@@ -78,7 +79,8 @@ const messages = defineMessages("history", [
   "Comparison revision",
   "{label}, selected revision",
   "{label}, comparison revision",
-  "{label}, saved draft"
+  "{label}, saved draft",
+  "Unchanged details"
 ]);
 
 interface RevisionSummary {
@@ -224,50 +226,100 @@ function RevisionComparison({article, fields, blocked, canRestore, layoutName, r
         <p role="alert">{t("Could not load comparison revision.")} <span lang="en">{second.error}</span></p>
         <button type="button" onClick={second.retry}>{t("Retry comparison revision")}</button>
       </div>}
-      {first.detail && comparison && <div>
-        <dl>
-          <div><dt>{t("Selected title")}</dt><dd>{first.detail.title || t("Untitled article")}</dd></div>
-          <div><dt>{t(compared ? "Comparison title" : "Saved draft title")}</dt><dd>{comparison.title || t("Untitled article")}</dd></div>
-          {(first.detail.wordpress_attribution?.author_id || comparison.wordpress_attribution?.author_id) && <>
+      {first.detail && comparison && (() => {
+        const earlierTerms = [...(first.detail.term_ids ?? [])].sort();
+        const otherTerms = [...(comparison.term_ids ?? [])].sort();
+        const meta = classifyRevisionMetadata(first.detail, comparison, selectedImage, comparedImage);
+        const rows: Record<MetadataKey, ReactElement> = {
+          title: <>
+            <div><dt>{t("Selected title")}</dt><dd>{first.detail.title || t("Untitled article")}</dd></div>
+            <div><dt>{t(compared ? "Comparison title" : "Saved draft title")}</dt><dd>{comparison.title || t("Untitled article")}</dd></div>
+          </>,
+          wpAuthor: <>
             <div><dt>{t("Selected mapped author ID")}</dt><dd>{first.detail.wordpress_attribution?.author_id ?? t("Unmapped")}</dd></div>
             <div><dt>{t(compared ? "Comparison mapped author ID" : "Saved draft mapped author ID")}</dt><dd>{comparison.wordpress_attribution?.author_id ?? t("Unmapped")}</dd></div>
-          </>}
-          {(first.detail.wordpress_attribution?.published_at || comparison.wordpress_attribution?.published_at) && <>
+          </>,
+          wpPublished: <>
             <div><dt>{t("Selected WordPress publication date")}</dt><dd>{first.detail.wordpress_attribution?.published_at ?? t("Unavailable")}</dd></div>
             <div><dt>{t(compared ? "Comparison WordPress publication date" : "Saved draft WordPress publication date")}</dt><dd>{comparison.wordpress_attribution?.published_at ?? t("Unavailable")}</dd></div>
-          </>}
-          <div><dt>{t("Selected slug")}</dt><dd>{first.detail.slug || t("None")}</dd></div>
-          <div><dt>{t(compared ? "Comparison slug" : "Saved draft slug")}</dt><dd>{comparison.slug || t("None")}</dd></div>
-          <div><dt>{t("Selected layout")}</dt><dd>{layoutName(first.detail.layout_key)}</dd></div>
-          <div><dt>{t(compared ? "Comparison layout" : "Saved draft layout")}</dt><dd>{layoutName(comparison.layout_key)}</dd></div>
-          <div><dt>{t("Selected featured image")}</dt><dd>{imageName(selectedImage)}</dd></div>
-          <div><dt>{t(compared ? "Comparison featured image" : "Saved draft featured image")}</dt><dd>{imageName(comparedImage)}</dd></div>
-          {(first.detail.shared_edition_id || comparison.shared_edition_id) && <>
+          </>,
+          slug: <>
+            <div><dt>{t("Selected slug")}</dt><dd>{first.detail.slug || t("None")}</dd></div>
+            <div><dt>{t(compared ? "Comparison slug" : "Saved draft slug")}</dt><dd>{comparison.slug || t("None")}</dd></div>
+          </>,
+          layout: <>
+            <div><dt>{t("Selected layout")}</dt><dd>{layoutName(first.detail.layout_key)}</dd></div>
+            <div><dt>{t(compared ? "Comparison layout" : "Saved draft layout")}</dt><dd>{layoutName(comparison.layout_key)}</dd></div>
+          </>,
+          featuredImage: <>
+            <div><dt>{t("Selected featured image")}</dt><dd>{imageName(selectedImage)}</dd></div>
+            <div><dt>{t(compared ? "Comparison featured image" : "Saved draft featured image")}</dt><dd>{imageName(comparedImage)}</dd></div>
+          </>,
+          sharedEdition: <>
             <div><dt>{t("Selected historical shared edition")}</dt><dd>{first.detail.shared_edition_id ?? t("None")}</dd></div>
             <div><dt>{t(compared ? "Comparison historical shared edition" : "Saved draft shared edition")}</dt>
               <dd>{comparison.shared_edition_id ?? t("None")}{first.detail.shared_edition_id !== comparison.shared_edition_id &&
                 <> · <strong>{t("The shared editions differ.")}</strong></>}</dd></div>
-          </>}
-          <div><dt>{t("Selected schema version")}</dt><dd>{String(first.detail.schema_version)}</dd></div>
-          <div><dt>{compared ? t("Comparison schema version") : t("Saved schema version")}</dt><dd>{String(comparison.schema_version)}</dd></div>
-        </dl>
-        {media.failed && <button type="button" onClick={media.retry}>{t("Retry revision image details")}</button>}
-        <CompareJSON label={t("Assigned term IDs")} earlier={[...(first.detail.term_ids ?? [])].sort()} other={[...(comparison.term_ids ?? [])].sort()} historical={!!compared} />
-        <BodyChanges earlier={first.detail.body} other={comparison.body}/>
-        <FieldChanges earlier={first.detail.values} other={comparison.values} fields={fields}/>
-        <CompareJSON label={t("Article body")} earlier={first.detail.body} other={comparison.body} historical={!!compared} />
-        <CompareJSON label={t("Custom field values")} earlier={first.detail.values ?? []} other={comparison.values ?? []} historical={!!compared} />
-        {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label={t("Module projection overrides")}
-          earlier={first.detail.module_overrides ?? {}} other={comparison.module_overrides ?? {}} historical={!!compared} />}
-        {restoreTargets.map(detail => detail?.purged_section && <p key={String(detail.revision)} role="alert">
-          {t("Revision {revision} cannot be restored because a reusable block was permanently deleted.", {revision: String(detail.revision)})}
-        </p>)}
-        {canRestore && restoreTargets.map(detail => detail && !detail.purged_section && String(detail.revision) !== String(article.draft_revision) &&
-          <button type="button" key={String(detail.revision)} disabled={blocked} onClick={() => restore(detail.revision)}>
-            {t("Restore revision {revision} as new draft", {revision: String(detail.revision)})}
-          </button>)}
-      </div>}
+          </>,
+          schemaVersion: <>
+            <div><dt>{t("Selected schema version")}</dt><dd>{String(first.detail.schema_version)}</dd></div>
+            <div><dt>{compared ? t("Comparison schema version") : t("Saved schema version")}</dt><dd>{String(comparison.schema_version)}</dd></div>
+          </>,
+        };
+        const termsChanged = !sameJSON(earlierTerms, otherTerms);
+        return <div>
+          <BodyChanges earlier={first.detail.body} other={comparison.body}/>
+          <FieldChanges earlier={first.detail.values} other={comparison.values} fields={fields}/>
+          {meta.changed.length > 0 && <dl>{meta.changed.map(key => <Fragment key={key}>{rows[key]}</Fragment>)}</dl>}
+          {termsChanged && <CompareJSON label={t("Assigned term IDs")} earlier={earlierTerms} other={otherTerms} historical={!!compared} />}
+          {(meta.unchanged.length > 0 || !termsChanged) && <details className="ps-history-unchanged">
+            <summary>{t("Unchanged details")}</summary>
+            {meta.unchanged.length > 0 && <dl>{meta.unchanged.map(key => <Fragment key={key}>{rows[key]}</Fragment>)}</dl>}
+            {!termsChanged && <CompareJSON label={t("Assigned term IDs")} earlier={earlierTerms} other={otherTerms} historical={!!compared} />}
+          </details>}
+          {media.failed && <button type="button" onClick={media.retry}>{t("Retry revision image details")}</button>}
+          <CompareJSON label={t("Article body")} earlier={first.detail.body} other={comparison.body} historical={!!compared} />
+          <CompareJSON label={t("Custom field values")} earlier={first.detail.values ?? []} other={comparison.values ?? []} historical={!!compared} />
+          {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label={t("Module projection overrides")}
+            earlier={first.detail.module_overrides ?? {}} other={comparison.module_overrides ?? {}} historical={!!compared} />}
+          {restoreTargets.map(detail => detail?.purged_section && <p key={String(detail.revision)} role="alert">
+            {t("Revision {revision} cannot be restored because a reusable block was permanently deleted.", {revision: String(detail.revision)})}
+          </p>)}
+          {canRestore && restoreTargets.map(detail => detail && !detail.purged_section && String(detail.revision) !== String(article.draft_revision) &&
+            <button type="button" key={String(detail.revision)} disabled={blocked} onClick={() => restore(detail.revision)}>
+              {t("Restore revision {revision} as new draft", {revision: String(detail.revision)})}
+            </button>)}
+        </div>;
+      })()}
   </>;
+}
+
+export type MetadataKey = "title" | "wpAuthor" | "wpPublished" | "slug" | "layout" | "featuredImage" | "sharedEdition" | "schemaVersion";
+
+export function classifyRevisionMetadata(
+  earlier: Pick<Revision, "title" | "slug" | "layout_key" | "shared_edition_id" | "schema_version" | "wordpress_attribution">,
+  other: Pick<Article, "title" | "slug" | "layout_key" | "shared_edition_id" | "schema_version" | "wordpress_attribution">,
+  selectedImage: string,
+  comparedImage: string,
+): {changed: MetadataKey[]; unchanged: MetadataKey[]} {
+  const changed: MetadataKey[] = [];
+  const unchanged: MetadataKey[] = [];
+  const add = (key: MetadataKey, differs: boolean) => { (differs ? changed : unchanged).push(key); };
+  add("title", (earlier.title || "") !== (other.title || ""));
+  if (earlier.wordpress_attribution?.author_id || other.wordpress_attribution?.author_id) {
+    add("wpAuthor", (earlier.wordpress_attribution?.author_id ?? "") !== (other.wordpress_attribution?.author_id ?? ""));
+  }
+  if (earlier.wordpress_attribution?.published_at || other.wordpress_attribution?.published_at) {
+    add("wpPublished", (earlier.wordpress_attribution?.published_at ?? "") !== (other.wordpress_attribution?.published_at ?? ""));
+  }
+  add("slug", (earlier.slug || "") !== (other.slug || ""));
+  add("layout", (earlier.layout_key ?? "") !== (other.layout_key ?? ""));
+  add("featuredImage", selectedImage !== comparedImage);
+  if (earlier.shared_edition_id || other.shared_edition_id) {
+    add("sharedEdition", (earlier.shared_edition_id ?? "") !== (other.shared_edition_id ?? ""));
+  }
+  add("schemaVersion", String(earlier.schema_version) !== String(other.schema_version));
+  return {changed, unchanged};
 }
 
 function textBlocks(body: unknown) {

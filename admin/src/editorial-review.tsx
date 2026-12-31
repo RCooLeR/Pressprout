@@ -331,10 +331,16 @@ function ReviewDecision({review, note, setNote, updated}: {review: Review; note:
   </div>;
 }
 
-export function ArticleReviews(props: {article: Article; session: Session; blocked: boolean; initiallyOpen: boolean; onStale: () => Promise<void>}) {
+export function ArticleReviews(props: {article: Article; session: Session; blocked: boolean; initiallyOpen: boolean; openSignal?: number; onStale: () => Promise<void>; onChanged?: () => void}) {
   const t = useMessages(messages);
   const [expanded, setExpanded] = useState(props.initiallyOpen);
   const [opened, setOpened] = useState(props.initiallyOpen);
+  useEffect(() => {
+    if (props.openSignal && props.openSignal > 0) {
+      setExpanded(true);
+      setOpened(true);
+    }
+  }, [props.openSignal]);
   return <details className="ps-article-reviews" open={expanded} onToggle={event => {
     setExpanded(event.currentTarget.open);
     if (event.currentTarget.open) setOpened(true);
@@ -344,7 +350,7 @@ export function ArticleReviews(props: {article: Article; session: Session; block
   </details>;
 }
 
-function ReviewHistory({article, session, blocked, onStale}: {article: Article; session: Session; blocked: boolean; onStale: () => Promise<void>}) {
+function ReviewHistory({article, session, blocked, onStale, onChanged}: {article: Article; session: Session; blocked: boolean; onStale: () => Promise<void>; onChanged?: () => void}) {
   const t = useMessages(messages);
   const history = useReviewPages<Review>(`/content/${article.content_id}/reviews`);
   const [notice, setNotice] = useState("");
@@ -382,7 +388,7 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
       }}>{t("Reload draft")}</button> {reloadProblem}</p>}
     {!mismatch && !current && !history.busy && !history.problem && can(session, "content") &&
       (blocked ? <p>{t("Save your changes before requesting review.")}</p> : <RequestReview article={article} onStale={onStale}
-        submitted={() => {setNotice("Review requested."); void history.load();}} />)}
+        submitted={() => {setNotice("Review requested."); void history.load(); onChanged?.();}} />)}
     {history.items.map(review => <section key={review.id} id={`review-${review.revision}`} className="ps-review-record" aria-label={t("Review of revision {revision}", {revision:review.revision})}>
       <ReviewSummary review={review} />
       <ReviewSnapshot review={review} />
@@ -390,13 +396,14 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
         sent={draft => setDrafts(previous => previous[review.id] === draft ? {...previous, [review.id]: undefined} : previous)} />
       {!mismatch && review === current && review.state === "pending" && session.user_id && review.requester_id === session.user_id &&
         !blocked && can(session, "content") && <RequestReview article={article} review={review}
-          onStale={() => history.load()} submitted={() => {setNotice("Reviewer updated."); void history.load();}} />}
+          onStale={() => history.load()} submitted={() => {setNotice("Reviewer updated."); void history.load(); onChanged?.();}} />}
       {!mismatch && review === current && review.state === "pending" && review.can_decide && !blocked && <ReviewDecision review={review}
         note={notes[review.id] ?? ""} setNote={note => setNotes(previous => ({...previous, [review.id]:note}))}
         updated={() => {
           setNotes(previous => ({...previous, [review.id]:""}));
           setNotice("Review decision saved.");
           void history.load();
+          onChanged?.();
         }} />}
     </section>)}
     {history.next && <button type="button" disabled={history.busy} onClick={() => void history.load(history.next)}>{t("Earlier reviews")}</button>}

@@ -154,6 +154,10 @@ export const articleMessages = defineMessages("article-messages", [
   "Outside page tree",
   "Top-level page",
   "Parent page updated.",
+  "Read-only access. You can view this article, but you cannot save changes.",
+  "This revision is waiting for editorial review by {reviewer}.",
+  "This revision is waiting for editorial review before publication.",
+  "Open editorial review",
 ]);
 
 export type ArticleMessage = keyof typeof articleMessages;

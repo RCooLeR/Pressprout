@@ -579,7 +579,11 @@
     "Outside page tree": "מחוץ לעץ העמודים",
     "Top-level page": "עמוד ברמה העליונה",
     "Parent page updated.": "עמוד האב עודכן.",
-    "Original publication": "פרסום מקורי"
+    "Original publication": "פרסום מקורי",
+    "Read-only access. You can view this article, but you cannot save changes.": "גישה לקריאה בלבד. ניתן לצפות במאמר זה, אך לא ניתן לשמור שינויים.",
+    "This revision is waiting for editorial review by {reviewer}.": "גרסה זו ממתינה לסקירה עריכתית של {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "גרסה זו ממתינה לסקירה עריכתית לפני פרסום.",
+    "Open editorial review": "פתח סקירה עריכתית"
   },
   "article-module-actions": {
     "Module actions": "מודול פעילויות",
@@ -2246,7 +2250,17 @@
     "Open copy": "פתיחת העותק",
     "Add category to drafts": "הוספת קטגוריה לטיוטות",
     "Remove category from drafts": "הסרת קטגוריה מטיוטות",
-    "Select articles in one language to edit categories.": "יש לבחור מאמרים בשפה אחת כדי לערוך קטגוריות."
+    "Select articles in one language to edit categories.": "יש לבחור מאמרים בשפה אחת כדי לערוך קטגוריות.",
+    "Find & replace": "חיפוש והחלפה",
+    "Find": "חפש",
+    "Replace with": "החלף ב",
+    "Case sensitive": "תלוי רישיות",
+    "Preview matches": "תצוגה מקדימה של התאמות",
+    "Replace in {count} selected": "החלף ב-{count} שנבחרו",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "עודכנו: {updated}, ללא שינוי: {unchanged}, נכשלו: {failed}.",
+    "No matching articles found.": "לא נמצאו מאמרים תואמים.",
+    "Matching articles": "מאמרים תואמים",
+    "{count} matches": "{count} התאמות"
   },
   "features/content/trash-messages": {
     "Delete permanently": "מחיקה לצמיתות",
@@ -4717,7 +4731,14 @@
     "Single sign-on is off.": "כניסה יחידה מושבתת.",
     "Settings › Modules": "הגדרות › מודולים",
     "Checking sign-in providers…": "מתבצעת בדיקה של ספקי הכניסה…",
-    "Could not check sign-in providers.": "לא ניתן היה לבדוק את ספקי הכניסה."
+    "Could not check sign-in providers.": "לא ניתן היה לבדוק את ספקי הכניסה.",
+    "Two-factor requirement": "דרישת אימות דו-שלבי",
+    "Require accounts with these roles to enroll an authenticator app.": "דרוש מחשבונות עם תפקידים אלה להגדיר אפליקציית אימות.",
+    "Could not load the two-factor policy.": "לא ניתן היה לטעון את מדיניות האימות הדו-שלבי.",
+    "Loading two-factor policy…": "טוען מדיניות אימות דו-שלבי…",
+    "Two-factor policy saved.": "מדיניות האימות הדו-שלבי נשמרה.",
+    "Could not save the two-factor policy.": "לא ניתן היה לשמור את מדיניות האימות הדו-שלבי.",
+    "Save two-factor policy": "שמור מדיניות אימות דו-שלבי"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "מוכנות לסורקים",
@@ -4999,7 +5020,10 @@
     "Preview": "תצוגה מקדימה",
     "Remove": "הסרה",
     "Publish": "פרסום",
-    "Cancel": "ביטול"
+    "Cancel": "ביטול",
+    "Inline in page": "מוטמע בדף",
+    "Show countdown": "הצג ספירה לאחור",
+    "Countries (ISO codes)": "מדינות (קודי ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "גנים",
@@ -5260,7 +5284,11 @@
     "Security event retention": "שמירת אירועי אבטחה",
     "Days to retain blocked IP, rate-limit, and lockout events.": "ימים לשמירת אירועי IP חסומים, מגבלות קצב ונעילות.",
     "Completed background job retention": "שמירת משימות רקע שהושלמו",
-    "Days to retain settled background job records before purging.": "ימים לשמירת רשומות של משימות רקע שהושלמו לפני ניקוי."
+    "Days to retain settled background job records before purging.": "ימים לשמירת רשומות של משימות רקע שהושלמו לפני ניקוי.",
+    "Revisions to keep per article": "גרסאות לשמירה לכל מאמר",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "מספר מרבי של גרסאות אחרונות הנשמרות לכל מאמר (0 שומר את כל הגרסאות).",
+    "Keep revisions for (days)": "שמור גרסאות למשך (ימים)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "מספר ימים לשמירת גרסאות ישנות יותר של מאמרים לפני ניקוי (0 שומר גרסאות ללא הגבלת זמן)."
   },
   "features/settings/modules-messages": {
     "Announcements": "הודעות",
@@ -6746,7 +6774,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "מסיר שדה זה מערכות עיצוב, מסננים, חיפוש וגרסאות מאמרים עתידיות. גרסאות קודמות שומרות את ערכיו.",
     "Save your other schema changes before deleting this field.": "שמור את שאר השינויים בסכימה לפני מחיקת שדה זה.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "הגבל את הבחירות לסוגי התוכן האלה. השאר הכל לא מסומן כדי לאפשר כל סוג.",
-    "Edit option values": "עריכת ערכי אפשרויות"
+    "Edit option values": "עריכת ערכי אפשרויות",
+    "Schema warnings": "אזהרות סכמה"
   },
   "features/users/identity-messages": {
     "Add role": "תוספת תפקיד",
@@ -7230,7 +7259,8 @@
     "No gardens are assigned for user management.": "לא הוקצו גנים לניהול משתמשים.",
     "Load more users": "טעינת משתמשים נוספים",
     "Other gardens": "גנים אחרים",
-    "Actions": "פעולות"
+    "Actions": "פעולות",
+    "Comment on drafts": "להגיב על טיוטות"
   },
   "field-default": {
     "Enter valid text without null characters.": "הזן טקסט תקין ללא תווים null.",
@@ -7411,7 +7441,8 @@
     "Removed": "הוסר",
     "Added": "נוסף",
     "Custom field changes from the selected revision": "שינויים בשדות מותאמים אישית מהמהדורה שנבחרה",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "לא ניתן לשחזר את גרסה {revision} מכיוון שבלוק לשימוש חוזר נמחק לצמיתות."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "לא ניתן לשחזר את גרסה {revision} מכיוון שבלוק לשימוש חוזר נמחק לצמיתות.",
+    "Unchanged details": "פרטים ללא שינוי"
   },
   "image-picker-messages": {
     "Preview image": "תמונה Preview",
@@ -8445,7 +8476,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו איזה סוג ליצור."
+    "More than one content type uses “{key}”. Choose which type to create.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו איזה סוג ליצור.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "אימות דו-שלבי נדרש עבור תפקידך. הגדר אפליקציית אימות באבטחת החשבון.",
+    "Open Account Security": "פתח אבטחת חשבון"
   },
   "writing-guide-messages": {
     "Writing guides": "כתיבת מדריכים",

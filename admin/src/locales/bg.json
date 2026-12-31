@@ -579,7 +579,11 @@
     "Outside page tree": "Извън дървото на страниците",
     "Top-level page": "Страница от най-високо ниво",
     "Parent page updated.": "Родителската страница е обновена.",
-    "Original publication": "Първоначална публикация"
+    "Original publication": "Първоначална публикация",
+    "Read-only access. You can view this article, but you cannot save changes.": "Достъп само за четене. Можете да преглеждате тази статия, но не можете да запазвате промени.",
+    "This revision is waiting for editorial review by {reviewer}.": "Тази версия очаква редакционен преглед от {reviewer}.",
+    "This revision is waiting for editorial review before publication.": "Тази версия очаква редакционен преглед преди публикуване.",
+    "Open editorial review": "Отвори редакционния преглед"
   },
   "article-module-actions": {
     "Module actions": "Модулни дейности",
@@ -2241,7 +2245,17 @@
     "Open copy": "Отваряне на копието",
     "Add category to drafts": "Добавяне на категория към черновите",
     "Remove category from drafts": "Премахване на категория от черновите",
-    "Select articles in one language to edit categories.": "Изберете статии на един език, за да редактирате категориите."
+    "Select articles in one language to edit categories.": "Изберете статии на един език, за да редактирате категориите.",
+    "Find & replace": "Търсене и замяна",
+    "Find": "Намери",
+    "Replace with": "Замени с",
+    "Case sensitive": "Съвпадение на главни/малки букви",
+    "Preview matches": "Преглед на съвпаденията",
+    "Replace in {count} selected": "Замени в {count} избрани",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Обновени: {updated}, непроменени: {unchanged}, неуспешни: {failed}.",
+    "No matching articles found.": "Няма намерени съвпадащи статии.",
+    "Matching articles": "Съвпадащи статии",
+    "{count} matches": "{count} съвпадения"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Изтриване завинаги",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Единният вход е изключен.",
     "Settings › Modules": "Настройки › Модули",
     "Checking sign-in providers…": "Проверка на доставчиците на услуги за вход…",
-    "Could not check sign-in providers.": "Неуспешна проверка на доставчиците на услуги за вход."
+    "Could not check sign-in providers.": "Неуспешна проверка на доставчиците на услуги за вход.",
+    "Two-factor requirement": "Изискване за двуфакторно удостоверяване",
+    "Require accounts with these roles to enroll an authenticator app.": "Изисквай акаунтите с тези роли да регистрират приложение за удостоверяване.",
+    "Could not load the two-factor policy.": "Политиката за двуфакторно удостоверяване не можа да се зареди.",
+    "Loading two-factor policy…": "Зареждане на политиката за двуфакторно удостоверяване…",
+    "Two-factor policy saved.": "Политиката за двуфакторно удостоверяване е запазена.",
+    "Could not save the two-factor policy.": "Политиката за двуфакторно удостоверяване не можа да се запази.",
+    "Save two-factor policy": "Запази политиката за двуфакторно удостоверяване"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Готовност за обхождащи роботи",
@@ -4989,7 +5010,10 @@
     "Preview": "Преглед",
     "Remove": "Премахване",
     "Publish": "Публикуване",
-    "Cancel": "Отказ"
+    "Cancel": "Отказ",
+    "Inline in page": "Вградено в страницата",
+    "Show countdown": "Показване на обратно броене",
+    "Countries (ISO codes)": "Държави (ISO кодове)"
   },
   "features/settings/gardens": {
     "Gardens": "Градини",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Съхранение на събития за сигурност",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Дни за съхранение на събития за блокирани IP адреси, лимити и заключвания.",
     "Completed background job retention": "Съхранение на завършени фонови задачи",
-    "Days to retain settled background job records before purging.": "Дни за съхранение на записи за завършени фонови задачи преди изчистване."
+    "Days to retain settled background job records before purging.": "Дни за съхранение на записи за завършени фонови задачи преди изчистване.",
+    "Revisions to keep per article": "Запазени версии на статия",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Максимален брой последни версии, запазвани за статия (0 запазва всички версии).",
+    "Keep revisions for (days)": "Запазване на версии за (дни)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Дни за запазване на по-стари версии на статии преди изчистване (0 запазва версиите безсрочно)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Съобщения",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Премахва това поле от темите, филтрите, търсенето и бъдещите ревизии на статиите. По-ранните ревизии запазват стойностите му.",
     "Save your other schema changes before deleting this field.": "Запазете останалите промени в схемата, преди да изтриете това поле.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Ограничете избора до тези типове съдържание. Оставете всички неотметнати, за да позволите всеки тип.",
-    "Edit option values": "Редактиране на стойностите на опциите"
+    "Edit option values": "Редактиране на стойностите на опциите",
+    "Schema warnings": "Предупреждения за схемата"
   },
   "features/users/identity-messages": {
     "Add role": "Добавете роля",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Няма назначени градини за управление на потребители.",
     "Load more users": "Зареди още потребители",
     "Other gardens": "Други градини",
-    "Actions": "Действия"
+    "Actions": "Действия",
+    "Comment on drafts": "Коментиране на чернови"
   },
   "field-default": {
     "Enter valid text without null characters.": "Въведете валиден текст без нулеви знаци.",
@@ -7396,7 +7426,8 @@
     "Removed": "Премахнато",
     "Added": "Добавено",
     "Custom field changes from the selected revision": "Промени в персонализираните полета спрямо избраната ревизия",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Версия {revision} не може да бъде възстановена, защото многократен блок е бил изтрит за постоянно."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Версия {revision} не може да бъде възстановена, защото многократен блок е бил изтрит за постоянно.",
+    "Unchanged details": "Непроменени подробности"
   },
   "image-picker-messages": {
     "Preview image": "Предварително изображение",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Повече от един тип съдържание използва “{key}”. Изберете кой тип да създадете."
+    "More than one content type uses “{key}”. Choose which type to create.": "Повече от един тип съдържание използва “{key}”. Изберете кой тип да създадете.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "За вашата роля се изисква двуфакторно удостоверяване. Настройте приложение за удостоверяване в Сигурност на профила.",
+    "Open Account Security": "Отвори Сигурност на профила"
   },
   "writing-guide-messages": {
     "Writing guides": "Писане на ръководства",

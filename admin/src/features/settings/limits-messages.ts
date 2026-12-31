@@ -153,4 +153,8 @@ export const limitsMessages = defineMessages("features/settings/limits-messages"
   "Days to retain blocked IP, rate-limit, and lockout events.",
   "Completed background job retention",
   "Days to retain settled background job records before purging.",
+  "Revisions to keep per article",
+  "Maximum recent revisions retained per article (0 keeps all revisions).",
+  "Keep revisions for (days)",
+  "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).",
 ] as const);

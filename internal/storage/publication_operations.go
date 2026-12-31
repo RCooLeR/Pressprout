@@ -212,7 +212,11 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 				publish.PublishedAt = in.FirstPublishedAt.UTC()
 			}
 			var item PublishedItem
-			if err = s.publishLocked(ctx, tx, publish, path, transition, &item, &event); err != nil {
+			var preloaded *preloadedRevision
+			if in.Revision == transition.draftRevision {
+				preloaded = &preloadedRevision{revision: transition.draftRevision, snap: snap, retained: retained, active: active}
+			}
+			if err = s.publishLockedWithPreload(ctx, tx, publish, path, transition, preloaded, &item, &event); err != nil {
 				return err
 			}
 			if in.PasswordVerifier != "" {

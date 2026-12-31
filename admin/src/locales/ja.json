@@ -579,7 +579,11 @@
     "Outside page tree": "ページツリー外",
     "Top-level page": "最上位ページ",
     "Parent page updated.": "親ページを更新しました。",
-    "Original publication": "元の公開日時"
+    "Original publication": "元の公開日時",
+    "Read-only access. You can view this article, but you cannot save changes.": "読み取り専用アクセスです。この記事を閲覧できますが、変更を保存できません。",
+    "This revision is waiting for editorial review by {reviewer}.": "このリビジョンは {reviewer} による編集レビュー待ちです。",
+    "This revision is waiting for editorial review before publication.": "このリビジョンは公開前の編集レビュー待ちです。",
+    "Open editorial review": "編集レビューを開く"
   },
   "article-module-actions": {
     "Module actions": "モジュールアクション",
@@ -2236,7 +2240,17 @@
     "Open copy": "コピーを開く",
     "Add category to drafts": "下書きにカテゴリーを追加",
     "Remove category from drafts": "下書きからカテゴリーを削除",
-    "Select articles in one language to edit categories.": "カテゴリーを編集するには同じ言語の記事を選択してください。"
+    "Select articles in one language to edit categories.": "カテゴリーを編集するには同じ言語の記事を選択してください。",
+    "Find & replace": "検索と置換",
+    "Find": "検索",
+    "Replace with": "置換後",
+    "Case sensitive": "大文字と小文字を区別する",
+    "Preview matches": "一致をプレビュー",
+    "Replace in {count} selected": "選択した {count} 件を置換",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "更新: {updated}、変更なし: {unchanged}、失敗: {failed}。",
+    "No matching articles found.": "一致する記事は見つかりませんでした。",
+    "Matching articles": "一致する記事",
+    "{count} matches": "{count} 件一致"
   },
   "features/content/trash-messages": {
     "Delete permanently": "完全に削除",
@@ -4697,7 +4711,14 @@
     "Single sign-on is off.": "シングルサインオンは無効です。",
     "Settings › Modules": "設定 › モジュール",
     "Checking sign-in providers…": "ログインプロバイダーを確認中…",
-    "Could not check sign-in providers.": "ログインプロバイダーを確認できませんでした。"
+    "Could not check sign-in providers.": "ログインプロバイダーを確認できませんでした。",
+    "Two-factor requirement": "二要素認証の必須設定",
+    "Require accounts with these roles to enroll an authenticator app.": "これらのロールを持つアカウントに認証アプリの登録を必須にします。",
+    "Could not load the two-factor policy.": "二要素認証ポリシーを読み込めませんでした。",
+    "Loading two-factor policy…": "二要素認証ポリシーを読み込み中…",
+    "Two-factor policy saved.": "二要素認証ポリシーを保存しました。",
+    "Could not save the two-factor policy.": "二要素認証ポリシーを保存できませんでした。",
+    "Save two-factor policy": "二要素認証ポリシーを保存"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "クローラーへの対応状況",
@@ -4979,7 +5000,10 @@
     "Preview": "プレビュー",
     "Remove": "削除",
     "Publish": "公開",
-    "Cancel": "キャンセル"
+    "Cancel": "キャンセル",
+    "Inline in page": "ページ内埋め込み",
+    "Show countdown": "カウントダウンを表示",
+    "Countries (ISO codes)": "国（ISOコード）"
   },
   "features/settings/gardens": {
     "Gardens": "ガーデン",
@@ -5240,7 +5264,11 @@
     "Security event retention": "セキュリティイベントの保持期間",
     "Days to retain blocked IP, rate-limit, and lockout events.": "IPブロック、レート制限、ロックアウトのイベントを保持する日数。",
     "Completed background job retention": "完了済みバックグラウンドジョブの保持期間",
-    "Days to retain settled background job records before purging.": "完了したバックグラウンドジョブ記録を削除前に保持する日数。"
+    "Days to retain settled background job records before purging.": "完了したバックグラウンドジョブ記録を削除前に保持する日数。",
+    "Revisions to keep per article": "記事ごとに保持するリビジョン数",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "記事ごとに保持する最新リビジョンの最大数（0 ですべて保持）。",
+    "Keep revisions for (days)": "リビジョンの保持期間（日）",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "古い記事リビジョンを削除前に保持する日数（0 で無期限保持）。"
   },
   "features/settings/modules-messages": {
     "Announcements": "お知らせ",
@@ -6726,7 +6754,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "テーマ、フィルター、検索、および今後の記事リビジョンからこのフィールドを削除します。過去のリビジョンの値は保持されます。",
     "Save your other schema changes before deleting this field.": "このフィールドを削除する前に、他のスキーマ変更を保存してください。",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "選択できるコンテンツタイプを制限します。すべて未選択にすると任意のタイプを許可します。",
-    "Edit option values": "オプション値を編集"
+    "Edit option values": "オプション値を編集",
+    "Schema warnings": "スキーマの警告"
   },
   "features/users/identity-messages": {
     "Add role": "役割追加",
@@ -7200,7 +7229,8 @@
     "No gardens are assigned for user management.": "ユーザー管理が割り当てられているガーデンはありません。",
     "Load more users": "さらにユーザーを読み込む",
     "Other gardens": "その他のガーデン",
-    "Actions": "操作"
+    "Actions": "操作",
+    "Comment on drafts": "下書きにコメント"
   },
   "field-default": {
     "Enter valid text without null characters.": "無効文字の正しいテキストを入力します。",
@@ -7381,7 +7411,8 @@
     "Removed": "削除済み",
     "Added": "追加済み",
     "Custom field changes from the selected revision": "選択したリビジョンからのカスタムフィールド変更",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "再利用可能ブロックが完全に削除されているため、リビジョン {revision} を復元できません。"
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "再利用可能ブロックが完全に削除されているため、リビジョン {revision} を復元できません。",
+    "Unchanged details": "変更のない詳細"
   },
   "image-picker-messages": {
     "Preview image": "プレビュー画像",
@@ -8413,7 +8444,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "複数のコンテンツタイプが「{key}」を使用しています。作成するタイプを選択してください。"
+    "More than one content type uses “{key}”. Choose which type to create.": "複数のコンテンツタイプが「{key}」を使用しています。作成するタイプを選択してください。",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "あなたのロールでは二要素認証が必要です。アカウントセキュリティで認証アプリを設定してください。",
+    "Open Account Security": "アカウントセキュリティを開く"
   },
   "writing-guide-messages": {
     "Writing guides": "ガイドの書き方",

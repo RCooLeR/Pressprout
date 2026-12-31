@@ -579,7 +579,11 @@
     "Outside page tree": "Oldalfán kívül",
     "Top-level page": "Legfelső szintű oldal",
     "Parent page updated.": "Szülőoldal frissítve.",
-    "Original publication": "Eredeti közzététel"
+    "Original publication": "Eredeti közzététel",
+    "Read-only access. You can view this article, but you cannot save changes.": "Csak olvasási jogosultság. Megtekintheti ezt a cikket, de nem menthet módosításokat.",
+    "This revision is waiting for editorial review by {reviewer}.": "Ez a változat {reviewer} szerkesztői jóváhagyására vár.",
+    "This revision is waiting for editorial review before publication.": "Ez a változat közzététel előtt szerkesztői jóváhagyásra vár.",
+    "Open editorial review": "Szerkesztői áttekintés megnyitása"
   },
   "article-module-actions": {
     "Module actions": "Modulok tevékenységek",
@@ -2241,7 +2245,17 @@
     "Open copy": "Másolat megnyitása",
     "Add category to drafts": "Kategória hozzáadása piszkozatokhoz",
     "Remove category from drafts": "Kategória eltávolítása piszkozatokból",
-    "Select articles in one language to edit categories.": "A kategóriák szerkesztéséhez válasszon azonos nyelvű cikkeket."
+    "Select articles in one language to edit categories.": "A kategóriák szerkesztéséhez válasszon azonos nyelvű cikkeket.",
+    "Find & replace": "Keresés és csere",
+    "Find": "Keresés",
+    "Replace with": "Csere erre",
+    "Case sensitive": "Kis- és nagybetűk megkülönböztetése",
+    "Preview matches": "Találatok előnézete",
+    "Replace in {count} selected": "Csere {count} kijelölt elemben",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Frissítve: {updated}, változatlan: {unchanged}, sikertelen: {failed}.",
+    "No matching articles found.": "Nem található egyező cikk.",
+    "Matching articles": "Egyező cikkek",
+    "{count} matches": "{count} találat"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Végleges törlés",
@@ -4707,7 +4721,14 @@
     "Single sign-on is off.": "Az egyszeri bejelentkezés ki van kapcsolva.",
     "Settings › Modules": "Beállítások › Modulok",
     "Checking sign-in providers…": "Bejelentkezési szolgáltatók ellenőrzése…",
-    "Could not check sign-in providers.": "Nem sikerült ellenőrizni a bejelentkezési szolgáltatókat."
+    "Could not check sign-in providers.": "Nem sikerült ellenőrizni a bejelentkezési szolgáltatókat.",
+    "Two-factor requirement": "Kétfaktoros követelmény",
+    "Require accounts with these roles to enroll an authenticator app.": "Az ezekkel a szerepkörökkel rendelkező fiókoknál legyen kötelező a hitelesítő alkalmazás.",
+    "Could not load the two-factor policy.": "Nem sikerült betölteni a kétfaktoros házirendet.",
+    "Loading two-factor policy…": "Kétfaktoros házirend betöltése…",
+    "Two-factor policy saved.": "Kétfaktoros házirend mentve.",
+    "Could not save the two-factor policy.": "Nem sikerült menteni a kétfaktoros házirendet.",
+    "Save two-factor policy": "Kétfaktoros házirend mentése"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Felkészültség a feltérképezőkre",
@@ -4989,7 +5010,10 @@
     "Preview": "Előnézet",
     "Remove": "Eltávolítás",
     "Publish": "Közzététel",
-    "Cancel": "Mégse"
+    "Cancel": "Mégse",
+    "Inline in page": "Oldalba ágyazva",
+    "Show countdown": "Visszaszámlálás megjelenítése",
+    "Countries (ISO codes)": "Országok (ISO-kódok)"
   },
   "features/settings/gardens": {
     "Gardens": "Kertek",
@@ -5250,7 +5274,11 @@
     "Security event retention": "Biztonsági események megőrzése",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Napok száma a tiltott IP-, sebességkorlát- és zárolási események megőrzésére.",
     "Completed background job retention": "Befejezett háttérfeladatok megőrzése",
-    "Days to retain settled background job records before purging.": "Napok száma a lezárt háttérfeladatok rekordjainak megőrzésére törlés előtt."
+    "Days to retain settled background job records before purging.": "Napok száma a lezárt háttérfeladatok rekordjainak megőrzésére törlés előtt.",
+    "Revisions to keep per article": "Cikkenként megőrzött változatok",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Cikkenként megőrzött legutóbbi változatok maximális száma (0 minden változatot megőriz).",
+    "Keep revisions for (days)": "Változatok megőrzése (nap)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Napok száma, ameddig a régebbi cikkváltozatok megmaradnak törlés előtt (0 korlátlan ideig megőrzi)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Közlemények",
@@ -6736,7 +6764,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Eltávolítja ezt a mezőt a témákból, szűrőkből, keresésből és a jövőbeli cikkváltozatokból. A korábbi változatok megőrzik az értékeit.",
     "Save your other schema changes before deleting this field.": "A mező törlése előtt mentse a többi sémamódosítást.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Korlátozza a választást ezekre a tartalomtípusokra. Hagyjon mindent bejelöletlenül bármely típus engedélyezéséhez.",
-    "Edit option values": "Opcióértékek szerkesztése"
+    "Edit option values": "Opcióértékek szerkesztése",
+    "Schema warnings": "Sémafigyelmeztetések"
   },
   "features/users/identity-messages": {
     "Add role": "Add hozzá a szerepet",
@@ -7215,7 +7244,8 @@
     "No gardens are assigned for user management.": "Nincs felhasználókezelésre kijelölt kert.",
     "Load more users": "További felhasználók betöltése",
     "Other gardens": "Más kertek",
-    "Actions": "Műveletek"
+    "Actions": "Műveletek",
+    "Comment on drafts": "Vázlatok megjegyzése"
   },
   "field-default": {
     "Enter valid text without null characters.": "Írja be a null karakterek nélküli érvényes szöveget.",
@@ -7396,7 +7426,8 @@
     "Removed": "Eltávolítva",
     "Added": "Hozzáadva",
     "Custom field changes from the selected revision": "Egyéni mezők változásai a kiválasztott revízióhoz képest",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "A(z) {revision}. változat nem állítható vissza, mert egy újrafelhasználható blokkot véglegesen töröltek."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "A(z) {revision}. változat nem állítható vissza, mert egy újrafelhasználható blokkot véglegesen töröltek.",
+    "Unchanged details": "Változatlan részletek"
   },
   "image-picker-messages": {
     "Preview image": "Előzetes kép",
@@ -8429,7 +8460,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Több tartalomtípus használja a(z) „{key}” kulcsot. Válassza ki, melyik típust hozza létre."
+    "More than one content type uses “{key}”. Choose which type to create.": "Több tartalomtípus használja a(z) „{key}” kulcsot. Válassza ki, melyik típust hozza létre.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Az Ön szerepköréhez kétfaktoros hitelesítés szükséges. Állítson be hitelesítő alkalmazást a Fiókbiztonság alatt.",
+    "Open Account Security": "Fiókbiztonság megnyitása"
   },
   "writing-guide-messages": {
     "Writing guides": "Írja útmutatók",

@@ -2,9 +2,9 @@
 
 ---
 
-## 1. The 20 Switchable Built-in Modules
+## 1. The 18 Switchable Built-in Modules
 
-Every Pressprout executable ships all 20 built-in modules (`internal/builtinmodules`). On first install, `pressprout site init --modules ...` selects the initial modules. Repeating `site init` preserves existing settings. Change them live in **Settings › Modules** (`/admin/settings/modules`) or use `pressprout module enable --module forms` or `pressprout module disable --module forms` to switch forms on or off.
+Every Pressprout executable ships all 18 built-in modules (`internal/builtinmodules`). On first install, `pressprout site init --modules ...` selects the initial modules. Repeating `site init` preserves existing settings. Change them live in **Settings › Modules** (`/admin/settings/modules`) or use `pressprout module enable --module forms` or `pressprout module disable --module forms` to switch forms on or off.
 
 ![Settings Modules Grid](../assets/screenshots/desk-modules-matrix.png)
 
@@ -27,15 +27,13 @@ Every Pressprout executable ships all 20 built-in modules (`internal/builtinmodu
 | `quality` | Content quality | No | — | — | — | Automated checks for broken internal links, missing alt text, overdue reviews, and stale translations. |
 | `import` | Import | No | — | — | — | WordPress WXR, ACF schemas, uploads, terms, menus, redirects, comments, and WP feed compatibility. Article and Event feeds set up with `--wordpress-feed-source` and `--wordpress-event-feed-source` keep serving while the module is off. |
 | `syndication` | Syndication | No | — | — | — | Signed cross-site publication feeds and subscriber sync. |
-| `sso` | Single sign-on | No | — | — | `--oidc-config-file` | OpenID Connect SSO for the Publishing Desk (explicit account linking). |
-| `network` | Network | No | — | — | — | Multi-site directory, origins, provisioning, and coordinated upgrades. |
-| `sections` | Site sections | No | — | — | — | Inheritable section layouts, menus, and design token sets down the Page Tree. |
+| `sso` | Single sign-on | No | — | — | `--oidc-config-file` | OpenID Connect SSO for the Publishing Desk (explicit account linking and opt-in group mapping/JIT). |
 
 ---
 
-## 2. The 20 Role Capabilities × 8 Built-in Roles Matrix
+## 2. The 21 Role Capabilities × 8 Built-in Roles Matrix
 
-Built-in roles have fixed capability sets (`internal/storage/roles.go`). Create **Custom Roles** (`custom:<slug>`) in **Users › Roles** to combine any subset of these 20 capabilities. Accounts may hold multiple scoped grants (`site_user_grants`) across gardens, languages, content types, and optional end dates.
+Built-in roles have fixed capability sets (`internal/storage/roles.go`). Create **Custom Roles** (`custom:<slug>`) in **Users › Roles** to combine any subset of these 21 capabilities. Accounts may hold multiple scoped grants (`site_user_grants`) across gardens, languages, content types, and optional end dates.
 
 | Capability | Category | Language-Scoped? | OAuth Agent Scope? | `admin` | `garden_admin` | `editor` | `publisher` | `translator` | `author` | `reviewer` | `viewer` | What It Permits |
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -59,5 +57,6 @@ Built-in roles have fixed capability sets (`internal/storage/roles.go`). Create 
 | `own_content` | Granular | Yes | Via `content` | ✅ | ✅ | *(implied)* | — | *(implied)* | ✅ | — | — | Create and edit only drafts owned by the acting account. |
 | `review` | Granular | Yes | Via `content` | ✅ | ✅ | — | *(implied)* | — | — | ✅ | — | Approve or request changes on editorial reviews without holding `publish` (implies `view`). |
 | `trash` | Granular | Yes | Via `content` | ✅ | ✅ | — | *(implied)* | — | — | — | — | Move unpublished drafts to Trash and restore from Trash; trashing live pages still requires `publish` (implies `view`). |
+| `comment` | Granular | Yes | Via `content` | ✅ | ✅ | *(implied)* | *(implied)* | *(implied)* | *(implied)* | *(implied)* | — | Comment on editorial reviews without changing the draft or review decision. Not granted to `viewer` by default. |
 
 > **Draft reading & preview rule:** Holding any of `content`, `seo`, `publish`, `view`, `review`, or `trash` grants draft read and private preview access within the grant's garden, language, and content type scope (`own_content` covers only the account's own drafts).

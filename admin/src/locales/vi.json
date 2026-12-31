@@ -579,7 +579,11 @@
     "Outside page tree": "Ngoài cây trang",
     "Top-level page": "Trang cấp cao nhất",
     "Parent page updated.": "Đã cập nhật trang cha.",
-    "Original publication": "Xuất bản ban đầu"
+    "Original publication": "Xuất bản ban đầu",
+    "Read-only access. You can view this article, but you cannot save changes.": "Quyền chỉ đọc. Bạn có thể xem bài viết này nhưng không thể lưu thay đổi.",
+    "This revision is waiting for editorial review by {reviewer}.": "Bản sửa đổi này đang chờ {reviewer} duyệt biên tập.",
+    "This revision is waiting for editorial review before publication.": "Bản sửa đổi này đang chờ duyệt biên tập trước khi xuất bản.",
+    "Open editorial review": "Mở duyệt biên tập"
   },
   "article-module-actions": {
     "Module actions": "Module hành động",
@@ -2236,7 +2240,17 @@
     "Open copy": "Mở bản sao",
     "Add category to drafts": "Thêm danh mục vào bản nháp",
     "Remove category from drafts": "Xóa danh mục khỏi bản nháp",
-    "Select articles in one language to edit categories.": "Chọn các bài viết cùng một ngôn ngữ để chỉnh sửa danh mục."
+    "Select articles in one language to edit categories.": "Chọn các bài viết cùng một ngôn ngữ để chỉnh sửa danh mục.",
+    "Find & replace": "Tìm & thay thế",
+    "Find": "Tìm",
+    "Replace with": "Thay thế bằng",
+    "Case sensitive": "Phân biệt chữ hoa/thường",
+    "Preview matches": "Xem trước kết quả khớp",
+    "Replace in {count} selected": "Thay thế trong {count} mục đã chọn",
+    "Updated: {updated}, unchanged: {unchanged}, failed: {failed}.": "Đã cập nhật: {updated}, không đổi: {unchanged}, thất bại: {failed}.",
+    "No matching articles found.": "Không tìm thấy bài viết nào khớp.",
+    "Matching articles": "Bài viết khớp",
+    "{count} matches": "{count} kết quả khớp"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Xóa vĩnh viễn",
@@ -4697,7 +4711,14 @@
     "Single sign-on is off.": "Đã tắt đăng nhập một lần.",
     "Settings › Modules": "Cài đặt › Mô-đun",
     "Checking sign-in providers…": "Đang kiểm tra các nhà cung cấp dịch vụ đăng nhập…",
-    "Could not check sign-in providers.": "Không thể kiểm tra các nhà cung cấp dịch vụ đăng nhập."
+    "Could not check sign-in providers.": "Không thể kiểm tra các nhà cung cấp dịch vụ đăng nhập.",
+    "Two-factor requirement": "Yêu cầu xác thực hai yếu tố",
+    "Require accounts with these roles to enroll an authenticator app.": "Yêu cầu các tài khoản có vai trò này đăng ký ứng dụng xác thực.",
+    "Could not load the two-factor policy.": "Không thể tải chính sách xác thực hai yếu tố.",
+    "Loading two-factor policy…": "Đang tải chính sách xác thực hai yếu tố…",
+    "Two-factor policy saved.": "Đã lưu chính sách xác thực hai yếu tố.",
+    "Could not save the two-factor policy.": "Không thể lưu chính sách xác thực hai yếu tố.",
+    "Save two-factor policy": "Lưu chính sách xác thực hai yếu tố"
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Mức sẵn sàng cho trình thu thập",
@@ -4979,7 +5000,10 @@
     "Preview": "Xem trước",
     "Remove": "Gỡ bỏ",
     "Publish": "Xuất bản",
-    "Cancel": "Hủy"
+    "Cancel": "Hủy",
+    "Inline in page": "Nội tuyến trong trang",
+    "Show countdown": "Hiển thị đếm ngược",
+    "Countries (ISO codes)": "Quốc gia (mã ISO)"
   },
   "features/settings/gardens": {
     "Gardens": "Khu vườn",
@@ -5240,7 +5264,11 @@
     "Security event retention": "Lưu giữ sự kiện bảo mật",
     "Days to retain blocked IP, rate-limit, and lockout events.": "Số ngày lưu giữ các sự kiện IP bị chặn, giới hạn tốc độ và khóa tài khoản.",
     "Completed background job retention": "Lưu giữ tác vụ nền đã hoàn tất",
-    "Days to retain settled background job records before purging.": "Số ngày lưu giữ bản ghi tác vụ nền đã kết thúc trước khi dọn dẹp."
+    "Days to retain settled background job records before purging.": "Số ngày lưu giữ bản ghi tác vụ nền đã kết thúc trước khi dọn dẹp.",
+    "Revisions to keep per article": "Số bản sửa đổi giữ lại mỗi bài viết",
+    "Maximum recent revisions retained per article (0 keeps all revisions).": "Số bản sửa đổi gần nhất tối đa được giữ lại cho mỗi bài viết (0 giữ tất cả).",
+    "Keep revisions for (days)": "Giữ bản sửa đổi trong (ngày)",
+    "Days to keep older article revisions before pruning (0 keeps revisions indefinitely).": "Số ngày giữ lại các bản sửa đổi bài viết cũ trước khi dọn dẹp (0 giữ vô thời hạn)."
   },
   "features/settings/modules-messages": {
     "Announcements": "Thông báo",
@@ -6726,7 +6754,8 @@
     "Removes this field from themes, filters, search, and future article revisions. Earlier revisions keep its values.": "Gỡ trường này khỏi giao diện, bộ lọc, tìm kiếm và các bản sửa đổi bài viết sau này. Các bản sửa đổi trước vẫn giữ giá trị của nó.",
     "Save your other schema changes before deleting this field.": "Lưu các thay đổi lược đồ khác trước khi xóa trường này.",
     "Restrict picks to these content types. Leave all unchecked to allow any type.": "Giới hạn lựa chọn trong các loại nội dung này. Bỏ chọn tất cả để cho phép mọi loại.",
-    "Edit option values": "Chỉnh sửa giá trị tùy chọn"
+    "Edit option values": "Chỉnh sửa giá trị tùy chọn",
+    "Schema warnings": "Cảnh báo lược đồ"
   },
   "features/users/identity-messages": {
     "Add role": "Thêm vai trò",
@@ -7200,7 +7229,8 @@
     "No gardens are assigned for user management.": "Không có vườn nào được phân công để quản lý người dùng.",
     "Load more users": "Tải thêm người dùng",
     "Other gardens": "Các vườn khác",
-    "Actions": "Thao tác"
+    "Actions": "Thao tác",
+    "Comment on drafts": "Bình luận bản nháp"
   },
   "field-default": {
     "Enter valid text without null characters.": "Nhập văn bản hợp lệ mà không có ký tự null.",
@@ -7381,7 +7411,8 @@
     "Removed": "Đã xóa",
     "Added": "Đã thêm",
     "Custom field changes from the selected revision": "Thay đổi trường tùy chỉnh từ bản sửa đổi đã chọn",
-    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Không thể khôi phục phiên bản {revision} vì một khối tái sử dụng đã bị xóa vĩnh viễn."
+    "Revision {revision} cannot be restored because a reusable block was permanently deleted.": "Không thể khôi phục phiên bản {revision} vì một khối tái sử dụng đã bị xóa vĩnh viễn.",
+    "Unchanged details": "Chi tiết không thay đổi"
   },
   "image-picker-messages": {
     "Preview image": "Preview hình ảnh",
@@ -8413,7 +8444,9 @@
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
     "Form builder": "Form builder",
-    "More than one content type uses “{key}”. Choose which type to create.": "Có nhiều hơn một loại nội dung dùng “{key}”. Hãy chọn loại cần tạo."
+    "More than one content type uses “{key}”. Choose which type to create.": "Có nhiều hơn một loại nội dung dùng “{key}”. Hãy chọn loại cần tạo.",
+    "Two-factor authentication is required for your role. Set up an authenticator app in Account Security.": "Vai trò của bạn yêu cầu xác thực hai yếu tố. Hãy thiết lập ứng dụng xác thực trong Bảo mật tài khoản.",
+    "Open Account Security": "Mở Bảo mật tài khoản"
   },
   "writing-guide-messages": {
     "Writing guides": "Viết hướng dẫn",

@@ -74,10 +74,14 @@ func TestNativeRichHeading(t *testing.T) {
 }
 
 func TestParseBlocks(t *testing.T) {
-	for _, raw := range []string{`[]`, `null`, `{"version":1,"blocks":"opaque"}`} {
+	for _, raw := range []string{`[]`, `null`, `{"custom":123}`, `{"version":1,"custom":"opaque"}`} {
 		if _, versioned, err := ParseBlocks([]byte(raw)); versioned || err != nil {
 			t.Fatalf("legacy body recognized as native: %s: %v", raw, err)
 		}
+	}
+	// Historical reads still treat incomplete objects as non-native without error.
+	if blocks := PublicBlocks([]byte(`{"version":1,"blocks":"opaque"}`)); len(blocks) != 0 {
+		t.Fatalf("historical opaque object projected blocks: %+v", blocks)
 	}
 	unknown := json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[
 		{"id":"` + blockID + `","type":"module.widget","version":9,"attrs":{"opaque":1e19},"additional":"reserved"}
@@ -240,5 +244,41 @@ func TestImageBlockContract(t *testing.T) {
 		if len(read) != 1 || read[0].Text != "Neighbor" {
 			t.Fatal("an opaque historical image hid its adjacent text")
 		}
+	}
+}
+
+func TestRejectIncompleteNativeDocument(t *testing.T) {
+	for _, raw := range []string{
+		`{"seo":{"description":"hi"}}`,
+		`{"excerpt":"hi"}`,
+		`{"blocks":[]}`,
+		`{"sticky":true}`,
+		`{"list_blocks":[]}`,
+		`{"field_row_blocks":[]}`,
+		`{"design":{}}`,
+		`{"version":1,"seo":{"description":"hi"}}`,
+		`{"format":"other","version":1,"blocks":[]}`,
+		`{"format":123}`,
+		`{"format":"pressprout.blocks","seo":{}}`,
+	} {
+		_, _, err := ParseBlocks([]byte(raw))
+		if err == nil {
+			t.Errorf("incomplete native document accepted: %s", raw)
+			continue
+		}
+		for _, want := range []string{"format", "version", "blocks"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("error for %s = %q, want mention of %q", raw, err.Error(), want)
+			}
+		}
+	}
+	for _, opaque := range []string{`[]`, `{"custom":123}`} {
+		if blocks, native, err := ParseBlocks([]byte(opaque)); native || err != nil || len(blocks) != 0 {
+			t.Errorf("opaque body %s = (%v, %v, %v), want non-native nil error", opaque, blocks, native, err)
+		}
+	}
+	valid := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":{"description":"hi"}}`)
+	if _, native, err := ParseBlocks(valid); !native || err != nil {
+		t.Fatalf("valid native document rejected: native=%v err=%v", native, err)
 	}
 }

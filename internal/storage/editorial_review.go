@@ -218,10 +218,10 @@ func (r *EditorialReview) setAbilities(actor uuid.UUID, acc Access) {
 	r.CanDecide, r.CanComment = r.canDecide(actor, acc), r.canComment(acc)
 }
 
-// canComment lets everybody who may read the draft say something about it. A
+// canComment requires both draft read access and the comment capability. A
 // comment changes neither the article nor the decision.
 func (r EditorialReview) canComment(acc Access) bool {
-	return !r.trashed && acc.Item(CapReadDraft, r.target())
+	return !r.trashed && acc.Item(CapReadDraft, r.target()) && acc.Item(CapComment, r.target())
 }
 
 // DecideEditorialReview changes a pending request once. A later draft has a
