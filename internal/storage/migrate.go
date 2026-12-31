@@ -426,7 +426,7 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 	case 396:
 		return migrationTableApplied(ctx, db, "garden_types", migration.sql)
 	case 401, 404, 405, 408, 409, 421, 424, 434, 436, 454, 455, 456, 464, 470, 474, 477, 480, 483, 489:
-		return migrationAlterApplied(ctx, db, migration.sql)
+		return migrationAlterApplied(ctx, db, migration.sql, "")
 	case 432, 433:
 		return migrationGrantsApplied(ctx, db, version)
 	case 450:
@@ -507,11 +507,11 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		if strings.Contains(migration.sql, "MODIFY COLUMN") {
 			return false, nil
 		}
-		return migrationAlterApplied(ctx, db, migration.sql)
+		return migrationAlterApplied(ctx, db, migration.sql, "")
 	case 493, 494, 495, 496, 497, 498, 499, 500:
 		return false, nil
 	case 502, 503:
-		return migrationAlterApplied(ctx, db, migration.sql)
+		return migrationAlterApplied(ctx, db, migration.sql, "utf8mb4_bin")
 	case 501:
 		return migrationTableApplied(ctx, db, "garden_theme_activations", migration.sql)
 	default:

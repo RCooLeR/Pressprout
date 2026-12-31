@@ -173,3 +173,87 @@ func TestOIDCGrantAlterShapes(t *testing.T) {
 		t.Fatalf("dirty ALTER recovery cannot reconcile actor/source step: %s %+v %+v %v", table, want, replaced, err)
 	}
 }
+
+// MySQL deparses OCTET_LENGTH as LENGTH and may repeat inherited column
+// charset/collation. MariaDB retains OCTET_LENGTH and omits that annotation.
+func TestOIDCGrantShownDefinitions(t *testing.T) {
+	source, err := newCoreMigrationSource(MySQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer source.Close()
+	want := map[string]string{}
+	for _, version := range []uint{502, 503} {
+		body, _, err := source.ReadUp(version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(body)
+		body.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, objects, _, err := alteredObjects(string(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, definition := range objects {
+			want[name] = definition
+		}
+	}
+	const check = "(((`actor_source` = _utf8mb4'operator') and (length(`actor_source`) = 8) and (`actor_id` is not null)) or ((`actor_source` = _utf8mb4'oidc') and (length(`actor_source`) = 4) and (`actor_id` is null)))"
+	ddl := func(qualifier, predicate string) string {
+		return "CREATE TABLE `site_user_grant_changes` (\n `actor_id` binary(16) DEFAULT NULL,\n `actor_source` varchar(16) " + qualifier + "NOT NULL DEFAULT 'operator',\n CONSTRAINT `site_user_grant_changes_actor_source` CHECK " + predicate + "\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
+	}
+	equal := func(shown string) bool {
+		objects, err := tableObjectsInCollation(shown, "utf8mb4_bin")
+		if err != nil {
+			return false
+		}
+		for name, definition := range want {
+			if objects[name] != definition {
+				return false
+			}
+		}
+		return true
+	}
+	mysql := ddl("COLLATE utf8mb4_bin ", check)
+	for name, shown := range map[string]string{
+		"MySQL":              mysql,
+		"MySQL with charset": ddl("CHARACTER SET utf8mb4 COLLATE utf8mb4_bin ", check),
+		"MariaDB":            ddl("", "(`actor_source` = 'operator' and octet_length(`actor_source`) = 8 and `actor_id` is not null or `actor_source` = 'oidc' and octet_length(`actor_source`) = 4 and `actor_id` is null)"),
+	} {
+		if !equal(shown) {
+			t.Errorf("equivalent %s definition was rejected", name)
+		}
+	}
+	for name, shown := range map[string]string{
+		"case-insensitive table":    strings.Replace(mysql, "COLLATE=utf8mb4_bin", "COLLATE=utf8mb4_general_ci", 1),
+		"case-insensitive column":   strings.Replace(mysql, "COLLATE utf8mb4_bin", "COLLATE utf8mb4_general_ci", 1),
+		"different charset":         ddl("CHARACTER SET latin1 COLLATE latin1_bin ", check),
+		"character count":           strings.ReplaceAll(mysql, "length(", "char_length("),
+		"different operator length": strings.Replace(mysql, "= 8", "= 9", 1),
+		"different OIDC length":     strings.Replace(mysql, "= 4", "= 3", 1),
+		"different source":          strings.Replace(mysql, "'oidc'", "'OIDC'", 1),
+		"different coupling":        strings.Replace(mysql, "is not null", "is null", 1),
+		"different default":         strings.Replace(mysql, "DEFAULT 'operator'", "DEFAULT 'Operator'", 1),
+		"different boolean":         strings.Replace(mysql, " and ", " or ", 1),
+	} {
+		if equal(shown) {
+			t.Errorf("changed %s definition was accepted", name)
+		}
+	}
+	const literal = "length(actor_source) = 4 and note = 'length(actor_source), it''s literal'"
+	normalized := tableCheck(literal)
+	if normalized != "octet_length(actor_source) = 4 and note = 'length(actor_source), it''s literal'" {
+		t.Fatal("byte-length normalization changed a literal", normalized)
+	}
+	const column = "varchar(64) collate utf8mb4_bin not null default ' collate utf8mb4_bin character set utf8mb4 length(x) '"
+	if got := inheritedColumnDefinition(column, "utf8mb4_bin"); got != "varchar(64) not null default ' collate utf8mb4_bin character set utf8mb4 length(x) '" {
+		t.Fatal("column normalization changed a quoted default", got)
+	}
+	if normalizedCheck("length(actor_source)=4") == normalizedCheck("octet_length(actor_source)=4") {
+		t.Fatal("byte-length aliases escaped the ALTER comparison scope")
+	}
+
+}

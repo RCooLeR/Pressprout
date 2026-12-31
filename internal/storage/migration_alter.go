@@ -14,7 +14,7 @@ import (
 // migrationAlterApplied reports whether an ALTER TABLE or CREATE INDEX step is already in its table.
 // The server commits such a statement as a whole. A table that has only a part of it was changed by
 // something else, and the upgrade stops there.
-func migrationAlterApplied(ctx context.Context, db *sql.DB, source string) (bool, error) {
+func migrationAlterApplied(ctx context.Context, db *sql.DB, source, expectedCollation string) (bool, error) {
 	table, want, replaced, err := alteredObjects(source)
 	if err != nil {
 		return false, err
@@ -23,7 +23,15 @@ func migrationAlterApplied(ctx context.Context, db *sql.DB, source string) (bool
 	if err := db.QueryRowContext(ctx, "SHOW CREATE TABLE "+quoteMigrationIdentifier(table)).Scan(&name, &ddl); err != nil {
 		return false, err
 	}
-	have := tableObjects(ddl)
+	have, err := tableObjectsInCollation(ddl, expectedCollation)
+	if err != nil {
+		return false, fmt.Errorf("unexpected definition of %s: %w", table, err)
+	}
+	for object, definition := range want {
+		if strings.HasPrefix(object, "column ") {
+			want[object] = inheritedColumnDefinition(definition, expectedCollation)
+		}
+	}
 	var open string
 	done := 0
 	for _, object := range slices.Sorted(maps.Keys(want)) {
@@ -116,6 +124,44 @@ func tableObjects(ddl string) map[string]string {
 	return objects
 }
 
+// tableObjectsInCollation checks the inherited text semantics before removing
+// a redundant column annotation printed by MySQL.
+func tableObjectsInCollation(ddl, expected string) (map[string]string, error) {
+	objects := tableObjects(ddl)
+	if expected == "" {
+		return objects, nil
+	}
+	_, options, ok := strings.Cut(ddl, "\n)")
+	syntax, _, _ := strings.Cut(strings.ToLower(options), "'")
+	collation := tableCollation.FindStringSubmatch(syntax)
+	if !ok || len(collation) != 2 || collation[1] != expected {
+		return nil, fmt.Errorf("expected table collation %s", expected)
+	}
+	for object, definition := range objects {
+		if strings.HasPrefix(object, "column ") {
+			objects[object] = inheritedColumnDefinition(definition, expected)
+		}
+	}
+	return objects, nil
+}
+
+func inheritedColumnDefinition(definition, collation string) string {
+	if collation != "utf8mb4_bin" {
+		return definition
+	}
+	// Qualifiers precede any quoted default; values retain their exact spelling.
+	syntax, literal, quoted := strings.Cut(definition, "'")
+	if strings.Contains(syntax, " character set ") {
+		syntax = strings.Replace(syntax, " character set utf8mb4 collate utf8mb4_bin ", " ", 1)
+	} else {
+		syntax = strings.Replace(syntax, " collate utf8mb4_bin ", " ", 1)
+	}
+	if quoted {
+		return syntax + "'" + literal
+	}
+	return syntax
+}
+
 // tableObject names one line of a table definition, such as "key articles_idx", and returns the
 // rest of it in the form that both servers and the migration scripts agree on.
 func tableObject(line string) (name, definition string) {
@@ -144,14 +190,23 @@ func tableObject(line string) (name, definition string) {
 }
 
 var (
-	negatedColumn = regexp.MustCompile(`(^|\(|\bor |\band )not (\w+)`)
-	zeroColumn    = regexp.MustCompile(`\(0 = (\w+)\)`)
+	negatedColumn      = regexp.MustCompile(`(^|\(|\bor |\band )not (\w+)`)
+	tableCollation     = regexp.MustCompile(`\bcollate\s*=\s*([a-z0-9_]+)`)
+	byteLengthFunction = regexp.MustCompile(`'(?:''|\\.|[^'\\])*'|\blength\s*\(`)
+	zeroColumn         = regexp.MustCompile(`\(0 = (\w+)\)`)
 )
 
 // tableCheck undoes how the servers print a check: MySQL names the character set of a text, and
 // "NOT column" becomes (0 = column) on MySQL and column = 0 on MariaDB.
+// MySQL also prints OCTET_LENGTH as its byte-length synonym LENGTH.
 func tableCheck(check string) string {
 	check = strings.NewReplacer("_ascii'", "'", "_latin1'", "'", "_utf8mb4'", "'").Replace(lowerSQLSyntax(check))
+	check = byteLengthFunction.ReplaceAllStringFunc(check, func(token string) string {
+		if strings.HasPrefix(token, "'") {
+			return token
+		}
+		return "octet_length("
+	})
 	return zeroColumn.ReplaceAllString(negatedColumn.ReplaceAllString(check, "$1$2 = 0"), "$1 = 0")
 }
 
