@@ -38,7 +38,7 @@ func TestDownloadStatisticsHTTPAndCLIContract(t *testing.T) {
 	store, err := storage.Open(ctx, engine, dsn)
 	must(err)
 	t.Cleanup(func() { _ = store.Close() })
-	site, foreign, host := uuid.New(), uuid.New(), uuid.New()
+	site, foreign := uuid.New(), uuid.New()
 	work, private := t.TempDir(), t.TempDir()
 	write := func(name string, content []byte) string {
 		t.Helper()
@@ -77,6 +77,9 @@ func TestDownloadStatisticsHTTPAndCLIContract(t *testing.T) {
 	file, pack := register(site, "Main synthetic package")
 	otherFile, otherPack := register(site, "Second synthetic package")
 	_, foreignPack := register(foreign, "Foreign synthetic package")
+	garden, err := store.MainGarden(ctx, site)
+	must(err)
+	host := garden.GardenID
 	type capability struct {
 		grant storage.DownloadGrant
 		token string

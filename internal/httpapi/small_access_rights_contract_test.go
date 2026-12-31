@@ -111,7 +111,7 @@ func TestDelegatedReadingContract(t *testing.T) {
 	}
 
 	// A translator writes Japanese and may read English.
-	translator := site.person("translator-ja", grantIn("custom:writer", nil, "ja"), grantIn("viewer", nil, "en"))
+	translator := site.person("translator-ja", grantIn("custom:writer", nil, "ja"), grantIn("custom:reader", nil, "en"))
 	agent := translator.connect("content")
 	agent.call("get_article", read(english.ContentID), nil)
 	agent.refused("save_article", edit(english.ContentID), "")

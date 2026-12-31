@@ -79,12 +79,12 @@ func TestAgentPreviewContract(t *testing.T) {
 
 	// A connection holds a bounded number of unexpired links; expired ones
 	// make room again.
-	for range AgentPreviewLimit - 1 {
+	for range DefaultLimitsSettings().AgentMaxPreviewLinks - 1 {
 		_, err := s.CreateAgentPreview(ctx, writer, grant(), now)
 		must(err)
 	}
 	if _, err := s.CreateAgentPreview(ctx, writer, grant(), now); !errors.Is(err, ErrConflict) {
-		t.Fatalf("link %d: %v", AgentPreviewLimit+1, err)
+		t.Fatalf("link %d: %v", DefaultLimitsSettings().AgentMaxPreviewLinks+1, err)
 	}
 	later := now.Add(11 * time.Minute)
 	fresh := grant()

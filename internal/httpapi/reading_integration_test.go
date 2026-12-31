@@ -225,7 +225,7 @@ func TestReadingSettingsHTTPContract(t *testing.T) {
 	}
 	for _, body := range []string{
 		`{"default_locale":"en","posts_per_page":0,"locales":[{"locale":"en"}]}`,
-		`{"default_locale":"en","posts_per_page":101,"locales":[{"locale":"en"}]}`,
+		`{"default_locale":"en","posts_per_page":501,"locales":[{"locale":"en"}]}`,
 		`{"default_locale":"en","locales":[{"locale":"en","content_id":"` + posts.String() + `","posts_page_id":"` + posts.String() + `"}]}`,
 	} {
 		request("PUT", path, operator, versionTag(1), json.RawMessage(body), 422)
@@ -259,7 +259,7 @@ func TestReadingSettingsHTTPContract(t *testing.T) {
 	for _, fields := range []string{`,"feed_items":null`, `,"feed_items":"1"`, `,"feed_items":1.5`, `,"feed_content":null`, `,"feed_content":1`, `,"feed_content":"links","feed_content":"full"`} {
 		request("PUT", path, operator, versionTag(4), feedPayload(fields), 400)
 	}
-	for _, fields := range []string{`,"feed_items":0`, `,"feed_items":101`, `,"feed_content":""`, `,"feed_content":"Full"`, `,"feed_content":"body"`} {
+	for _, fields := range []string{`,"feed_items":0`, `,"feed_items":501`, `,"feed_content":""`, `,"feed_content":"Full"`, `,"feed_content":"body"`} {
 		request("PUT", path, operator, versionTag(4), feedPayload(fields), 422)
 	}
 	checkFeed := func(reply *httptest.ResponseRecorder, version int64, limit int, mode string) {

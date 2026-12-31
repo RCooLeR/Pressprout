@@ -136,7 +136,7 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 		t.Helper()
 		if _, err := store.Publish(ctx, PublishInput{PublicationChange: PublicationChange{SiteID: contractSite,
 			ContentID: snap.ContentID, ActorID: contractActor, ExpectedVersion: snap.Version},
-			HostID: contractHost, Revision: snap.Revision, Path: path, Visibility: "public"}); err != nil {
+			HostID: snap.GardenID, Revision: snap.Revision, Path: path, Visibility: "public"}); err != nil {
 			t.Fatal(err)
 		}
 	}

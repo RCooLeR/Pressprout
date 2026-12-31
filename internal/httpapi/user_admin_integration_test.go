@@ -93,7 +93,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		var data map[string]json.RawMessage
 		must(json.Unmarshal(res.Body.Bytes(), &data))
 		if len(data) != len(keys) {
-			t.Fatal("account response has fields beyond its public contract")
+			t.Fatalf("account response fields %v, want %v", reflect.ValueOf(data).MapKeys(), keys)
 		}
 		for _, key := range keys {
 			if _, ok := data[key]; !ok {
@@ -207,11 +207,11 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	content := "/api/v1/content/"
 	request("GET", content+english.String(), editorToken, "", nil, 200)
 	changed := request("PUT", grantPath, operatorToken, versionTag(1), target, 200)
-	allowedKeys(changed, "user_id", "username", "role", "locale", "grants", "version")
+	allowedKeys(changed, "user_id", "username", "role", "locale", "grants", "version", "credentials_revoked")
 	var account managedUserResponse
 	must(json.Unmarshal(changed.Body.Bytes(), &account))
 	if account.UserID != editor || account.Role != access.Translator || account.Locale != "uk" ||
-		account.Version != 2 || changed.Header().Get("ETag") != versionTag(2) {
+		account.CredentialsRevoked == nil || !*account.CredentialsRevoked || account.Version != 2 || changed.Header().Get("ETag") != versionTag(2) {
 		t.Fatal("grant change did not return the canonical scoped grant and its version")
 	}
 	request("GET", "/api/v1/session", editorToken, "", nil, 401)
@@ -233,7 +233,12 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	request("GET", users, translatorToken, "", nil, 403)
 
 	changed = request("PUT", grantPath, operatorToken, versionTag(2), userGrantFields{Role: "custom:draft-reader"}, 200)
-	allowedKeys(changed, "user_id", "username", "role", "grants", "version")
+	allowedKeys(changed, "user_id", "username", "role", "grants", "version", "credentials_revoked")
+	var readerAccount managedUserResponse
+	must(json.Unmarshal(changed.Body.Bytes(), &readerAccount))
+	if readerAccount.CredentialsRevoked == nil || !*readerAccount.CredentialsRevoked {
+		t.Fatal("grant change did not revoke credentials")
+	}
 	request("GET", "/api/v1/session", translatorToken, "", nil, 401)
 	readerToken := sessionToken(signIn("grant_editor"))
 	englishView := request("GET", content+english.String(), readerToken, "", nil, 200)

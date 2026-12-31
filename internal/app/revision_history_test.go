@@ -87,7 +87,8 @@ func TestRevisionHistoryContract(t *testing.T) {
 		}
 		return &http.Cookie{Name: "__Host-pressprout", Value: token.Token}
 	}
-	allowed := login("target", access.Editor, "uk")
+	allowed := login("target", access.Editor, "")
+	limited := login("target-uk", access.Editor, "uk")
 	otherLocale := login("other-locale", access.Editor, "en")
 	readOnly := login("publisher", access.Publisher, "uk")
 	path := "/api/v1/content/" + target.String() + "/revisions"
@@ -131,6 +132,8 @@ func TestRevisionHistoryContract(t *testing.T) {
 	if !strings.Contains(detail.Body.String(), "Retained editorial body") || strings.Contains(detail.Body.String(), "Current draft") {
 		t.Fatal("exact revision did not return its retained content")
 	}
+	// Restoring an older shared edition changes fields shared with English.
+	call(http.MethodPost, path+older+"/restore", limited, current.Version, http.StatusForbidden)
 	restored := call(http.MethodPost, path+older+"/restore", allowed, current.Version, http.StatusOK)
 	var result struct {
 		Version         int64                `json:"version"`

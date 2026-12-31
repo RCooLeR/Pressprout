@@ -380,3 +380,36 @@ func TestMigratePostgresRecoversDirty(t *testing.T) {
 	dirtyAt340("committed", 342)
 	recovered("committed")
 }
+
+func TestMigrationMultilineCheck(t *testing.T) {
+	const ddl = `CREATE TABLE example (
+ mode VARCHAR(16) NOT NULL DEFAULT 'override',
+ amount DECIMAL(10,2) NOT NULL,
+ CHECK (
+  (mode = 'inherit' AND amount = 0)
+  OR (mode = 'override' AND amount > 0)
+ )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`
+	compact := strings.ReplaceAll(ddl, "\n"+"  ", " ")
+	if mysqlTableShape(ddl) == "" || mysqlTableShape(ddl) != mysqlTableShape(compact) {
+		t.Fatal("multiline check changed the table shape")
+	}
+	if mysqlTableShape(ddl) == mysqlTableShape(strings.Replace(compact, "amount > 0", "amount >= 0", 1)) {
+		t.Fatal("altered check constraint was ignored")
+	}
+}
+
+func TestMigrationTableDefinitions(t *testing.T) {
+	valid := "name VARCHAR(64) DEFAULT 'a,b''c', amount DECIMAL(10,2), CHECK (amount IN (1,2))"
+	if got := mysqlTableDefinitions(valid); len(got) != 3 || got[0] != "name VARCHAR(64) DEFAULT 'a,b''c'" {
+		t.Fatalf("quoted defaults or nested commas split incorrectly: %q", got)
+	}
+	for _, invalid := range []string{"name VARCHAR(64) DEFAULT 'unfinished", "amount DECIMAL(10,2", "amount INT)", "amount INT,", "amount INT,,label TEXT"} {
+		if got := mysqlTableDefinitions(invalid); got != nil {
+			t.Fatalf("malformed definitions accepted: %q", got)
+		}
+		if got := mysqlTableShape("CREATE TABLE example (\n" + invalid + "\n) ENGINE=InnoDB"); got != "" {
+			t.Fatalf("malformed shape accepted: %q", got)
+		}
+	}
+}

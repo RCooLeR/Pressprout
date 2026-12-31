@@ -133,12 +133,27 @@ func TestShortAgentAnswersContract(t *testing.T) {
 	for _, item := range list.Items {
 		states[item["title"]] = item["state"]
 	}
-	if len(list.Items) != 10 || states["one"] != nil || states["three"] != "draft" || list.EveryItem["type"] != "page" || len(list.PublicURLs) != 1 {
+	if len(list.Items) != 10 || states["one"] != nil || states["three"] != "draft" || list.EveryItem["type"] != "page" || list.EveryItem["type_id"] != site.installed.PageTypeID.String() || list.EveryItem["garden_id"] != site.installed.HostID.String() || len(list.PublicURLs) != 1 {
 		t.Fatalf("compact list: %s", short)
 	}
 	full := agent.call("listArticles", map[string]any{"type_key": "page", "view": "full"}, nil)
-	if len(short)*2 > len(full) {
-		t.Errorf("the compact list has %d bytes, the full one %d", len(short), len(full))
+	if len(short) >= len(full) {
+		t.Errorf("the compact ten-row list has %d bytes, the full one %d", len(short), len(full))
+	}
+	// The shared type_id adds a fixed 49-byte dictionary entry. Keep the tiny
+	// ten-row content check above and measure the twofold saving on a full page.
+	for _, slug := range []string{"eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"} {
+		draft, err := site.store.CreateDraft(site.ctx, storage.CreateDraftInput{SiteID: site.installed.SiteID, GardenID: site.installed.HostID, TypeID: site.installed.PageTypeID,
+			OwnerID: person.id, EditorID: person.id, Locale: "en", Title: slug, Slug: slug, Body: []byte(`[]`)})
+		site.must(err)
+		_, err = site.store.Publish(site.ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site.installed.SiteID, ContentID: draft.ContentID, ActorID: person.id, ExpectedVersion: 1},
+			HostID: site.installed.HostID, Revision: 1, Path: "/" + slug, Visibility: "public"})
+		site.must(err)
+	}
+	short = agent.call("listArticles", map[string]any{"type_key": "page", "limit": 20}, &list)
+	full = agent.call("listArticles", map[string]any{"type_key": "page", "view": "full", "limit": 20}, nil)
+	if len(list.Items) != 20 || len(short)*2 > len(full) {
+		t.Errorf("the compact twenty-row list has %d items and %d bytes, the full one %d", len(list.Items), len(short), len(full))
 	}
 
 	issued, err := site.store.CreatePersonalKey(site.ctx, person.authority, "Program", storage.PersonalKeyPolicy{Capabilities: []string{"content"}, ExpiresAt: time.Now().Add(time.Hour)})

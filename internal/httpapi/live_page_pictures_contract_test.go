@@ -106,7 +106,7 @@ func TestLivePagePicturesContract(t *testing.T) {
 	}
 	desk(http.MethodDelete, "/api/v1/media/files/"+share.FileID.String(), publisher, "", nil, 204)
 
-	// The poster of a video that a live page plays.
+	// Changing either the poster or subtitles of a live video requires publishing rights.
 	movie := upload(korean, "film.mp4", mp4test.Movie(mp4test.Options{Width: 320, Height: 180}))
 	poster := upload(korean, "poster.png", tinyTestPNG(t, color.RGBA{40, 50, 60, 255}))
 	subtitles := upload(korean, "film.vtt", []byte("WEBVTT\n\n00:00.000 --> 00:01.500\nHello\n"))
@@ -119,8 +119,10 @@ func TestLivePagePicturesContract(t *testing.T) {
 	for i, token := range []string{korean, editor} {
 		desk(http.MethodPut, companions, token, "", map[string]any{"poster_version_id": nil, "subtitles": []any{}}, 403)
 		desk(http.MethodPut, companions, token, "", map[string]any{"poster_version_id": poster.ID,
-			"subtitles": []map[string]any{{"version_id": subtitles.ID, "locale": "ko", "label": []string{"Korean", "한국어"}[i]}}}, 200)
+			"subtitles": []map[string]any{{"version_id": subtitles.ID, "locale": "ko", "label": []string{"Korean", "한국어"}[i]}}}, 403)
 	}
+	desk(http.MethodPut, companions, publisher, "", map[string]any{"poster_version_id": poster.ID,
+		"subtitles": []map[string]any{{"version_id": subtitles.ID, "locale": "ko", "label": "Korean"}}}, 200)
 	desk(http.MethodPut, companions, publisher, "", map[string]any{"poster_version_id": nil, "subtitles": []any{}}, 200)
 
 	// Files from before the update have no known uploader.

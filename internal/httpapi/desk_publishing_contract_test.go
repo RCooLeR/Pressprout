@@ -93,6 +93,7 @@ func TestTranslatableLanguagesContract(t *testing.T) {
 	site.must(err)
 	english := site.page(admin.id, host, "en", "original")
 	site.role("writer", "content", "agents")
+	site.role("agent-reader", "view", "agents")
 	languages := func(who agentAccount) []string {
 		t.Helper()
 		var page struct {
@@ -101,7 +102,7 @@ func TestTranslatableLanguagesContract(t *testing.T) {
 		site.must(json.Unmarshal(site.desk(http.MethodGet, "/api/v1/content/"+english.ContentID.String()+"/translations", who.token, "", nil, 200).Body.Bytes(), &page))
 		return page.Locales
 	}
-	translator := site.person("languages-ja", grantIn("custom:writer", nil, "ja"), grantIn("viewer", nil, "en"))
+	translator := site.person("languages-ja", grantIn("custom:writer", nil, "ja"), grantIn("custom:agent-reader", nil, "en"))
 	for name, fixture := range map[string]struct {
 		who  agentAccount
 		want []string

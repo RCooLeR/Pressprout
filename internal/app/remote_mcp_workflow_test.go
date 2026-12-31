@@ -82,7 +82,7 @@ func workflowClients(t *testing.T) (*workflowSession, *workflowSession) {
 	must(os.WriteFile(dsnFile, []byte(dsn), 0600))
 	must(os.WriteFile(passwordFile, []byte("fixture-password-for-workflow"), 0600))
 	must(storage.Migrate(ctx, engine, dsn))
-	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "workflow-owner", "--password-file", passwordFile, "--modules", "analytics,collaboration,api-keys,agents,downloads,forms,announcements,discussion,consent,headless-api,sections,quality,ai-assistant"}, io.Discard))
+	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "workflow-owner", "--password-file", passwordFile, "--modules", "analytics,collaboration,api-keys,agents,downloads,forms,announcements,discussion,consent,headless-api,quality,ai-assistant"}, io.Discard))
 	store, err := storage.Open(ctx, engine, dsn)
 	must(err)
 	t.Cleanup(func() { store.Close() })
@@ -802,7 +802,7 @@ func testMCPPartialValueEdits(t *testing.T, cs, peer *workflowSession) {
 	// Removing required field is refused with pointer /changes/remove_values/0.
 	errMsg, errDetail = callError(cs, "save_article", workflowArgs{
 		"content_id": contentID, "if_match": etag3,
-		"changes":    workflowArgs{"remove_values": []any{title0ID}},
+		"changes": workflowArgs{"remove_values": []any{title0ID}},
 	})
 	if errDetail["field"] != "/changes/remove_values/0" || !strings.Contains(errMsg, "required") {
 		t.Fatalf("expected required-field refusal at /changes/remove_values/0, got %q %+v", errMsg, errDetail)
@@ -811,7 +811,7 @@ func testMCPPartialValueEdits(t *testing.T, cs, peer *workflowSession) {
 	// Removing block 1 by layout ID removes row + layout + title (3 values).
 	saved3 := w.call("save_article", workflowArgs{
 		"content_id": contentID, "if_match": etag3,
-		"changes":    workflowArgs{"remove_values": []any{lay1}},
+		"changes": workflowArgs{"remove_values": []any{lay1}},
 	})
 	etag4 := saved3["etag"].(string)
 	if saved3["removed_count"] != float64(3) {
@@ -838,7 +838,7 @@ func testMCPPartialValueEdits(t *testing.T, cs, peer *workflowSession) {
 	})
 	saved4 := w.call("save_article", workflowArgs{
 		"content_id": contentID, "if_match": etag4,
-		"changes":    workflowArgs{"values": withNewNote},
+		"changes": workflowArgs{"values": withNewNote},
 	})
 	etag5 := saved4["etag"].(string)
 	if len(saved4["added_values"].([]any)) != 1 {
@@ -851,7 +851,7 @@ func testMCPPartialValueEdits(t *testing.T, cs, peer *workflowSession) {
 	})
 	errMsg, _ = callError(cs, "save_article", workflowArgs{
 		"content_id": contentID, "if_match": etag5,
-		"changes":    workflowArgs{"values": withDupSummary},
+		"changes": workflowArgs{"values": withDupSummary},
 	})
 	if !strings.Contains(errMsg, "duplicate") {
 		t.Fatalf("expected duplicate refusal for single-value field, got %q", errMsg)

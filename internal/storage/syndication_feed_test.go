@@ -65,7 +65,7 @@ func TestSyndicationFeedContract(t *testing.T) {
 	if settings.Version != 7 || settings.FeedItems != 20 || settings.FeedContent != FeedContentLinks || settings.PostsPerPage != 13 {
 		t.Fatalf("reading settings without feed columns did not get defaults: %+v", settings)
 	}
-	for _, bad := range []ReadingSettings{{FeedItems: -1}, {FeedItems: 101}, {FeedContent: "invalid"}} {
+	for _, bad := range []ReadingSettings{{FeedItems: -1}, {FeedItems: maxFeedItems + 1}, {FeedContent: "invalid"}} {
 		bad.DefaultLocale, bad.Locales = settings.DefaultLocale, settings.Locales
 		if _, err := store.SetReadingSettings(ctx, site, host, settings.Version, bad); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("invalid feed setting returned %v", err)

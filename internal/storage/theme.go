@@ -57,8 +57,11 @@ func (s *Store) readThemeStatus(ctx context.Context, db interface {
 	if siteID == uuid.Nil {
 		return ThemeState{}, ErrInvalid
 	}
-	rows, err := db.QueryContext(ctx, s.bind(`SELECT generation,theme_id,theme_version,release_digest,actor_id
-		FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 2`), s.id(siteID))
+	const query = `SELECT generation,theme_id,theme_version,release_digest,actor_id
+		FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 2`
+	started := time.Now()
+	rows, err := db.QueryContext(ctx, s.bind(query), s.id(siteID))
+	diagnostics.SQL(ctx, "active_theme", query, started)
 	if err != nil {
 		return ThemeState{}, err
 	}

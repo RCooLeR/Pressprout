@@ -365,7 +365,7 @@ func TestAgentRequestContract(t *testing.T) {
 	// Revoking the connection expires what it left waiting.
 	waiting, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
 	must(err)
-	for i := 1; i < agentRequestConnectionLimit; i++ {
+	for i := 1; i < DefaultLimitsSettings().AgentInboxPerConnection; i++ {
 		_, err = s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
 		must(err)
 	}
