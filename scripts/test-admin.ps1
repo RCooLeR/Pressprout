@@ -32,7 +32,6 @@ if ($PSBoundParameters.ContainsKey('CandidateReleaseBinary')) {
 $containerBinary = '/tmp/pressprout-browser'
 $containerDSN = '/tmp/pressprout-browser.dsn'
 $siteID = '019ac000-0000-7000-8000-000000000001'
-$hostID = '019ac000-0000-7000-8000-000000000004'
 $acfTypeID = '019ac000-0000-7000-8000-000000000070'
 $container = $null
 $keys = @('GOOS','GOARCH','CGO_ENABLED','POSTGRES_PASSWORD','PRESSPROUT_BROWSER_DISPOSABLE','PRESSPROUT_BROWSER_ADMIN_ORIGIN',
@@ -285,7 +284,15 @@ RETURNING content_id;
     $env:PRESSPROUT_BROWSER_FIXTURE_CONTAINER = $container
     $env:PRESSPROUT_BROWSER_FIXTURE_SITE = $siteID
     $env:PRESSPROUT_BROWSER_BUILTIN_THEME = if ($BuiltinTheme) { '1' } else { '0' }
-    Start-BrowserServer @('--site-id',$siteID,'--host-id',$hostID)
+    # The seeded site's main garden is created by the content/type commands.
+    # Use its real host rather than an unrelated fixed UUID for default API scope.
+    $hostID = "SELECT garden_id FROM gardens WHERE site_id='$siteID' AND main_slot=1;" |
+        docker exec -i $container psql -U postgres -d pressprout_browser -Atq -v ON_ERROR_STOP=1
+    $parsedHost = [guid]::Empty
+    if ($LASTEXITCODE -ne 0 -or -not [guid]::TryParse([string]$hostID, [ref]$parsedHost) -or $parsedHost -eq [guid]::Empty) {
+        throw 'Could not resolve the disposable fixture main garden.'
+    }
+    Start-BrowserServer @('--site-id',$siteID,'--host-id',$parsedHost.ToString())
     $env:PRESSPROUT_BROWSER_TEST_PATTERN = $TestNamePattern
     npm run test:browser --prefix admin
     if ($LASTEXITCODE -ne 0) { throw "Browser acceptance failed. See server logs under $run." }
