@@ -27,7 +27,7 @@ const publicDocumentationTopicSQL = `COALESCE((SELECT de.topic_id` + publicDocum
 // ListPublicDocumentationReleases has stable lexical ascending order. It never
 // treats that order as a semantic-version preference or an inferred latest alias.
 func (s *Store) ListPublicDocumentationReleases(ctx context.Context, q PublicContentQuery, after string) ([]PublicDocumentationRelease, error) {
-	if q.SoftwareRelease != "" || q.TopicID != "" || q.Namespace != "" || q.TypeKey != "" || q.After != nil || after != "" && !docbundle.ValidSoftwareRelease(after) {
+	if q.SoftwareRelease != "" || q.TopicID != "" || q.Namespace != "" || q.TypeKey != "" || q.After != nil || !q.UpdatedSince.IsZero() || after != "" && !docbundle.ValidSoftwareRelease(after) {
 		return nil, ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
@@ -65,7 +65,7 @@ func (s *Store) ListPublicDocumentationReleases(ctx context.Context, q PublicCon
 // ResolvePublicDocumentation resolves a binding and its current public route
 // together. A route move changes canonical_url without changing this identity.
 func (s *Store) ResolvePublicDocumentation(ctx context.Context, q PublicContentQuery) (PublicRenderGate, PublicPage, error) {
-	if !validPublicContentQuery(q) || q.SoftwareRelease == "" || q.TopicID == "" || q.Namespace != "" || q.TypeKey != "" || q.After != nil {
+	if !validPublicContentQuery(q) || q.SoftwareRelease == "" || q.TopicID == "" || q.Namespace != "" || q.TypeKey != "" || q.After != nil || !q.UpdatedSince.IsZero() {
 		return PublicRenderGate{}, PublicPage{}, ErrInvalid
 	}
 	modules := s.Modules(ctx)

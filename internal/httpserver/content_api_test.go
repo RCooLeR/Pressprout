@@ -17,11 +17,12 @@ import (
 )
 
 type contentAPIFixture struct {
-	page  storage.PublicPage
-	err   error
-	epoch uuid.UUID
-	items []storage.PublicContentSummary
-	types []storage.PublicContentType
+	page      storage.PublicPage
+	err       error
+	epoch     uuid.UUID
+	items     []storage.PublicContentSummary
+	types     []storage.PublicContentType
+	lastQuery storage.PublicContentQuery
 	// off names the built-in modules that are off.
 	off map[string]bool
 }
@@ -35,7 +36,8 @@ func (f *contentAPIFixture) PublicContentLocales(context.Context, uuid.UUID, uui
 func (f *contentAPIFixture) ListPublicContentTypes(context.Context, storage.PublicContentQuery, uuid.UUID) ([]storage.PublicContentType, error) {
 	return f.types, f.err
 }
-func (f *contentAPIFixture) ListPublicContent(context.Context, storage.PublicContentQuery) ([]storage.PublicContentSummary, error) {
+func (f *contentAPIFixture) ListPublicContent(_ context.Context, q storage.PublicContentQuery) ([]storage.PublicContentSummary, error) {
+	f.lastQuery = q
 	return f.items, f.err
 }
 func (f *contentAPIFixture) ReadPublicContent(context.Context, uuid.UUID, uuid.UUID, string) (storage.PublicRenderGate, storage.PublicPage, error) {
@@ -134,7 +136,21 @@ func TestContentAPIHeadersCursorsAndLiveReads(t *testing.T) {
 	request("GET", "/content?locale=ar&limit=1&after="+url.QueryEscape(page.Next), "", 400)
 	request("GET", "/types?locale=en&after="+url.QueryEscape(page.Next), "", 400)
 	request("GET", "/content?locale=en&type=core/post&after="+url.QueryEscape(page.Next), "", 400)
-	for _, target := range []string{"/locales?q=secret", "/content?locale=en&locale=ar", "/content?locale=EN", "/content?locale=en&release=latest", "/content?locale=en&limit=51", "/content/resolve?path=https%3A%2F%2Fother.example"} {
+	sinceStr := now.Add(-time.Minute).Format(time.RFC3339Nano)
+	sinceListed := request("GET", "/content?locale=en&limit=1&updated_since="+url.QueryEscape(sinceStr), "", 200)
+	if !fixture.lastQuery.UpdatedSince.Equal(now.Add(-time.Minute)) {
+		t.Fatalf("updated_since query = %v, want %v", fixture.lastQuery.UpdatedSince, now.Add(-time.Minute))
+	}
+	var sincePage struct {
+		Next string `json:"next_cursor"`
+	}
+	if err = json.Unmarshal(sinceListed.Body.Bytes(), &sincePage); err != nil || sincePage.Next == "" {
+		t.Fatal("missing updated_since cursor")
+	}
+	// Cursor bound to updated_since must fail without the same watermark, and succeed with it.
+	request("GET", "/content?locale=en&limit=1&after="+url.QueryEscape(sincePage.Next), "", 400)
+	request("GET", "/content?locale=en&limit=1&updated_since="+url.QueryEscape(sinceStr)+"&after="+url.QueryEscape(sincePage.Next), "", 200)
+	for _, target := range []string{"/locales?q=secret", "/content?locale=en&locale=ar", "/content?locale=EN", "/content?locale=en&release=latest", "/content?locale=en&limit=51", "/content?locale=en&updated_since=not-a-date", "/content?locale=en&updated_since=0001-01-01T00:00:00Z", "/content?locale=en&type=core/post&filter.tag=a&updated_since=" + url.QueryEscape(sinceStr), "/types?locale=en&updated_since=" + url.QueryEscape(sinceStr), "/content/resolve?path=https%3A%2F%2Fother.example"} {
 		request("GET", target, "", 400)
 	}
 	request("POST", "/locales", "", 405)

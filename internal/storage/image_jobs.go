@@ -546,7 +546,7 @@ func (s *Store) CompleteImageJob(ctx context.Context, claim ImageJobClaim, file 
 	if !validPrivateFileVersion(claim.SiteID, file) || file.FileID != uuid.Nil {
 		return ImageJob{}, ErrInvalid
 	}
-	if file.ContentType != "image/png" && file.ContentType != "image/jpeg" && file.ContentType != "image/gif" && file.ContentType != "image/webp" {
+	if file.ContentType != "image/png" && file.ContentType != "image/jpeg" && file.ContentType != "image/gif" && file.ContentType != "image/webp" && file.ContentType != "image/avif" {
 		return ImageJob{}, ErrInvalid
 	}
 	var result ImageJob

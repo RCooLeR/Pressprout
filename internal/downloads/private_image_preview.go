@@ -23,7 +23,7 @@ var ErrPrivatePreviewBusy = errors.New("private image preview capacity is busy")
 // decoded by the bounded raster image pipeline.
 func IsRasterImageType(contentType string) bool {
 	switch contentType {
-	case "image/jpeg", "image/png", "image/gif", "image/webp":
+	case "image/jpeg", "image/png", "image/gif", "image/webp", "image/avif":
 		return true
 	default:
 		return false

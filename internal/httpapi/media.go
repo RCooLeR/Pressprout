@@ -211,7 +211,7 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorI
 
 func isAutoReadyImageType(contentType string) bool {
 	switch strings.ToLower(contentType) {
-	case "image/jpeg", "image/png", "image/gif", "image/webp", svgsanitize.MediaType:
+	case "image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", svgsanitize.MediaType:
 		return true
 	default:
 		return false

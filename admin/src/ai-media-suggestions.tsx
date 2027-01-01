@@ -107,7 +107,7 @@ function MediaSuggestionReview({article,session,draft,disabled,apply}:MediaSugge
       const available=candidates?.items?.find(item=>item.version_id===image.version_id);
       const prepared=review.proposal.placement==="featured" ? available?.featured_rendition : available?.inline_rendition;
       if (!fresh(operation) || !available || !prepared || (!can(current, "media") && !available.editorial) ||
-        !["image/jpeg","image/png","image/gif","image/webp"].includes(available.detected_type)) {
+        !["image/jpeg","image/png","image/gif","image/webp","image/avif"].includes(available.detected_type)) {
         setReview(undefined);
         throw new Error("This image is no longer available for the selected placement. Request another suggestion.");
       }

@@ -1464,6 +1464,7 @@ try {
                 Invoke-IndependentContract app.test TestMailOperatorContract
                 Invoke-IndependentContract app.test TestDownloadStatisticsHTTPAndCLIContract
                 Invoke-ManagedDatabaseContract app.test TestWorkerOnceDurableJobsContract -Required
+                Invoke-ManagedDatabaseContract app.test TestWorkerOncePrunesSiteRevisionsContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadTransferQuotaContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadS3MirrorContract -Required
                 Invoke-ManagedDatabaseContract app.test TestMailRoutingCLIContract -Required

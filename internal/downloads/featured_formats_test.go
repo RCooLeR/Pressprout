@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/HugoSmits86/nativewebp"
+	"github.com/gen2brain/gav1d/avif"
 	"github.com/RCooLeR/kit/imagevariant"
 	"github.com/RCooLeR/Pressprout/internal/content"
 )
@@ -452,5 +453,112 @@ func TestFixedImageSetSizeBudget(t *testing.T) {
 	}
 	if totalGot*100 > totalJPEG*115 {
 		t.Fatalf("fixed image set total bytes = %d, exceeds 1.15x JPEG baseline %d", totalGot, totalJPEG)
+	}
+}
+
+func TestFeaturedAVIFAndSniffing(t *testing.T) {
+	// 1. Opaque green AVIF -> detected as image/avif and rendered as compact JPEG.
+	opaque := image.NewRGBA(image.Rect(0, 0, 64, 48))
+	draw.Draw(opaque, opaque.Bounds(), image.NewUniform(color.RGBA{R: 0, G: 200, B: 40, A: 255}), image.Point{}, draw.Src)
+	var opaqueAVIF bytes.Buffer
+	if err := avif.Encode(&opaqueAVIF, opaque); err != nil {
+		t.Fatalf("avif.Encode opaque: %v", err)
+	}
+	if got := detectContentType(opaqueAVIF.Bytes()); got != "image/avif" {
+		t.Fatalf("detectContentType(opaque AVIF) = %q, want image/avif", got)
+	}
+	jpg, w, h, mediaType, err := boundedImageRendition(t.Context(), bytes.NewReader(opaqueAVIF.Bytes()), featuredMaxEdge, true)
+	if err != nil {
+		t.Fatalf("opaque AVIF rendition: %v", err)
+	}
+	if mediaType != content.JPEGRendition || w != 64 || h != 48 {
+		t.Fatalf("opaque AVIF rendition = %q %dx%d, want %q 64x48", mediaType, w, h, content.JPEGRendition)
+	}
+	decoded, err := jpeg.Decode(bytes.NewReader(jpg))
+	if err != nil {
+		t.Fatalf("decode JPEG from AVIF: %v", err)
+	}
+	r, g, b, _ := decoded.At(32, 24).RGBA()
+	if g <= r*2 || g <= b*2 {
+		t.Fatalf("AVIF green pixel lost after JPEG rendition: r=%d g=%d b=%d", r, g, b)
+	}
+
+	// 2. Cut-out transparent AVIF logo -> rendered as alpha-preserving WebP.
+	logo := image.NewNRGBA(image.Rect(0, 0, 120, 80))
+	for y := 20; y < 60; y++ {
+		for x := 30; x < 90; x++ {
+			logo.SetNRGBA(x, y, color.NRGBA{R: 20, G: 90, B: 200, A: 255})
+		}
+	}
+	var alphaAVIF bytes.Buffer
+	if err := avif.Encode(&alphaAVIF, logo); err != nil {
+		t.Fatalf("avif.Encode transparent: %v", err)
+	}
+	if got := detectContentType(alphaAVIF.Bytes()); got != "image/avif" {
+		t.Fatalf("detectContentType(alpha AVIF) = %q, want image/avif", got)
+	}
+	webpData, w, h, mediaType, err := boundedImageRendition(t.Context(), bytes.NewReader(alphaAVIF.Bytes()), featuredMaxEdge, true)
+	if err != nil {
+		t.Fatalf("alpha AVIF rendition: %v", err)
+	}
+	if mediaType != content.WebPRendition || w != 120 || h != 80 {
+		t.Fatalf("alpha AVIF rendition = %q %dx%d, want %q 120x80", mediaType, w, h, content.WebPRendition)
+	}
+	decodedAlpha, format, err := image.Decode(bytes.NewReader(webpData))
+	if err != nil || format != "webp" {
+		t.Fatalf("decode WebP from AVIF: format=%q err=%v", format, err)
+	}
+	if _, _, _, cornerA := decodedAlpha.At(2, 2).RGBA(); cornerA != 0 {
+		t.Fatalf("expected transparent corner after AVIF->WebP, alpha=%d", cornerA)
+	}
+	if _, _, _, centerA := decodedAlpha.At(60, 40).RGBA(); centerA != 0xffff {
+		t.Fatalf("expected opaque center after AVIF->WebP, alpha=%d", centerA)
+	}
+
+	// 3. Megapixel limit enforced before pixel decode.
+	if _, _, _, _, err := boundedImageRenditionWithLimits(t.Context(), bytes.NewReader(opaqueAVIF.Bytes()), featuredMaxEdge, 100, defaultQuality, true); !errors.Is(err, ErrFeaturedImageFormat) {
+		t.Fatalf("expected megapixel rejection for 64x48 AVIF under 100px cap, got %v", err)
+	}
+
+	// 4. Sniffing accepts mif1+avif and avis while rejecting non-AVIF ISO BMFF (MP4/HEIC).
+	makeFtyp := func(major string, compat ...string) []byte {
+		size := 16 + 4*len(compat)
+		buf := make([]byte, size)
+		binary.BigEndian.PutUint32(buf[0:4], uint32(size))
+		copy(buf[4:8], "ftyp")
+		copy(buf[8:12], major)
+		for i, c := range compat {
+			copy(buf[16+4*i:20+4*i], c)
+		}
+		return buf
+	}
+	if !sniffAVIF(makeFtyp("avif", "mif1", "miaf")) || !sniffAVIF(makeFtyp("avis", "msf1")) || !sniffAVIF(makeFtyp("mif1", "miaf", "avif")) {
+		t.Fatal("sniffAVIF missed valid AVIF ftyp boxes")
+	}
+	if sniffAVIF(makeFtyp("isom", "iso2", "mp41")) || sniffAVIF(makeFtyp("heic", "mif1")) || sniffAVIF(makeFtyp("mif1", "heic")) {
+		t.Fatal("sniffAVIF misclassified non-AVIF ftyp box")
+	}
+	if sniffAVIF([]byte{0, 0, 0, 99, 'f', 't', 'y', 'p', 'a', 'v', 'i', 'f', 0, 0, 0, 0}) {
+		t.Fatal("sniffAVIF accepted truncated ftyp box")
+	}
+
+	// 5. PrivateImagePreview and RenderInspectionJPEG work end-to-end on stored AVIF originals.
+	dir, source := previewSource(t, opaqueAVIF.Bytes())
+	if source.ContentType != "image/avif" {
+		t.Fatalf("staged AVIF content type = %q, want image/avif", source.ContentType)
+	}
+	preview, err := PrivateImagePreview(t.Context(), dir, source)
+	if err != nil {
+		t.Fatalf("PrivateImagePreview(AVIF): %v", err)
+	}
+	if _, err := jpeg.Decode(bytes.NewReader(preview)); err != nil {
+		t.Fatalf("PrivateImagePreview(AVIF) did not return JPEG: %v", err)
+	}
+	insp, iw, ih, err := RenderInspectionJPEG(t.Context(), dir, source, InspectionMaxEdge)
+	if err != nil || iw != 64 || ih != 48 {
+		t.Fatalf("RenderInspectionJPEG(AVIF) = %dx%d err=%v", iw, ih, err)
+	}
+	if _, err := jpeg.Decode(bytes.NewReader(insp)); err != nil {
+		t.Fatalf("RenderInspectionJPEG(AVIF) invalid JPEG: %v", err)
 	}
 }

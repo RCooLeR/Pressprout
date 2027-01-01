@@ -21,6 +21,7 @@ func contentRepublishSchemaCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "type-id", Required: true, Usage: "Content type UUID"},
 			&cli.StringFlag{Name: "actor-id", Usage: "UUID of the operator recording the republished revisions (required unless --dry-run)"},
 			&cli.BoolFlag{Name: "dry-run", Usage: "Count outdated, eligible, and skipped items without writing"},
+			&cli.BoolFlag{Name: "preserve-updated-at", Usage: "Keep each published item's existing updated_at timestamp instead of bumping dateModified"},
 			&cli.IntFlag{Name: "limit", Usage: "Optional positive cap on the number of outdated items examined"},
 		},
 		Action: func(ctx context.Context, c *cli.Command) error {
@@ -55,11 +56,12 @@ func contentRepublishSchemaCommand(output io.Writer) *cli.Command {
 			}
 			defer store.Close()
 			result, err := store.RepublishOutdatedSchema(ctx, storage.RepublishSchemaInput{
-				SiteID:  siteID,
-				TypeID:  typeID,
-				ActorID: actorID,
-				DryRun:  dryRun,
-				Limit:   limit,
+				SiteID:            siteID,
+				TypeID:            typeID,
+				ActorID:           actorID,
+				DryRun:            dryRun,
+				PreserveUpdatedAt: c.Bool("preserve-updated-at"),
+				Limit:             limit,
 			})
 			if err != nil {
 				return err

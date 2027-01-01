@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -18,6 +19,9 @@ type RepublishSchemaInput struct {
 	TypeID  uuid.UUID `json:"type_id"`
 	ActorID uuid.UUID `json:"actor_id"`
 	DryRun  bool      `json:"dry_run,omitempty"`
+	// PreserveUpdatedAt keeps each item's existing published updated_at
+	// timestamp instead of stamping the current time on schema-only republishes.
+	PreserveUpdatedAt bool `json:"preserve_updated_at,omitempty"`
 	// Limit optionally caps the number of outdated published items inspected (0 = all).
 	Limit int `json:"limit,omitempty"`
 }
@@ -116,7 +120,7 @@ func (s *Store) RepublishOutdatedSchema(ctx context.Context, in RepublishSchemaI
 				result.EligibleCount++
 				continue
 			}
-			err := s.republishOutdatedItem(ctx, in.SiteID, in.TypeID, in.ActorID, item.contentID)
+			err := s.republishOutdatedItem(ctx, in.SiteID, in.TypeID, in.ActorID, item.contentID, in.PreserveUpdatedAt)
 			switch {
 			case err == nil:
 				result.EligibleCount++
@@ -173,7 +177,7 @@ func (s *Store) outdatedPublishedBatch(ctx context.Context, siteID, typeID uuid.
 	return out, rows.Err()
 }
 
-func (s *Store) republishOutdatedItem(ctx context.Context, siteID, typeID, actorID, contentID uuid.UUID) error {
+func (s *Store) republishOutdatedItem(ctx context.Context, siteID, typeID, actorID, contentID uuid.UUID, preserveUpdatedAt bool) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		t, err := s.lockPublicationVersion(ctx, tx, PublicationChange{
 			SiteID:    siteID,
@@ -192,11 +196,12 @@ func (s *Store) republishOutdatedItem(ctx context.Context, siteID, typeID, actor
 		var pubRevision, pubSchemaVersion int64
 		var hostID uuid.UUID
 		var canonicalPath, visibility string
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT p.revision, p.host_id, p.canonical_path, p.visibility, a.schema_version
+		var pubUpdatedAt time.Time
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT p.revision, p.host_id, p.canonical_path, p.visibility, a.schema_version, COALESCE(p.updated_at, p.published_at)
 			FROM published_items p
 			JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision
 			WHERE p.site_id=? AND p.content_id=?`), s.id(siteID), s.id(contentID)).
-			Scan(&pubRevision, &hostID, &canonicalPath, &visibility, &pubSchemaVersion)
+			Scan(&pubRevision, &hostID, &canonicalPath, &visibility, &pubSchemaVersion, &pubUpdatedAt)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errSkipNotOutdated
 		}
@@ -261,6 +266,10 @@ func (s *Store) republishOutdatedItem(ctx context.Context, siteID, typeID, actor
 			Revision:   snap.Revision,
 			Path:       canonicalPath,
 			Visibility: visibility,
+		}
+		if preserveUpdatedAt {
+			pubIn.UpdatedAt = pubUpdatedAt.UTC()
+			t.preserveUpdatedAt = true
 		}
 		t.PublicationChange = pubIn.PublicationChange
 		t.draftRevision = snap.Revision

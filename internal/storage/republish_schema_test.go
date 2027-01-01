@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -140,5 +141,29 @@ func TestRepublishOutdatedSchemaContract(t *testing.T) {
 	must(err)
 	if dry2.OutdatedCount != 1 || dry2.EligibleCount != 0 || dry2.SkippedUnpublishedChanges != 1 {
 		t.Fatalf("unexpected second dry-run result: %+v", dry2)
+	}
+
+	// PreserveUpdatedAt keeps the prior published_items.updated_at across schema v3.
+	var beforeUpdated time.Time
+	must(s.db.QueryRowContext(ctx, s.bind(`SELECT COALESCE(updated_at, published_at) FROM published_items WHERE site_id=? AND content_id=?`),
+		s.id(contractSite), s.id(a1.ContentID)).Scan(&beforeUpdated))
+	beforeUpdated = beforeUpdated.UTC()
+	defV3 := defV2
+	defV3.Fields = []FieldDefinition{{ID: fieldID, Key: "synopsis", Kind: "text", Public: true}}
+	_, err = s.ApplySchemaImport(ctx, defV3, 2)
+	must(err)
+	s.now = func() time.Time { return beforeUpdated.Add(48 * time.Hour) }
+	res3, err := s.RepublishOutdatedSchema(ctx, RepublishSchemaInput{
+		SiteID: contractSite, TypeID: contractType, ActorID: owner.ActorID, PreserveUpdatedAt: true,
+	})
+	must(err)
+	if res3.RepublishedCount != 1 {
+		t.Fatalf("expected 1 republished item on schema v3, got %+v", res3)
+	}
+	var afterUpdated time.Time
+	must(s.db.QueryRowContext(ctx, s.bind(`SELECT COALESCE(updated_at, published_at) FROM published_items WHERE site_id=? AND content_id=?`),
+		s.id(contractSite), s.id(a1.ContentID)).Scan(&afterUpdated))
+	if !afterUpdated.UTC().Equal(beforeUpdated) {
+		t.Fatalf("PreserveUpdatedAt bumped updated_at from %v to %v", beforeUpdated, afterUpdated.UTC())
 	}
 }

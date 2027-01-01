@@ -75,6 +75,7 @@ type transition struct {
 	trashed               bool
 	suppressNotifications bool
 	wordpressImport       bool
+	preserveUpdatedAt     bool
 	// reviewedCopy publishes a system copy of the live revision that differs
 	// only by a removed term, so it needs no review of its own.
 	reviewedCopy bool
@@ -406,7 +407,7 @@ func (s *Store) publishLockedWithPreload(ctx context.Context, tx *sql.Tx, in Pub
 	if in.Visibility == "public" {
 		t.originalPublishedAt = sql.NullTime{Time: item.PublishedAt, Valid: true}
 	}
-	if t.wordpressImport && !in.UpdatedAt.IsZero() {
+	if (t.wordpressImport || t.preserveUpdatedAt) && !in.UpdatedAt.IsZero() {
 		if mod, valid := archiveInstant(in.UpdatedAt); valid && !mod.After(operationTime) {
 			if mod.Before(item.PublishedAt) {
 				mod = item.PublishedAt

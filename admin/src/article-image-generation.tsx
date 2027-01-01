@@ -28,7 +28,7 @@ interface Target {
 }
 type Choices = ReturnType<typeof imagePlacementOptions>;
 const emptyDescription: InlineDescription = {alt:"", caption:"", decorative:false};
-const imageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+const imageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/avif"]);
 
 function PlacementPicker({position, choose, getChoices, disabled, approvedPlacement}: {
   position: string; choose: (position:string) => void; getChoices:()=>Choices; disabled:boolean; approvedPlacement?: ApprovedArtwork["placement"];

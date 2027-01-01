@@ -49,7 +49,7 @@ type PublicFieldPage struct {
 func (s *Store) ListPublicFieldContent(ctx context.Context, q PublicFieldQuery) (PublicFieldPage, error) {
 	var page PublicFieldPage
 	base := q.Base
-	if !validPublicContentQuery(base) || base.Namespace == "" || base.After != nil || base.SoftwareRelease != "" || base.TopicID != "" || len(q.Filters) > MaxPublicFieldFilters || len(q.Filters) == 0 && q.Sort == "" {
+	if !validPublicContentQuery(base) || base.Namespace == "" || base.After != nil || base.SoftwareRelease != "" || base.TopicID != "" || !base.UpdatedSince.IsZero() || len(q.Filters) > MaxPublicFieldFilters || len(q.Filters) == 0 && q.Sort == "" {
 		return page, ErrInvalid
 	}
 	seen := map[string]bool{}

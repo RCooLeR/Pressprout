@@ -100,6 +100,9 @@ func (a *ContentAPI) cursorScope(kind string, q storage.PublicContentQuery) stri
 	if q.TermID != uuid.Nil {
 		parts = append(parts, q.TermID.String())
 	}
+	if !q.UpdatedSince.IsZero() {
+		parts = append(parts, "updated_since="+q.UpdatedSince.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano))
+	}
 	identity, _ := json.Marshal(parts)
 	return fmt.Sprintf("%x", sha256.Sum256(identity))
 }
@@ -179,7 +182,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for key, v := range values {
-		allowed := kind == "discussion" && (key == "content_id" || key == "limit" || key == "after") || kind == "forms" && key == "key" || kind == "terms" && (key == "locale" || key == "kind" || key == "limit" || key == "after") || (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && (key == "location" || key == "menu") || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id" || key == "term_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
+		allowed := kind == "discussion" && (key == "content_id" || key == "limit" || key == "after") || kind == "forms" && key == "key" || kind == "terms" && (key == "locale" || key == "kind" || key == "limit" || key == "after") || (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && (key == "location" || key == "menu") || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id" || key == "term_id" || key == "updated_since")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
 		allowed = allowed || kind == "search" && (key == "locale" || key == "q" || key == "type" || key == "limit" || key == "after" || key == "mode")
 		allowed = allowed || kind == "content" && key == "sort" || (kind == "content" || kind == "search") && strings.HasPrefix(key, "filter.")
@@ -304,6 +307,18 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			a.problem(w, r, http.StatusBadRequest)
 			return
 		}
+	}
+	if raw := values.Get("updated_since"); raw != "" {
+		if hasPublicFieldQuery(values) {
+			a.problem(w, r, 400)
+			return
+		}
+		parsed, pErr := time.Parse(time.RFC3339Nano, raw)
+		if pErr != nil || parsed.UTC().Year() < 1000 || parsed.UTC().Year() > 9999 {
+			a.problem(w, r, 400)
+			return
+		}
+		q.UpdatedSince = parsed.UTC().Truncate(time.Microsecond)
 	}
 	if q.SoftwareRelease != "" || q.TopicID != "" {
 		if hasPublicFieldQuery(values) {

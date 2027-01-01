@@ -161,7 +161,7 @@ func assistantMediaSource(site uuid.UUID, placement string, includePrivate, sear
 		JOIN private_file_versions v ON v.site_id=t.site_id AND v.version_id=t.version_id
 		WHERE t.site_id=? AND t.term=?`
 	}
-	query += ` AND v.detected_type IN ('image/jpeg','image/png','image/gif','image/webp')`
+	query += ` AND v.detected_type IN ('image/jpeg','image/png','image/gif','image/webp','image/avif')`
 	if !includePrivate {
 		query += " AND v.editorial=TRUE"
 	}

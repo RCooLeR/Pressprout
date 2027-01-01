@@ -86,7 +86,7 @@ func (s *Store) MediaPickerThumbnail(ctx context.Context, site, version uuid.UUI
 	}
 	from := func(table string) string {
 		return ` FROM ` + table + ` r JOIN private_file_versions v ON v.site_id=r.site_id AND v.version_id=r.version_id
-			WHERE r.site_id=? AND r.version_id=? AND v.detected_type IN ('image/jpeg','image/png','image/gif','image/webp','image/svg+xml')` + shared
+			WHERE r.site_id=? AND r.version_id=? AND v.detected_type IN ('image/jpeg','image/png','image/gif','image/webp','image/avif','image/svg+xml')` + shared
 	}
 	query := `SELECT checksum,byte_length,width,height,media_type FROM (
 		SELECT 0 AS preference,r.checksum,r.byte_length,r.width,r.height,r.media_type` + from("public_featured_media") + `

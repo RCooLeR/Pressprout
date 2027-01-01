@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -17,6 +18,7 @@ type PublicContentQuery struct {
 	SiteID, HostID, TermID     uuid.UUID
 	Locale, Namespace, TypeKey string
 	SoftwareRelease, TopicID   string
+	UpdatedSince               time.Time
 	Limit                      int
 	After                      *ArchiveCursor
 }
@@ -34,6 +36,11 @@ type PublicContentSummary struct {
 
 func validPublicContentQuery(q PublicContentQuery) bool {
 	locale, err := CanonicalLocale(q.Locale)
+	if !q.UpdatedSince.IsZero() {
+		if _, ok := archiveInstant(q.UpdatedSince); !ok {
+			return false
+		}
+	}
 	return err == nil && locale == q.Locale && q.SiteID != uuid.Nil && q.HostID != uuid.Nil && q.Limit >= 1 && q.Limit <= 251 &&
 		(q.After == nil || q.After.Valid() && !q.After.Sticky) && ((q.Namespace == "" && q.TypeKey == "") || validPublicContentType(q.Namespace, q.TypeKey)) && validPublicDocumentationFilter(q)
 }
@@ -74,7 +81,7 @@ func (s *Store) ListPublicContentTypes(ctx context.Context, q PublicContentQuery
 	if _, err = s.publicContentLayout(ctx, tx, q); err != nil {
 		return nil, err
 	}
-	if q.Namespace != "" || q.TypeKey != "" || q.After != nil || q.SoftwareRelease != "" || q.TopicID != "" || q.TermID != uuid.Nil {
+	if q.Namespace != "" || q.TypeKey != "" || q.After != nil || q.SoftwareRelease != "" || q.TopicID != "" || q.TermID != uuid.Nil || !q.UpdatedSince.IsZero() {
 		return nil, ErrInvalid
 	}
 	query := `SELECT t.type_id,t.namespace,t.api_key,t.label FROM content_types t WHERE t.site_id=? AND t.provisioning_state='active'
@@ -111,12 +118,22 @@ func (s *Store) ListPublicContent(ctx context.Context, q PublicContentQuery) ([]
 	if _, err = s.publicContentLayout(ctx, tx, q); err != nil {
 		return nil, err
 	}
-	query := archiveColumnsSQL + `,(SELECT namespace FROM content_types WHERE type_id=p.type_id),(SELECT api_key FROM content_types WHERE type_id=p.type_id),
- (SELECT label FROM content_types WHERE type_id=p.type_id),` + publicDocumentationReleaseSQL + `,` + publicDocumentationTopicSQL + publicContentSource
-	args := []any{s.id(q.SiteID), q.Locale, s.id(q.HostID)}
+	var exactType *PublicContentType
 	if q.Namespace != "" {
-		query += ` AND p.type_id IN (SELECT type_id FROM content_types WHERE site_id=? AND namespace=? AND api_key=?)`
-		args = append(args, s.id(q.SiteID), q.Namespace, q.TypeKey)
+		resolved, found, err := s.resolvePublicContentTypeTx(ctx, tx, q.SiteID, q.Namespace, q.TypeKey)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return []PublicContentSummary{}, tx.Commit()
+		}
+		exactType = &resolved
+	}
+	query := archiveColumnsSQL + publicContentSource
+	args := []any{s.id(q.SiteID), q.Locale, s.id(q.HostID)}
+	if exactType != nil {
+		query += ` AND p.type_id=?`
+		args = append(args, s.id(exactType.ID))
 	}
 	if q.TermID != uuid.Nil {
 		query += publicTermMembershipSQL
@@ -132,6 +149,11 @@ func (s *Store) ListPublicContent(ctx context.Context, q PublicContentQuery) ([]
 		}
 		query += `)`
 	}
+	if !q.UpdatedSince.IsZero() {
+		since, _ := archiveInstant(q.UpdatedSince)
+		query += ` AND COALESCE(p.updated_at,p.published_at)>=?`
+		args = append(args, since)
+	}
 	if q.After != nil {
 		instant, _ := archiveInstant(q.After.PublishedAt)
 		query += ` AND (p.published_at<? OR (p.published_at=? AND p.content_id<?))`
@@ -144,26 +166,140 @@ func (s *Store) ListPublicContent(ctx context.Context, q PublicContentQuery) ([]
 	items := make([]PublicContentSummary, 0, q.Limit)
 	for rows.Next() {
 		var item PublicContentSummary
-		var release, topic string
-		if err = scanPublishedItem(rows, &item.PublishedItem, &item.Type.Namespace, &item.Type.Key, &item.Type.Label, &release, &topic); err != nil {
+		if err = scanPublishedItem(rows, &item.PublishedItem); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		item.Type.ID = item.TypeID
-		if release != "" {
-			item.Documentation = &PublicDocumentationIdentity{SoftwareRelease: release, TopicID: topic}
+		if exactType != nil {
+			item.Type = *exactType
 		}
-		// Registry collations must not broaden the exact type selector.
-		if q.Namespace == "" || item.Type.Namespace == q.Namespace && item.Type.Key == q.TypeKey {
-			items = append(items, item)
-		}
+		items = append(items, item)
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return nil, err
 	}
+	if len(items) > 0 {
+		if exactType == nil {
+			if err = s.hydratePublicContentTypesTx(ctx, tx, q.SiteID, items); err != nil {
+				return nil, err
+			}
+		}
+		if err = s.hydratePublicDocumentationTx(ctx, tx, q.SiteID, q.Locale, items); err != nil {
+			return nil, err
+		}
+	}
 	return items, tx.Commit()
+}
+
+func (s *Store) resolvePublicContentTypeTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, namespace, key string) (PublicContentType, bool, error) {
+	// Registry collations on MySQL/MariaDB may match case-insensitively; scan
+	// all matching rows and require an exact case-sensitive identity match.
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT type_id,namespace,api_key,label FROM content_types
+		WHERE site_id=? AND provisioning_state='active' AND namespace=? AND api_key=?`), s.id(siteID), namespace, key)
+	if err != nil {
+		return PublicContentType{}, false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var t PublicContentType
+		if err = rows.Scan(&t.ID, &t.Namespace, &t.Key, &t.Label); err != nil {
+			return PublicContentType{}, false, err
+		}
+		if t.Namespace == namespace && t.Key == key {
+			return t, true, nil
+		}
+	}
+	return PublicContentType{}, false, rows.Err()
+}
+
+func (s *Store) hydratePublicContentTypesTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, items []PublicContentSummary) error {
+	seen := make(map[uuid.UUID]struct{}, len(items))
+	args := make([]any, 1, len(items)+1)
+	args[0] = s.id(siteID)
+	for _, item := range items {
+		if _, ok := seen[item.TypeID]; ok {
+			continue
+		}
+		seen[item.TypeID] = struct{}{}
+		args = append(args, s.id(item.TypeID))
+	}
+	placeholders := strings.Repeat("?,", len(seen)-1) + "?"
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT type_id,namespace,api_key,label FROM content_types WHERE site_id=? AND type_id IN (`+placeholders+`)`), args...)
+	if err != nil {
+		return err
+	}
+	byID := make(map[uuid.UUID]PublicContentType, len(seen))
+	for rows.Next() {
+		var t PublicContentType
+		if err = rows.Scan(&t.ID, &t.Namespace, &t.Key, &t.Label); err != nil {
+			rows.Close()
+			return err
+		}
+		byID[t.ID] = t
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for i := range items {
+		if t, ok := byID[items[i].TypeID]; ok {
+			items[i].Type = t
+		}
+	}
+	return nil
+}
+
+func (s *Store) hydratePublicDocumentationTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, locale string, items []PublicContentSummary) error {
+	var hasDocs bool
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS(SELECT 1 FROM documentation_import_releases WHERE site_id=?)`), s.id(siteID)).Scan(&hasDocs); err != nil {
+		return err
+	}
+	if !hasDocs {
+		return nil
+	}
+	args := make([]any, 2, len(items)+2)
+	args[0], args[1] = s.id(siteID), locale
+	for _, item := range items {
+		args = append(args, s.id(item.ContentID))
+	}
+	placeholders := strings.Repeat("?,", len(items)-1) + "?"
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT de.content_id,dr.type_id,de.software_release,de.topic_id
+		FROM documentation_import_editions de
+		JOIN documentation_import_releases dr ON dr.site_id=de.site_id AND dr.software_release=de.software_release
+		WHERE de.site_id=? AND de.locale=? AND de.purged=FALSE AND de.content_id IN (`+placeholders+`)`), args...)
+	if err != nil {
+		return err
+	}
+	type docRow struct {
+		typeID uuid.UUID
+		id     PublicDocumentationIdentity
+	}
+	byContent := make(map[uuid.UUID]docRow)
+	for rows.Next() {
+		var contentID, typeID uuid.UUID
+		var identity PublicDocumentationIdentity
+		if err = rows.Scan(&contentID, &typeID, &identity.SoftwareRelease, &identity.TopicID); err != nil {
+			rows.Close()
+			return err
+		}
+		byContent[contentID] = docRow{typeID: typeID, id: identity}
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for i := range items {
+		if doc, ok := byContent[items[i].ContentID]; ok && doc.typeID == items[i].TypeID {
+			identity := doc.id
+			items[i].Documentation = &identity
+		}
+	}
+	return nil
 }
 
 // ReadPublicContent uses the public renderer's existing immutable body and

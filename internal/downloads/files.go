@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -249,6 +250,7 @@ func readBlob(ctx context.Context, dst io.Writer, reader io.Reader, limit int64)
 // detectContentType is the immutable detected_type of a version. A text
 // document whose root element is <svg> is an SVG image; only a sanitized
 // rendition of it is ever public. Text with the WebVTT signature is subtitles.
+// An ISO BMFF container carrying an AVIF brand is an AVIF image.
 func detectContentType(sample []byte) string {
 	detected := http.DetectContentType(sample)
 	if strings.HasPrefix(detected, "text/") && strings.HasSuffix(detected, "charset=utf-8") && svgsanitize.Sniff(sample) {
@@ -257,7 +259,36 @@ func detectContentType(sample []byte) string {
 	if detected == "text/plain; charset=utf-8" && sniffSubtitles(sample) {
 		return storage.SubtitlesMediaType
 	}
+	if detected == "application/octet-stream" && sniffAVIF(sample) {
+		return "image/avif"
+	}
 	return detected
+}
+
+// sniffAVIF checks for an ISO BMFF ftyp box whose major brand is avif/avis, or
+// mif1/msf1 with avif/avis among its compatible brands.
+func sniffAVIF(sample []byte) bool {
+	if len(sample) < 16 || string(sample[4:8]) != "ftyp" {
+		return false
+	}
+	size := int(binary.BigEndian.Uint32(sample[0:4]))
+	if size < 16 || size > len(sample) || size%4 != 0 {
+		return false
+	}
+	major := string(sample[8:12])
+	if major == "avif" || major == "avis" {
+		return true
+	}
+	if major != "mif1" && major != "msf1" {
+		return false
+	}
+	for i := 16; i+4 <= size; i += 4 {
+		brand := string(sample[i : i+4])
+		if brand == "avif" || brand == "avis" {
+			return true
+		}
+	}
+	return false
 }
 
 type checkedReader struct {

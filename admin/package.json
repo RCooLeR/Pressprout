@@ -17,8 +17,8 @@
     "@rcooler/react-admin": "0.4.4",
     "@rcooler/react-ui": "0.4.4",
     "@rcooler/tokens": "0.4.4",
-    "@tiptap/core": "3.35.3",
-    "@tiptap/pm": "3.35.3",
+    "@tiptap/core": "3.35.4",
+    "@tiptap/pm": "3.35.4",
     "bootstrap": "5.3.9",
     "react": "19.3.1",
     "react-dom": "19.3.1"

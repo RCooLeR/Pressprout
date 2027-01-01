@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/password"
@@ -126,6 +127,23 @@ func TestPublicContentContract(t *testing.T) {
 	must(err)
 	if len(items) != 1 {
 		t.Fatal("exact type filter lost publication")
+	}
+	ukUpdated := items[0].UpdatedAt
+	qSince := q
+	qSince.UpdatedSince = ukUpdated
+	items, err = store.ListPublicContent(ctx, qSince)
+	must(err)
+	if len(items) != 1 {
+		t.Fatalf("inclusive updated_since missed publication updated at %v", ukUpdated)
+	}
+	qSince.UpdatedSince = ukUpdated.Add(time.Second)
+	items, err = store.ListPublicContent(ctx, qSince)
+	must(err)
+	if len(items) != 0 {
+		t.Fatalf("future updated_since returned %d stale publications", len(items))
+	}
+	if _, err = store.ListPublicContentTypes(ctx, qSince, uuid.Nil); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("ListPublicContentTypes accepted updated_since: %v", err)
 	}
 	saved.Locales = []HomepageLocale{{Locale: "en"}}
 	_, err = store.SetReadingSettings(ctx, site, host, saved.Version, saved)

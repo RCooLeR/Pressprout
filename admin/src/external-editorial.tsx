@@ -68,7 +68,7 @@ function coverPreviewPath(contentID: string, connectionID: string, versionID: st
 async function availableCover(id: string, signal: AbortSignal) {
   const candidates = await api<{items: MediaVersion[]}>(`/media/selections/summaries?ids=${encodeURIComponent(id)}`, "GET", undefined, undefined, signal);
   return candidates?.items?.find(item => item.version_id === id && item.featured_rendition && item.editorial &&
-    ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(item.detected_type));
+    ["image/jpeg", "image/png", "image/gif", "image/webp", "image/avif"].includes(item.detected_type));
 }
 
 function withoutCover(review: Review): Review {

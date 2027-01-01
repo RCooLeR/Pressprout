@@ -2293,6 +2293,16 @@
               "maxLength": 96
             },
             "description": "Exact bound topic; requires software_release."
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "RFC3339 UTC timestamp watermark. Restricts results to publications whose updated_at is at or after this instant. Cannot be combined with field filters or sorting."
           }
         ],
         "responses": {
@@ -2516,6 +2526,16 @@
               "maxLength": 96
             },
             "description": "Exact bound topic; requires software_release."
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "RFC3339 UTC timestamp watermark. Restricts results to publications whose updated_at is at or after this instant. Cannot be combined with field filters or sorting."
           }
         ],
         "responses": {

@@ -192,7 +192,6 @@ func TestSanitizeRejectsUnsafeDocuments(t *testing.T) {
 		"too deep":             `<svg ` + ns + ` width="1" height="1">` + deep + `</svg>`,
 		"too many elements":    `<svg ` + ns + ` width="1" height="1">` + many + `</svg>`,
 		"too many attributes":  `<svg ` + ns + ` width="1" height="1"><rect ` + strings.Repeat(`a="1" `, 0) + attrs(maxAttributes+1) + `/></svg>`,
-		"huge attribute":       `<svg ` + ns + ` width="1" height="1"><path d="` + strings.Repeat("M0 0", maxAttributeBytes/4+1) + `"/></svg>`,
 		"use expansion bomb":   `<svg ` + ns + ` width="1" height="1">` + bomb + `</svg>`,
 		"use cycle":            `<svg ` + ns + ` width="1" height="1"><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></svg>`,
 		"filter bomb":          `<svg ` + ns + ` width="1" height="1">` + filters + `</svg>`,
@@ -207,12 +206,6 @@ func TestSanitizeRejectsUnsafeDocuments(t *testing.T) {
 			_, err := Sanitize([]byte(src), 1280)
 			if !errors.Is(err, ErrRejected) {
 				t.Fatalf("got %v, want a rejection", err)
-			}
-			if name == "huge attribute" {
-				wantLimit := fmt.Sprintf("%d KiB", maxAttributeBytes>>10)
-				if !strings.Contains(err.Error(), wantLimit) {
-					t.Fatalf("huge attribute error %q does not name active limit %q", err.Error(), wantLimit)
-				}
 			}
 		})
 	}
@@ -287,24 +280,50 @@ func TestSniff(t *testing.T) {
 	}
 }
 
-func TestSanitizeAllowsLargePathAttributeUpTo256KiB(t *testing.T) {
-	// A complex 100 KiB vector path attribute must succeed (above old 64 KiB cap).
-	pathData := "M0 0" + strings.Repeat("L1 1", 25_000)
-	if len(pathData) <= 64<<10 || len(pathData) >= 256<<10 {
-		t.Fatalf("unexpected fixture size: %d", len(pathData))
-	}
-	src := `<svg ` + ns + ` viewBox="0 0 100 100" width="100" height="100"><path d="` + pathData + `"/></svg>`
-	res, err := Sanitize([]byte(src), 1280)
+func TestSanitizeAllowsLargeAttributesUpToMaxBytes(t *testing.T) {
+	// Complex vector paths (>256 KiB) and embedded raster data URIs on <image>
+	// (such as Figma-exported SVGs) are bounded by the configured maxBytes
+	// ceiling (Settings > Limits > max_svg_kib) rather than a fixed 256 KiB
+	// per-attribute cap.
+	pathData := "M0 0" + strings.Repeat("L1 1", 75_000) // ~300 KiB path
+	pathSrc := `<svg ` + ns + ` viewBox="0 0 100 100" width="100" height="100"><path d="` + pathData + `"/></svg>`
+	res, err := Sanitize([]byte(pathSrc), 1280)
 	if err != nil {
-		t.Fatalf("expected 100 KiB path to sanitize cleanly: %v", err)
+		t.Fatalf("expected 300 KiB path to sanitize cleanly under 2 MiB ceiling: %v", err)
 	}
 	assertSafe(t, res.SVG)
 
-	// Attributes exceeding the 256 KiB cap must still be rejected.
-	oversized := "M0 0" + strings.Repeat("L1 1", 70_000)
-	badSrc := `<svg ` + ns + ` viewBox="0 0 100 100" width="100" height="100"><path d="` + oversized + `"/></svg>`
-	if _, err := Sanitize([]byte(badSrc), 1280); !errors.Is(err, ErrRejected) {
-		t.Fatalf("expected oversized >256 KiB attribute rejection, got %v", err)
+	payload := strings.Repeat("AAAA", 85_000) // ~340 KiB base64 payload (>256 KiB, <2 MiB)
+	src := `<svg ` + ns + ` xmlns:xlink="http://www.w3.org/1999/xlink" width="508" height="601" viewBox="0 0 508 601">` +
+		`<rect width="508" height="601" fill="url(#pattern0)"/>` +
+		`<defs><pattern id="pattern0" width="1" height="1"><use xlink:href="#image0"/></pattern>` +
+		`<image id="image0" width="100" height="100" xlink:href="data:image/jpeg;base64,` + payload + `"/></defs></svg>`
+	res, err = Sanitize([]byte(src), 1280)
+	if err != nil {
+		t.Fatalf("expected 340 KiB embedded raster <image> to sanitize cleanly: %v", err)
+	}
+	assertSafe(t, res.SVG)
+	if !strings.Contains(string(res.SVG), `href="data:image/jpeg;base64,`+payload+`"`) {
+		t.Fatal("embedded raster href was not preserved")
+	}
+	again, err := Sanitize(res.SVG, 1280)
+	if err != nil || !bytes.Equal(again.SVG, res.SVG) {
+		t.Fatalf("sanitizing output again changed it: %v", err)
+	}
+
+	// Still enforces the overall maxBytes ceiling.
+	if _, err := SanitizeWithMaxBytes([]byte(src), 1280, 256<<10); !errors.Is(err, ErrRejected) {
+		t.Fatalf("expected maxBytes rejection for 340 KiB SVG under 256 KiB limit, got %v", err)
+	}
+	// Hostile nested SVG data URI is stripped regardless of size.
+	nestedSVG := `<svg ` + ns + ` width="10" height="10"><image width="10" height="10" href="data:image/svg+xml;base64,` + payload + `"/><circle r="1"/></svg>`
+	cleaned, err := Sanitize([]byte(nestedSVG), 1280)
+	if err != nil {
+		t.Fatalf("unexpected error sanitizing nested svg image: %v", err)
+	}
+	assertSafe(t, cleaned.SVG)
+	if strings.Contains(string(cleaned.SVG), "data:image/svg") || strings.Contains(string(cleaned.SVG), "<image") {
+		t.Fatal("nested SVG data URI survived sanitization")
 	}
 }
 

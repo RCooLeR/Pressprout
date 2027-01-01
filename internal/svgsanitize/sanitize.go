@@ -33,7 +33,6 @@ const (
 	maxElements         = 20_000
 	maxDepth            = 64
 	maxAttributes       = 64
-	maxAttributeBytes   = 256 << 10
 	maxRenderedNodes    = 100_000
 	maxFilterPrimitives = 256
 	maxIntrinsicSize    = 1_000_000
@@ -219,11 +218,6 @@ func (p *parser) start(t xml.StartElement) error {
 	if len(t.Attr) > maxAttributes {
 		return reject(fmt.Sprintf("an element has more than %d attributes", maxAttributes))
 	}
-	for _, a := range t.Attr {
-		if len(a.Value) > maxAttributeBytes {
-			return reject(fmt.Sprintf("an attribute value is longer than %d KiB", maxAttributeBytes>>10))
-		}
-	}
 	if p.root == nil {
 		if p.elements != 1 || t.Name.Local != "svg" || (t.Name.Space != svgNamespace && t.Name.Space != "") {
 			return reject("the root element is not <svg>")
@@ -408,8 +402,8 @@ func validID(id string) bool {
 	return true
 }
 
-// rasterDataURI accepts embedded PNG, JPEG, GIF and WebP pixels. Nested SVG,
-// HTML and other types are refused, as is anything that is not base64.
+// rasterDataURI accepts embedded PNG, JPEG, GIF, WebP and AVIF pixels. Nested
+// SVG, HTML and other types are refused, as is anything that is not base64.
 func rasterDataURI(value string) bool {
 	rest, ok := cutPrefixFold(value, "data:")
 	if !ok {
@@ -420,7 +414,7 @@ func rasterDataURI(value string) bool {
 		return false
 	}
 	switch strings.ToLower(strings.ReplaceAll(mediaType, " ", "")) {
-	case "image/png;base64", "image/jpeg;base64", "image/jpg;base64", "image/gif;base64", "image/webp;base64":
+	case "image/png;base64", "image/jpeg;base64", "image/jpg;base64", "image/gif;base64", "image/webp;base64", "image/avif;base64":
 	default:
 		return false
 	}

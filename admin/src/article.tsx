@@ -805,9 +805,19 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     void liveSyncRef.current(event ?? undefined);
   }, [busy, pendingRecovery]);
   useEffect(() => { if (!conflict) setConflictActor(""); }, [conflict]);
+  const bodyHasPictures = (node: unknown): boolean => {
+    if (!node || typeof node !== "object") return false;
+    if (Array.isArray(node)) return node.some(bodyHasPictures);
+    const obj = node as Record<string, unknown>;
+    if (obj.type === "core.image" || obj.type === "core.gallery") return true;
+    return (Array.isArray(obj.blocks) && obj.blocks.some(bodyHasPictures)) ||
+      (Array.isArray(obj.children) && obj.children.some(bodyHasPictures));
+  };
   const pictures = useUnpreparedPictures();
   const publishRevision = async (saved: Article) => {
-    await pictures.check(saved.content_id, saved.draft_revision);
+    if (saved.featured_image_version_id || bodyHasPictures(saved.body)) {
+      await pictures.check(saved.content_id, saved.draft_revision);
+    }
     const previousPath = saved.path ?? "";
     const effectivePath = path.trim() || suggestedArticlePath(currentType, saved.locale, saved.slug, session.site_dates?.time_zone, undefined, articleLanguages?.default ?? "en");
     const payload: Record<string, unknown> = {revision: saved.draft_revision, path: effectivePath, visibility};

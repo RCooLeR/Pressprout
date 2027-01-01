@@ -172,7 +172,7 @@ func TestPrivateImagePreviewAdmissionAndCancellation(t *testing.T) {
 }
 
 func TestRenderInspectionJPEGAndEmptyFile(t *testing.T) {
-	if !IsRasterImageType("image/png") || !IsRasterImageType("image/jpeg") || !IsRasterImageType("image/gif") || !IsRasterImageType("image/webp") {
+	if !IsRasterImageType("image/png") || !IsRasterImageType("image/jpeg") || !IsRasterImageType("image/gif") || !IsRasterImageType("image/webp") || !IsRasterImageType("image/avif") {
 		t.Fatal("expected raster image types to be recognized")
 	}
 	if IsRasterImageType("image/svg+xml") || IsRasterImageType("application/pdf") {

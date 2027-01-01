@@ -13,6 +13,7 @@ import (
 	"os"
 
 	"github.com/HugoSmits86/nativewebp"
+	"github.com/gen2brain/gav1d/avif"
 	"github.com/google/uuid"
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
@@ -33,7 +34,7 @@ const (
 var featuredDecodes = make(chan struct{}, 2)
 
 // ErrFeaturedImageFormat identifies an original that cannot be prepared as a cover.
-var ErrFeaturedImageFormat = errors.New("featured image must be a decodable JPEG, PNG, GIF or WebP within the configured megapixel limit, or an SVG")
+var ErrFeaturedImageFormat = errors.New("featured image must be a decodable JPEG, PNG, GIF, WebP or AVIF within the configured megapixel limit, or an SVG")
 
 // PrepareFeaturedImage verifies the immutable original and installs the
 // rendered JPEG, or the sanitized SVG of an SVG original, before recording
@@ -103,7 +104,7 @@ func admitImageDecodeWithLimit(ctx context.Context, source storage.PrivateFileVe
 		return ErrBlobCorrupt
 	}
 	switch source.ContentType {
-	case "image/jpeg", "image/png", "image/gif", "image/webp":
+	case "image/jpeg", "image/png", "image/gif", "image/webp", "image/avif":
 	default:
 		return ErrFeaturedImageFormat
 	}
@@ -278,7 +279,7 @@ func boundedImageRenditionWithLimits(ctx context.Context, src io.ReadSeeker, max
 		return nil, 0, 0, "", ErrFeaturedImageFormat
 	}
 	switch format {
-	case "jpeg", "png", "gif", "webp":
+	case "jpeg", "png", "gif", "webp", "avif":
 	default:
 		return nil, 0, 0, "", ErrFeaturedImageFormat
 	}
@@ -295,7 +296,14 @@ func boundedImageRenditionWithLimits(ctx context.Context, src io.ReadSeeker, max
 			return nil, 0, 0, "", err
 		}
 	}
-	pixels, decoded, err := image.Decode(stream)
+	var pixels image.Image
+	var decoded string
+	if format == "avif" {
+		pixels, err = avif.Decode(stream, avif.Options{AutoRotate: true, FrameSizeLimit: maxPixels})
+		decoded = "avif"
+	} else {
+		pixels, decoded, err = image.Decode(stream)
+	}
 	if ctx.Err() != nil {
 		return nil, 0, 0, "", ctx.Err()
 	}
@@ -305,10 +313,22 @@ func boundedImageRenditionWithLimits(ctx context.Context, src io.ReadSeeker, max
 	w, h := cfg.Width, cfg.Height
 	canvas := image.Rect(0, 0, w, h)
 	if bounds := pixels.Bounds(); bounds != canvas {
-		if format != "gif" || bounds.Empty() || !bounds.In(canvas) {
+		switch format {
+		case "gif":
+			if bounds.Empty() || !bounds.In(canvas) {
+				return nil, 0, 0, "", ErrFeaturedImageFormat
+			}
+			pixels = featuredGIFScreen{Image: pixels, screen: canvas}
+		case "avif":
+			// AutoRotate can swap dimensions (irot) or apply clean-aperture crop (clap).
+			bw, bh := bounds.Dx(), bounds.Dy()
+			if bw < 1 || bh < 1 || bw > maxPixels/bh || bw > max(w, h) || bh > max(w, h) {
+				return nil, 0, 0, "", ErrFeaturedImageFormat
+			}
+			w, h = bw, bh
+		default:
 			return nil, 0, 0, "", ErrFeaturedImageFormat
 		}
-		pixels = featuredGIFScreen{Image: pixels, screen: canvas}
 	}
 	if edge := max(w, h); edge > maxEdge {
 		w = max(1, int(int64(w)*int64(maxEdge)/int64(edge)))
